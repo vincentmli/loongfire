@@ -87,7 +87,7 @@ endif
 	cp -rvf $(DIR_SRC)/config/lib/* /lib;
 	touch /etc/fstab
 	ln -s /proc/self/mounts /etc/mtab
-	echo "$(NAME) v$(VERSION) - $(SLOGAN)" >  /etc/issue
+	echo "$(NAME) v$(VERSION) - www.loongfire.cn" >  /etc/issue
 	echo "===============================" >> /etc/issue
 	echo "\n running on \s \r \m"          >> /etc/issue
 	-cat /etc/motd >> /etc/issue
