@@ -35,9 +35,9 @@ DL_FROM    = $(URL_IPFIRE)
 DIR_APP    = $(DIR_SRC)/$(THISAPP)
 TARGET     = $(DIR_INFO)/$(THISAPP)
 PROG       = vdradmin
-PAK_VER    = 7
+PAK_VER    = 8
 
-DEPS       = perl-gettext vdr vdr_epgsearch
+DEPS       = vdr vdr_epgsearch
 
 SERVICES   = vdradmin
 
