@@ -60,11 +60,11 @@ if ($querry[0] =~ "$hostid") {
 }
 else {
 	&Header::showhttpheaders();
-	&Header::openpage("$Lang::tr{'wio'}", 1, '');
+	&Header::openpage(_('Who Is Online?'), 1, '');
 	&Header::openbigbox('100%', 'left');
-	&Header::openbox('100%', 'left', "$Lang::tr{'wio_graphs_stat'} $hostname");
+	&Header::openbox('100%', 'left', sprintf(_('Diagram for %s'), $hostname));
 	&WIOGraphs::wiographbox("wiographs.cgi","$hostid","day","$hostname");
-	print"<table width='100%'><tr><td align='left'><a href='/cgi-bin/wio.cgi'><img src='/images/wio/back.png' alt='$Lang::tr{'wio_back'}' title='$Lang::tr{'wio_back'}' /></a></td></tr></table>";
+	print"<table width='100%'><tr><td align='left'><a href='/cgi-bin/wio.cgi'><img src='/images/wio/back.png' alt='@{[ _('Back') ]}' title='@{[ _('Back') ]}' /></a></td></tr></table>";
 	&Header::closebox();
 	&Header::closebigbox();
 	&Header::closepage();

@@ -48,10 +48,10 @@ $cgiparams{'sortcolumn'} = 1;
 
 my @shortmonths = ( 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug',
 	'Sep', 'Oct', 'Nov', 'Dec' );
-my @longmonths = ( $Lang::tr{'january'}, $Lang::tr{'february'}, $Lang::tr{'march'},
-	$Lang::tr{'april'}, $Lang::tr{'may'}, $Lang::tr{'june'}, $Lang::tr{'july'}, $Lang::tr{'august'},
-	$Lang::tr{'september'}, $Lang::tr{'october'}, $Lang::tr{'november'},
-	$Lang::tr{'december'} );
+my @longmonths = ( _('January'), _('February'), _('March'),
+	_('April'), _('May'), _('June'), _('July'), _('August'),
+	_('September'), _('October'), _('November'),
+	_('December') );
 
 my @now = localtime();
 my $dow = $now[6];
@@ -75,13 +75,13 @@ if ($cgiparams{'otherspie'} != 0) { $settings{'otherspie'} = $cgiparams{'othersp
 if ($cgiparams{'showpie'} != 0) { $settings{'showpie'} = $cgiparams{'showpie'} };
 if ($cgiparams{'sortcolumn'} != 0) { $settings{'sortcolumn'} = $cgiparams{'sortcolumn'} };
 
-if ($cgiparams{'ACTION'} eq $Lang::tr{'save'})
+if ($cgiparams{'ACTION'} eq _('Save'))
 {
 	&General::writehash("${General::swroot}/fwlogs/ipsettings", \%settings);
 }
 
 my $start = -1;
-if ($ENV{'QUERY_STRING'} && $cgiparams{'ACTION'} ne $Lang::tr{'update'})
+if ($ENV{'QUERY_STRING'} && $cgiparams{'ACTION'} ne _('Update'))
 {
 	my @temp = split(',',$ENV{'QUERY_STRING'});
 	$start = $temp[0];
@@ -174,7 +174,7 @@ if ($datediff==0) {
 }
 
 if (!(open (FILE,($filestr =~ /.gz$/ ? "gzip -dc $filestr |" : $filestr)))) {
-	$errormessage = "$Lang::tr{'date not in logs'}: $filestr $Lang::tr{'could not be opened'}";
+	$errormessage = sprintf(_('No (or only partial) logs exist for the day queried: %s could not be opened.'), $filestr);
 	$skip=1;
 	# Note: This is in case the log does not exist for that date
 }
@@ -203,7 +203,7 @@ if ($multifile) {
 		$filestr = "$filestr.gz" if -f "$filestr.gz";
 	}
 	if (!(open (FILE,($filestr =~ /.gz$/ ? "gzip -dc $filestr |" : $filestr)))) {
-		$errormessage="$Lang::tr{'date not in logs'}: $filestr $Lang::tr{'could not be opened'}";
+		$errormessage=sprintf(_('No (or only partial) logs exist for the day queried: %s could not be opened.'), $filestr);
 		$skip=1;
 	}
 	if (!$skip) {
@@ -220,23 +220,23 @@ if ($multifile) {
 my $MODNAME="fwlogs";
 
 &Header::showhttpheaders();
-&Header::openpage($Lang::tr{'firewall log ip'}, 1, '');
+&Header::openpage(_('Firewall Log (IP)'), 1, '');
 &Header::openbigbox('100%', 'left', '', $errormessage);
 
 
 if ($errormessage) {
-	&Header::openbox('100%', 'left', $Lang::tr{'error messages'});
+	&Header::openbox('100%', 'left', _('Error Messages'));
 	print "<font class='base'>$errormessage&nbsp;</font>\n";
 	&Header::closebox();
 }
 
-&Header::openbox('100%', 'left', "$Lang::tr{'settings'}");
+&Header::openbox('100%', 'left', _('Settings'));
 
 print <<END
 <form method='post' action='$ENV{'SCRIPT_NAME'}'>
 <table width='100%'>
 <tr>
-	<td width='10%' class='base'>$Lang::tr{'month'}:&nbsp;</td>
+	<td width='10%' class='base'>@{[ _('Month:') ]}&nbsp;</td>
 	<td width='10%'>
 	<select name='MONTH'>
 END
@@ -253,7 +253,7 @@ for ($month = 0; $month < 12; $month++)
 print <<END
 	</select>
 	</td>
-	<td width='10%' class='base' align='right'>&nbsp;$Lang::tr{'day'}:&nbsp;</td>
+	<td width='10%' class='base' align='right'>&nbsp;@{[ _('Day:') ]}&nbsp;</td>
 	<td width='40%'>
 	<select name='DAY'>
 END
@@ -275,15 +275,15 @@ if( $cgiparams{'sortcolumn'} != 0){$sortcolumn=$cgiparams{'sortcolumn'};}
 print <<END
 </select>
 </td>
-<td width='5%'  align='center'><input type='submit' name='ACTION' title='$Lang::tr{'day before'}' value='&lt;&lt;' /></td>
-<td width='5%'  align='center'><input type='submit' name='ACTION' title='$Lang::tr{'day after'}' value='&gt;&gt;' /></td>
-<td width='20%' align='right'><input type='submit' name='ACTION' value='$Lang::tr{'update'}' /></td>
+<td width='5%'  align='center'><input type='submit' name='ACTION' title='@{[ _('Day Before') ]}' value='&lt;&lt;' /></td>
+<td width='5%'  align='center'><input type='submit' name='ACTION' title='@{[ _('Day After') ]}' value='&gt;&gt;' /></td>
+<td width='20%' align='right'><input type='submit' name='ACTION' value='@{[ _('Update') ]}' /></td>
 </tr>
 <tr>
-	<td colspan='3' align='left' valign="left">$Lang::tr{'Number of IPs for the pie chart'}:</td>
+	<td colspan='3' align='left' valign="left">@{[ _('Number of IPs for the pie chart:') ]}</td>
 	<td colspan='3' align='left' valign="center"><input type='text' name='pienumber'
 		value='@{[ &Header::escape($pienumber) ]}' size='4'></td>
-	<td align='right'><input type='submit' name='ACTION' value='$Lang::tr{'save'}' /></td>
+	<td align='right'><input type='submit' name='ACTION' value='@{[ _('Save') ]}' /></td>
 </tr>
 </table>
 </form>
@@ -292,8 +292,8 @@ END
 
 &Header::closebox();
 
-&Header::openbox('100%', 'left', $Lang::tr{'firewall graph ip'});
-print "<p><b>$Lang::tr{'firewall hits'} $longmonthstr $daystr: $lines</b></p>";
+&Header::openbox('100%', 'left', _('Firewall-Diagram (IP)'));
+print "<p><b>@{[ sprintf(_('Total number of firewall hits for %s: %s'), qq{$longmonthstr $daystr}, $lines) ]}</b></p>";
 
 my $linesjc = 0;
 my %tabjc;
@@ -376,7 +376,7 @@ else{
 	}
 	$numothers =  $linesjc - $numothers;
 	if ($numothers > 0) {
-		$ips[$pienumber]="$Lang::tr{'otherip'}";
+		$ips[$pienumber]=_('other IP');
 		$numb[$pienumber] =  $numothers;
 	}
 }
@@ -419,10 +419,10 @@ print <<END
 <table width='100%' class='tbl'>
 <tr>
 <th width='10%' align='center' class='boldbase'></th>
-<th width='30%' align='center' class='boldbase'><b>$Lang::tr{'ip address'}</b></th>
-<th width='10%' align='center' class='boldbase'><b>$Lang::tr{'country'}</b></th>
-<th width='10%' align='center' class='boldbase'><b>$Lang::tr{'count'}</b></th>
-<th width='30%' align='center' class='boldbase'><b>$Lang::tr{'percentage'}</b></th>
+<th width='30%' align='center' class='boldbase'><b>@{[ _('IP Address') ]}</b></th>
+<th width='10%' align='center' class='boldbase'><b>@{[ _('Country') ]}</b></th>
+<th width='10%' align='center' class='boldbase'><b>@{[ _('Count') ]}</b></th>
+<th width='30%' align='center' class='boldbase'><b>@{[ _('Percentage') ]}</b></th>
 </tr>
 END
 ;
@@ -449,7 +449,7 @@ for($s=0;$s<$lines;$s++)
 	my $ccode = &Location::Functions::lookup_country_code($key[$s]);
 
 	$color++;
-	print "<td align='center' $col><form method='post' action='showrequestfromip.dat'><input type='hidden' name='MONTH' value='$cgiparams{'MONTH'}'> <input type='hidden' name='DAY' value='$cgiparams{'DAY'}'> <input type='hidden' name='ip' value='$key[$s]'> <input type='submit' value='$Lang::tr{'details'}'></form></td>";
+	print "<td align='center' $col><form method='post' action='showrequestfromip.dat'><input type='hidden' name='MONTH' value='$cgiparams{'MONTH'}'> <input type='hidden' name='DAY' value='$cgiparams{'DAY'}'> <input type='hidden' name='ip' value='$key[$s]'> <input type='submit' value='@{[ _('Details') ]}'></form></td>";
 	print "<td align='center' $col><a href='/cgi-bin/ipinfo.cgi?ip=$key[$s]'>$key[$s]</a></td>";
 
 	# Get flag icon for of the country.
@@ -481,7 +481,7 @@ else{
 		$percent = sprintf("%.f", $percent);
 		print <<END
 		<td align='center' $col></td>
-		<td align='center' $col>$Lang::tr{'otherip'}</td>
+		<td align='center' $col>@{[ _('other IP') ]}</td>
 		<td align='center' $col></td>
 		<td align='center' $col>$dif</td>
 		<td align='center' $col>$percent</td>

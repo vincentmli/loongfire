@@ -3,7 +3,6 @@
 #                                                                             #
 # IPFire.org - A linux based firewall                                         #
 # Copyright (C) 2007-2020  IPFire Team  <info@ipfire.org>                     #
-# Copyright (C) 2024-2025  LoongFire Team  <vincent.mc.li@gmail.com>          #
 #                                                                             #
 # This program is free software: you can redistribute it and/or modify        #
 # it under the terms of the GNU General Public License as published by        #
@@ -38,7 +37,6 @@ my %color = ();
 my %mainsettings = ();
 my %settings = ();
 my %cgiparams = ();
-my $errormessage='';
 
 # Read configuration file.
 &General::readhash("$settingsfile", \%settings);
@@ -54,55 +52,41 @@ my $errormessage='';
 # Call subfunction to get all available locations.
 my @locations = &Location::Functions::get_locations();
 
-if ($cgiparams{'ACTION'} eq $Lang::tr{'save'}) {
-        # Check if we want to disable locationblock.
-        if (exists $cgiparams{'LOCATIONBLOCK_ENABLED'}) {
-                $settings{'LOCATIONBLOCK_ENABLED'} = "on";
-        } else {
-                $settings{'LOCATIONBLOCK_ENABLED'} = "off";
-        }
+if ($cgiparams{'ACTION'} eq _('Save')) {
+	# Check if we want to disable locationblock.
+	if (exists $cgiparams{'LOCATIONBLOCK_ENABLED'}) {
+		$settings{'LOCATIONBLOCK_ENABLED'} = "on";
+	} else {
+		$settings{'LOCATIONBLOCK_ENABLED'} = "off";
+	}
 
-        # Loop through our locations array to prevent from
-        # non existing countries or code.
-        foreach my $cn (@locations) {
-                # Get the current setting for the country (on/off)
-                my $current_status = $settings{$cn};
+	# Loop through our locations array to prevent from
+	# non existing countries or code.
+	foreach my $cn (@locations) {
+		# Check if blocking for this country should be enabled/disabled.
+		if (exists $cgiparams{$cn}) {
+			$settings{$cn} = "on";
+		} else {
+			$settings{$cn} = "off";
+		}
+	}
 
-                # Determine if the country should be blocked based on CGI input
-                my $new_status = exists $cgiparams{$cn} ? "on" : "off";
+	&General::writehash("$settingsfile", \%settings);
 
-                # Update settings based on the user input
-                $settings{$cn} = $new_status;
+	# Mark the firewall config as changed.
+	&General::firewall_config_changed();
 
-                # If the new status is "on" and the current status was "off", add the country's IPs
-                if ($new_status eq "on" && $current_status eq "off") {
-                # Call function to add IPs for this country to the eBPF map
-                        &add_country_ips($cn);
-                } # If the new status is "off" and the current status was "on", remove the country's IPs
-                elsif ($new_status eq "off" && $current_status eq "on") {
-                # Call function to remove IPs for this country from the eBPF map
-                        &remove_country_ips($cn);
-                }
-        }
-
-        &General::writehash("$settingsfile", \%settings);
-
-        # Check if we want to disable locationblock.
-        if ( $settings{'LOCATIONBLOCK_ENABLED'} eq "on" ) {
-                &General::system('/usr/local/bin/xdpgeoipctrl', 'start');
-        } else {
-                &General::system('/usr/local/bin/xdpgeoipctrl', 'stop');
-        }
+	# Assign reload notice.
+	$notice = _('Please reload the firewall ruleset in order to apply your changes.');
 }
 
-&Header::openpage($Lang::tr{'locationblock configuration'}, 1, '');
+&Header::openpage(_('Location Configuration'), 1, '');
 
-&Header::openbigbox('100%', 'left', '', $errormessage);
-
-if ($errormessage) {
-        &Header::openbox('100%', 'left', $Lang::tr{'error messages'});
-        print "<font class='base' color=red>$errormessage&nbsp;</font>\n";
-        &Header::closebox();
+# Print notice that a firewall reload is required.
+if ($notice) {
+	&Header::openbox('100%', 'left', _('Notice'));
+	print "<font class='base'>$notice</font>";
+	&Header::closebox();
 }
 
 # Checkbox pre-selection.
@@ -114,11 +98,11 @@ if ($settings{'LOCATIONBLOCK_ENABLED'} eq "on") {
 # Print box to enable/disable locationblock.
 print"<form method='POST' action='$ENV{'SCRIPT_NAME'}'>\n";
 
-&Header::openbox('100%', 'center', $Lang::tr{'locationblock'});
+&Header::openbox('100%', 'center', _('Location Block'));
 print <<END;
 	<table width='95%'>
 		<tr>
-			<td width='50%' class='base'>$Lang::tr{'locationblock enable feature'}
+			<td width='50%' class='base'>@{[ _('Enable Location Based Blocking:') ]}
 			<td><input type='checkbox' name='LOCATIONBLOCK_ENABLED' $checked></td>
 		</tr>
 		<tr>
@@ -130,14 +114,14 @@ print <<END;
 
 	<table width='95%'>
 		<tr>
-			<td align='center'><input type='submit' name='ACTION' value='$Lang::tr{'save'}'></td>
+			<td align='center'><input type='submit' name='ACTION' value='@{[ _('Save') ]}'></td>
 		</tr>
 	</table>
 END
 
 &Header::closebox();
 
-&Header::openbox('100%', 'center', $Lang::tr{'locationblock block countries'});
+&Header::openbox('100%', 'center', _('Block Countries'));
 ### JAVA SCRIPT ###
 print <<END;
 <script>
@@ -155,26 +139,26 @@ print <<END;
 	<tr>
 		<td width='5%' align='center' bgcolor='$color{'color20'}'></td>
 		<td width='5%' align='center' bgcolor='$color{'color20'}'>
-			<b>$Lang::tr{'flag'}</b>
+			<b>@{[ _('Flag') ]}</b>
 		</td>
 		<td width='5%' align='center' bgcolor='$color{'color20'}'>
-			<b>$Lang::tr{'countrycode'}</b>
+			<b>@{[ _('Code') ]}</b>
 		</td>
 		<td with='35%' align='left' bgcolor='$color{'color20'}'>
-			<b>$Lang::tr{'country'}</b>
+			<b>@{[ _('Country') ]}</b>
 		</td>
 
 		<td width='5%' bgcolor='$color{'color20'}'>&nbsp;</td>
 
 		<td width='5%' align='center' bgcolor='$color{'color20'}'></td>
 		<td width='5%' align='center' bgcolor='$color{'color20'}'>
-			<b>$Lang::tr{'flag'}</b>
+			<b>@{[ _('Flag') ]}</b>
 		</td>
 		<td width='5%' align='center' bgcolor='$color{'color20'}'>
-			<b>$Lang::tr{'countrycode'}</b>
+			<b>@{[ _('Code') ]}</b>
 		</td>
 		<td with='35%' align='left' bgcolor='$color{'color20'}'>
-			<b>$Lang::tr{'country'}</b>
+			<b>@{[ _('Country') ]}</b>
 		</td>
 	</tr>
 END
@@ -259,12 +243,12 @@ print <<END;
 <table width='95%'>
 	<tr>
 		<td align='right'>
-			<a href="javascript:check_all()">$Lang::tr{'check all'}</a> /
-			<a href="javascript:uncheck_all()">$Lang::tr{'uncheck all'}</a>
+			<a href="javascript:check_all()">@{[ _('Check All') ]}</a> /
+			<a href="javascript:uncheck_all()">@{[ _('Uncheck All') ]}</a>
 		</td>
 	</tr>
 	<tr>
-		<td align='center'><input type='submit' name='ACTION' value='$Lang::tr{'save'}'></td>
+		<td align='center'><input type='submit' name='ACTION' value='@{[ _('Save') ]}'></td>
 	</tr>
 </table>
 
@@ -273,9 +257,9 @@ print <<END;
 <table width='70%'>
 	<tr>
 		<td width='5%'><img src='/images/on.gif'></td>
-		<td>$Lang::tr{'locationblock country is blocked'}</td>
+		<td>@{[ _('Incoming traffic from this country will be blocked') ]}</td>
 		<td width='5%'><img src='/images/off.gif'></td>
-		<td>$Lang::tr{'locationblock country is allowed'}</td>
+		<td>@{[ _('Incoming traffic from this country is allowed') ]}</td>
 	</tr>
 </table>
 END
@@ -285,50 +269,3 @@ print"</form>\n";
 
 &Header::closebigbox();
 &Header::closepage();
-
-sub add_country_ips {
-
-        my ($set) = @_;
-
-        # Libloc adds the IP type (v4 or v6) as part of the set and file name.
-        my $loc_set = "$set" . "v4";
-
-        # The bare filename equals the set name.
-        my $filename = $loc_set;
-
-        # Libloc uses "ipset" as file extension.
-        my $file_extension = "ipset";
-
-        # Generate full path and filename for the ipset db file.
-        my $db_file = "$Location::Functions::ipset_db_directory/$filename.$file_extension";
-
-        my @options;
-        my $command = 'xdp_geoip';
-        push(@options, "add", $db_file, $set);
-        &General::system_output($command, @options);
-        #my @output = &General::system_output($command, @options);
-        #$errormessage = join('', @output);
-}
-
-sub remove_country_ips {
-        my ($set) = @_;
-
-        # Libloc adds the IP type (v4 or v6) as part of the set and file name.
-        my $loc_set = "$set" . "v4";
-
-        # The bare filename equals the set name.
-        my $filename = $loc_set;
-
-        # Libloc uses "ipset" as file extension.
-        my $file_extension = "ipset";
-
-        # Generate full path and filename for the ipset db file.
-        my $db_file = "$Location::Functions::ipset_db_directory/$filename.$file_extension";
-
-        my @options;
-        my $command = 'xdp_geoip';
-        push(@options, "delete", $db_file, $set);
-        &General::system_output($command, @options);
-        #my @output = &General::system_output($command, @save_options);
-        #$errormessage = join('', @output);
-}

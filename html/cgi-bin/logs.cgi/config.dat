@@ -1,13 +1,23 @@
 #!/usr/bin/perl
-#
-# IPFire CGIs
-#
-# This code is distributed under the terms of the GPL
-#
-# (c) The IPFire Team
-#
-# $Id: config.dat,v 1.2.2.10 2005/06/14 12:32:07 eoberlander Exp $
-#
+###############################################################################
+#                                                                             #
+# IPFire.org - A linux based firewall                                         #
+# Copyright (C) 2007-2025  IPFire Team  <info@ipfire.org>                     #
+#                                                                             #
+# This program is free software: you can redistribute it and/or modify        #
+# it under the terms of the GNU General Public License as published by        #
+# the Free Software Foundation, either version 3 of the License, or           #
+# (at your option) any later version.                                         #
+#                                                                             #
+# This program is distributed in the hope that it will be useful,             #
+# but WITHOUT ANY WARRANTY; without even the implied warranty of              #
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the               #
+# GNU General Public License for more details.                                #
+#                                                                             #
+# You should have received a copy of the GNU General Public License           #
+# along with this program.  If not, see <http://www.gnu.org/licenses/>.       #
+#                                                                             #
+###############################################################################
 
 use strict;
 
@@ -37,33 +47,33 @@ $logsettings{'REMOTELOG_PROTOCOL'} = 'udp';
 $logsettings{'ACTION'} = '';
 &Header::getcgihash(\%logsettings);
 
-if ($logsettings{'ACTION'} eq $Lang::tr{'save'})
+if ($logsettings{'ACTION'} eq _('Save'))
 {
   if ($logsettings{'ENABLE_REMOTELOG'} eq 'on')
   {
-    unless ( &General::validfqdn($logsettings{'REMOTELOG_ADDR'}) ||
-             &General::validip  ($logsettings{'REMOTELOG_ADDR'}))
+    unless ( &Network::check_fqdn($logsettings{'REMOTELOG_ADDR'}) ||
+             &Network::check_ip_address  ($logsettings{'REMOTELOG_ADDR'}))
     {
-      $errormessage = $Lang::tr{'invalid logserver address'};
+      $errormessage = _('Invalid Syslogd Server Address');
     }
     unless ($logsettings{'REMOTELOG_PROTOCOL'} =~ /^udp|tcp$/)
     {
-      $errormessage = $Lang::tr{'invalid logserver protocol'};
+      $errormessage = _('Invalid Syslogd Server Protocol');
     }
   }
   unless ($logsettings{'LOGWATCH_KEEP'} =~ /^\d+$/)
   {
-    $errormessage = $Lang::tr{'invalid keep time'};
+    $errormessage = _('Keep time must be a valid number');
   }
   unless ($logsettings{'LOGWATCH_LEVEL'} =~ /^Low|Med|High$/)
   {
-    $errormessage = $Lang::tr{'invalid input'};
+    $errormessage = _('Invalid Input');
   }
   unless ($errormessage)
   {
     &General::writehash("${General::swroot}/logging/settings", \%logsettings);
     system('/usr/local/bin/syslogdctrl') == 0
-      or $errormessage = "$Lang::tr{'bad return code'} " . $?/256;
+      or $errormessage = "@{[ _('Helper Program Returned Error Code') ]} " . $?/256;
   }
 
 }
@@ -90,25 +100,25 @@ $selected{'LOGWATCH_LEVEL'}{$logsettings{'LOGWATCH_LEVEL'}} = "selected='selecte
 map ($selected{'LOGVIEW_VIEWSIZE'}{$_} = '', @VS);
 $selected{'LOGVIEW_VIEWSIZE'}{$logsettings{'LOGVIEW_VIEWSIZE'}} = "selected='selected'";
 
-&Header::openpage($Lang::tr{'log settings'}, 1, '');
+&Header::openpage(_('Log Settings'), 1, '');
 
 &Header::openbigbox('100%', 'left', '', $errormessage);
 
 if ($errormessage) {
-  &Header::openbox('100%', 'left', $Lang::tr{'error messages'});
+  &Header::openbox('100%', 'left', _('Error Messages'));
   print "<font class='base'>$errormessage&nbsp;</font>\n";
   &Header::closebox();
 }
 
 print "<form method='post' action='$ENV{'SCRIPT_NAME'}'>\n";
 
-&Header::openbox('100%', 'left', $Lang::tr{'log viewing options'});
+&Header::openbox('100%', 'left', _('Log Viewing Options'));
 print <<END
 <table width='100%'>
 <tr>
 	<td><input type='checkbox' name='LOGVIEW_REVERSE' $checked{'LOGVIEW_REVERSE'}{'on'} /></td>
-	<td class='base' width='50%'>$Lang::tr{'reverse sort'}</td>
-	<td class='base' width='25%' align='right'>$Lang::tr{'log lines per page'}:&nbsp;</td>
+	<td class='base' width='50%'>@{[ _('Sort in Reverse Chronological Order') ]}</td>
+	<td class='base' width='25%' align='right'>@{[ _('Lines per Page:') ]}&nbsp;</td>
 	<td width='25%'><select name='LOGVIEW_VIEWSIZE'>
 END
 ;
@@ -123,18 +133,16 @@ END
 ;
 &Header::closebox();
 
-&Header::openbox('100%', 'left', $Lang::tr{'log summaries'});
+&Header::openbox('100%', 'left', _('Log Summaries'));
 print <<END
 <table width='100%'>
 <tr>
-  <td class='base' width='50%'>$Lang::tr{'summaries kept'}&nbsp;
-  <input type='text' name='LOGWATCH_KEEP'
-  value='$logsettings{'LOGWATCH_KEEP'}' size='4' />&nbsp;$Lang::tr{'days'}</td>
-  <td>$Lang::tr{'detail level'}:</td><td>
+  <td class='base' width='50%'>@{[ sprintf(_('Keep Summaries for %s Days'), qq{<input type='text' name='LOGWATCH_KEEP' value='$logsettings{'LOGWATCH_KEEP'}' size='4' />}) ]}</td>
+  <td>@{[ _('Detail Level:') ]}</td><td>
   <select name='LOGWATCH_LEVEL'>
-  <option value='Low' $selected{'LOGWATCH_LEVEL'}{'Low'}>$Lang::tr{'low'}</option>
-  <option value='Med' $selected{'LOGWATCH_LEVEL'}{'Med'}>$Lang::tr{'medium'}</option>
-  <option value='High' $selected{'LOGWATCH_LEVEL'}{'High'}>$Lang::tr{'high'}</option>
+  <option value='Low' $selected{'LOGWATCH_LEVEL'}{'Low'}>@{[ _('Low') ]}</option>
+  <option value='Med' $selected{'LOGWATCH_LEVEL'}{'Med'}>@{[ _('Medium') ]}</option>
+  <option value='High' $selected{'LOGWATCH_LEVEL'}{'High'}>@{[ _('High') ]}</option>
   </select></td>
 </tr>
 </table>
@@ -142,16 +150,17 @@ END
 ;
 &Header::closebox();
 
-&Header::openbox('100%', 'left', $Lang::tr{'remote logging'});
+&Header::openbox('100%', 'left', _('Remote Logging'));
+$logsettings{'REMOTELOG_ADDR'} = &Header::escape($logsettings{'REMOTELOG_ADDR'});
 print <<END
 <table width='100%'>
 <tr>
-  <td class='base'>$Lang::tr{'enabled'}</td><td><input type='checkbox' name='ENABLE_REMOTELOG' $checked{'ENABLE_REMOTELOG'}{'on'} /></td>
-  <td>$Lang::tr{'log server address'}</td><td><input type='text' name='REMOTELOG_ADDR' value='$logsettings{'REMOTELOG_ADDR'}' /></td>
-  <td>$Lang::tr{'log server protocol'}</td><td>
+  <td class='base'>@{[ _('Enabled:') ]}</td><td><input type='checkbox' name='ENABLE_REMOTELOG' $checked{'ENABLE_REMOTELOG'}{'on'} /></td>
+  <td>@{[ _('Syslog Server:') ]}</td><td><input type='text' name='REMOTELOG_ADDR' value='$logsettings{'REMOTELOG_ADDR'}' /></td>
+  <td>@{[ _('Protocol:') ]}</td><td>
   <select name='REMOTELOG_PROTOCOL'>
-  <option value='udp' $selected{'REMOTELOG_PROTOCOL'}{'udp'}>$Lang::tr{'udp less overhead'}</option>
-  <option value='tcp' $selected{'REMOTELOG_PROTOCOL'}{'tcp'}>$Lang::tr{'tcp more reliable'}</option>
+  <option value='udp' $selected{'REMOTELOG_PROTOCOL'}{'udp'}>@{[ _('UDP (less overhead)') ]}</option>
+  <option value='tcp' $selected{'REMOTELOG_PROTOCOL'}{'tcp'}>@{[ _('TCP (more reliable)') ]}</option>
   </select></td>
 </tr>
 </table>
@@ -163,7 +172,7 @@ print <<END
 <div align='center'>
 <table width='60%'>
 <tr>
-  <td align='center'><input type='submit' name='ACTION' value='$Lang::tr{'save'}' /></td>
+  <td align='center'><input type='submit' name='ACTION' value='@{[ _('Save') ]}' /></td>
 </tr>
 </table>
 </div>

@@ -198,28 +198,28 @@ sub setup_default_networks
 	my $defaultNetworks = shift;
 
 	# Get current defined networks (Red, Green, Blue, Orange)
-	$defaultNetworks->{$Lang::tr{'fwhost any'}}{'IPT'} = "0.0.0.0/0.0.0.0";
-	$defaultNetworks->{$Lang::tr{'fwhost any'}}{'NAME'} = "ALL";
+	$defaultNetworks->{_('Any')}{'IPT'} = "0.0.0.0/0.0.0.0";
+	$defaultNetworks->{_('Any')}{'NAME'} = "ALL";
 
-	$defaultNetworks->{$Lang::tr{'green'}}{'IPT'} = "$netsettings{'GREEN_NETADDRESS'}/$netsettings{'GREEN_NETMASK'}";
-	$defaultNetworks->{$Lang::tr{'green'}}{'NET'} = "$netsettings{'GREEN_ADDRESS'}";
-	$defaultNetworks->{$Lang::tr{'green'}}{'NAME'} = "GREEN";
+	$defaultNetworks->{_('GREEN')}{'IPT'} = "$netsettings{'GREEN_NETADDRESS'}/$netsettings{'GREEN_NETMASK'}";
+	$defaultNetworks->{_('GREEN')}{'NET'} = "$netsettings{'GREEN_ADDRESS'}";
+	$defaultNetworks->{_('GREEN')}{'NAME'} = "GREEN";
 
 	if ($netsettings{'RED_DEV'} ne ''){
-		$defaultNetworks->{$Lang::tr{'fwdfw red'}}{'IPT'} = "$netsettings{'RED_NETADDRESS'}/$netsettings{'RED_NETMASK'}";
-		$defaultNetworks->{$Lang::tr{'fwdfw red'}}{'NET'} = "$netsettings{'RED_ADDRESS'}";
-		$defaultNetworks->{$Lang::tr{'fwdfw red'}}{'NAME'} = "RED";
+		$defaultNetworks->{_('RED')}{'IPT'} = "$netsettings{'RED_NETADDRESS'}/$netsettings{'RED_NETMASK'}";
+		$defaultNetworks->{_('RED')}{'NET'} = "$netsettings{'RED_ADDRESS'}";
+		$defaultNetworks->{_('RED')}{'NAME'} = "RED";
 	}
 	if ($netsettings{'ORANGE_DEV'} ne ''){
-		$defaultNetworks->{$Lang::tr{'orange'}}{'IPT'} = "$netsettings{'ORANGE_NETADDRESS'}/$netsettings{'ORANGE_NETMASK'}";
-		$defaultNetworks->{$Lang::tr{'orange'}}{'NET'} = "$netsettings{'ORANGE_ADDRESS'}";
-		$defaultNetworks->{$Lang::tr{'orange'}}{'NAME'} = "ORANGE";
+		$defaultNetworks->{_('ORANGE')}{'IPT'} = "$netsettings{'ORANGE_NETADDRESS'}/$netsettings{'ORANGE_NETMASK'}";
+		$defaultNetworks->{_('ORANGE')}{'NET'} = "$netsettings{'ORANGE_ADDRESS'}";
+		$defaultNetworks->{_('ORANGE')}{'NAME'} = "ORANGE";
 	}
 
 	if ($netsettings{'BLUE_DEV'} ne ''){
-		$defaultNetworks->{$Lang::tr{'blue'}}{'IPT'} = "$netsettings{'BLUE_NETADDRESS'}/$netsettings{'BLUE_NETMASK'}";
-		$defaultNetworks->{$Lang::tr{'blue'}}{'NET'} = "$netsettings{'BLUE_ADDRESS'}";
-		$defaultNetworks->{$Lang::tr{'blue'}}{'NAME'} = "BLUE";
+		$defaultNetworks->{_('BLUE')}{'IPT'} = "$netsettings{'BLUE_NETADDRESS'}/$netsettings{'BLUE_NETMASK'}";
+		$defaultNetworks->{_('BLUE')}{'NET'} = "$netsettings{'BLUE_ADDRESS'}";
+		$defaultNetworks->{_('BLUE')}{'NAME'} = "BLUE";
 	}
 
 	#IPFire himself
@@ -235,7 +235,7 @@ sub setup_default_networks
 		if(defined($ovpnSettings{'DOVPN_SUBNET'}))
 		{
 			my ($ip,$sub) = split(/\//,$ovpnSettings{'DOVPN_SUBNET'});
-			$sub=&General::iporsubtocidr($sub);
+			$sub=&Network::get_prefix($ovpnSettings{'DOVPN_SUBNET'});
 			my @tempovpnsubnet = split("\/", $ovpnSettings{'DOVPN_SUBNET'});
 			$defaultNetworks->{'OpenVPN ' ."($ip/$sub)"}{'ADR'} = $tempovpnsubnet[0];
 			$defaultNetworks->{'OpenVPN ' ."($ip/$sub)"}{'NAME'} = "OpenVPN-Dyn";
@@ -259,35 +259,11 @@ sub setup_default_networks
 
 	# WireGuard
 	if ($Wireguard::settings{'CLIENT_POOL'}) {
-		my $name = $Lang::tr{'wg rw peers'};
+		my $name = _('WireGuard Roadwarrior Peers');
 
 		$defaultNetworks->{$name}{'NAME'} = "WGRW";
 	}
 }
-sub get_aliases
-{
-
-	my $defaultNetworks = shift;
-	open(FILE, "${General::swroot}/ethernet/aliases") or die 'Unable to open aliases file.';
-	my @current = <FILE>;
-	close(FILE);
-	my $ctr = 0;
-	foreach my $line (@current)
-	{
-		if ($line ne ''){
-			chomp($line);
-			my @temp = split(/\,/,$line);
-			if ($temp[2] eq '') {
-				$temp[2] = "Alias $ctr : $temp[0]";
-			}
-			$defaultNetworks->{$temp[2]}{'IPT'} = "$temp[0]";
-			$defaultNetworks->{$temp[2]}{'NET'} = "$temp[0]";
-
-			$ctr++;
-		}
-	}
-}
-
 sub set_defaults($$) {
 	my $hash = shift;
 	my $defaults = shift;
@@ -404,175 +380,6 @@ sub format_time($) {
 	return join(" ", reverse(@s));
 }
 
-sub validip
-{
-	my $ip = $_[0];
-
-	if (!($ip =~ /^(\d+)\.(\d+)\.(\d+)\.(\d+)$/)) {
-		return 0; }
-	else
-	{
-		my @octets = ($1, $2, $3, $4);
-		foreach $_ (@octets)
-		{
-			if (/^0./) {
-				return 0; }
-			if ($_ < 0 || $_ > 255) {
-				return 0; }
-		}
-		return 1;
-	}
-}
-
-sub validmask {
-	my $mask = shift;
-
-	return &Network::check_netmask($mask) || &Network::check_prefix($mask);
-}
-
-sub validipormask
-{
-	my $ipormask = $_[0];
-
-	# see if it is a IP only.
-	if (&validip($ipormask)) {
-		return 1; }
-	# split it into number and mask.
-	if (!($ipormask =~ /^(.*?)\/(.*?)$/)) {
-		return 0; }
-	my $ip = $1;
-	my $mask = $2;
-	# first part not a ip?
-	if (!(&validip($ip))) {
-		return 0; }
-	return &validmask($mask);
-}
-
-sub subtocidr {
-	return &Network::convert_netmask2prefix(shift);
-}
-
-sub cidrtosub {
-	return &Network::convert_prefix2netmask(shift);
-}
-
-sub iporsubtodec
-{
-	#Gets: Ip address or subnetmask in decimal oder CIDR
-	#Gives: What it gets only in CIDR format
-	my $subnet=$_[0];
-	my $net;
-	my $mask;
-	my $full=0;
-	if ($subnet =~ /^(.*?)\/(.*?)$/) {
-		($net,$mask) = split (/\//,$subnet);
-		$full=1;
-		return "$subnet";
-	}else{
-		$mask=$subnet;
-	}
-	#Subnet already in decimal and valid?
-	if ($mask=~/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/ &&(($1<=255  && $2<=$1 && $3<=$2  && $4<=$3 )))	{
-		for (my $i=0;$i<=32;$i++){
-			if (&General::cidrtosub($i) eq $mask){
-				if ($full == 0){return $mask;}else{
-							 return $net."/".$mask;
-				}
-			}
-		}
-	}
-	#Subnet in binary format?
-	if ($mask=~/^(\d{1,2})$/ && (($1<=32 && $1>=0))){
-			if($full == 0){ return &General::cidrtosub($mask);}else{
-						 return $net."/".&General::cidrtosub($mask);
-			}
-	}else{
-			return 3;
-	}
-	return 3;
-}
-
-
-sub iporsubtocidr
-{
-	#gets: Ip Address  or subnetmask in decimal oder CIDR
-	#Gives: What it gets only in CIDR format
-	my $subnet=$_[0];
-	my $net;
-	my $mask;
-	my $full=0;
-	if ($subnet =~ /^(.*?)\/(.*?)$/) {
-		($net,$mask) = split (/\//,$subnet);
-		$full=1;
-	}else{
-		$mask=$subnet;
-	}
-	#Subnet in decimal and valid?
-	if ($mask=~/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/ &&(($1<=255  && $2<=$1 && $3<=$2  && $4<=$3 )))	{
-		for (my $i=0;$i<=32;$i++){
-			if (&General::cidrtosub($i) eq $mask){
-				if ($full == 0){return &General::subtocidr($mask);}else{
-							 return $net."/".&General::subtocidr($mask);
-				}
-			}
-		}
-	}
-	#Subnet already in binary format?
-	if ($mask=~/^(\d{1,2})$/ && (($1<=32 && $1>=0))){
-			if($full == 0){ return $mask;}else{
-						 return $net."/".$mask;
-			}
-	}else{
-			return 3;
-	}
-	return 3;
-}
-
-sub getnetworkip {
-	my $arg = join("/", @_);
-
-	return &Network::get_netaddress($arg);
-}
-
-sub ip2dec  {
-	return &Network::ip2bin(shift);
-}
-
-sub dec2ip  {
-	return &Network::bin2ip(shift);
-}
-
-sub validipandmask
-{
-	#Gets: Ip address in 192.168.0.0/24 or 192.168.0.0/255.255.255.0 and checks if subnet valid
-	#Gives: True bzw 0 if success or false
-	my $ccdnet=$_[0];
-	my $subcidr;
-
-	if (!($ccdnet =~ /^(.*?)\/(.*?)$/)) {
-		return 0;
-	}
-	my ($ccdip,$ccdsubnet)=split (/\//, $ccdnet);
-	#IP valid?
-	if ($ccdip=~/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/ &&(($1>0 && $1<=255 && $2>=0 && $2<=255 && $3>=0 && $3<=255 && $4<=255 ))) {
-		#Subnet in decimal and valid?
-		if ($ccdsubnet=~/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/ &&(($1<=255  && $2<=$1 && $3<=$2  && $4<=$3 )))	{
-			for (my $i=0;$i<=32;$i++){
-				if (&General::cidrtosub($i) eq $ccdsubnet){
-					return 1;
-				}
-			}
-		#Subnet already in binary format?
-		}elsif ($ccdsubnet=~/^(\d{1,2})$/ && (($1<=32 && $1>=0))){
-			return 1;
-		}else{
-			return 0;
-		}
-
-	}
-	return 0;
-}
-
 sub checksubnets
 {
 	my %ccdconfhash=();
@@ -581,23 +388,22 @@ sub checksubnets
 	my %ipsecconf=();
 	my %ownnet=();
 	my %ovpnconf=();
-	my @ccdconf=();
 	my $ccdname=$_[0];
 	my $ccdnet=$_[1];
 	my $ownnet=$_[2];
 	my $checktype=$_[3];
 	my $errormessage;
 	my ($ip,$cidr)=split(/\//,$ccdnet);
-	$cidr=&iporsubtocidr($cidr);
+	$cidr=&Network::get_prefix($ccdnet);
 
 	#get OVPN-Subnet (dynamic range)
 	&readhash("${General::swroot}/ovpn/settings", \%ovpnconf);
 	my ($ovpnip,$ovpncidr)= split (/\//,$ovpnconf{'DOVPN_SUBNET'});
-	$ovpncidr=&iporsubtocidr($ovpncidr);
+	$ovpncidr=&Network::get_prefix($ovpnconf{'DOVPN_SUBNET'});
 
 	#check if we try to use same network as ovpn server
 	if ("$ip/$cidr" eq "$ovpnip/$ovpncidr") {
-			$errormessage=$errormessage.$Lang::tr{'ccd err isovpnnet'}."<br>";
+			$errormessage=$errormessage._('The subnet address is already in use for the OpenVPN server.')."<br>";
 			return $errormessage;
 	}
 
@@ -606,9 +412,8 @@ sub checksubnets
 		&readhasharray("${General::swroot}/ovpn/ovpnconfig", \%ovpnconfhash);
 		foreach my $key (keys %ovpnconfhash) {
 			if ($ovpnconfhash{$key}[3] eq 'net'){
-				my @ovpnnet=split (/\//,$ovpnconfhash{$key}[11]);
-				if (&IpInSubnet($ip,$ovpnnet[0],&iporsubtodec($ovpnnet[1]))){
-					$errormessage=$errormessage.$Lang::tr{'ccd err isovpnn2n'}." $ovpnconfhash{$key}[1] <br>";
+				if (&Network::ip_address_in_network($ip, $ovpnconfhash{$key}[11])){
+					$errormessage=$errormessage._('The subnet address is already in use for an OpenVPN net-to-net connection.')." $ovpnconfhash{$key}[1] <br>";
 					return $errormessage;
 				}
 			}
@@ -618,16 +423,14 @@ sub checksubnets
 	#check if we use a network-name/subnet (static-ovpn) that already exists
 	&readhasharray("${General::swroot}/ovpn/ccd.conf", \%ccdconfhash);
 	foreach my $key (keys %ccdconfhash) {
-		@ccdconf=split(/\//,$ccdconfhash{$key}[1]);
 		if ($ccdname eq $ccdconfhash{$key}[0])
 		{
-			$errormessage=$errormessage.$Lang::tr{'ccd err nameexist'}."<br>";
+			$errormessage=$errormessage._('Name already exists.')."<br>";
 			return $errormessage;
 		}
-		my ($newip,$newsub) = split(/\//,$ccdnet);
-		if (&IpInSubnet($newip,$ccdconf[0],&iporsubtodec($ccdconf[1])))
+		if (&Network::ip_address_in_network($ip, $ccdconfhash{$key}[1]))
 		{
-			$errormessage=$errormessage.$Lang::tr{'ccd err issubnet'}." $ccdconfhash{$key}[0]<br>";
+			$errormessage=$errormessage._('Subnet address already in use.')." $ccdconfhash{$key}[0]<br>";
 			return $errormessage;
 		}
 	}
@@ -638,11 +441,9 @@ sub checksubnets
 		foreach my $key (keys %ipsecconf){
 			if ($ipsecconf{$key}[11] ne '' && $ipsecconf{$key}[36] eq ""){
 				foreach my $ipsecsubitem (split(/\|/, $ipsecconf{$key}[11])) {
-					my ($ipsecip,$ipsecsub) = split (/\//, $ipsecsubitem);
-					$ipsecsub=&iporsubtodec($ipsecsub);
 					if($ipsecconf{$key}[1] ne $ccdname){
-						if ( &IpInSubnet ($ip,$ipsecip,$ipsecsub) ){
-							$errormessage=$Lang::tr{'ccd err isipsecnet'}." Name:  $ipsecconf{$key}[1]";
+						if (&Network::ip_address_in_network($ip, $ipsecsubitem)){
+							$errormessage=_('The given subnet address is already used by an IPsec network.')." Name:  $ipsecconf{$key}[1]";
 							return $errormessage;
 						}
 					}
@@ -654,10 +455,9 @@ sub checksubnets
 	#check if we use the ipsec RW Network (if defined)
 	&readhash("${General::swroot}/vpn/settings", \%vpnconf);
 	if ($vpnconf{'RW_NET'} ne ''){
-		my ($ipsecrwnet,$ipsecrwsub)=split (/\//, $vpnconf{'RW_NET'});
-		if (&IpInSubnet($ip,$ipsecrwnet,&iporsubtodec($ipsecrwsub)))
+		if (&Network::ip_address_in_network($ip, $vpnconf{'RW_NET'}))
 		{
-			$errormessage=$errormessage.$Lang::tr{'ccd err isipsecrw'}."<br>";
+			$errormessage=$errormessage._('The given subnet address is already used by the IPsec rw network.')."<br>";
 			return $errormessage;
 		}
 	}
@@ -676,12 +476,11 @@ sub check_net_internal_range{
 	my ($ip,$cidr)=split(/\//,$network);
 	my %ownnet = %Network::ethernet;
 	my $errormessage;
-	$cidr=&iporsubtocidr($cidr);
 	#check if we use one of ipfire's networks (green,orange,blue)
-	if (($ownnet{'GREEN_NETADDRESS'}  	ne '' && $ownnet{'GREEN_NETADDRESS'} 	ne '0.0.0.0') && &IpInSubnet($ip,$ownnet{'GREEN_NETADDRESS'},&iporsubtodec($ownnet{'GREEN_NETMASK'}))){ $errormessage=$Lang::tr{'ccd err green'};return $errormessage;}
-	if (($ownnet{'ORANGE_NETADDRESS'}	ne '' && $ownnet{'ORANGE_NETADDRESS'} 	ne '0.0.0.0') && &IpInSubnet($ip,$ownnet{'ORANGE_NETADDRESS'},&iporsubtodec($ownnet{'ORANGE_NETMASK'}))){ $errormessage=$Lang::tr{'ccd err orange'};return $errormessage;}
-	if (($ownnet{'BLUE_NETADDRESS'} 	ne '' && $ownnet{'BLUE_NETADDRESS'} 	ne '0.0.0.0') && &IpInSubnet($ip,$ownnet{'BLUE_NETADDRESS'},&iporsubtodec($ownnet{'BLUE_NETMASK'}))){ $errormessage=$Lang::tr{'ccd err blue'};return $errormessage;}
-	if (($ownnet{'RED_NETADDRESS'} 		ne '' && $ownnet{'RED_NETADDRESS'} 		ne '0.0.0.0') && &IpInSubnet($ip,$ownnet{'RED_NETADDRESS'},&iporsubtodec($ownnet{'RED_NETMASK'}))){ $errormessage=$Lang::tr{'ccd err red'};return $errormessage;}
+	if (($ownnet{'GREEN_NETADDRESS'}  	ne '' && $ownnet{'GREEN_NETADDRESS'} 	ne '0.0.0.0') && &Network::ip_address_in_network($ip, "$ownnet{'GREEN_NETADDRESS'}/$ownnet{'GREEN_NETMASK'}")){ $errormessage=_('This is the GREEN subnet.');return $errormessage;}
+	if (($ownnet{'ORANGE_NETADDRESS'}	ne '' && $ownnet{'ORANGE_NETADDRESS'} 	ne '0.0.0.0') && &Network::ip_address_in_network($ip, "$ownnet{'ORANGE_NETADDRESS'}/$ownnet{'ORANGE_NETMASK'}")){ $errormessage=_('This is the ORANGE subnet.');return $errormessage;}
+	if (($ownnet{'BLUE_NETADDRESS'} 	ne '' && $ownnet{'BLUE_NETADDRESS'} 	ne '0.0.0.0') && &Network::ip_address_in_network($ip, "$ownnet{'BLUE_NETADDRESS'}/$ownnet{'BLUE_NETMASK'}")){ $errormessage=_('This is the BLUE subnet.');return $errormessage;}
+	if (($ownnet{'RED_NETADDRESS'} 		ne '' && $ownnet{'RED_NETADDRESS'} 		ne '0.0.0.0') && &Network::ip_address_in_network($ip, "$ownnet{'RED_NETADDRESS'}/$ownnet{'RED_NETMASK'}")){ $errormessage=_('This is the RED subnet.');return $errormessage;}
 }
 
 sub check_net_internal_exact{
@@ -689,138 +488,11 @@ sub check_net_internal_exact{
 	my ($ip,$cidr)=split(/\//,$network);
 	my %ownnet = %Network::ethernet;
 	my $errormessage;
-	$cidr=&iporsubtocidr($cidr);
 	#check if we use one of ipfire's networks (green,orange,blue)
-	if (($ownnet{'GREEN_NETADDRESS'}  	ne '' && $ownnet{'GREEN_NETADDRESS'} 	ne '0.0.0.0') && &Network::network_equal("$ownnet{'GREEN_NETADDRESS'}/$ownnet{'GREEN_NETMASK'}", $network)){ $errormessage=$Lang::tr{'ccd err green'};return $errormessage;}
-	if (($ownnet{'ORANGE_NETADDRESS'}	ne '' && $ownnet{'ORANGE_NETADDRESS'} 	ne '0.0.0.0') && &Network::network_equal("$ownnet{'ORANGE_NETADDRESS'}/$ownnet{'ORANGE_NETMASK'}", $network)){ $errormessage=$Lang::tr{'ccd err orange'};return $errormessage;}
-	if (($ownnet{'BLUE_NETADDRESS'} 	ne '' && $ownnet{'BLUE_NETADDRESS'} 	ne '0.0.0.0') && &Network::network_equal("$ownnet{'BLUE_NETADDRESS'}/$ownnet{'BLUE_NETMASK'}", $network)){ $errormessage=$Lang::tr{'ccd err blue'};return $errormessage;}
-	if (($ownnet{'RED_NETADDRESS'} 		ne '' && $ownnet{'RED_NETADDRESS'} 		ne '0.0.0.0') && &Network::network_equal("$ownnet{'RED_NETADDRESS'}/$ownnet{'RED_NETMASK'}", $network)){ $errormessage=$Lang::tr{'ccd err red'};return $errormessage;}
-}
-
-sub validport
-{
-	$_ = $_[0];
-
-	if (!/^\d+$/) {
-		return 0; }
-	if (/^0./) {
-		return 0; }
-	if ($_ >= 1 && $_ <= 65535) {
-		return 1; }
-	return 0;
-}
-
-sub validproxyport
-{
-	$_ = $_[0];
-
-	if (!/^\d+$/) {
-		return 0; }
-	if (/^0./) {
-		return 0; }
-	if ($_ == 53 || $_ == 222 || $_ == 444 || $_ == 81 ) {
-		return 0; }
-	elsif ($_ >= 1 && $_ <= 65535) {
-		return 1; }
-	return 0;
-}
-
-sub validmac
-{
-	my $checkmac = $_[0];
-	my $ot = '[0-9a-f]{2}'; # 2 Hex digits (one octet)
-	if ($checkmac !~ /^$ot:$ot:$ot:$ot:$ot:$ot$/i)
-	{
-		return 0;
-	}
-	return 1;
-}
-
-sub validhostname
-{
-	# Checks a hostname against RFC1035
-        my $hostname = $_[0];
-
-	# Hostname should be at least one character in length
-	# but no more than 63 characters
-	if (length ($hostname) < 1 || length ($hostname) > 63) {
-		return 0;}
-	# Only valid characters are a-z, A-Z, 0-9 and -
-	if ($hostname !~ /^[a-zA-Z0-9-]*$/) {
-		return 0;}
-	# First character can only be a letter or a digit
-	if (substr ($hostname, 0, 1) !~ /^[a-zA-Z0-9]*$/) {
-		return 0;}
-	# Last character can only be a letter or a digit
-	if (substr ($hostname, -1, 1) !~ /^[a-zA-Z0-9]*$/) {
-		return 0;}
-	return 1;
-}
-
-sub validdomainname
-{
-	my $part;
-
-	# Checks a domain name against RFC1035 and RFC2181
-        my $domainname = $_[0];
-	my @parts = split (/\./, $domainname);	# Split domain name at the '.'
-
-	foreach $part (@parts) {
-		# Each part should be at least one character in length
-		# but no more than 63 characters
-		if (length ($part) < 1 || length ($part) > 63) {
-			return 0;}
-		# Only valid characters are a-z, A-Z, 0-9, _ and -
-		if ($part !~ /^[a-zA-Z0-9_-]*$/) {
-			return 0;}
-	}
-	return 1;
-}
-
-sub validwildcarddomainname($) {
-	my $domainname = shift;
-
-	# Ignore any leading dots
-	if ($domainname =~ m/^\*\.([^\*]*)\*?/) {
-		$domainname = $1;
-	}
-
-	return &validdomainname($domainname);
-}
-
-sub validfqdn
-{
-	# Checks a fully qualified domain name against RFC1035 and RFC2181
-        my $fqdn = $_[0];
-	my @parts = split (/\./, $fqdn);	# Split FQDN at the '.'
-	if (scalar(@parts) < 2) {		# At least two parts should
-		return 0;}			# exist in a FQDN
-						# (i.e.hostname.domain)
-
-	for (my $index=0; $index < scalar(@parts); $index++) {
-		# Each part should be at least one character in length
-		# but no more than 63 characters
-		if (length ($parts[$index]) < 1 || length ($parts[$index]) > 63) {
-			return 0;}
-		if ($index eq 0) {
-			# This is the hostname part
-			# Only valid characters are a-z, A-Z, 0-9 and -
-			if ($parts[$index] !~ /^[a-zA-Z0-9-]*$/) {
-				return 0;}
-			# First character can only be a letter or a digit
-			if (substr ($parts[$index], 0, 1) !~ /^[a-zA-Z0-9]*$/) {
-				return 0;}
-			# Last character can only be a letter or a digit
-			if (substr ($parts[$index], -1, 1) !~ /^[a-zA-Z0-9]*$/) {
-				return 0;}
-		} else{
-			# This is the domain part
-			# Only valid characters are a-z, A-Z, 0-9, _ and -
-			if ($parts[$index] !~ /^[a-zA-Z0-9_-]*$/) {
-				return 0;}
-		}
-	}
-	return 1;
+	if (($ownnet{'GREEN_NETADDRESS'}  	ne '' && $ownnet{'GREEN_NETADDRESS'} 	ne '0.0.0.0') && &Network::network_equal("$ownnet{'GREEN_NETADDRESS'}/$ownnet{'GREEN_NETMASK'}", $network)){ $errormessage=_('This is the GREEN subnet.');return $errormessage;}
+	if (($ownnet{'ORANGE_NETADDRESS'}	ne '' && $ownnet{'ORANGE_NETADDRESS'} 	ne '0.0.0.0') && &Network::network_equal("$ownnet{'ORANGE_NETADDRESS'}/$ownnet{'ORANGE_NETMASK'}", $network)){ $errormessage=_('This is the ORANGE subnet.');return $errormessage;}
+	if (($ownnet{'BLUE_NETADDRESS'} 	ne '' && $ownnet{'BLUE_NETADDRESS'} 	ne '0.0.0.0') && &Network::network_equal("$ownnet{'BLUE_NETADDRESS'}/$ownnet{'BLUE_NETMASK'}", $network)){ $errormessage=_('This is the BLUE subnet.');return $errormessage;}
+	if (($ownnet{'RED_NETADDRESS'} 		ne '' && $ownnet{'RED_NETADDRESS'} 		ne '0.0.0.0') && &Network::network_equal("$ownnet{'RED_NETADDRESS'}/$ownnet{'RED_NETMASK'}", $network)){ $errormessage=_('This is the RED subnet.');return $errormessage;}
 }
 
 sub validportrange # used to check a port range
@@ -831,11 +503,11 @@ sub validportrange # used to check a port range
 
 	if (!($port =~ /^(\d+)\:(\d+)$/)) {
 
-		if (!(&validport($port))) {
+		if (!(&Network::check_port($port))) {
 			if ($srcdst eq 'src'){
-				return $Lang::tr{'source port numbers'};
+				return _('Source port must be a valid port number or port range.');
 			} else 	{
-				return $Lang::tr{'destination port numbers'};
+				return _('Destination port must be a valid port number or port range.');
 			}
 		}
 	}
@@ -844,39 +516,23 @@ sub validportrange # used to check a port range
 		my @ports = ($1, $2);
 		if ($1 >= $2){
 			if ($srcdst eq 'src'){
-				return $Lang::tr{'bad source range'};
+				return _('The Source port range has a first value that is greater than or equal to the second value.');
 			} else 	{
-				return $Lang::tr{'bad destination range'};
+				return _('The Destination port range has a first value that is greater than or equal to the second value.');
 			}
 		}
 		foreach $_ (@ports)
 		{
-			if (!(&validport($_))) {
+			if (!(&Network::check_port($_))) {
 				if ($srcdst eq 'src'){
-					return $Lang::tr{'source port numbers'};
+					return _('Source port must be a valid port number or port range.');
 				} else 	{
-					return $Lang::tr{'destination port numbers'};
+					return _('Destination port must be a valid port number or port range.');
 				}
 			}
 		}
 		return;
 	}
-}
-
-# Checks for a valid country code
-sub validcc($) {
-	my $cc = shift;
-
-	# Must contain of exactly two uppercase characters, or must be A1, A2, or A3
-	return ($cc =~ m/^([A-Z]{2}|A[123])$/);
-}
-
-sub IpInSubnet {
-	my $addr = shift;
-	my $network = shift;
-	my $netmask = shift;
-
-	return &Network::ip_address_in_network($addr, "$network/$netmask");
 }
 
 sub validemail {
@@ -953,159 +609,6 @@ sub findhasharraykey {
     }
 }
 
-#
-# Check if hostname.domain provided have IP provided
-# use gethostbyname to verify that
-# Params:
-#	IP
-#	hostname
-#	domain
-# Output
-#	1 IP matches host.domain
-#	0 not in sync
-#
-sub DyndnsServiceSync ($;$;$) {
-
-    my ($ip,$hostName,$domain) = @_;
-    my @addresses;
-
-    #fix me no ip GROUP, what is the name ?
-    $hostName =~ s/$General::noipprefix//;
-    if ($hostName) { #may be empty
-	$hostName = "$hostName.$domain";
-	@addresses = gethostbyname($hostName);
-    }
-
-    if ($addresses[0] eq '') {		   	# nothing returned ?
-	$hostName = $domain;   			# try resolving with domain only
-        @addresses = gethostbyname($hostName);
-    }
-
-    if ($addresses[0] ne '') { 		   	# got something ?
-	#&General::log("name:$addresses[0], alias:$addresses[1]");
-	# Build clear text list of IP
-	@addresses = map ( &Socket::inet_ntoa($_), @addresses[4..$#addresses]);
-	if (grep (/$ip/, @addresses)) {
-	    return 1;
-	}
-    }
-    return 0;
-}
-
-# Translate ICMP code to text
-# ref: http://www.iana.org/assignments/icmp-parameters
-sub GetIcmpDescription ($) {
-    my $index = shift;
-    my @icmp_description = (
-    'Echo Reply',			#0
-    'Unassigned',
-    'Unassigned',
-    'Destination Unreachable',
-    'Source Quench',
-    'Redirect',
-    'Alternate Host Address',
-    'Unassigned',
-    'Echo',
-    'Router Advertisement',
-    'Router Solicitation',		#10
-    'Time Exceeded',
-    'Parameter Problem',
-    'Timestamp',
-    'Timestamp Reply',
-    'Information Request',
-    'Information Reply',
-    'Address Mask Request',
-    'Address Mask Reply',
-    'Reserved (for Security)',
-    'Reserved (for Robustness Experiment)', #20
-    'Reserved',
-    'Reserved',
-    'Reserved',
-    'Reserved',
-    'Reserved',
-    'Reserved',
-    'Reserved',
-    'Reserved',
-    'Reserved',
-    'Traceroute',				#30
-    'Datagram Conversion Error',
-    'Mobile Host Redirect',
-    'IPv6 Where-Are-You',
-    'IPv6 I-Am-Here',
-    'Mobile Registration Request',
-    'Mobile Registration Reply',
-    'Domain Name Request',
-    'Domain Name Reply',
-    'SKIP',
-    'Photur',				#40
-    'Experimental');
-    if ($index>41) {return 'unknown'} else {return $icmp_description[$index]};
-}
-
-sub GetCoreUpdateVersion() {
-	my $core_update;
-
-	open(FILE, "/opt/pakfire/db/core/mine");
-	$core_update = <FILE>;
-	close(FILE);
-	chomp($core_update);
-
-	return $core_update;
-}
-
-sub MakeUserAgent() {
-	my $user_agent = "IPFire/$General::version";
-
-	my $core_update = &GetCoreUpdateVersion();
-	if ($core_update ne "") {
-		$user_agent .= "/$core_update";
-	}
-
-	return $user_agent;
-}
-
-sub RedIsWireless() {
-	# This function checks if a network device is a wireless device.
-
-	# Find the name of the network device.
-	my $device = $Network::ethernet{'RED_DEV'};
-
-	# Exit, if no device is configured.
-	return 0 if ($device eq "");
-
-	# Return 1 if the device is a wireless one.
-	my $path = "/sys/class/net/$device/wireless";
-	if (-d $path) {
-		return 1;
-	}
-
-	# Otherwise return zero.
-	return 0;
-}
-
-# Function to read a file with UTF-8 charset.
-sub read_file_utf8 ($) {
-	my ($file) = @_;
-
-	open my $in, '<:encoding(UTF-8)', $file or die "Could not open '$file' for reading $!";
-	local $/ = undef;
-	my $all = <$in>;
-	close $in;
-
-	return $all;
-}
-
-# Function to write a file with UTF-8 charset.
-sub write_file_utf8 ($) {
-	my ($file, $content) = @_;
-
-	open my $out, '>:encoding(UTF-8)', $file or die "Could not open '$file' for writing $!";;
-	print $out $content;
-	close $out;
-
-	return;
-}
-
 my $FIREWALL_RELOAD_INDICATOR = "${General::swroot}/firewall/reread";
 
 sub firewall_config_changed() {
@@ -1125,22 +628,6 @@ sub firewall_reload() {
 	&system("/usr/local/bin/firewallctrl");
 }
 
-# Function which will return the used interface for the red network zone (red0, ppp0, etc).
-# if you change this also check speed.cgi that include a local copy for systemload reasons
-sub get_red_interface() {
-	my $interface;
-	my $red_iface_file = "${General::swroot}/red/iface";
-
-	if (-e $red_iface_file) {
-		open(IFACE, "$red_iface_file") or die "Could not open $red_iface_file";
-		$interface = <IFACE>;
-		close(IFACE);
-		chomp $interface;
-	}
-
-	return $interface;
-}
-
 sub number_cpu_cores() {
 	open my $cpuinfo, "/proc/cpuinfo" or die "Can't open cpuinfo: $!\n";
 	my $cores = scalar (map /^processor/, <$cpuinfo>);
@@ -1149,90 +636,9 @@ sub number_cpu_cores() {
 	return $cores;
 }
 
-# Tiny function to grab a single IP-address from a given file.
-sub grab_address_from_file($) {
-	my ($file) = @_;
-
-	my $address;
-
-	# Check if the given file exists.
-	if(-f $file) {
-		# Open the file for reading.
-		open(FILE, $file) or die "Could not read from $file. $!\n";
-
-		# Read the address from the file.
-		$address = <FILE>;
-
-		# Close filehandle.
-		close(FILE);
-
-		# Remove newlines.
-		chomp($address);
-
-		# Check if the obtained address is valid.
-		if (&validip($address)) {
-			# Return the address.
-			return $address;
-		}
-	}
-
-	# Return nothing.
-	return;
-}
-
-# Function to get all configured and enabled nameservers.
-sub get_nameservers () {
-	my %settings;
-	my %servers;
-
-	my @nameservers;
-
-	# Read DNS configuration.
-	&readhash("$General::swroot/dns/settings", \%settings);
-
-	# Read configured DNS servers.
-	&readhasharray("$General::swroot/dns/servers", \%servers);
-
-	# Check if the ISP assigned server should be used.
-	if ($settings{'USE_ISP_NAMESERVERS'} eq "on") {
-		# Assign ISP nameserver files.
-		my @ISP_nameserver_files = ( "/var/run/dns1", "/var/run/dns2" );
-
-		# Loop through the array of ISP assigned DNS servers.
-		foreach my $file (@ISP_nameserver_files) {
-			# Grab the IP address.
-			my $address = &grab_address_from_file($file);
-
-			# Check if an address has been grabbed.
-			if ($address) {
-				# Add the address to the array of nameservers.
-				push(@nameservers, $address);
-			}
-		}
-	}
-
-	# Check if DNS servers are configured.
-	if (%servers) {
-		# Loop through the hash of configured DNS servers.
-		foreach my $id (keys %servers) {
-			my $address = $servers{$id}[0];
-			my $status = $servers{$id}[2];
-
-			# Check if the current processed server is enabled.
-			if ($status eq "enabled") {
-				# Add the address to the array of nameservers.
-				push(@nameservers, $address);
-			}
-		}
-	}
-
-	# Return the array.
-	return &uniq(@nameservers);
-}
-
 # Function to format a string containing the amount of bytes to
 # something human-readable.
-sub formatBytes {
+sub format_bytes {
 	# Private array which contains the units.
 	my @units = qw(B KB MB GB TB PB);
 
@@ -1248,47 +654,11 @@ sub formatBytes {
 		last if $bytes < 1024;
 
 		# Divide bytes amount with 1024.
-        	$bytes /= 1024;
-    	}
+		$bytes /= 1024;
+	}
 
 	# Return the divided and rounded bytes count and the unit.
 	return sprintf("%.2f %s", $bytes, $unit);
-}
-
-# Function to collect and generate a hash for translating protocol numbers into
-# their names.
-sub generateProtoTransHash () {
-	# File which contains the protocol definitions.
-	my $protocols_file = "/etc/protocols";
-
-	my %protocols = ();
-
-	# Open protocols file.
-	open(FILE, "$protocols_file") or die "Could not open $protocols_file. $!\n";
-
-	# Loop through the file.
-	while (my $line = <FILE>) {
-		# Skip comments.
-		next if ($line =~ /^\#/);
-
-		# Skip blank  lines.
-		next if ($line =~ /^\s*$/);
-
-		# Remove any newlines.
-		chomp($line);
-
-		# Split line content.
-		my ($protocol_lc, $number, $protocol_uc, $comment) = split(' ', $line);
-
-		# Add proto details to the hash of protocols.
-		$protocols{$number} = $protocol_uc;
-	}
-
-	# Close file handle.
-	close(FILE);
-
-	# Return the hash.
-	return %protocols;
 }
 
 # Cloud Stuff

@@ -31,26 +31,18 @@ require "${General::swroot}/header.pl";
 
 &Header::showhttpheaders();
 
-&Header::openpage($Lang::tr{'credits'}, 1, '');
+&Header::openpage(_('Credits'), 1, '');
 
 &Header::openbigbox('100%', 'center');
 
-&Header::openbox('100%', 'left', $Lang::tr{'donation'});
+&Header::openbox('100%', 'left', _('Donation'));
 
 print <<END
-<p>$Lang::tr{'loongfire-donation-text'}</p>
-
-<div align="center">
-	<a href="https://www.bpfire.net/donate.html">
-		<strong>$Lang::tr{'donation'}</strong>
-	</a>
-</div>
-
-<p>$Lang::tr{'donation-text'}</p>
+<p>@{[ _('<strong>IPFire</strong> is driven and maintained by volunteers in their free time. To keep this project running costs incurred, if you like to support us we would be pleased by a small donation.') ]}</p>
 
 <div align="center">
 	<a href="https://www.ipfire.org/donate">
-		<strong>$Lang::tr{'donation'}</strong>
+		<strong>@{[ _('Donation') ]}</strong>
 	</a>
 </div>
 END
@@ -62,7 +54,7 @@ END
 print <<END
 <br>
 <center>
-	$Lang::tr{'visit us at'}: <b><a href='https://www.ipfire.org/' target="_blank">https://www.ipfire.org/</a></b>
+	@{[ _('Visit Us At:') ]} <b><a href='https://www.ipfire.org/' target="_blank">https://www.ipfire.org/</a></b>
 </center>
 <br><br>
 
@@ -82,11 +74,11 @@ Jan Paul Tücking,
 Dirk Wagner,
 Marcel Lorenz,
 Leo-Andres Hofmann,
-Alf Høgemark,
 Robin Roevens,
+Alf Høgemark,
+Daniel Weismüller,
 Timo Eissler,
 Ben Schweikert,
-Daniel Weismüller,
 Peter Pfeiffer,
 Daniel Glanzmann,
 Heiner Schmeling,
@@ -94,30 +86,35 @@ Stephan Feddersen,
 Jon Murphy,
 Stéphane Pautrel,
 Tim FitzGeorge,
+Stephen Cuka,
 Jan Lentfer,
 Marcus Scholz,
 Ersan Yildirim,
 Jörn-Ingo Weigert,
+Peer Dietzmann,
 Alexander Koch,
 Wolfgang Apolinarski,
 Alfred Haas,
+Bernhard Bitsch,
 Lars Schuhmacher,
 Rene Zingel,
 Sascha Kilian,
-Bernhard Bitsch,
 Ronald Wiesinger,
 Florian Bührle,
 Justin Luth,
 Mathew McBride,
 Michael Eitelwein,
 Rob Brewer,
+Roberto Peña,
+Vincent Li,
 Alex Koch,
 Dominik Hassler,
 Larsen,
 Ramax Lo,
+Rico Hoppe,
 Gabriel Rolland,
 Marcel Follert,
-Rico Hoppe,
+Umberto Parma,
 Anton D. Seliverstov,
 Bernhard Bittner,
 Daniel Weismueller,
@@ -125,9 +122,10 @@ David Kleuker,
 Hans Horsten,
 Jakub Ratajczak,
 Jorrit de Jonge,
+Julio Lira,
 Przemek Zdroik,
-Roberto Peña,
 Sebastien GISLAIN,
+Tom H,
 Alexander Rudolf Gruber,
 Andrew Bellows,
 Axel Gembe,
@@ -147,6 +145,8 @@ Julian McConnell,
 Kay-Michael Köhler,
 Kim Wölfel,
 Logan Schmidt,
+Luca Trevisani,
+Ludwig Ertl,
 Markus Untersee,
 Nico Prenzel,
 Oliver Fuhrer,
@@ -158,8 +158,7 @@ Stefan Ferstl,
 Steffen Klammer,
 Thomas Cekal,
 Thomas Ebert,
-Timmothy Wilson,
-Umberto Parma
+Timmothy Wilson
 	<!-- END -->
 </p>
 END

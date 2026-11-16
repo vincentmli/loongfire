@@ -2,7 +2,7 @@
 ###############################################################################
 #                                                                             #
 # IPFire.org - A linux based firewall                                         #
-# Copyright (C) 2012  IPFire Team  <info@ipfire.org>                          #
+# Copyright (C) 2012-2025  IPFire Team  <info@ipfire.org>                     #
 #                                                                             #
 # This program is free software: you can redistribute it and/or modify        #
 # it under the terms of the GNU General Public License as published by        #
@@ -24,7 +24,7 @@
 
 use strict;
 
-# enable only the following on debugging purpose
+# only enable the following for debugging purposes
 #use warnings;
 #use CGI::Carp 'fatalsToBrowser';
 
@@ -79,7 +79,7 @@ if (open(FILE, "$datafile")) {
 &General::readhash("${General::swroot}/ethernet/settings", \%netsettings);
 
 # Toggle enable/disable field.
-if ($settings{'ACTION'} eq $Lang::tr{'toggle enable disable'}) {
+if ($settings{'ACTION'} eq _('Enable or Disable')) {
 	my @update;
 
 	foreach my $line (@configs) {
@@ -116,7 +116,7 @@ if ($settings{'ACTION'} eq $Lang::tr{'toggle enable disable'}) {
 	$settings{'ACTION'} = '';
 }
 
-if ($settings{'ACTION'} eq $Lang::tr{'add'}) {
+if ($settings{'ACTION'} eq _('Add')) {
 	# Validate input data.
 	$errormessage = ValidateInput("add");
 
@@ -154,7 +154,7 @@ if ($settings{'ACTION'} eq $Lang::tr{'add'}) {
 	}
 }
 
-if ($settings{'ACTION'} eq $Lang::tr{'edit'}) {
+if ($settings{'ACTION'} eq _('Edit')) {
 	foreach my $line (@configs) {
 		chomp($line);
 		my @config = split(/\,/, $line);
@@ -176,7 +176,7 @@ if ($settings{'ACTION'} eq $Lang::tr{'edit'}) {
 	}
 }
 
-if ($settings{'ACTION'} eq $Lang::tr{'update'}) {
+if ($settings{'ACTION'} eq _('Update')) {
 	$errormessage = ValidateInput("update");
 
 	unless ($errormessage) {
@@ -221,7 +221,7 @@ if ($settings{'ACTION'} eq $Lang::tr{'update'}) {
 	}
 }
 
-if ($settings{'ACTION'} eq $Lang::tr{'remove'}) {
+if ($settings{'ACTION'} eq _('Remove')) {
 	my @update;
 
 	foreach my $line (@configs) {
@@ -258,23 +258,23 @@ if ($settings{'ACTION'} eq '') { # First launch from GUI
 }
 
 sub showMainBox() {
-	&Header::openpage($Lang::tr{'wlan client configuration'}, 1, '');
+	&Header::openpage(_('Wireless Client Configuration'), 1, '');
 	&Header::openbigbox('100%', 'left', '', $errormessage);
 
-	&Header::openbox('100%', 'left', $Lang::tr{'wlan client configuration'});
+	&Header::openbox('100%', 'left', _('Wireless Client Configuration'));
 
 	print <<END;
 		<form method='POST' action='$ENV{'SCRIPT_NAME'}' style='text-align: center;'>
-			<input type='submit' name='ACTION' value='$Lang::tr{'wlan client new network'}' />
+			<input type='submit' name='ACTION' value='@{[ _('New Network') ]}' />
 		</form>
 
 		<br><hr><br>
 
 		<table width="100%" class='tbl'>
 			<tr>
-				<th align='center'>$Lang::tr{'wlan client ssid'}</th>
-				<th align='center'>$Lang::tr{'wlan client encryption'}</th>
-				<th align='center'>$Lang::tr{'priority'}</th>
+				<th align='center'>@{[ _('SSID') ]}</th>
+				<th align='center'>@{[ _('Encryption') ]}</th>
+				<th align='center'>@{[ _('Priority') ]}</th>
 				<th></th>
 				<th></th>
 				<th></th>
@@ -300,10 +300,10 @@ END
 		my $gdesc = '';
 		if ($config[2] eq 'on' ) {
 			$gif = 'on.gif';
-			$gdesc = $Lang::tr{'click to disable'};
+			$gdesc = _('Enabled (click to disable)');
 		} else {
 			$gif = 'off.gif';
-			$gdesc = $Lang::tr{'click to enable'};
+			$gdesc = _('Disabled (click to enable)');
 		}
 
 		# Colorize each line
@@ -315,62 +315,62 @@ END
 			$col="bgcolor='$color{'color22'}'";
 		}
 
-		my $encryption_mode = $Lang::tr{'unknown'};
+		my $encryption_mode = _('UNKNOWN');
 		if ($config[3] eq "NONE") {
-			$encryption_mode = $Lang::tr{'wlan client encryption none'};
+			$encryption_mode = _('None');
 		} elsif ($config[3] eq "WPA") {
-			$encryption_mode = $Lang::tr{'wlan client encryption wpa'};
+			$encryption_mode = _('WPA');
 		} elsif ($config[3] eq "WPA2") {
-			$encryption_mode = $Lang::tr{'wlan client encryption wpa2'};
+			$encryption_mode = _('WPA2');
 		} elsif ($config[3] eq "WPA3") {
-			$encryption_mode = $Lang::tr{'wlan client encryption wpa3'};
+			$encryption_mode = _('WPA3');
 		} elsif ($config[3] eq "EAP") {
-			$encryption_mode = $Lang::tr{'wlan client encryption eap'};
+			$encryption_mode = _('EAP');
 		}
 
 		if ($config[3] eq "EAP") {
 			if ($config[8] eq "PEAP") {
-				$encryption_mode .= " ($Lang::tr{'wlan client auth peap'})";
+				$encryption_mode .= " (@{[ _('PEAP') ]})";
 			} elsif ($config[8] eq "TTLS") {
-				$encryption_mode .= " ($Lang::tr{'wlan client auth ttls'})";
+				$encryption_mode .= " (@{[ _('TTLS') ]})";
 			} else {
-				$encryption_mode .= " ($Lang::tr{'wlan client auth auto'})";
+				$encryption_mode .= " (@{[ _('Auto') ]})";
 			}
 
 			$encryption_mode .= "<hr>";
 
 			if ($config[10]) {
-				$encryption_mode .= "<strong>$Lang::tr{'wlan client identity'}</strong>: ";
+				$encryption_mode .= "<strong>@{[ _('Identity') ]}</strong>: ";
 				$encryption_mode .= $config[10];
 			}
 
 			# Anonymous identity
 			if ($config[9]) {
 				$encryption_mode .= "<br>";
-				$encryption_mode .= "<strong>$Lang::tr{'wlan client anonymous identity'}</strong>: ";
+				$encryption_mode .= "<strong>@{[ _('Anonymous Identity') ]}</strong>: ";
 				$encryption_mode .= $config[9];
 			}
 
 		} elsif (($config[3] eq "WPA") || ($config[3] eq "WPA2")) {
-			my $wpa_pairwise = "$Lang::tr{'wlan client ccmp'} $Lang::tr{'wlan client and'} $Lang::tr{'wlan client tkip'}";
-			my $wpa_group = "$Lang::tr{'wlan client ccmp'} $Lang::tr{'wlan client and'} $Lang::tr{'wlan client tkip'}";
+			my $wpa_pairwise = _('CCMP and TKIP');
+			my $wpa_group = _('CCMP and TKIP');
 
 			if ($config[4] eq "CCMP-CCMP") {
-				$wpa_pairwise = $Lang::tr{'wlan client ccmp'};
-				$wpa_group = $Lang::tr{'wlan client ccmp'};
+				$wpa_pairwise = _('CCMP');
+				$wpa_group = _('CCMP');
 			} elsif ($config[4] eq "CCMP-TKIP") {
-				$wpa_pairwise = $Lang::tr{'wlan client ccmp'};
-				$wpa_group = $Lang::tr{'wlan client tkip'};
+				$wpa_pairwise = _('CCMP');
+				$wpa_group = _('TKIP');
 			} elsif ($config[4] eq "TKIP-TKIP") {
-				$wpa_pairwise = $Lang::tr{'wlan client tkip'};
-				$wpa_group = $Lang::tr{'wlan client tkip'};
+				$wpa_pairwise = _('TKIP');
+				$wpa_group = _('TKIP');
 			}
 
 			$encryption_mode .= "<hr>";
-			$encryption_mode .= "<strong>$Lang::tr{'wlan client pairwise key algorithm'}</strong>: ";
+			$encryption_mode .= "<strong>@{[ _('PKA') ]}</strong>: ";
 			$encryption_mode .= $wpa_pairwise;
 			$encryption_mode .= "<br>";
-			$encryption_mode .= "<strong>$Lang::tr{'wlan client group key algorithm'}</strong>: ";
+			$encryption_mode .= "<strong>@{[ _('GKA') ]}</strong>: ";
 			$encryption_mode .= $wpa_group;
 		}
 
@@ -380,22 +380,22 @@ END
 				<td align='center' $col>$config[7]</td>
 				<td align='center' width='5%' $col>
 					<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-						<input type='hidden' name='ACTION' value='$Lang::tr{'toggle enable disable'}' />
-						<input type='image' name='$Lang::tr{'toggle enable disable'}' src='/images/$gif' alt='$gdesc' title='$gdesc' />
+						<input type='hidden' name='ACTION' value='@{[ _('Enable or Disable') ]}' />
+						<input type='image' name='@{[ _('Enable or Disable') ]}' src='/images/$gif' alt='$gdesc' title='$gdesc' />
 						<input type='hidden' name='ID' value='$config[0]' />
 					</form>
 				</td>
 				<td align='center' width='5%' $col>
 					<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-						<input type='hidden' name='ACTION' value='$Lang::tr{'edit'}' />
-						<input type='image' name='$Lang::tr{'edit'}' src='/images/edit.gif' alt='$Lang::tr{'edit'}' title='$Lang::tr{'edit'}' />
+						<input type='hidden' name='ACTION' value='@{[ _('Edit') ]}' />
+						<input type='image' name='@{[ _('Edit') ]}' src='/images/edit.gif' alt='@{[ _('Edit') ]}' title='@{[ _('Edit') ]}' />
 						<input type='hidden' name='ID' value='$config[0]' />
 					</form>
 				</td>
 				<td align='center' width='5%' $col>
 					<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-						<input type='hidden' name='ACTION' value='$Lang::tr{'remove'}' />
-						<input type='image' name='$Lang::tr{'remove'}' src='/images/delete.gif' alt='$Lang::tr{'remove'}' title='$Lang::tr{'remove'}' />
+						<input type='hidden' name='ACTION' value='@{[ _('Remove') ]}' />
+						<input type='image' name='@{[ _('Remove') ]}' src='/images/delete.gif' alt='@{[ _('Remove') ]}' title='@{[ _('Remove') ]}' />
 						<input type='hidden' name='ID' value='$config[0]' />
 					</form>
 				</td>
@@ -410,18 +410,18 @@ END
 		print <<END;
 			<table>
 				<tr>
-					<td class='boldbase'>&nbsp;<b>$Lang::tr{'legend'}:&nbsp;</b></td>
-					<td><img src='/images/on.gif' alt='$Lang::tr{'click to disable'}' /></td>
-					<td class='base'>$Lang::tr{'click to disable'}</td>
+					<td class='boldbase'>&nbsp;<b>@{[ _('Legend:') ]}&nbsp;</b></td>
+					<td><img src='/images/on.gif' alt='@{[ _('Enabled (click to disable)') ]}' /></td>
+					<td class='base'>@{[ _('Enabled (click to disable)') ]}</td>
 					<td>&nbsp;&nbsp;</td>
-					<td><img src='/images/off.gif' alt='$Lang::tr{'click to enable'}' /></td>
-					<td class='base'>$Lang::tr{'click to enable'}</td>
+					<td><img src='/images/off.gif' alt='@{[ _('Disabled (click to enable)') ]}' /></td>
+					<td class='base'>@{[ _('Disabled (click to enable)') ]}</td>
 					<td>&nbsp;&nbsp;</td>
-					<td><img src='/images/edit.gif' alt='$Lang::tr{'edit'}' /></td>
-					<td class='base'>$Lang::tr{'edit'}</td>
+					<td><img src='/images/edit.gif' alt='@{[ _('Edit') ]}' /></td>
+					<td class='base'>@{[ _('Edit') ]}</td>
 					<td>&nbsp;&nbsp;</td>
-					<td><img src='/images/delete.gif' alt='$Lang::tr{'remove'}' /></td>
-					<td class='base'>$Lang::tr{'remove'}</td>
+					<td><img src='/images/delete.gif' alt='@{[ _('Remove') ]}' /></td>
+					<td class='base'>@{[ _('Remove') ]}</td>
 				</tr>
 			</table>
 END
@@ -437,21 +437,21 @@ END
 }
 
 sub showEditBox() {
-	&Header::openpage($Lang::tr{'wlan client configuration'}, 1, '');
+	&Header::openpage(_('Wireless Client Configuration'), 1, '');
 	&Header::openbigbox('100%', 'left', '', $errormessage);
 
 	if ($errormessage) {
-		&Header::openbox('100%', 'left', $Lang::tr{'error messages'});
+		&Header::openbox('100%', 'left', _('Error Messages'));
 		print "<font class='base'>$errormessage&nbsp;</font>";
 		&Header::closebox();
 	}
 
-	my $buttontext = $Lang::tr{'add'};
+	my $buttontext = _('Add');
 	if ($settings{'ID'} ne '') {
-		$buttontext = $Lang::tr{'update'};
-		&Header::openbox('100%', 'left', $Lang::tr{'wlan client edit entry'});
+		$buttontext = _('Update');
+		&Header::openbox('100%', 'left', _('Edit Wireless Client Configuration'));
 	} else {
-		&Header::openbox('100%', 'left', $Lang::tr{'wlan client new entry'});
+		&Header::openbox('100%', 'left', _('Create New Wireless Client Configuration'));
 		$settings{'ENABLED'} = 'on';
 	}
 	my $action = $buttontext;
@@ -494,26 +494,26 @@ sub showEditBox() {
 
 			<table width='100%'>
 				<tr>
-					<td class='base' width='20%'>$Lang::tr{'wlan client ssid'}:</td>
+					<td class='base' width='20%'>@{[ _('SSID:') ]}</td>
 					<td width='40%'><input type='text' name='SSID' value="$settings{'SSID'}" size='25'/></td>
-					<td class='base' width='10%'>$Lang::tr{'enabled'}</td>
+					<td class='base' width='10%'>@{[ _('Enabled:') ]}</td>
 					<td width='30%'><input type='checkbox' name='ENABLED' $checked{'ENABLED'} /></td>
 				</tr>
 				<tr>
-					<td class='base' width='20%'>$Lang::tr{'wlan client encryption'}:</td>
+					<td class='base' width='20%'>@{[ _('Encryption:') ]}</td>
 					<td width='40%'>
 						<select name='ENCRYPTION'>
-							<option value="NONE" $selected{'ENCRYPTION'}{'NONE'}>$Lang::tr{'wlan client encryption none'}</option>
-							<option value="EAP"  $selected{'ENCRYPTION'}{'EAP'}>$Lang::tr{'wlan client encryption eap'}</option>
-							<option value="WPA3" $selected{'ENCRYPTION'}{'WPA3'}>$Lang::tr{'wlan client encryption wpa3'}</option>
-							<option value="WPA2" $selected{'ENCRYPTION'}{'WPA2'}>$Lang::tr{'wlan client encryption wpa2'}</option>
-							<option value="WPA"  $selected{'ENCRYPTION'}{'WPA'}>$Lang::tr{'wlan client encryption wpa'}</option>
+							<option value="NONE" $selected{'ENCRYPTION'}{'NONE'}>@{[ _('None') ]}</option>
+							<option value="EAP"  $selected{'ENCRYPTION'}{'EAP'}>@{[ _('EAP') ]}</option>
+							<option value="WPA3" $selected{'ENCRYPTION'}{'WPA3'}>@{[ _('WPA3') ]}</option>
+							<option value="WPA2" $selected{'ENCRYPTION'}{'WPA2'}>@{[ _('WPA2') ]}</option>
+							<option value="WPA"  $selected{'ENCRYPTION'}{'WPA'}>@{[ _('WPA') ]}</option>
 						</select>
 					</td>
 					<td colspan="2" width='40%'></td>
 				</tr>
 				<tr>
-					<td class='base' width='20%'>$Lang::tr{'wlan client psk'}:&nbsp;</td>
+					<td class='base' width='20%'>@{[ _('Pre-Shared Key:') ]}&nbsp;</td>
 					<td width='40%'><input type='password' name='PSK' value="$settings{'PSK'}" size='25'/></td>
 					<td colspan="2" width='40%'></td>
 				</tr>
@@ -523,26 +523,26 @@ sub showEditBox() {
 			<hr>
 
 			<strong>
-				$Lang::tr{'wlan client authentication settings'}:
+				@{[ _('Authentication Settings:') ]}
 			</strong>
 
 			<table width='100%'>
 				<tr>
 					<td class='base' width='20%'>
-						$Lang::tr{'wlan client eap authentication method'}:
+						@{[ _('EAP Authentication Method:') ]}
 					</td>
 					<td width='40%'>
 						<select name='AUTH'>
-							<option value="" $selected{'AUTH'}{''}>$Lang::tr{'wlan client auth auto'}</option>
-							<option value="PEAP" $selected{'AUTH'}{'PEAP'}>$Lang::tr{'wlan client auth peap'}</option>
-							<option value="TTLS" $selected{'AUTH'}{'TTLS'}>$Lang::tr{'wlan client auth ttls'}</option>
+							<option value="" $selected{'AUTH'}{''}>@{[ _('Auto') ]}</option>
+							<option value="PEAP" $selected{'AUTH'}{'PEAP'}>@{[ _('PEAP') ]}</option>
+							<option value="TTLS" $selected{'AUTH'}{'TTLS'}>@{[ _('TTLS') ]}</option>
 						</select>
 					</td>
 					<td colspan="2" width='40%'></td>
 				</tr>
 				<tr>
 					<td class='base' width='20%'>
-						$Lang::tr{'wlan client anonymous identity'}:
+						@{[ _('Anonymous Identity:') ]}
 					</td>
 					<td width='40%'>
 						<input type="text" name="ANONYMOUS" value="$settings{"ANONYMOUS"}" size="25" />
@@ -551,7 +551,7 @@ sub showEditBox() {
 				</tr>
 				<tr>
 					<td class='base' width='20%'>
-						$Lang::tr{'wlan client identity'}:
+						@{[ _('Identity:') ]}
 					</td>
 					<td width='40%'>
 						<input type="text" name="IDENTITY" value="$settings{"IDENTITY"}" size="25" />
@@ -560,7 +560,7 @@ sub showEditBox() {
 				</tr>
 				<tr>
 					<td class='base' width='20%'>
-						$Lang::tr{'wlan client password'}:
+						@{[ _('Password:') ]}
 					</td>
 					<td width='40%'>
 						<input type="password" name="PASSWORD" value="$settings{"PASSWORD"}" size="25" />
@@ -574,37 +574,37 @@ sub showEditBox() {
 
 
 			<strong>
-				$Lang::tr{'wlan client advanced settings'}:
+				@{[ _('Advanced Settings:') ]}
 			</strong>
 
 			<table width='100%'>
 				<tr>
 					<td class='base' width='20%'>
-						$Lang::tr{'wlan client wpa mode'}:
+						@{[ _('WPA Mode:') ]}
 					</td>
 					<td width='40%'>
 						<select name='WPA_MODE'>
-							<option value="" $selected{'WPA_MODE'}{''}>$Lang::tr{'wlan client wpa mode all'}</option>
-							<option value="CCMP-CCMP" $selected{'WPA_MODE'}{'CCMP-CCMP'}>$Lang::tr{'wlan client wpa mode ccmp ccmp'}</option>
-							<option value="CCMP-TKIP" $selected{'WPA_MODE'}{'CCMP-TKIP'}>$Lang::tr{'wlan client wpa mode ccmp tkip'}</option>
-							<option value="TKIP-TKIP" $selected{'WPA_MODE'}{'TKIP-TKIP'}>$Lang::tr{'wlan client wpa mode tkip tkip'}</option>
+							<option value="" $selected{'WPA_MODE'}{''}>@{[ _('Auto') ]}</option>
+							<option value="CCMP-CCMP" $selected{'WPA_MODE'}{'CCMP-CCMP'}>@{[ _('CCMP-CCMP') ]}</option>
+							<option value="CCMP-TKIP" $selected{'WPA_MODE'}{'CCMP-TKIP'}>@{[ _('CCMP-TKIP') ]}</option>
+							<option value="TKIP-TKIP" $selected{'WPA_MODE'}{'TKIP-TKIP'}>@{[ _('TKIP-TKIP') ]}</option>
 						</select>
 					</td>
 					<td colspan="2" width='40%'>
-						<em>($Lang::tr{'wlan client pairwise key group key'})</em>
+						<em>(@{[ _('Pairwise Key/Group Key') ]})</em>
 					</td>
 				</tr>
 				<tr>
 					<td class='base' width='20%'>
-						$Lang::tr{'priority'}:
+						@{[ _('Priority:') ]}
 					</td>
 					<td width='40%'>
 						<select name='PRIO'>
-							<option value="0" $selected{'PRIO'}{'0'}>0 ($Lang::tr{'least preferred'})</option>
+							<option value="0" $selected{'PRIO'}{'0'}>0 (@{[ _('Least Preferred') ]})</option>
 							<option value="1" $selected{'PRIO'}{'1'}>1</option>
 							<option value="2" $selected{'PRIO'}{'2'}>2</option>
 							<option value="3" $selected{'PRIO'}{'3'}>3</option>
-							<option value="4" $selected{'PRIO'}{'4'}>4 ($Lang::tr{'most preferred'})</option>
+							<option value="4" $selected{'PRIO'}{'4'}>4 (@{[ _('Most Preferred') ]})</option>
 						</select>
 					</td>
 					<td colspan="2" width='40%'></td>
@@ -654,17 +654,17 @@ sub ShowStatus() {
 	# End here, if no there is no input.
 	return if (!keys %status);
 
-	&Header::openbox('100%', 'left', $Lang::tr{'status'});
+	&Header::openbox('100%', 'left', _('Status'));
 
 	if ($status{'ssid'} eq "") {
-		print "<p>$Lang::tr{'wlan client disconnected'}</p>";
+		print "<p>@{[ _('Disconnected') ]}</p>";
 
 	} else {
 		print <<END;
 			<table width='100%'>
 				<tr>
 					<td width='20%'>
-						$Lang::tr{'wlan client ssid'}
+						@{[ _('SSID') ]}
 					</td>
 					<td width='80%'>
 						$status{'ssid'}
@@ -672,7 +672,7 @@ sub ShowStatus() {
 				</tr>
 				<tr>
 					<td width='20%'>
-						$Lang::tr{'wlan client bssid'}
+						@{[ _('BSSID') ]}
 					</td>
 					<td width='80%'>
 						$status{'bssid'}
@@ -684,10 +684,10 @@ END
 			print <<END;
 				<tr>
 					<td width='20%'>
-						$Lang::tr{'wlan client management frame protection'}
+						@{[ _('Management Frame Protection') ]}
 					</td>
 					<td width='80%'>
-						$Lang::tr{'active'}
+						@{[ _('Active') ]}
 					</td>
 				</tr>
 END
@@ -700,12 +700,12 @@ END
 			print <<END;
 				<tr>
 					<td colspan='2'>
-						<strong>$Lang::tr{'wlan client encryption eap'}</strong>
+						<strong>@{[ _('EAP') ]}</strong>
 					</td>
 				</tr>
 				<tr>
 					<td width='20%'>
-						$Lang::tr{'wlan client eap state'}
+						@{[ _('EAP Status') ]}
 					</td>
 					<td width='80%'>
 						$status{'EAP state'}
@@ -713,7 +713,7 @@ END
 				</tr>
 				<tr>
 					<td width='20%'>
-						$Lang::tr{'wlan client method'}
+						@{[ _('Method') ]}
 					</td>
 					<td width='80%'>
 						$selected_method
@@ -721,7 +721,7 @@ END
 				</tr>
 				<tr>
 					<td width='20%'>
-						$Lang::tr{'wlan client tls version'}
+						@{[ _('TLS Version') ]}
 					</td>
 					<td width='80%'>
 						$status{'eap_tls_version'}
@@ -729,7 +729,7 @@ END
 				</tr>
 				<tr>
 					<td width='20%'>
-						$Lang::tr{'wlan client tls cipher'}
+						@{[ _('TLS Cipher') ]}
 					</td>
 					<td width='80%'>
 						$status{'EAP TLS cipher'}
@@ -737,7 +737,7 @@ END
 				</tr>
 				<tr>
 					<td width='20%'>
-						$Lang::tr{'wlan client eap phase2 method'}
+						@{[ _('EAP Phase 2 Method') ]}
 					</td>
 					<td width='80%'>
 						$status{"${selected_method}v0 Phase2 method"}
@@ -751,7 +751,7 @@ END
 				print <<END;
 				<tr>
 					<td colspan='2'>
-						<strong>$Lang::tr{'wlan client encryption wpa3'}</strong>
+						<strong>@{[ _('WPA3') ]}</strong>
 					</td>
 				</tr>
 END
@@ -759,7 +759,7 @@ END
 				print <<END;
 				<tr>
 					<td colspan='2'>
-						<strong>$Lang::tr{'wlan client encryption wpa'}</strong>
+						<strong>@{[ _('WPA') ]}</strong>
 					</td>
 				</tr>
 END
@@ -768,7 +768,7 @@ END
 			print <<END;
 				<tr>
 					<td width='20%'>
-						$Lang::tr{'wlan client pairwise cipher'}
+						@{[ _('Pairwise Cipher') ]}
 					</td>
 					<td width='80%'>
 						$status{'pairwise_cipher'}
@@ -776,7 +776,7 @@ END
 				</tr>
 				<tr>
 					<td width='20%'>
-						$Lang::tr{'wlan client group cipher'}
+						@{[ _('Group Cipher') ]}
 					</td>
 					<td width='80%'>
 						$status{'group_cipher'}
@@ -852,11 +852,11 @@ sub ValidateInput($) {
 
 	# Check for duplicate SSIDs.
 	if (($mode eq "add") && (DuplicateSSID($settings{'SSID'}))) {
-		return "$Lang::tr{'wlan client duplicate ssid'}: $settings{'SSID'}";
+		return "@{[ _('Duplicate SSID:') ]} $settings{'SSID'}";
 
 	# Check for invalid key length.
 	} elsif (ValidKeyLength($settings{'ENCRYPTION'}, $settings{'PSK'})) {
-		return "$Lang::tr{'wlan client invalid key length'}";
+		return _('Invalid key length.');
 	}
 
 	# Reset WPA mode, if WPA(2) is not selected.

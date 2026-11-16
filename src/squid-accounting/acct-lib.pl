@@ -476,7 +476,7 @@ sub pdf2 {
 		# Seitenwechsel ermitteln
 		if ($y % 18 == 0) {
 			$txt1->translate(390, 120);
-			$txt1->text($Lang::tr{'acct pdf zwsum'}); #Pos
+			$txt1->text(_('Subtotal')); #Pos
 			$zwsum=sprintf("%.2f",($zwsum));
 			$txt1->translate(540, 120);
 			$txt1->text_right("$zwsum".decode('utf8',$cur)); #Pos
@@ -582,15 +582,15 @@ sub pdf2 {
 
 		# Titles
 		$txt1->translate(65,520);
-		$txt1->text($Lang::tr{'acct pos'}); #Pos
+		$txt1->text(_('Pos.')); #Pos
 		$txt1->translate(95, 520);
-		$txt1->text($Lang::tr{'acct name'}); #Host/Name
+		$txt1->text(_('Description')); #Host/Name
 		$txt1->translate(285, 520);
-		$txt1->text($Lang::tr{'acct amount'}); #Traffic
+		$txt1->text(_('Amount')); #Traffic
 		$txt1->translate(390, 520);
-		$txt1->text($Lang::tr{'acct cent1'}); #Price /MB
+		$txt1->text(_('Price MB')); #Price /MB
 		$txt1->translate(435, 520);
-		$txt1->text($Lang::tr{'acct pdf price'}); #Sum
+		$txt1->text(_('Price')); #Sum
 
 	####################################################################
 		#Fill Recipient address
@@ -622,7 +622,7 @@ sub pdf2 {
 		my $send_bank ="$bank";
 
 		$txt5->translate(420, 725);
-		$txt5->text(decode('utf8',$Lang::tr{'acct pdf prov'}));
+		$txt5->text(decode('utf8',_('Sender')));
 		$txt5->translate(420, 715);
 		$txt5->text(decode('utf8',$send_name));
 		my $j=705;
@@ -640,45 +640,45 @@ sub pdf2 {
 		my $i=680;
 		if($tel_host){
 			$txt4->translate(420, $i);
-			$txt4->text($Lang::tr{'acct tel'}); #Tel
+			$txt4->text(_('Telephone')); #Tel
 			$txt4->translate(480, $i);
 			$txt4->text($tel_host); #Telnr
 			$i=$i-8;
 		}
 		if($fax_host){
 			$txt4->translate(420, $i);
-			$txt4->text($Lang::tr{'acct fax'}); #Fax
+			$txt4->text(_('Fax')); #Fax
 			$txt4->translate(480, $i);
 			$txt4->text($fax_host); #Faxnr
 			$i=$i-8;
 		}
 		if($internet){
 			$txt4->translate(420, $i);
-			$txt4->text($Lang::tr{'acct inet'}); #Internet
+			$txt4->text(_('Internet')); #Internet
 			$txt4->translate(480, $i);
 			$txt4->text($internet); #www-address
 			$i=$i-8;
 		}
 		$txt5->translate(420, 650);
-		$txt5->text(decode('utf8',$Lang::tr{'acct bank'})); #"BANK"
+		$txt5->text(decode('utf8',_('Bank'))); #"BANK"
 		$txt4->lead(7); 
 		$txt4->translate(420, 640);
 		$txt4->paragraph(decode('utf8',$bank), 130, 20, -align => "justify"); #Bankname
 		if($iban){
 			$txt4->translate(420, 625);
-			$txt4->text($Lang::tr{'acct iban'}); #iban
+			$txt4->text(_('IBAN')); #iban
 			$txt4->translate(480, 625);
 			$txt4->text(decode('utf8',$iban)); #iban
 			$txt4->translate(420, 619);
-			$txt4->text($Lang::tr{'acct bic'}); #bic
+			$txt4->text(_('BIC')); #bic
 			$txt4->translate(480, 619);
 			$txt4->text(decode('utf8',$bic)); #bic
 		}
 		if($blz){
 			$txt4->translate(420, 613);
-			$txt4->text($Lang::tr{'acct blz'}); #blz
+			$txt4->text(_('Bank Code')); #blz
 			$txt4->translate(420, 607);
-			$txt4->text($Lang::tr{'acct kto'}); #kto
+			$txt4->text(_('Account Number')); #kto
 			$txt4->translate(480, 613);
 			$txt4->text(decode('utf8',$blz)); #blz
 			$txt4->translate(480, 607);
@@ -687,12 +687,12 @@ sub pdf2 {
 
 		#Print USTID and optional HRB
 		$txt4->translate(420, 590);
-		$txt4->text($Lang::tr{'acct ustid'}); #USTID
+		$txt4->text(_('USt-ID')); #USTID
 		$txt4->translate(480, 590);
 		$txt4->text($stnr); #ustid
 		if($hrb){
 			$txt4->translate(420, 580);
-			$txt4->text($Lang::tr{'acct hrb'}); #USTID
+			$txt4->text(_('HRB-No')); #USTID
 			$txt4->translate(480, 580);
 			$txt4->text($hrb); #ustid
 		}
@@ -700,15 +700,15 @@ sub pdf2 {
 
 		#Print Date, Pages ....
 		$txt3->translate(59, 545);
-		$txt3->text($Lang::tr{'acct pdf billtxt'});
+		$txt3->text(_('Bill'));
 		$txt1->translate(160, 545);
-		$txt1->text("$no $Lang::tr{'acct billnr'}");
+		$txt1->text("$no @{[ _('(always state bill number)') ]}");
 		$txt1->translate(60, 532);
-		$txt1->text("$Lang::tr{'acct pdf time'} $month/$year");
+		$txt1->text("@{[ _('Accounting') ]} $month/$year");
 		$txt1->translate(545, 550);
-		$txt1->text_right("$Lang::tr{'acct pdf date'} $fulldate");
+		$txt1->text_right("@{[ _('Date') ]} $fulldate");
 		$txt1->translate(545, 532);
-		$txt1->text_right("$Lang::tr{'acct pdf page'} $aktpage / $anz");
+		$txt1->text_right("@{[ _('Page') ]} $aktpage / $anz");
 
 		if ($a1 eq '999'){last;}
 		#Print DATA from array to Position table
@@ -756,7 +756,7 @@ sub pdf2 {
 
 	# Last Line in positiontable prints the sum of all traffic (therefor txt2 which is BOLD)
 	$txt2->translate(95, 205);
-	$txt2->text($Lang::tr{'acct pdf sum1'});	#SUM
+	$txt2->text(_('Sum'));	#SUM
 	$txt2->translate(427, 205);
 	$txt2->text_right($cent);					#cent
 	$txt2->translate(380, 205);
@@ -765,17 +765,17 @@ sub pdf2 {
 	$txt2->translate(540, 205);
 	$txt2->text_right("$sum1 ".decode('utf8',$cur));				#SUM Eur
 	$txt->translate(390, 150);
-	$txt->text($Lang::tr{'acct pdf sum1'});
+	$txt->text(_('Sum'));
 	$txt->translate(540, 150);
 	$txt->text_right("$sum1 ".decode('utf8',$cur));
 	$txt->translate(390, 135);
 	my $endsum=$sum1;
-	$txt->text("$Lang::tr{'acct mwst_name'} $mwst%");
+	$txt->text("@{[ _('VAT') ]} $mwst%");
 	my $sum1=sprintf("%.2f",($sum1/100*$mwst));
 	$txt->translate(540, 135);
 	$txt->text_right("$sum1 ".decode('utf8',$cur));
 	$txt2->translate(390, 120);
-	$txt2->text($Lang::tr{'acct sum total'});
+	$txt2->text(_('Total'));
 	my $endsum=sprintf("%.2f",($sum1+$endsum));
 	$txt2->translate(540, 120);
 	$txt2->text_right("$endsum ".decode('utf8',$cur));
@@ -847,7 +847,7 @@ sub pngsize {
 		my $PNG = $1;
 		($width,$height) = unpack( "NN", $PNG );
 	} else { 
-		$width=$Lang::tr{'acct invalid png'};
+		$width=_('Invalid PNG File');
 	};
 	return ($width,$height);
 }

@@ -9,7 +9,7 @@ Standard commands:
 Maintainer and advanced commands:
   check-manualpages	Check the manual pages for broken links
   find-dependencies	Confirm needed libraries are included in build
-  lang			Check translations for missing or obsolete strings
+  lang			Update the translations (po/*.po) from the source code
   shell			Enter a shell inside the chroot. Used to tune lfs script
   			  and/or during kernel upgrade to rebuild new .config file
   toolchain		Create toolchain package (if not downloaded via `make gettoolchain`)

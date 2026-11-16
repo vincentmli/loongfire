@@ -36,7 +36,7 @@ my %mainsettings = ();
 &General::readhash("${General::swroot}/main/settings", \%mainsettings);
 &General::readhash("/srv/web/ipfire/html/themes/ipfire/include/colors.txt", \%color);
 
-my $buttontext = $Lang::tr{'add'};
+my $buttontext = _('Add');
 my $hiddenvalue = 'add';
 my $day;
 my $hour;
@@ -102,13 +102,13 @@ my $i=0;
 for ($i = 1; $i <= $CONNSCHED::maxprofiles; $i++)
 {
   %temppppsettings = ();
-  $temppppsettings{'PROFILENAME'} = $Lang::tr{'empty'};
+  $temppppsettings{'PROFILENAME'} = _('This field may be left blank');
   &General::readhash("${General::swroot}/ppp/settings-$i", \%temppppsettings);
   $profilenames[$i] = $temppppsettings{'PROFILENAME'};
 }
 
 &Header::showhttpheaders();
-&Header::openpage($Lang::tr{'connscheduler'}, 1, '');
+&Header::openpage(_('Connection Scheduler'), 1, '');
 &Header::openbigbox('100%', 'left', '', '');
 
 
@@ -233,7 +233,7 @@ if ( $cgiparams{'ACTION'} eq 'edit' )
 
   $comment = $CONNSCHED::config[$cgiparams{'ID'}]{'COMMENT'};
 
-  $buttontext = $Lang::tr{'update'};
+  $buttontext = _('Update');
   $hiddenvalue = 'update';
 }
 
@@ -269,13 +269,13 @@ if ( ($cgiparams{'ACTION'} eq 'down') || ($cgiparams{'ACTION'} eq 'up') )
 # Add / Edit Box
 #
 
-&Header::openbox('100%', 'left', $Lang::tr{'ConnSched add action'});
+&Header::openbox('100%', 'left', _('Add Action'));
 
 print <<END
 <form method='post' name='addevent' action='$ENV{'SCRIPT_NAME'}'>
 <table width='100%' border='0' cellspacing='6' cellpadding='0'>
 <tr>
-<td width='15%' class='base'>$Lang::tr{'ConnSched time'}&nbsp;<img src='/blob.gif' alt='*' /></td>
+<td width='15%' class='base'>@{[ _('Time:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
 <td><select name='ACTION_HOUR'>
 END
 ;
@@ -308,18 +308,18 @@ for ($minute = 0; $minute <= 55; $minute += 5)
 print <<END
 </select></td></tr>
 <tr><td colspan='2'><br><br></td></tr>
-<tr><td width='15%' class='base'>$Lang::tr{'ConnSched action'}&nbsp;<img src='/blob.gif' alt='*' /></td><td>
+<tr><td width='15%' class='base'>@{[ _('Action:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td><td>
 <input type='radio' value='CONNECT' name='ACTION_ACTION' $checked_connect />&nbsp;<select name='ACTION_CONNECT'>
-<option value='reconnect' $selected{'reconnect'}>$Lang::tr{'ConnSched reconnect'}</option>
-<option value='dial' $selected{'dial'}>$Lang::tr{'ConnSched dial'}</option>
-<option value='hangup' $selected{'hangup'}>$Lang::tr{'ConnSched hangup'}</option>
-<option value='reboot' $selected{'reboot'}>$Lang::tr{'ConnSched reboot'}</option>
-<option value='shutdown' $selected{'shutdown'}>$Lang::tr{'ConnSched shutdown'}</option>
-<option value='ipsecstart' $selected{'ipsecstart'}>$Lang::tr{'ConnSched ipsecstart'}</option>
-<option value='ipsecstop' $selected{'ipsecstop'}>$Lang::tr{'ConnSched ipsecstop'}</option>
+<option value='reconnect' $selected{'reconnect'}>@{[ _('Reconnect') ]}</option>
+<option value='dial' $selected{'dial'}>@{[ _('Connect') ]}</option>
+<option value='hangup' $selected{'hangup'}>@{[ _('Disconnect') ]}</option>
+<option value='reboot' $selected{'reboot'}>@{[ _('Reboot', 'action') ]}</option>
+<option value='shutdown' $selected{'shutdown'}>@{[ _('Shutdown', 'action') ]}</option>
+<option value='ipsecstart' $selected{'ipsecstart'}>@{[ _('IPsec (re)Start') ]}</option>
+<option value='ipsecstop' $selected{'ipsecstop'}>@{[ _('IPsec Stop') ]}</option>
 </select></td></tr>
 <tr><td width='15%' class='base'>&nbsp;</td>
-<td><input type='radio' value='PROFILE' name='ACTION_ACTION' $checked_profile />&nbsp;$Lang::tr{'ConnSched change profile title'}&nbsp;<select name='ACTION_PROFILENR'>
+<td><input type='radio' value='PROFILE' name='ACTION_ACTION' $checked_profile />&nbsp;@{[ _('Change to Profile:') ]}&nbsp;<select name='ACTION_PROFILENR'>
 END
 ;
 for ($i = 1; $i <= $CONNSCHED::maxprofiles; $i++)
@@ -336,7 +336,7 @@ for ($i = 1; $i <= $CONNSCHED::maxprofiles; $i++)
 print <<END
 </select></td></tr>
 <tr><td colspan='2'><br><br></td></tr>
-<tr><td width='15%' class='base'>$Lang::tr{'ConnSched days'}&nbsp;<img src='/blob.gif' alt='*' /></td>
+<tr><td width='15%' class='base'>@{[ _('Days:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
 <td><input type='radio' value='DAYS' name='ACTION_DAYSTYPE' $checked_days />&nbsp;<select name='ACTION_DAYSTART'>
 END
 ;
@@ -366,23 +366,23 @@ for ($day = 1; $day <= 31; $day++)
 
 print <<END
 </select></td></tr>
-<tr><td width='15%' class='base'>&nbsp;</td><td><input type='radio' value='WEEKDAYS' name='ACTION_DAYSTYPE' $checked_weekdays />&nbsp;$Lang::tr{'ConnSched weekdays'}<br />
-&nbsp;&nbsp;<input type='checkbox' name='Mon' $checked_mon />$Lang::tr{'monday'}<br />
-&nbsp;&nbsp;<input type='checkbox' name='Tue' $checked_tue />$Lang::tr{'tuesday'}<br />
-&nbsp;&nbsp;<input type='checkbox' name='Wed' $checked_wed />$Lang::tr{'wednesday'}<br />
-&nbsp;&nbsp;<input type='checkbox' name='Thu' $checked_thu />$Lang::tr{'thursday'}<br />
-&nbsp;&nbsp;<input type='checkbox' name='Fri' $checked_fri />$Lang::tr{'friday'}<br />
-&nbsp;&nbsp;<input type='checkbox' name='Sat' $checked_sat />$Lang::tr{'saturday'}<br />
-&nbsp;&nbsp;<input type='checkbox' name='Sun' $checked_sun />$Lang::tr{'sunday'}
+<tr><td width='15%' class='base'>&nbsp;</td><td><input type='radio' value='WEEKDAYS' name='ACTION_DAYSTYPE' $checked_weekdays />&nbsp;@{[ _('Days of the Week:') ]}<br />
+&nbsp;&nbsp;<input type='checkbox' name='Mon' $checked_mon />@{[ _('Monday') ]}<br />
+&nbsp;&nbsp;<input type='checkbox' name='Tue' $checked_tue />@{[ _('Tuesday') ]}<br />
+&nbsp;&nbsp;<input type='checkbox' name='Wed' $checked_wed />@{[ _('Wednesday') ]}<br />
+&nbsp;&nbsp;<input type='checkbox' name='Thu' $checked_thu />@{[ _('Thursday') ]}<br />
+&nbsp;&nbsp;<input type='checkbox' name='Fri' $checked_fri />@{[ _('Friday') ]}<br />
+&nbsp;&nbsp;<input type='checkbox' name='Sat' $checked_sat />@{[ _('Saturday') ]}<br />
+&nbsp;&nbsp;<input type='checkbox' name='Sun' $checked_sun />@{[ _('Sunday') ]}
 </td></tr>
 <tr><td colspan='2'><br></td></tr>
-<tr><td width='15%' class='base'>$Lang::tr{'remark title'}</td>
+<tr><td width='15%' class='base'>@{[ _('Remark:') ]}</td>
 <td><input type='text' name='ACTION_COMMENT' size='40' value='$comment' /></td></tr></table>
 <br>
 <hr>
 <table width='100%'><tr>
   <td class='base' valign='top'><img src='/blob.gif' alt='*' /></td>
-  <td width='55%' class='base'>$Lang::tr{'required field'}</td>
+  <td width='55%' class='base'>@{[ _('Required Field') ]}</td>
   <td width='40%' align='right'><input type='submit' name='SUBMIT' value='$buttontext' />
   <input type='hidden' name='ACTION' value='$hiddenvalue' /></td>
   <input type='hidden' name='UPDATE_ID' value='$cgiparams{'ID'}' /></td>
@@ -398,17 +398,28 @@ END
 # Box with List of events
 #
 
-&Header::openbox('100%', 'left', $Lang::tr{'ConnSched scheduled actions'});
+&Header::openbox('100%', 'left', _('Scheduled Actions'));
 print <<END
 <table width='100%' cellspacing='1' cellpadding='0' class='tbl'>
 <tr>
-<th align='center' width='10%'><b>$Lang::tr{'time'}</b></th>
+<th align='center' width='10%'><b>@{[ _('Time') ]}</b></th>
 <th width='15%'>&nbsp;</th>
-<th align='center' width='60%'><b>$Lang::tr{'remark'}</b></th>
-<th align='center' colspan='5' width='5%'><b>$Lang::tr{'action'}</b></th>
+<th align='center' width='60%'><b>@{[ _('Remark') ]}</b></th>
+<th align='center' colspan='5' width='5%'><b>@{[ _('Action') ]}</b></th>
 </tr>
 END
 ;
+my %actions = (
+  'reconnect'      => _('Reconnect'),
+  'dial'           => _('Connect'),
+  'hangup'         => _('Disconnect'),
+  'reboot'         => _('Reboot', 'action'),
+  'shutdown'       => _('Shutdown', 'action'),
+  'ipsecstart'     => _('IPsec (re)Start'),
+  'ipsecstop'      => _('IPsec Stop'),
+  'select profile' => _('Select Profile'),
+);
+
 my $col="";
 for my $id ( 0 .. $#CONNSCHED::config )
 {
@@ -430,40 +441,40 @@ for my $id ( 0 .. $#CONNSCHED::config )
 
 print <<END
 <td align='center' $col>$CONNSCHED::config[$id]{'TIME'}</td>
-<td $col>$Lang::tr{"ConnSched $CONNSCHED::config[$id]{'ACTION'}"}&nbsp;$CONNSCHED::config[$id]{'PROFILENR'}</td>
+<td $col>$actions{$CONNSCHED::config[$id]{'ACTION'}}&nbsp;$CONNSCHED::config[$id]{'PROFILENR'}</td>
 <td $col>$CONNSCHED::config[$id]{'COMMENT'}</td>
 <td align='center' $col>
   <form method='post' name='frm$id' action='$ENV{'SCRIPT_NAME'}'>
   <input type='hidden' name='ACTION' value='toggle' />
-  <input type='image' name='$Lang::tr{'toggle enable disable'}' src='/images/$CONNSCHED::config[$id]{'ACTIVE'}.gif' alt='$Lang::tr{'toggle enable disable'}' title='$Lang::tr{'toggle enable disable'}' />
+  <input type='image' name='@{[ _('Enable or Disable') ]}' src='/images/$CONNSCHED::config[$id]{'ACTIVE'}.gif' alt='@{[ _('Enable or Disable') ]}' title='@{[ _('Enable or Disable') ]}' />
   <input type='hidden' name='ID' value='$id' />
   </form>
 </td>
 <td align='center' $col>
   <form method='post' name='frm$id' action='$ENV{'SCRIPT_NAME'}'>
   <input type='hidden' name='ACTION' value='edit' />
-  <input type='image' name='$Lang::tr{'edit'}' src='/images/edit.gif' alt='$Lang::tr{'edit'}' title='$Lang::tr{'edit'}' />
+  <input type='image' name='@{[ _('Edit') ]}' src='/images/edit.gif' alt='@{[ _('Edit') ]}' title='@{[ _('Edit') ]}' />
   <input type='hidden' name='ID' value='$id' />
   </form>
 </td>
 <td align='center' $col>
   <form method='post' name='frm$id' action='$ENV{'SCRIPT_NAME'}'>
   <input type='hidden' name='ACTION' value='remove' />
-  <input type='image' name='$Lang::tr{'remove'}' src='/images/delete.gif' alt='$Lang::tr{'remove'}' title='$Lang::tr{'remove'}' />
+  <input type='image' name='@{[ _('Remove') ]}' src='/images/delete.gif' alt='@{[ _('Remove') ]}' title='@{[ _('Remove') ]}' />
   <input type='hidden' name='ID' value='$id' />
   </form>
 </td>
 <td align='center' $col>
   <form method='post' name='frm$id' action='$ENV{'SCRIPT_NAME'}'>
   <input type='hidden' name='ACTION' value='up' />
-  <input type='image' name='$Lang::tr{'ConnSched up'}' src='/images/up.gif' alt='$Lang::tr{'ConnSched up'}' title='$Lang::tr{'ConnSched up'}' />
+  <input type='image' name='@{[ _('Up') ]}' src='/images/up.gif' alt='@{[ _('Up') ]}' title='@{[ _('Up') ]}' />
   <input type='hidden' name='ID' value='$id' />
   </form>
 </td>
 <td align='center' $col>
   <form method='post' name='frm$id' action='$ENV{'SCRIPT_NAME'}'>
   <input type='hidden' name='ACTION' value='down' />
-  <input type='image' name='$Lang::tr{'ConnSched down'}' src='/images/down.gif' alt='$Lang::tr{'ConnSched down'}' title='$Lang::tr{'ConnSched down'}' />
+  <input type='image' name='@{[ _('Down') ]}' src='/images/down.gif' alt='@{[ _('Down') ]}' title='@{[ _('Down') ]}' />
   <input type='hidden' name='ID' value='$id' />
   </form>
 </td>

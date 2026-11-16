@@ -36,23 +36,25 @@ my %mainsettings = ();
 &General::readhash("/srv/web/ipfire/html/themes/ipfire/include/colors.txt", \%color);
 
 &Header::showhttpheaders();
-&Header::openpage($Lang::tr{'status information'}, 1, '');
+&Header::openpage(_('Status Information'), 1, '');
 &Header::openbigbox('100%', 'left');
 
-my @modems = `find /sys/class/atm/*/device 2>/dev/null | cut -d'/' -f5`;
+my @modems = map { (split(/\//, $_))[4] } glob("/sys/class/atm/*/device");
 foreach (@modems){
 	chomp($_);
 	&Header::openbox('100%', 'left',"ATM MODEM $_ State");
 	my $lines=0;
 	print "<center><table>";
 	my $modem=$_;
-	my @pfile = `grep . /sys/class/atm/$modem/parameters/* 2>/dev/null`;
-	foreach (@pfile){
-		chomp($_);
-		my $param= `echo $_ | cut -d'/' -f7 | cut -d':' -f1`;
-		my $value= `cat /sys/class/atm/$modem/parameters/$param`;
-		chomp($param);
-		chomp($value);
+	foreach my $file (glob("/sys/class/atm/$modem/parameters/*")) {
+		next unless (-f $file);
+
+		my $param = (split(/\//, $file))[6];
+		my $value = &read_file($file);
+
+		# Skip anything that is empty
+		next if ($value eq "");
+
 		if (!($param =~"uevent")
 		  && !($param =~"resource")
 		  && !($param eq "")
@@ -67,13 +69,15 @@ foreach (@modems){
 			print "<td align='left'>$param</td><td align='left'>$value</td> ";
 		}
 	}
-	my @pfile = `grep . /sys/class/atm/$modem/device/* 2>/dev/null`;
-	foreach (@pfile){
-		chomp($_);
-		my $param= `echo $_ | cut -d'/' -f7 | cut -d':' -f1`;
-		my $value= `cat /sys/class/atm/$modem/device/$param`;
-		chomp($param);
-		chomp($value);
+	foreach my $file (glob("/sys/class/atm/$modem/device/*")) {
+		next unless (-f $file);
+
+		my $param = (split(/\//, $file))[6];
+		my $value = &read_file($file);
+
+		# Skip anything that is empty
+		next if ($value eq "");
+
 		if (!($param =~"uevent")
 		  && !($param =~"modalias")
 		  && !($param =~"bInterface")
@@ -98,3 +102,18 @@ foreach (@modems){
 }
 &Header::closebigbox();
 &Header::closepage();
+
+sub read_file($) {
+	my $file = shift;
+
+	open(my $fh, "<", $file) or return "";
+	my $content = do { local $/; <$fh> };
+	close($fh);
+
+	# Some files in sysfs cannot be read
+	return "" unless (defined $content);
+
+	chomp($content);
+
+	return $content;
+}

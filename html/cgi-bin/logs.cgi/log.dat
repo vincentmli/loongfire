@@ -32,10 +32,10 @@ my $errormessage = '';
 
 my @shortmonths = ( 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug',
 	'Sep', 'Oct', 'Nov', 'Dec' );
-my @longmonths = ( $Lang::tr{'january'}, $Lang::tr{'february'}, $Lang::tr{'march'},
-	$Lang::tr{'april'}, $Lang::tr{'may'}, $Lang::tr{'june'}, $Lang::tr{'july'}, $Lang::tr{'august'},
-	$Lang::tr{'september'}, $Lang::tr{'october'}, $Lang::tr{'november'},
-	$Lang::tr{'december'} );
+my @longmonths = ( _('January'), _('February'), _('March'),
+	_('April'), _('May'), _('June'), _('July'), _('August'),
+	_('September'), _('October'), _('November'),
+	_('December') );
 
 my @now = localtime();
 my $dow = $now[6];
@@ -85,22 +85,22 @@ my %sections = (
 # Translations for the %sections array.
 my %trsections = (
         'apcupsd' => 'APCUPS',
-        'auth' => "$Lang::tr{'loginlogout'}",
+        'auth' => _('Login/Logout'),
         'wio' => 'Who Is Online?',
-        'captive' => $Lang::tr{'Captive'},
+        'captive' => _('Captive Portal'),
         'clamav' => 'ClamAV',
         'collectd' => 'Collectd',
         'cron' => 'Cron',
-        'ddns' => "$Lang::tr{'dynamic dns'}",
-        'dhcp' => "$Lang::tr{'dhcp server'}",
+        'ddns' => _('Dynamic DNS'),
+        'dhcp' => _('DHCP Server'),
         'dma' => 'Mail',
-	'dns' => $Lang::tr{'dns title'},
-        'guardian' => "$Lang::tr{'guardian'}",
+	'dns' => _('Domain Name System'),
+        'guardian' => _('Guardian'),
         'haproxy' => 'HAProxy',
-        'ipblocklist' => "$Lang::tr{'ipblocklist'}",
+        'ipblocklist' => _('IP Address Blocklists'),
         'ipfire' => 'IPFire',
         'ipsec' => 'IPSec',
-        'kernel' => "$Lang::tr{'kernel'}",
+        'kernel' => _('Kernel'),
         'monit' => 'Monit',
         'ntp' => 'NTP',
         'nut' => 'NUT',
@@ -108,9 +108,9 @@ my %trsections = (
         'openvpn' => 'OpenVPN',
         'pakfire' => 'Pakfire',
         'red' => 'RED',
-        'samba' => $Lang::tr{'samba'},
-        'suricata' => "$Lang::tr{'intrusion detection'}",
-        'squid' => "$Lang::tr{'web proxy'}",
+        'samba' => _('Samba'),
+        'suricata' => _('Intrusion Prevention'),
+        'squid' => _('Web Proxy'),
         'ssh' => 'SSH',
         'urlfilter bl' => 'URLFilter Blacklist',
         'wireless' => 'Wireless',
@@ -125,7 +125,7 @@ ${Header::viewsize} = defined ($logsettings{'LOGVIEW_VIEWSIZE'}) ? $logsettings{
 
 my $start = ($logsettings{'LOGVIEW_REVERSE'} eq 'on') ? 0x7FFFF000 : 0; #index of firts line number to display
 
-if ($ENV{'QUERY_STRING'} && $cgiparams{'ACTION'} ne $Lang::tr{'update'})
+if ($ENV{'QUERY_STRING'} && $cgiparams{'ACTION'} ne _('Update'))
 {
 	my @temp = split(',',$ENV{'QUERY_STRING'});
 	$start = $temp[0];
@@ -237,7 +237,7 @@ while ($gzindex >=0 && $loop) {
 		    # when standard viewing, just keep in memory the correct slice
 		    # it starts a '$start' and size is $viewport
 		    # If export, then keep all lines...
-		    if ($cgiparams{'ACTION'} eq $Lang::tr{'export'}){
+		    if ($cgiparams{'ACTION'} eq _('Export')){
 			$log[$lines++] = "$line";
 		    } else {
 			if ($lines++ < ($start + $Header::viewsize)) {
@@ -265,14 +265,14 @@ while ($gzindex >=0 && $loop) {
 	        	# for a long time
 }# while
 
-#  $errormessage = "$Lang::tr{'date not in logs'}: $filestr $Lang::tr{'could not be opened'}";
+#  $errormessage = sprintf(_('No (or only partial) logs exist for the day queried: %s could not be opened.'), $filestr);
 
-if ($cgiparams{'ACTION'} eq $Lang::tr{'export'})
+if ($cgiparams{'ACTION'} eq _('Export'))
 {
 	print "Content-type: text/plain\n\n";
 	print "IPFire diagnostics\r\n";
-	print "$Lang::tr{'section'}: $cgiparams{'SECTION'}\n";
-	print "$Lang::tr{'date'}: $date\r\n\r\n";
+	print "@{[ _('Section:') ]} $cgiparams{'SECTION'}\n";
+	print "@{[ _('Date:') ]} $date\r\n\r\n";
 
 	if ($logsettings{'LOGVIEW_REVERSE'} eq 'on') { @log = reverse @log; }
 
@@ -289,23 +289,23 @@ if ($cgiparams{'ACTION'} eq $Lang::tr{'export'})
 
 &Header::showhttpheaders();
 
-&Header::openpage($Lang::tr{'system logs'}, 1, '');
+&Header::openpage(_('System Logs'), 1, '');
 
 &Header::openbigbox('100%', 'left', '', $errormessage);
 
 if ($errormessage) {
-	&Header::openbox('100%', 'left', $Lang::tr{'error messages'});
+	&Header::openbox('100%', 'left', _('Error Messages'));
 	print "<font class='base'>$errormessage&nbsp;</font>\n";
 	&Header::closebox();
 }
 
-&Header::openbox('100%', 'left', "$Lang::tr{'settings'}:");
+&Header::openbox('100%', 'left', "@{[ _('Settings:') ]}");
 
 print <<END
 <form method='post' action='$ENV{'SCRIPT_NAME'}'>
 <table width='100%'>
 <tr>
-	<td width='10%' class='base'>$Lang::tr{'section'}:&nbsp;</td>
+	<td width='10%' class='base'>@{[ _('Section:') ]}&nbsp;</td>
 	<td width='20%'>
 	<select name='SECTION'>
 END
@@ -319,7 +319,7 @@ foreach $section (sort {$trsections{$a} cmp $trsections{$b}} keys %sections) {
 print <<END
 	</select>
 	</td>
-	<td width='10%' class='base' align='right'>$Lang::tr{'month'}:&nbsp;</td>
+	<td width='10%' class='base' align='right'>@{[ _('Month:') ]}&nbsp;</td>
 	<td width='10%'>
 	<select name='MONTH'>
 END
@@ -334,12 +334,12 @@ for (my $month = 0; $month < 12; $month++)
 print <<END
 	</select>
 	</td>
-	<td width='10%' class='base' align='right'>&nbsp;$Lang::tr{'day'}:&nbsp;</td>
+	<td width='10%' class='base' align='right'>&nbsp;@{[ _('Day:') ]}&nbsp;</td>
 	<td width='40%'>
 	<select name='DAY'>
 END
 ;
-print "<option value='0'>$Lang::tr{'all'}</option>\n";
+print "<option value='0'>@{[ _('All') ]}</option>\n";
 for (my $day = 1; $day <= 31; $day++)
 {
 	print "\t<option ";
@@ -350,10 +350,10 @@ for (my $day = 1; $day <= 31; $day++)
 print <<END
 </select>
 </td>
-<td width='5%'  align='center'><input type='submit' name='ACTION' title='$Lang::tr{'day before'}' value='&lt;&lt;' /></td>
-<td width='5%'  align='center'><input type='submit' name='ACTION' title='$Lang::tr{'day after'}' value='&gt;&gt;' /></td>
-<td width='10%' align='center'><input type='submit' name='ACTION' value='$Lang::tr{'update'}' /></td>
-<td width='10%' align='center'><input type='submit' name='ACTION' value='$Lang::tr{'export'}' /></td>
+<td width='5%'  align='center'><input type='submit' name='ACTION' title='@{[ _('Day Before') ]}' value='&lt;&lt;' /></td>
+<td width='5%'  align='center'><input type='submit' name='ACTION' title='@{[ _('Day After') ]}' value='&gt;&gt;' /></td>
+<td width='10%' align='center'><input type='submit' name='ACTION' value='@{[ _('Update') ]}' /></td>
+<td width='10%' align='center'><input type='submit' name='ACTION' value='@{[ _('Export') ]}' /></td>
 </tr>
 </table>
 </form>
@@ -362,8 +362,8 @@ END
 
 &Header::closebox();
 
-&Header::openbox('100%', 'left', $Lang::tr{'log'});
-print "<p><b>$Lang::tr{'total hits for log section'} $cgiparams{'SECTION'} $date: $lines</b></p>";
+&Header::openbox('100%', 'left', _('Log'));
+print "<p><b>@{[ _('Total Hits for Log Section') ]} $cgiparams{'SECTION'} $date: $lines</b></p>";
 
 $start = $lines - ${Header::viewsize} if ($start >= $lines - ${Header::viewsize});
 $start = 0 if ($start < 0);
@@ -390,8 +390,8 @@ if ($lines != 0) { &oldernewer(); }
 print <<END
 <table class='tbl'>
 	<tr>
-		<th width='10%' align='center'>$Lang::tr{'time'}</th>
-		<th width='15%' align='center'>$Lang::tr{'section'}</th>
+		<th width='10%' align='center'>@{[ _('Time') ]}</th>
+		<th width='15%' align='center'>@{[ _('Section') ]}</th>
 		<th width='75%'>&nbsp;</th>
 	</tr>
 END
@@ -442,16 +442,16 @@ END
 
 print "<td align='center' width='50%'>";
 if ($prev != -1) {
-	print "<a href='/cgi-bin/logs.cgi/log.dat?$prev,$cgiparams{'MONTH'},$cgiparams{'DAY'},$cgiparams{'SECTION'}'>$Lang::tr{'older'}</a>"; }
+	print "<a href='/cgi-bin/logs.cgi/log.dat?$prev,$cgiparams{'MONTH'},$cgiparams{'DAY'},$cgiparams{'SECTION'}'>@{[ _('Older') ]}</a>"; }
 else {
-	print "$Lang::tr{'older'}"; }
+	print _('Older'); }
 print "</td>\n";
 
 print "<td align='center' width='50%'>";
 if ($next >= 0) {
-	print "<a href='/cgi-bin/logs.cgi/log.dat?$next,$cgiparams{'MONTH'},$cgiparams{'DAY'},$cgiparams{'SECTION'}'>$Lang::tr{'newer'}</a>"; }
+	print "<a href='/cgi-bin/logs.cgi/log.dat?$next,$cgiparams{'MONTH'},$cgiparams{'DAY'},$cgiparams{'SECTION'}'>@{[ _('Newer') ]}</a>"; }
 else {
-	print "$Lang::tr{'newer'}"; }
+	print _('Newer'); }
 print "</td>\n";
 
 print <<END

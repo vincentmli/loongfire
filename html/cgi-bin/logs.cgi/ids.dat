@@ -44,10 +44,10 @@ my $errormessage = '';
 
 my @shortmonths = ( 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug',
 	'Sep', 'Oct', 'Nov', 'Dec' );
-my @longmonths = ( $Lang::tr{'january'}, $Lang::tr{'february'}, $Lang::tr{'march'},
-	$Lang::tr{'april'}, $Lang::tr{'may'}, $Lang::tr{'june'}, $Lang::tr{'july'}, $Lang::tr{'august'},
-	$Lang::tr{'september'}, $Lang::tr{'october'}, $Lang::tr{'november'},
-	$Lang::tr{'december'} );
+my @longmonths = ( _('January'), _('February'), _('March'),
+	_('April'), _('May'), _('June'), _('July'), _('August'),
+	_('September'), _('October'), _('November'),
+	_('December') );
 
 my @now = localtime(time);
 my $dow = $now[6];
@@ -70,7 +70,7 @@ if($now[4] < 10) {
         $now[4] = "0$now[4]"; }
 
 my $start = -1;
-if ($ENV{'QUERY_STRING'} && $cgiparams{'ACTION'} ne $Lang::tr{'update'})
+if ($ENV{'QUERY_STRING'} && $cgiparams{'ACTION'} ne _('Update'))
 {
 	my @temp = split(',',$ ENV{'QUERY_STRING'});
  	$start = $temp[0];
@@ -158,7 +158,7 @@ if ($multifile) {
 	&processevent;
 }
 
-if ($cgiparams{'ACTION'} eq $Lang::tr{'export'})
+if ($cgiparams{'ACTION'} eq _('Export'))
 {
 	print "Content-type: text/plain\n\n";
 	print "IPFire IPS log\r\n";
@@ -197,7 +197,7 @@ if ($cgiparams{'ACTION'} eq $Lang::tr{'export'})
 	exit;
 }
 
-if ($cgiparams{'ACTION'} eq "$Lang::tr{'download report'}") {
+if ($cgiparams{'ACTION'} eq _('Download Report')) {
 	# Array which contains the report-generator command and it's arguments.
 	my @report_cmd = ("$report_generator_binary", "--output=-");
 
@@ -241,23 +241,23 @@ if ($cgiparams{'ACTION'} eq "$Lang::tr{'download report'}") {
 
 &Header::showhttpheaders();
 
-&Header::openpage($Lang::tr{'ids log viewer'}, 1, '');
+&Header::openpage(_('IPS Log Viewer'), 1, '');
 
 &Header::openbigbox('100%', 'left', '', $errormessage);
 
 if ($errormessage) {
-	&Header::openbox('100%', 'left', $Lang::tr{'error messages'});
+	&Header::openbox('100%', 'left', _('Error Messages'));
 	print "<font class='base'>$errormessage&nbsp;</font>\n";
 	&Header::closebox();
 }
 
-&Header::openbox('100%', 'left', "$Lang::tr{'settings'}:");
+&Header::openbox('100%', 'left', "@{[ _('Settings:') ]}");
 
 print <<END
 <form method='post' action="$ENV{'SCRIPT_NAME'}">
 <table width='100%'>
 <tr>
-	<td width='10%' class='base'>$Lang::tr{'month'}:&nbsp;</td>
+	<td width='10%' class='base'>@{[ _('Month:') ]}&nbsp;</td>
 	<td width='10%'>
 	<select name='MONTH'>
 END
@@ -272,7 +272,7 @@ for (my $month = 0; $month < 12; $month++)
 print <<END
 	</select>
 	</td>
-	<td width='10%' class='base' align='right'>&nbsp;$Lang::tr{'day'}:&nbsp;</td>
+	<td width='10%' class='base' align='right'>&nbsp;@{[ _('Day:') ]}&nbsp;</td>
 	<td width='30%'>
 	<select name='DAY'>
 END
@@ -287,11 +287,11 @@ for (my $day = 1; $day <= 31; $day++)
 print <<END
 	</select>
 	</td>
-	<td width='5%' align='center'><input type='submit' name='ACTION' title='$Lang::tr{'day before'}' value='&lt;&lt;' /></td>
-        <td width='5%' align='center'><input type='submit' name='ACTION' title='$Lang::tr{'day after'}' value='&gt;&gt;' /></td>
-	<td width='10%' align='center'><input type='submit' name='ACTION' value='$Lang::tr{'update'}' /></td>
-	<td width='10%' align='center'><input type='submit' name='ACTION' value='$Lang::tr{'export'}' /></td>
-	<td width='10%' align='center'><input type='submit' name='ACTION' value='$Lang::tr{'download report'}' /></td>
+	<td width='5%' align='center'><input type='submit' name='ACTION' title='@{[ _('Day Before') ]}' value='&lt;&lt;' /></td>
+        <td width='5%' align='center'><input type='submit' name='ACTION' title='@{[ _('Day After') ]}' value='&gt;&gt;' /></td>
+	<td width='10%' align='center'><input type='submit' name='ACTION' value='@{[ _('Update') ]}' /></td>
+	<td width='10%' align='center'><input type='submit' name='ACTION' value='@{[ _('Export') ]}' /></td>
+	<td width='10%' align='center'><input type='submit' name='ACTION' value='@{[ _('Download Report') ]}' /></td>
 </tr>
 </table>
 </form>
@@ -300,8 +300,8 @@ END
 
 &Header::closebox();
 
-&Header::openbox('100%', 'left', $Lang::tr{'log'});
-print "<p><b>$Lang::tr{'ids log hits'} $longmonthstr $daystr: $lines</b></p>";
+&Header::openbox('100%', 'left', _('Log'));
+print "<p><b>@{[ sprintf(_('Total number of activated rules for %s: %s'), qq{$longmonthstr $daystr}, $lines) ]}</b></p>";
 
 if ($start == -1) {
         $start = $lines - ${Header::viewsize}; }
@@ -343,13 +343,13 @@ foreach $_ (@slice)
 	print <<END
 <table width='100%'>
 <tr>
-<td width='15%'><b>$Lang::tr{'date'}:</b></td><td width='25%'>$datetime</td>
-<td width='10%'><b>$Lang::tr{'name'}:</b></td><td width='50%'>$title</td>
+<td width='15%'><b>@{[ _('Date:') ]}</b></td><td width='25%'>$datetime</td>
+<td width='10%'><b>@{[ _('Name:') ]}</b></td><td width='50%'>$title</td>
 </tr>
-<tr><td><b>$Lang::tr{'priority'}:</b></td><td>$priority</td>
-<td><b>$Lang::tr{'type'}:</b></td><td>$classification</td>
+<tr><td><b>@{[ _('Priority:') ]}</b></td><td>$priority</td>
+<td><b>@{[ _('Type:') ]}</b></td><td>$classification</td>
 </tr>
-<tr><td><b>$Lang::tr{'ipinfo'}:</b></td>
+<tr><td><b>@{[ _('IP Info:') ]}</b></td>
 <td colspan='3'>
 END
 	;
@@ -368,7 +368,7 @@ END
 print <<END
 </td>
 </tr>
-<tr><td valign='top'><b>$Lang::tr{'references'}:</b></td><td valign='top'>
+<tr><td valign='top'><b>@{[ _('References:') ]}</b></td><td valign='top'>
 END
 ;
 	foreach my $ref (split(/,/,$refs)) {
@@ -384,7 +384,7 @@ END
 			print "$ref<br />";
 		}
 	}
-	print $Lang::tr{'none found'} unless $refs =~ /,/;
+	print _('None Found') unless $refs =~ /,/;
 print <<END
 <td valign='top'><b>SID:</b></td>
 <td valign='top'>
@@ -453,7 +453,7 @@ sub processevent
 		}
 	}
 	if (!(open (LOG,($filestr =~ /.gz$/ ? "gzip -dc $filestr |" : $filestr)))) {
-		$errormessage="$errormessage$Lang::tr{'date not in logs'}: $filestr $Lang::tr{'could not be opened'}";
+		$errormessage="$errormessage@{[ sprintf(_('No (or only partial) logs exist for the day queried: %s could not be opened.'), $filestr) ]}";
 	} else {
 		my $line = 0;
 
@@ -526,16 +526,16 @@ END
 
 print "<td align='center' width='50%'>";
 if ($prev != -1) {
-        print "<a href='/cgi-bin/logs.cgi/ids.dat?$prev,$cgiparams{'MONTH'},$cgiparams{'DAY'}'>$Lang::tr{'older'}</a>"; }
+        print "<a href='/cgi-bin/logs.cgi/ids.dat?$prev,$cgiparams{'MONTH'},$cgiparams{'DAY'}'>@{[ _('Older') ]}</a>"; }
 else {
-        print "$Lang::tr{'older'}"; }
+        print _('Older'); }
 print "</td>\n";
 
 print "<td align='center' width='50%'>";
 if ($next != -1) {
-        print "<a href='/cgi-bin/logs.cgi/ids.dat?$next,$cgiparams{'MONTH'},$cgiparams{'DAY'}'>$Lang::tr{'newer'}</a>"; }
+        print "<a href='/cgi-bin/logs.cgi/ids.dat?$next,$cgiparams{'MONTH'},$cgiparams{'DAY'}'>@{[ _('Newer') ]}</a>"; }
 else {
-        print "$Lang::tr{'newer'}"; }
+        print _('Newer'); }
 print "</td>\n";
 
 print <<END

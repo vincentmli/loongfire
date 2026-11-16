@@ -30,10 +30,10 @@ my $errormessage = '';
 
 my @shortmonths = ( 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug',
 	'Sep', 'Oct', 'Nov', 'Dec' );
-my @longmonths = ( $Lang::tr{'january'}, $Lang::tr{'february'}, $Lang::tr{'march'},
-	$Lang::tr{'april'}, $Lang::tr{'may'}, $Lang::tr{'june'}, $Lang::tr{'july'}, $Lang::tr{'august'},
-	$Lang::tr{'september'}, $Lang::tr{'october'}, $Lang::tr{'november'},
-	$Lang::tr{'december'} );
+my @longmonths = ( _('January'), _('February'), _('March'),
+	_('April'), _('May'), _('June'), _('July'), _('August'),
+	_('September'), _('October'), _('November'),
+	_('December') );
 
 my @now = localtime();
 my $dow = $now[6];
@@ -48,7 +48,7 @@ $cgiparams{'ACTION'} = '';
 &Header::getcgihash(\%cgiparams);
 
 my $start = -1;
-if ($ENV{'QUERY_STRING'} && $cgiparams{'ACTION'} ne $Lang::tr{'update'})
+if ($ENV{'QUERY_STRING'} && $cgiparams{'ACTION'} ne _('Update'))
 {
 	my @temp = split(',',$ENV{'QUERY_STRING'});
 	$start = $temp[0];
@@ -155,7 +155,7 @@ if ($datediff==0) {
 }
 
 if (!(open (FILE,($filestr =~ /.gz$/ ? "gzip -dc $filestr |" : $filestr)))) {
-	$errormessage = "$Lang::tr{'date not in logs'}: $filestr $Lang::tr{'could not be opened'}";
+	$errormessage = sprintf(_('No (or only partial) logs exist for the day queried: %s could not be opened.'), $filestr);
 	$skip=1;
 	# Note: This is in case the log does not exist for that date
 }
@@ -198,7 +198,7 @@ if ($multifile) {
 		$filestr = "$filestr.gz" if -f "$filestr.gz";
 	}
 	if (!(open (FILE,($filestr =~ /.gz$/ ? "gzip -dc $filestr |" : $filestr)))) {
-		$errormessage="$Lang::tr{'date not in logs'}: $filestr $Lang::tr{'could not be opened'}";
+		$errormessage=sprintf(_('No (or only partial) logs exist for the day queried: %s could not be opened.'), $filestr);
 		$skip=1;
 	}
 	if (!$skip) {
@@ -228,23 +228,23 @@ if ($multifile) {
 my $MODNAME="fwlogs";
 
 &Header::showhttpheaders();
-&Header::openpage($Lang::tr{'ipblocklist logs'}, 1, '');
+&Header::openpage(_('IP Address Blocklist Logs'), 1, '');
 &Header::openbigbox('100%', 'left', '', $errormessage);
 
 
 if ($errormessage) {
-	&Header::openbox('100%', 'left', $Lang::tr{'error messages'});
+	&Header::openbox('100%', 'left', _('Error Messages'));
 	print "<font class='base'>$errormessage&nbsp;</font>\n";
 	&Header::closebox();
 }
 
-&Header::openbox('100%', 'left', "$Lang::tr{'settings'}");
+&Header::openbox('100%', 'left', _('Settings'));
 
 print <<END
 <form method='post' action='$ENV{'SCRIPT_NAME'}'>
 <table width='100%'>
 <tr>
-	<td width='10%' class='base'>$Lang::tr{'month'}:&nbsp;</td>
+	<td width='10%' class='base'>@{[ _('Month:') ]}&nbsp;</td>
 	<td width='10%'>
 	<select name='MONTH'>
 END
@@ -261,7 +261,7 @@ for ($month = 0; $month < 12; $month++)
 print <<END
 	</select>
 	</td>
-	<td width='10%' class='base' align='right'>&nbsp;$Lang::tr{'day'}:&nbsp;</td>
+	<td width='10%' class='base' align='right'>&nbsp;@{[ _('Day:') ]}&nbsp;</td>
 	<td width='40%'>
 	<select name='DAY'>
 END
@@ -278,9 +278,9 @@ for ($day = 1; $day <= 31; $day++)
 print <<END
 </select>
 </td>
-<td width='5%'  align='center'><input type='submit' name='ACTION' title='$Lang::tr{'day before'}' value='&lt;&lt;' /></td>
-<td width='5%'  align='center'><input type='submit' name='ACTION' title='$Lang::tr{'day after'}' value='&gt;&gt;' /></td>
-<td width='20%' align='right'><input type='submit' name='ACTION' value='$Lang::tr{'update'}' /></td>
+<td width='5%'  align='center'><input type='submit' name='ACTION' title='@{[ _('Day Before') ]}' value='&lt;&lt;' /></td>
+<td width='5%'  align='center'><input type='submit' name='ACTION' title='@{[ _('Day After') ]}' value='&gt;&gt;' /></td>
+<td width='20%' align='right'><input type='submit' name='ACTION' value='@{[ _('Update') ]}' /></td>
 </tr>
 </table>
 </form>
@@ -289,8 +289,8 @@ END
 
 &Header::closebox();
 
-&Header::openbox('100%', 'left', $Lang::tr{'firewall log'});
-print "<p><b>$Lang::tr{'ipblocklist hits'} $longmonthstr $daystr: $lines</b></p>";
+&Header::openbox('100%', 'left', _('Firewall Log'));
+print "<p><b>@{[ sprintf(_('Total number of blocklist hits for %s: %s'), qq{$longmonthstr $daystr}, $lines) ]}</b></p>";
 
 my %color = ();
 my %mainsettings = ();
@@ -303,16 +303,16 @@ print <<END
 <table width='100%' class='tbl'>
 <tr>
 <th align='center' class='boldbase' rowspan='2'></th>
-<th align='left'   class='boldbase' rowspan='2'><b>$Lang::tr{'ipblocklist id'}</b></th>
-<th align='left'   class='boldbase' rowspan='2'><b>$Lang::tr{'ipblocklist category'}</b></th>
-<th align='center' class='boldbase' colspan='2'><b>$Lang::tr{'ipblocklist input'}</b></th>
-<th align='center' class='boldbase' colspan='2'><b>$Lang::tr{'ipblocklist output'}</b></th>
+<th align='left'   class='boldbase' rowspan='2'><b>@{[ _('Blocklist') ]}</b></th>
+<th align='left'   class='boldbase' rowspan='2'><b>@{[ _('Category') ]}</b></th>
+<th align='center' class='boldbase' colspan='2'><b>@{[ _('Packets Dropped (IN)') ]}</b></th>
+<th align='center' class='boldbase' colspan='2'><b>@{[ _('Packets Dropped (OUT)') ]}</b></th>
 </tr>
 <tr>
-<th align='center' class='boldbase'>$Lang::tr{'count'}</th>
-<th align='center' class='boldbase'>$Lang::tr{'percentage'}</th>
-<th align='center' class='boldbase'>$Lang::tr{'count'}</th>
-<th align='center' class='boldbase'>$Lang::tr{'percentage'}</th>
+<th align='center' class='boldbase'>@{[ _('Count') ]}</th>
+<th align='center' class='boldbase'>@{[ _('Percentage') ]}</th>
+<th align='center' class='boldbase'>@{[ _('Count') ]}</th>
+<th align='center' class='boldbase'>@{[ _('Percentage') ]}</th>
 </tr>
 END
 ;
@@ -320,14 +320,24 @@ END
 $lines = 0;
 my $lists = join ',', @lists;
 
+my %categories = (
+	'application' => _('Application'),
+	'attacker'    => _('Attacker'),
+	'c and c'     => _('Malware C&amp;C'),
+	'composite'   => _('Composite'),
+	'invalid'     => _('Invalid Address'),
+	'reputation'  => _('Reputation'),
+	'scanner'     => _('Scanner'),
+);
+
 foreach my $list (@lists)
 {
 	my $col = ($lines++ % 2) ? "bgcolor='$color{'color20'}'" : "bgcolor='$color{'color22'}'";
-	my $category = exists( $IPblocklist::List::sources{$list}) ? $Lang::tr{"ipblocklist category $IPblocklist::List::sources{$list}{'category'}"} : '&nbsp;';
+	my $category = exists( $IPblocklist::List::sources{$list}) ? $categories{$IPblocklist::List::sources{$list}{'category'}} : '&nbsp;';
 
 	print "<tr>";
 
-	print "<td align='center' $col><form method='post' action='showrequestfromblocklist.dat'><input type='hidden' name='MONTH' value='$cgiparams{'MONTH'}'> <input type='hidden' name='DAY' value='$cgiparams{'DAY'}'> <input type='hidden' name='blocklist' value='$list'><input type='hidden' name='blocklists' value='$lists'> <input type='submit' value='$Lang::tr{'details'}'></form></td>";
+	print "<td align='center' $col><form method='post' action='showrequestfromblocklist.dat'><input type='hidden' name='MONTH' value='$cgiparams{'MONTH'}'> <input type='hidden' name='DAY' value='$cgiparams{'DAY'}'> <input type='hidden' name='blocklist' value='$list'><input type='hidden' name='blocklists' value='$lists'> <input type='submit' value='@{[ _('Details') ]}'></form></td>";
 
 	if (exists($IPblocklist::List::sources{$list}) and $IPblocklist::List::sources{$list}{'info'})
 	{

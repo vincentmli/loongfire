@@ -45,10 +45,10 @@ my %netsettings;
 &Header::getcgihash(\%cgiparams);
 
 &Header::showhttpheaders();
-&Header::openpage($Lang::tr{'sstraffic'}, 1, '');
+&Header::openpage(_('Net-Traffic'), 1, '');
 &Header::openbigbox('100%', 'left');
 
-&Header::openbox('100%', 'center', "$Lang::tr{'traffics'}");
+&Header::openbox('100%', 'center', _('Utilization-Overview'));
 
 # Display internal network
 display_vnstat($netsettings{'GREEN_DEV'});
@@ -57,7 +57,7 @@ display_vnstat($netsettings{'GREEN_DEV'});
 # and dont display if RED_DEV=GREEN_DEV (green only mode)
 if ($netsettings{'RED_DEV'} ne $netsettings{'GREEN_DEV'}) {
 	# Omit the red interface name.
-	my $red_iface = &General::get_red_interface();
+	my $red_iface = &Network::get_red_interface();
 
 	# Display the red stats if a device could be grabbed.
 	display_vnstat($red_iface) if ($red_iface);
@@ -81,7 +81,9 @@ sub display_vnstat
 {
 	my $device = $_[0];
 
-	my $testdata = `/usr/bin/vnstat -i $device`;
+	open(my $vnstat, "-|", "/usr/bin/vnstat", "-i", $device);
+	my $testdata = join("", <$vnstat>);
+	close($vnstat);
 
 	if ( $testdata =~ 'enough') {
 		print"No data for $device !<br>";

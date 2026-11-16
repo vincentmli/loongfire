@@ -93,18 +93,18 @@ $extrahdsettings{'UUID'} = '';
 #
 ## Add a new device.
 #
-if ($extrahdsettings{'ACTION'} eq $Lang::tr{'add'}) {
+if ($extrahdsettings{'ACTION'} eq _('Add')) {
 	# Check if a mount path has been given.
 	if (not $extrahdsettings{'PATH'}) {
-		$errormessage = "$Lang::tr{'extrahd no mount point given'}.";
+		$errormessage = "@{[ _('No Mount Point Given') ]}.";
 	
 	# Check if a valid mount path has been choosen.
 	} elsif(not &is_valid_dir("$extrahdsettings{'PATH'}")) {
-		$errormessage = "$Lang::tr{'extrahd you cant mount'} $extrahdsettings{'DEVICE'} $Lang::tr{'extrahd to'} $extrahdsettings{'PATH'} $Lang::tr{'extrahd because it is outside the allowed mount path'}.";
+		$errormessage = sprintf(_('You can\'t mount %s to %s, because it is outside the allowed mount path.'), $extrahdsettings{'DEVICE'}, $extrahdsettings{'PATH'});
 
 	# Check if the given path allready is mounted somewhere.
 	} elsif(&is_mounted("$extrahdsettings{'PATH'}")) {
-		$errormessage = "$Lang::tr{'extrahd you cant mount'} $extrahdsettings{'DEVICE'} $Lang::tr{'extrahd to'} $extrahdsettings{'PATH'} $Lang::tr{'extrahd because there is already a device mounted'}.";
+		$errormessage = sprintf(_('You can\'t mount %s to %s, because there is already a device mounted.'), $extrahdsettings{'DEVICE'}, $extrahdsettings{'PATH'});
 	}
 
 	# Check against may previously configured drives.
@@ -124,7 +124,7 @@ if ($extrahdsettings{'ACTION'} eq $Lang::tr{'add'}) {
 
 			# Check if the path is allready used.
 			if ( "$extrahdsettings{'PATH'}" eq "$path" ) {
-				$errormessage = "$Lang::tr{'extrahd you cant mount'} $extrahdsettings{'DEVICE'} $Lang::tr{'extrahd to'} $extrahdsettings{'PATH'} $Lang::tr{'extrahd because there is already a device mounted'}.";
+				$errormessage = sprintf(_('You can\'t mount %s to %s, because there is already a device mounted.'), $extrahdsettings{'DEVICE'}, $extrahdsettings{'PATH'});
 			}
 
 			# Check if the uuid is allready used.
@@ -152,7 +152,7 @@ if ($extrahdsettings{'ACTION'} eq $Lang::tr{'add'}) {
 #
 # Remove an existing one.
 #
-} elsif ($extrahdsettings{'ACTION'} eq $Lang::tr{'delete'})  {
+} elsif ($extrahdsettings{'ACTION'} eq _('Delete'))  {
 	# Call helper binary to unmount the device.
 	unless(&General::system("/usr/local/bin/extrahdctrl", "umount", "$extrahdsettings{'PATH'}")) {
 		# Open the device file for reading.
@@ -181,12 +181,12 @@ if ($extrahdsettings{'ACTION'} eq $Lang::tr{'add'}) {
 		# Close file handle.
 		close(FILE);
 	} else {
-		$errormessage = "$Lang::tr{'extrahd cant umount'} $extrahdsettings{'PATH'}$Lang::tr{'extrahd maybe the device is in use'}?";
+		$errormessage = sprintf(_('Can\'t umount %s. Maybe the device is in use?'), $extrahdsettings{'PATH'});
 	}
 }
 
 if ($errormessage) {
-        &Header::openbox('100%', 'left', $Lang::tr{'error messages'});
+        &Header::openbox('100%', 'left', _('Error Messages'));
         print "<class name='base'>$errormessage\n";
         print "&nbsp;</class>\n";
         &Header::closebox();
@@ -195,7 +195,7 @@ if ($errormessage) {
 ############################################################################################################################
 ############################################################################################################################
 
-&Header::openbox('100%', 'center', $Lang::tr{'extrahd detected drives'});
+&Header::openbox('100%', 'center', _('Detected Drives'));
 
 	# Re-read mountpoints.
 	%mountpoints = &get_mountpoints();
@@ -226,14 +226,14 @@ END
 		my $bsize = &get_device_size($device);
 
 		# Convert size into human-readable format.
-		my $size = &General::formatBytes($bsize);
+		my $size = &General::format_bytes($bsize);
 
 		print <<END
 			<tr><td colspan="5">&nbsp;</td></tr>
 			<tr><td align='left' colspan="2"><b>/dev/$device</b></td>
 			<td align='center' colspan="2">$vendor $model</td>
 
-			<td align='center'>$Lang::tr{'size'} $size</td>
+			<td align='center'>@{[ _('Size') ]} $size</td>
 			<td>&nbsp;</td></tr>
 			<tr><td colspan="5">&nbsp;</td></tr>
 END
@@ -258,7 +258,7 @@ END
         print <<END
         <tr><td align="center" colspan="5">&nbsp;</td></tr>
         <tr><td align="center" colspan="5">&nbsp;</td></tr>
-        <tr><td align="center" colspan="5">$Lang::tr{'extrahd install or load driver'}</td></tr>
+        <tr><td align="center" colspan="5">@{[ _('If your device isn\'t listed here, you need to install or load the driver.<br />If you can see your device but no partitions you have to create them first.') ]}</td></tr>
         </table>
 END
 ;
@@ -281,7 +281,7 @@ sub print_row ($) {
 	my $bsize = &get_device_size($partition);
 
 	# Convert into human-readable format.
-	my $size = &General::formatBytes($bsize);
+	my $size = &General::format_bytes($bsize);
 
 	# Try to omit the used filesystem.
 	my $fs = $filesystems{$partition};
@@ -345,7 +345,7 @@ sub print_row ($) {
 
 	<tr>
 	<td align="list">$partition_string</td>
-		<td align="center">$Lang::tr{'size'} $size</td>
+		<td align="center">@{[ _('Size') ]} $size</td>
 		<td align="center">$fs</td>
 		<td align="center"><input type='text' name='PATH' value='$mountpoint' $disabled></td>
 		<td align="center">
@@ -355,23 +355,23 @@ END
 ;
 		# Check if the mountpoint refers to a known configured drive.
 		if(&is_configured($mountpoint)) {
-			print "<input type='hidden' name='ACTION' value='$Lang::tr{'delete'}'>\n";
+			print "<input type='hidden' name='ACTION' value='@{[ _('Delete') ]}'>\n";
 			print "<input type='hidden' name='PATH' value='$mountpoint'>\n";
 
 			# Check if the device is mounted properly.
 			if(&is_mounted($mountpoint)) {
-				print "<img src='/images/updbooster/updxl-led-green.gif' alt='$Lang::tr{'extrahd mounted'}' title='$Lang::tr{'extrahd mounted'}'>&nbsp;\n";
+				print "<img src='/images/updbooster/updxl-led-green.gif' alt='@{[ _('Mounted') ]}' title='@{[ _('Mounted') ]}'>&nbsp;\n";
 			} else {
-				print "<img src='/images/updbooster/updxl-led-red.gif' alt='$Lang::tr{'extrahd not mounted'}' title='$Lang::tr{'extrahd not mounted'}'>&nbsp;\n";
+				print "<img src='/images/updbooster/updxl-led-red.gif' alt='@{[ _('Not mounted') ]}' title='@{[ _('Not mounted') ]}'>&nbsp;\n";
 			}
 
-				print "<input type='image' alt='$Lang::tr{'delete'}' title='$Lang::tr{'delete'}' src='/images/delete.gif'>\n";
+				print "<input type='image' alt='@{[ _('Delete') ]}' title='@{[ _('Delete') ]}' src='/images/delete.gif'>\n";
 		} else {
 			unless($disabled) {
-				print "<input type='hidden' name='ACTION' value='$Lang::tr{'add'}'>\n";
+				print "<input type='hidden' name='ACTION' value='@{[ _('Add') ]}'>\n";
 				print "<input type='hidden' name='FS' value='auto'>\n";
-				print "<img src='/images/updbooster/updxl-led-gray.gif' alt='$Lang::tr{'extrahd not configured'}' title='$Lang::tr{'extrahd not configured'}'>&nbsp;\n";
-				print "<input type='image' alt='$Lang::tr{'add'}' title='$Lang::tr{'add'}' src='/images/add.gif'>\n";
+				print "<img src='/images/updbooster/updxl-led-gray.gif' alt='@{[ _('Not configured') ]}' title='@{[ _('Not configured') ]}'>&nbsp;\n";
+				print "<input type='image' alt='@{[ _('Add') ]}' title='@{[ _('Add') ]}' src='/images/add.gif'>\n";
 			}
 		}
 

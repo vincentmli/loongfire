@@ -2,7 +2,7 @@
 ###############################################################################
 #                                                                             #
 # IPFire.org - A linux based firewall                                         #
-# Copyright (C) 2013-2025  IPFire Team  <info@ipfire.org>		      #
+# Copyright (C) 2013-2025  IPFire Team  <info@ipfire.org>                     #
 #                                                                             #
 # This program is free software: you can redistribute it and/or modify        #
 # it under the terms of the GNU General Public License as published by        #
@@ -108,7 +108,7 @@ my @protocols;
 &General::readhasharray("$configipsec", \%ipsecconf);
 &Header::showhttpheaders();
 &Header::getcgihash(\%fwdfwsettings);
-&Header::openpage($Lang::tr{'firewall rules'}, 1, '');
+&Header::openpage(_('Firewall Rules'), 1, '');
 &Header::openbigbox('100%', 'center',$errormessage);
 #### JAVA SCRIPT ####
 print<<END;
@@ -130,15 +130,9 @@ print<<END;
 
 		// Check if we are dealing with a protocol, that knows ports.
 		if (\$.inArray(protocol, PROTOCOLS_WITH_PORTS) >= 0) {
-			if (protocol === "TCP") {
-				\$("#XDP_SYNPROXY").show();
-			} else {
-				\$("#XDP_SYNPROXY").hide();
-			}
 			\$("#PROTOCOL_PORTS").show();
 		} else {
 			\$("#PROTOCOL_PORTS").hide();
-			\$("#XDP_SYNPROXY").hide();
 		}
 
 		// Handle ICMP.
@@ -278,13 +272,13 @@ if ($fwdfwsettings{'ACTION'} eq 'saverule')
 	#check if manual ip (source) is orange network
 	if ($fwdfwsettings{'grp1'} eq 'src_addr'){
 		my ($sip,$scidr) = split("/",$fwdfwsettings{$fwdfwsettings{'grp1'}});
-		if ( &General::IpInSubnet($sip,$netsettings{'ORANGE_ADDRESS'},$netsettings{'ORANGE_NETMASK'})){
+		if ( &Network::ip_address_in_network($sip, "$netsettings{'ORANGE_ADDRESS'}/$netsettings{'ORANGE_NETMASK'}")){
 			$checkorange='on';
 		}
 	}
 	#check if we try to break rules
 	if(	$fwdfwsettings{'grp1'} eq 'ipfire_src' && $fwdfwsettings{'grp2'} eq 'ipfire'){
-		$errormessage=$Lang::tr{'fwdfw err same'};
+		$errormessage=_('Source and destination are identical.');
 	}
 	# INPUT part
 	if ($fwdfwsettings{'grp2'} eq 'ipfire') {
@@ -308,11 +302,11 @@ if ($fwdfwsettings{'ACTION'} eq 'saverule')
 	#check if we have an identical rule already
 	if($fwdfwsettings{'oldrulenumber'} eq $fwdfwsettings{'rulepos'}){
 		foreach my $key (sort keys %rulehash){
-			if (   "$fwdfwsettings{'RULE_ACTION'},$fwdfwsettings{'ACTIVE'},$fwdfwsettings{'grp1'},$fwdfwsettings{$fwdfwsettings{'grp1'}},$fwdfwsettings{'grp2'},$fwdfwsettings{$fwdfwsettings{'grp2'}},$fwdfwsettings{'USE_SRC_PORT'},$fwdfwsettings{'PROT'},$fwdfwsettings{'ICMP_TYPES'},$fwdfwsettings{'SRC_PORT'},$fwdfwsettings{'USESRV'},$fwdfwsettings{'TGT_PROT'},$fwdfwsettings{'ICMP_TGT'},$fwdfwsettings{'grp3'},$fwdfwsettings{$fwdfwsettings{'grp3'}},$fwdfwsettings{'ruleremark'},$fwdfwsettings{'LOG'},$fwdfwsettings{'TIME'},$fwdfwsettings{'TIME_MON'},$fwdfwsettings{'TIME_TUE'},$fwdfwsettings{'TIME_WED'},$fwdfwsettings{'TIME_THU'},$fwdfwsettings{'TIME_FRI'},$fwdfwsettings{'TIME_SAT'},$fwdfwsettings{'TIME_SUN'},$fwdfwsettings{'TIME_FROM'},$fwdfwsettings{'TIME_TO'},$fwdfwsettings{'USE_NAT'},$fwdfwsettings{$fwdfwsettings{'nat'}},$fwdfwsettings{'dnatport'},$fwdfwsettings{'nat'},$fwdfwsettings{'LIMIT_CON_CON'},$fwdfwsettings{'concon'},$fwdfwsettings{'RATE_LIMIT'},$fwdfwsettings{'ratecon'},$fwdfwsettings{'RATETIME'},$fwdfwsettings{'SYN_FLOOD_PROTECTION'},$fwdfwsettings{'XDP_SYNPROXY_ACCELERATION'}"
-				eq "$rulehash{$key}[0],$rulehash{$key}[2],$rulehash{$key}[3],$rulehash{$key}[4],$rulehash{$key}[5],$rulehash{$key}[6],$rulehash{$key}[7],$rulehash{$key}[8],$rulehash{$key}[9],$rulehash{$key}[10],$rulehash{$key}[11],$rulehash{$key}[12],$rulehash{$key}[13],$rulehash{$key}[14],$rulehash{$key}[15],$rulehash{$key}[16],$rulehash{$key}[17],$rulehash{$key}[18],$rulehash{$key}[19],$rulehash{$key}[20],$rulehash{$key}[21],$rulehash{$key}[22],$rulehash{$key}[23],$rulehash{$key}[24],$rulehash{$key}[25],$rulehash{$key}[26],$rulehash{$key}[27],$rulehash{$key}[28],$rulehash{$key}[29],$rulehash{$key}[30],$rulehash{$key}[31],$rulehash{$key}[32],$rulehash{$key}[33],$rulehash{$key}[34],$rulehash{$key}[35],$rulehash{$key}[36],$rulehash{$key}[37],$rulehash{$key}[38]"){
-					$errormessage.=$Lang::tr{'fwdfw err ruleexists'};
+			if (   "$fwdfwsettings{'RULE_ACTION'},$fwdfwsettings{'ACTIVE'},$fwdfwsettings{'grp1'},$fwdfwsettings{$fwdfwsettings{'grp1'}},$fwdfwsettings{'grp2'},$fwdfwsettings{$fwdfwsettings{'grp2'}},$fwdfwsettings{'USE_SRC_PORT'},$fwdfwsettings{'PROT'},$fwdfwsettings{'ICMP_TYPES'},$fwdfwsettings{'SRC_PORT'},$fwdfwsettings{'USESRV'},$fwdfwsettings{'TGT_PROT'},$fwdfwsettings{'ICMP_TGT'},$fwdfwsettings{'grp3'},$fwdfwsettings{$fwdfwsettings{'grp3'}},$fwdfwsettings{'ruleremark'},$fwdfwsettings{'LOG'},$fwdfwsettings{'TIME'},$fwdfwsettings{'TIME_MON'},$fwdfwsettings{'TIME_TUE'},$fwdfwsettings{'TIME_WED'},$fwdfwsettings{'TIME_THU'},$fwdfwsettings{'TIME_FRI'},$fwdfwsettings{'TIME_SAT'},$fwdfwsettings{'TIME_SUN'},$fwdfwsettings{'TIME_FROM'},$fwdfwsettings{'TIME_TO'},$fwdfwsettings{'USE_NAT'},$fwdfwsettings{$fwdfwsettings{'nat'}},$fwdfwsettings{'dnatport'},$fwdfwsettings{'nat'},$fwdfwsettings{'LIMIT_CON_CON'},$fwdfwsettings{'concon'},$fwdfwsettings{'RATE_LIMIT'},$fwdfwsettings{'ratecon'},$fwdfwsettings{'RATETIME'},$fwdfwsettings{'SYN_FLOOD_PROTECTION'}"
+				eq "$rulehash{$key}[0],$rulehash{$key}[2],$rulehash{$key}[3],$rulehash{$key}[4],$rulehash{$key}[5],$rulehash{$key}[6],$rulehash{$key}[7],$rulehash{$key}[8],$rulehash{$key}[9],$rulehash{$key}[10],$rulehash{$key}[11],$rulehash{$key}[12],$rulehash{$key}[13],$rulehash{$key}[14],$rulehash{$key}[15],$rulehash{$key}[16],$rulehash{$key}[17],$rulehash{$key}[18],$rulehash{$key}[19],$rulehash{$key}[20],$rulehash{$key}[21],$rulehash{$key}[22],$rulehash{$key}[23],$rulehash{$key}[24],$rulehash{$key}[25],$rulehash{$key}[26],$rulehash{$key}[27],$rulehash{$key}[28],$rulehash{$key}[29],$rulehash{$key}[30],$rulehash{$key}[31],$rulehash{$key}[32],$rulehash{$key}[33],$rulehash{$key}[34],$rulehash{$key}[35],$rulehash{$key}[36],$rulehash{$key}[37]"){
+					$errormessage.=_('This rule already exists.');
 					if($fwdfwsettings{'oldruleremark'} ne $fwdfwsettings{'ruleremark'} && $fwdfwsettings{'updatefwrule'} eq 'on' && $fwdfwsettings{'ruleremark'} ne '' && !&validremark($fwdfwsettings{'ruleremark'})){
-						$errormessage=$Lang::tr{'fwdfw err remark'}."<br>";
+						$errormessage=_('Invalid characters in remark.')."<br>";
 					}
 					if($fwdfwsettings{'oldruleremark'} ne $fwdfwsettings{'ruleremark'} && $fwdfwsettings{'updatefwrule'} eq 'on' && $fwdfwsettings{'ruleremark'} ne '' && &validremark($fwdfwsettings{'ruleremark'})){
 						$errormessage='';
@@ -327,9 +321,9 @@ if ($fwdfwsettings{'ACTION'} eq 'saverule')
 	if($fwdfwsettings{'rulepos'} > 0 && !$fwdfwsettings{'oldrulenumber'}){
 		$fwdfwsettings{'oldrulenumber'}=$maxkey;
 		foreach my $key (sort keys %rulehash){
-			if (   "$fwdfwsettings{'RULE_ACTION'},$fwdfwsettings{'ACTIVE'},$fwdfwsettings{'grp1'},$fwdfwsettings{$fwdfwsettings{'grp1'}},$fwdfwsettings{'grp2'},$fwdfwsettings{$fwdfwsettings{'grp2'}},$fwdfwsettings{'USE_SRC_PORT'},$fwdfwsettings{'PROT'},$fwdfwsettings{'ICMP_TYPES'},$fwdfwsettings{'SRC_PORT'},$fwdfwsettings{'USESRV'},$fwdfwsettings{'TGT_PROT'},$fwdfwsettings{'ICMP_TGT'},$fwdfwsettings{'grp3'},$fwdfwsettings{$fwdfwsettings{'grp3'}},$fwdfwsettings{'TIME'},$fwdfwsettings{'TIME_MON'},$fwdfwsettings{'TIME_TUE'},$fwdfwsettings{'TIME_WED'},$fwdfwsettings{'TIME_THU'},$fwdfwsettings{'TIME_FRI'},$fwdfwsettings{'TIME_SAT'},$fwdfwsettings{'TIME_SUN'},$fwdfwsettings{'TIME_FROM'},$fwdfwsettings{'TIME_TO'},$fwdfwsettings{'USE_NAT'},$fwdfwsettings{$fwdfwsettings{'nat'}},$fwdfwsettings{'dnatport'},$fwdfwsettings{'nat'},$fwdfwsettings{'LIMIT_CON_CON'},$fwdfwsettings{'concon'},$fwdfwsettings{'RATE_LIMIT'},$fwdfwsettings{'ratecon'},$fwdfwsettings{'RATETIME'},$fwdfwsettings{'XDP_SYNPROXY_ACCELERATION'}"
-				eq "$rulehash{$key}[0],$rulehash{$key}[2],$rulehash{$key}[3],$rulehash{$key}[4],$rulehash{$key}[5],$rulehash{$key}[6],$rulehash{$key}[7],$rulehash{$key}[8],$rulehash{$key}[9],$rulehash{$key}[10],$rulehash{$key}[11],$rulehash{$key}[12],$rulehash{$key}[13],$rulehash{$key}[14],$rulehash{$key}[15],$rulehash{$key}[18],$rulehash{$key}[19],$rulehash{$key}[20],$rulehash{$key}[21],$rulehash{$key}[22],$rulehash{$key}[23],$rulehash{$key}[24],$rulehash{$key}[25],$rulehash{$key}[26],$rulehash{$key}[27],$rulehash{$key}[28],$rulehash{$key}[29],$rulehash{$key}[30],$rulehash{$key}[31],$rulehash{$key}[32],$rulehash{$key}[33],$rulehash{$key}[34],$rulehash{$key}[35],$rulehash{$key}[36],$rulehash{$key}[38]"){
-					$errormessage.=$Lang::tr{'fwdfw err ruleexists'};
+			if (   "$fwdfwsettings{'RULE_ACTION'},$fwdfwsettings{'ACTIVE'},$fwdfwsettings{'grp1'},$fwdfwsettings{$fwdfwsettings{'grp1'}},$fwdfwsettings{'grp2'},$fwdfwsettings{$fwdfwsettings{'grp2'}},$fwdfwsettings{'USE_SRC_PORT'},$fwdfwsettings{'PROT'},$fwdfwsettings{'ICMP_TYPES'},$fwdfwsettings{'SRC_PORT'},$fwdfwsettings{'USESRV'},$fwdfwsettings{'TGT_PROT'},$fwdfwsettings{'ICMP_TGT'},$fwdfwsettings{'grp3'},$fwdfwsettings{$fwdfwsettings{'grp3'}},$fwdfwsettings{'TIME'},$fwdfwsettings{'TIME_MON'},$fwdfwsettings{'TIME_TUE'},$fwdfwsettings{'TIME_WED'},$fwdfwsettings{'TIME_THU'},$fwdfwsettings{'TIME_FRI'},$fwdfwsettings{'TIME_SAT'},$fwdfwsettings{'TIME_SUN'},$fwdfwsettings{'TIME_FROM'},$fwdfwsettings{'TIME_TO'},$fwdfwsettings{'USE_NAT'},$fwdfwsettings{$fwdfwsettings{'nat'}},$fwdfwsettings{'dnatport'},$fwdfwsettings{'nat'},$fwdfwsettings{'LIMIT_CON_CON'},$fwdfwsettings{'concon'},$fwdfwsettings{'RATE_LIMIT'},$fwdfwsettings{'ratecon'},$fwdfwsettings{'RATETIME'}"
+				eq "$rulehash{$key}[0],$rulehash{$key}[2],$rulehash{$key}[3],$rulehash{$key}[4],$rulehash{$key}[5],$rulehash{$key}[6],$rulehash{$key}[7],$rulehash{$key}[8],$rulehash{$key}[9],$rulehash{$key}[10],$rulehash{$key}[11],$rulehash{$key}[12],$rulehash{$key}[13],$rulehash{$key}[14],$rulehash{$key}[15],$rulehash{$key}[18],$rulehash{$key}[19],$rulehash{$key}[20],$rulehash{$key}[21],$rulehash{$key}[22],$rulehash{$key}[23],$rulehash{$key}[24],$rulehash{$key}[25],$rulehash{$key}[26],$rulehash{$key}[27],$rulehash{$key}[28],$rulehash{$key}[29],$rulehash{$key}[30],$rulehash{$key}[31],$rulehash{$key}[32],$rulehash{$key}[33],$rulehash{$key}[34],$rulehash{$key}[35],$rulehash{$key}[36]"){
+					$errormessage.=_('This rule already exists.');
 			}
 		}
 	}
@@ -343,7 +337,7 @@ if ($fwdfwsettings{'ACTION'} eq 'saverule')
 	#check max concurrent connections per ip address
 	if ($fwdfwsettings{'LIMIT_CON_CON'} eq 'ON'){
 		if (!($fwdfwsettings{'concon'} =~ /^(\d+)$/)) {
-			$errormessage.=$Lang::tr{'fwdfw err concon'};
+			$errormessage.=_('Invalid Number for Concurrent Connections');
 		}
 	}else{
 		$fwdfwsettings{'concon'}='';
@@ -351,7 +345,7 @@ if ($fwdfwsettings{'ACTION'} eq 'saverule')
 	#check ratelimit value
 	if ($fwdfwsettings{'RATE_LIMIT'} eq 'ON'){
 		if (!($fwdfwsettings{'ratecon'} =~ /^(\d+)$/)) {
-			$errormessage.=$Lang::tr{'fwdfw err ratecon'};
+			$errormessage.=_('Invalid Value for Connections in Rate-Limit');
 		}
 	}else{
 		$fwdfwsettings{'ratecon'}='';
@@ -371,11 +365,11 @@ if ($fwdfwsettings{'ACTION'} eq 'saverule')
 		&base;
 	}
 }
-if ($fwdfwsettings{'ACTION'} eq $Lang::tr{'fwdfw newrule'})
+if ($fwdfwsettings{'ACTION'} eq _('New Rule'))
 {
 	&newrule;
 }
-if ($fwdfwsettings{'ACTION'} eq $Lang::tr{'fwdfw toggle'})
+if ($fwdfwsettings{'ACTION'} eq _('Activate or Deactivate'))
 {
 	my %togglehash=();
 	&General::readhasharray($fwdfwsettings{'config'}, \%togglehash);
@@ -388,7 +382,7 @@ if ($fwdfwsettings{'ACTION'} eq $Lang::tr{'fwdfw toggle'})
 	&General::firewall_config_changed();
 	&base;
 }
-if ($fwdfwsettings{'ACTION'} eq $Lang::tr{'fwdfw togglelog'})
+if ($fwdfwsettings{'ACTION'} eq _('Activate or Deactivate Logging'))
 {
 	my %togglehash=();
 	&General::readhasharray($fwdfwsettings{'config'}, \%togglehash);
@@ -401,7 +395,7 @@ if ($fwdfwsettings{'ACTION'} eq $Lang::tr{'fwdfw togglelog'})
 	&General::firewall_config_changed();
 	&base;
 }
-if ($fwdfwsettings{'ACTION'} eq $Lang::tr{'fwdfw reread'})
+if ($fwdfwsettings{'ACTION'} eq _('Apply Changes'))
 {
 	&General::firewall_reload();
 	&base;
@@ -446,12 +440,12 @@ sub addrule
 			<table border='0' width="100%">
 				<tr>
 					<td align='center'>
-						<input type='submit' name='ACTION' value='$Lang::tr{'fwdfw newrule'}'>
+						<input type='submit' name='ACTION' value='@{[ _('New Rule') ]}'>
 END
 
 	if (&General::firewall_needs_reload()) {
 		print <<END;
-			<input type='submit' name='ACTION' value='$Lang::tr{'fwdfw reread'}' style='font-weight: bold; color: green;'>
+			<input type='submit' name='ACTION' value='@{[ _('Apply Changes') ]}' style='font-weight: bold; color: green;'>
 END
 	}
 
@@ -486,7 +480,7 @@ sub checksource
 		#check if ip with subnet
 		if ($fwdfwsettings{'src_addr'} =~ /^(.*?)\/(.*?)$/) {
 			($ip,$subnet)=split (/\//,$fwdfwsettings{'src_addr'});
-			$subnet = &General::iporsubtocidr($subnet);
+			$subnet = &Network::get_prefix("$ip/$subnet");
 			$fwdfwsettings{'isip'}='on';
 		}
 		#check if only ip
@@ -497,7 +491,7 @@ sub checksource
 		}
 
 		if ($fwdfwsettings{'isip'} ne 'on'){
-			if (&General::validmac($fwdfwsettings{'src_addr'})){
+			if (&Network::valid_mac($fwdfwsettings{'src_addr'})){
 				$fwdfwsettings{'ismac'}='on';
 			}
 		}
@@ -506,22 +500,22 @@ sub checksource
 			$ip = &Network::ip_remove_zero($ip);
 
 			##check if ip is valid
-			if (! &General::validip($ip)){
-				$errormessage.=$Lang::tr{'fwdfw err src_addr'}."<br>";
+			if (! &Network::check_ip_address($ip)){
+				$errormessage.=_('Invalid source MAC/IP address.')."<br>";
 				return $errormessage;
 			}
 			#check and form valid IP
-			$ip=&General::ip2dec($ip);
-			$ip=&General::dec2ip($ip);
+			$ip=&Network::ip2bin($ip);
+			$ip=&Network::bin2ip($ip);
 			#check if net or broadcast
 			$fwdfwsettings{'src_addr'}="$ip/$subnet";
-			if(!&General::validipandmask($fwdfwsettings{'src_addr'})){
-				$errormessage.=$Lang::tr{'fwdfw err src_addr'}."<br>";
+			if(!&Network::check_subnet($fwdfwsettings{'src_addr'})){
+				$errormessage.=_('Invalid source MAC/IP address.')."<br>";
 				return $errormessage;
 			}
 		}
 		if ($fwdfwsettings{'isip'} ne 'on' && $fwdfwsettings{'ismac'} ne 'on'){
-			$errormessage.=$Lang::tr{'fwdfw err src_addr'}."<br>";
+			$errormessage.=_('Invalid source MAC/IP address.')."<br>";
 			return $errormessage;
 		}
 	}elsif($fwdfwsettings{'src_addr'} eq $fwdfwsettings{$fwdfwsettings{'grp1'}} && $fwdfwsettings{'src_addr'} eq ''){
@@ -530,7 +524,7 @@ sub checksource
 	}
 
 	#check empty fields
-	if ($fwdfwsettings{$fwdfwsettings{'grp1'}} eq ''){ $errormessage.=$Lang::tr{'fwdfw err nosrc'}."<br>";}
+	if ($fwdfwsettings{$fwdfwsettings{'grp1'}} eq ''){ $errormessage.=_('No source selected.')."<br>";}
 	if($fwdfwsettings{'USE_SRC_PORT'} eq 'ON' && ($fwdfwsettings{'PROT'} eq 'TCP' || $fwdfwsettings{'PROT'} eq 'UDP') && $fwdfwsettings{'SRC_PORT'} ne ''){
 		my @parts=split(",",$fwdfwsettings{'SRC_PORT'});
 		my @values=();
@@ -557,7 +551,7 @@ sub checksource
 					push (@values,$_);
 				}
 			}else{
-				if (&General::validport($_)){
+				if (&Network::check_port($_)){
 					push (@values,$_);
 				}else{
 
@@ -585,7 +579,7 @@ sub checktarget
 					# Check if the prefix or subnetmask is for a single host.
 					unless ($subnet eq "32" || $subnet eq "255.255.255.255") {
 						# Set error message.
-						$errormessage=$Lang::tr{'fwdfw dnat error'}."<br>";
+						$errormessage=_('You have to select a single host for DNAT. Groups or networks are not allowed.')."<br>";
 
 						# Return the error.
 						return $errormessage;
@@ -596,17 +590,17 @@ sub checktarget
 			#check if Port is a single Port or portrange
 			if ($fwdfwsettings{'nat'} eq 'dnat' &&  $fwdfwsettings{'grp3'} eq 'TGT_PORT'){
 				if(($fwdfwsettings{'PROT'} ne 'TCP'|| $fwdfwsettings{'PROT'} ne 'UDP') && $fwdfwsettings{'TGT_PORT'} eq ''){
-					$errormessage=$Lang::tr{'fwdfw target'}.": ".$Lang::tr{'fwdfw dnat porterr'}."<br>";
+					$errormessage=_('Destination:')." "._('You have to select a single port or port range (tcp/udp) for NAT')."<br>";
 					return $errormessage;
 				}
 				if (($fwdfwsettings{'PROT'} eq 'TCP'|| $fwdfwsettings{'PROT'} eq 'UDP') && $fwdfwsettings{'TGT_PORT'} ne '' && !&check_natport($fwdfwsettings{'TGT_PORT'})){
-					$errormessage=$Lang::tr{'fwdfw target'}.": ".$Lang::tr{'fwdfw dnat porterr'}."<br>";
+					$errormessage=_('Destination:')." "._('You have to select a single port or port range (tcp/udp) for NAT')."<br>";
 					return $errormessage;
 				}
 			}
 		}else{
 			if ($fwdfwsettings{'grp2'} ne 'ipfire'){
-				$errormessage=$Lang::tr{'fwdfw dnat error'}."<br>";
+				$errormessage=_('You have to select a single host for DNAT. Groups or networks are not allowed.')."<br>";
 				return $errormessage;
 			}
 		}
@@ -615,7 +609,7 @@ sub checktarget
 		#check if ip with subnet
 		if ($fwdfwsettings{'tgt_addr'} =~ /^(.*?)\/(.*?)$/) {
 			($ip,$subnet)=split (/\//,$fwdfwsettings{'tgt_addr'});
-			$subnet = &General::iporsubtocidr($subnet);
+			$subnet = &Network::get_prefix("$ip/$subnet");
 		}
 
 		#check if only ip
@@ -627,16 +621,16 @@ sub checktarget
 		$ip = &Network::ip_remove_zero($ip);
 
 		#check if ip is valid
-		if (! &General::validip($ip)){
-			$errormessage.=$Lang::tr{'fwdfw err tgt_addr'}."<br>";
+		if (! &Network::check_ip_address($ip)){
+			$errormessage.=_('Invalid destination IP address.')."<br>";
 			return $errormessage;
 		}
 		#check and form valid IP
-		$ip=&General::ip2dec($ip);
-		$ip=&General::dec2ip($ip);
+		$ip=&Network::ip2bin($ip);
+		$ip=&Network::bin2ip($ip);
 		$fwdfwsettings{'tgt_addr'}="$ip/$subnet";
-		if(!&General::validipandmask($fwdfwsettings{'tgt_addr'})){
-			$errormessage.=$Lang::tr{'fwdfw err tgt_addr'}."<br>";
+		if(!&Network::check_subnet($fwdfwsettings{'tgt_addr'})){
+			$errormessage.=_('Invalid destination IP address.')."<br>";
 			return $errormessage;
 		}
 	}elsif($fwdfwsettings{'tgt_addr'} eq $fwdfwsettings{$fwdfwsettings{'grp2'}} && $fwdfwsettings{'tgt_addr'} eq ''){
@@ -650,14 +644,14 @@ sub checktarget
 		foreach my $grpkey (sort keys %customgrp){
 			foreach my $hostkey (sort keys %customhost){
 				if ($customgrp{$grpkey}[2] eq $customhost{$hostkey}[0] && $customgrp{$grpkey}[0] eq $fwdfwsettings{$fwdfwsettings{'grp2'}} && $customhost{$hostkey}[1] eq 'mac'){
-					$hint=$Lang::tr{'fwdfw hint mac'};
+					$hint=_('The destination group contains MAC addresses, which will be skipped during rule creation.');
 					return $hint;
 				}
 			}
 		}
 	}
 	#check empty fields
-	if ($fwdfwsettings{$fwdfwsettings{'grp2'}} eq ''){ $errormessage.=$Lang::tr{'fwdfw err notgt'}."<br>";}
+	if ($fwdfwsettings{$fwdfwsettings{'grp2'}} eq ''){ $errormessage.=_('No destination selected.')."<br>";}
 	#check tgt services
 	if ($fwdfwsettings{'USESRV'} eq 'ON'){
 		if ($fwdfwsettings{'grp3'} eq 'cust_srv'){
@@ -671,14 +665,14 @@ sub checktarget
 			$fwdfwsettings{'TGT_PORT'}='';
 			#check target service
 			if($fwdfwsettings{$fwdfwsettings{'grp3'}} eq ''){
-				$errormessage.=$Lang::tr{'fwdfw err tgt_grp'};
+				$errormessage.=_('The destination service group is empty');
 			}
 		}
 		if ($fwdfwsettings{'grp3'} eq 'TGT_PORT'){
 			if ($fwdfwsettings{'PROT'} eq 'TCP' || $fwdfwsettings{'PROT'} eq 'UDP'){
 				if ($fwdfwsettings{'TGT_PORT'} ne ''){
 					if ($fwdfwsettings{'TGT_PORT'} =~ "," && $fwdfwsettings{'USE_NAT'} && $fwdfwsettings{'nat'} eq 'dnat') {
-						$errormessage=$Lang::tr{'fwdfw dnat porterr'}."<br>";
+						$errormessage=_('You have to select a single port or port range (tcp/udp) for NAT')."<br>";
 						return $errormessage;
 					}
 					my @parts=split(",",$fwdfwsettings{'TGT_PORT'});
@@ -706,10 +700,10 @@ sub checktarget
 								push (@values,$_);
 							}
 						}else{
-							if (&General::validport($_)){
+							if (&Network::check_port($_)){
 								push (@values,$_);
 							}else{
-								$errormessage=$Lang::tr{'fwdfw err tgt_port'};
+								$errormessage=_('Invalid destination port.');
 								return $errormessage;
 							}
 						}
@@ -743,7 +737,7 @@ sub checktarget
 	#check timeframe
 	if($fwdfwsettings{'TIME'} eq 'ON'){
 		if($fwdfwsettings{'TIME_MON'} eq '' && $fwdfwsettings{'TIME_TUE'} eq '' && $fwdfwsettings{'TIME_WED'} eq '' && $fwdfwsettings{'TIME_THU'} eq '' && $fwdfwsettings{'TIME_FRI'} eq '' && $fwdfwsettings{'TIME_SAT'} eq '' && $fwdfwsettings{'TIME_SUN'} eq ''){
-			$errormessage=$Lang::tr{'fwdfw err time'};
+			$errormessage=_('You have to select at least one day.');
 			return $errormessage;
 		}
 	}
@@ -781,31 +775,31 @@ sub checkrule
 
 		#if no dnat or snat selected errormessage
 		if ($fwdfwsettings{'nat'} eq ''){
-			$errormessage=$Lang::tr{'fwdfw dnat nochoice'};
+			$errormessage=_('Please pick Source NAT or Destination NAT from the NAT section.');
 			return;
 		}
 
 		#if using snat, the external port has to be empty
 		if ($fwdfwsettings{'nat'} eq 'snat' && $fwdfwsettings{'dnatport'} ne ''){
-			$errormessage=$Lang::tr{'fwdfw dnat extport'};
+			$errormessage=_('The external port has to be empty when using Source NAT rules.');
 			return;
 		}
 		#if no dest port is given in nat area, take target host port
 		if($fwdfwsettings{'nat'} eq 'dnat' && $fwdfwsettings{'grp3'} eq 'TGT_PORT' && $fwdfwsettings{'dnatport'} eq ''){$fwdfwsettings{'dnatport'}=$fwdfwsettings{'TGT_PORT'};}
 		if($fwdfwsettings{'TGT_PORT'} eq '' && $fwdfwsettings{'dnatport'} ne '' && ($fwdfwsettings{'PROT'} eq 'TCP' || $fwdfwsettings{'PROT'} eq 'UDP')){
-			$errormessage=$Lang::tr{'fwdfw dnat porterr2'};
+			$errormessage=_('Cannot use external port (NAT) when no destination port is defined.');
 			return;
 		}
 		#check if port given in nat area is a single valid port or portrange
 		if($fwdfwsettings{'nat'} eq 'dnat' && $fwdfwsettings{'TGT_PORT'} ne '' && !&check_natport($fwdfwsettings{'dnatport'})){
-			$errormessage=$Lang::tr{'fwdfw target'}.": ".$Lang::tr{'fwdfw dnat porterr'}."<br>";
+			$errormessage=_('Destination:')." "._('You have to select a single port or port range (tcp/udp) for NAT')."<br>";
 		}elsif($fwdfwsettings{'USESRV'} eq 'ON' && $fwdfwsettings{'grp3'} eq 'cust_srv'){
 			my $custsrvport;
 			#get service Protocol and Port
 			foreach my $key (sort keys %customservice){
 				if($fwdfwsettings{$fwdfwsettings{'grp3'}} eq $customservice{$key}[0]){
 					if ($customservice{$key}[2] ne 'TCP' && $customservice{$key}[2] ne 'UDP'){
-						$errormessage=$Lang::tr{'fwdfw target'}.": ".$Lang::tr{'fwdfw dnat porterr'}."<br>";
+						$errormessage=_('Destination:')." "._('You have to select a single port or port range (tcp/udp) for NAT')."<br>";
 					}
 					$custsrvport= $customservice{$key}[1];
 				}
@@ -839,7 +833,7 @@ sub checkrule
 								push (@values,$_);
 							}
 						}else{
-							if (&General::validport($_)){
+							if (&Network::check_port($_)){
 								push (@values,$_);
 							}else{
 
@@ -855,11 +849,11 @@ sub checkrule
 	}
 	#check valid remark
 	if ($fwdfwsettings{'ruleremark'} ne '' && !&validremark($fwdfwsettings{'ruleremark'})){
-		$errormessage.=$Lang::tr{'fwdfw err remark'}."<br>";
+		$errormessage.=_('Invalid characters in remark.')."<br>";
 	}
 	#check if source and target identical
 	if ($fwdfwsettings{$fwdfwsettings{'grp1'}} eq $fwdfwsettings{$fwdfwsettings{'grp2'}} && $fwdfwsettings{$fwdfwsettings{'grp1'}} ne 'ALL' && $fwdfwsettings{'grp2'} ne 'ipfire'){
-		$errormessage=$Lang::tr{'fwdfw err same'};
+		$errormessage=_('Source and destination are identical.');
 		return $errormessage;
 	}
 	#get source and targetip address if possible
@@ -868,29 +862,28 @@ sub checkrule
 	($tip,$tcidr)=&get_ip("tgt","grp2");
 	#check same iprange in source and target
 	if ($sip ne '' && $scidr ne '' && $tip ne '' && $tcidr ne ''){
-		my $networkip1=&General::getnetworkip($sip,$scidr);
-		my $networkip2=&General::getnetworkip($tip,$tcidr);
+		my $networkip1=&Network::get_netaddress("$sip/$scidr");
+		my $networkip2=&Network::get_netaddress("$tip/$tcidr");
 		if ($scidr gt $tcidr){
-			if ( &General::IpInSubnet($networkip1,$tip,&General::iporsubtodec($tcidr))){
-				$errormessage.=$Lang::tr{'fwdfw err samesub'};
+			if ( &Network::ip_address_in_network($networkip1, "$tip/$tcidr")){
+				$errormessage.=_('Source and destination IP addresses are from the same subnet.');
 			}
 		}elsif($scidr eq $tcidr && $scidr eq '32'){
 			my ($sbyte1,$sbyte2,$sbyte3,$sbyte4)=split(/\./,$networkip1);
 			my ($tbyte1,$tbyte2,$tbyte3,$tbyte4)=split(/\./,$networkip2);
 				if ($sbyte1 eq $tbyte1 && $sbyte2 eq $tbyte2 && $sbyte3 eq $tbyte3){
-					$hint=$Lang::tr{'fwdfw hint ip1'}."<br>";
-					$hint.=$Lang::tr{'fwdfw hint ip2'}." Source: $networkip1/$scidr Target: $networkip2/$tcidr<br>";
+					$hint=_('The last generated rule may never match, because source and destination subnets may overlap.')."<br>";
+					$hint.=_('Please double-check if this rule makes sense:')." Source: $networkip1/$scidr Target: $networkip2/$tcidr<br>";
 				}
 		}else{
-
-			if ( &General::IpInSubnet($networkip2,$sip,&General::iporsubtodec($scidr)) ){
-			$errormessage.=$Lang::tr{'fwdfw err samesub'} . $fwdfwsettings{'grp1'} .$fwdfwsettings{$fwdfwsettings{'grp1'}} . $fwdfwsettings{'grp2'} . $fwdfwsettings{$fwdfwsettings{'grp2'}};
+			if ( &Network::ip_address_in_network($networkip2, "$sip/$scidr") ){
+			$errormessage.=_('Source and destination IP addresses are from the same subnet.') . $fwdfwsettings{'grp1'} .$fwdfwsettings{$fwdfwsettings{'grp1'}} . $fwdfwsettings{'grp2'} . $fwdfwsettings{$fwdfwsettings{'grp2'}};
 			}
 		}
 	}
 	#when icmp selected, no source and targetport allowed
 	if (($fwdfwsettings{'PROT'} ne '' && $fwdfwsettings{'PROT'} ne 'TCP' && $fwdfwsettings{'PROT'} ne 'UDP' && $fwdfwsettings{'PROT'} ne 'template') && ($fwdfwsettings{'USESRV'} eq 'ON' || $fwdfwsettings{'USE_SRC_PORT'} eq 'ON')){
-		$errormessage.=$Lang::tr{'fwdfw err prot_port'};
+		$errormessage.=_('Source- or target port are not allowed with selected protocol');
 		return;
 	}
 	#change protocol if prot not equal dest single service
@@ -973,8 +966,7 @@ sub checkvpn
 	&General::readhasharray("$configccdnet", \%ccdnet);
 	foreach my $key (sort keys %ccdnet){
 		my ($vpnip,$vpnsubnet) = split ("/",$ccdnet{$key}[1]);
-		my $sub=&General::iporsubtodec($vpnsubnet);
-		if (&General::IpInSubnet($ip,$vpnip,$sub)){
+		if (&Network::ip_address_in_network($ip, "$vpnip/$vpnsubnet")){
 			return 0;
 		}
 	}
@@ -1038,7 +1030,7 @@ sub disable_rule
 sub error
 {
 	if ($errormessage) {
-		&Header::openbox('100%', 'left', $Lang::tr{'error messages'});
+		&Header::openbox('100%', 'left', _('Error Messages'));
 		print "<class name='base'>$errormessage\n";
 		print "&nbsp;</class>\n";
 		&Header::closebox();
@@ -1088,7 +1080,7 @@ print<<END;
 		<table width='100%' border='0'>
 		<tr><td width='50%' valign='top'>
 		<table width='95%' border='0'>
-		<tr><td width='1%'><input type='radio' name='$grp' id='std_net_$srctgt' value='std_net_$srctgt' $checked{$grp}{'std_net_'.$srctgt}></td><td>$Lang::tr{'fwhost stdnet'}</td><td align='right'><select name='std_net_$srctgt' style='width:200px;'>
+		<tr><td width='1%'><input type='radio' name='$grp' id='std_net_$srctgt' value='std_net_$srctgt' $checked{$grp}{'std_net_'.$srctgt}></td><td>@{[ _('Standard Networks:') ]}</td><td align='right'><select name='std_net_$srctgt' style='width:200px;'>
 END
 	foreach my $network (sort keys %defaultNetworks)
 		{
@@ -1102,7 +1094,7 @@ END
 
 			my $defnet="$defaultNetworks{$network}{'NAME'}_NETADDRESS";
 			my $defsub="$defaultNetworks{$network}{'NAME'}_NETMASK";
-			my $defsub1=&General::subtocidr($ifaces{$defsub});
+			my $defsub1=&Network::convert_netmask2prefix($ifaces{$defsub});
 			$ifaces{$defnet}='' if ($defaultNetworks{$network}{'NAME'} eq 'RED');
 			if ($ifaces{$defnet}){
 				print ">$network ($ifaces{$defnet}/$defsub1)</option>";
@@ -1113,19 +1105,19 @@ END
 	print"</select></td></tr>";
 	#custom networks
 	if (! -z $confignet || $optionsfw{'SHOWDROPDOWN'} eq 'on'){
-		print"<tr><td><input type='radio' name='$grp' id='cust_net_$srctgt' value='cust_net_$srctgt' $checked{$grp}{'cust_net_'.$srctgt}></td><td>$Lang::tr{'fwhost cust net'}</td><td align='right'><select name='cust_net_$srctgt' style='width:200px;'>";
+		print"<tr><td><input type='radio' name='$grp' id='cust_net_$srctgt' value='cust_net_$srctgt' $checked{$grp}{'cust_net_'.$srctgt}></td><td>@{[ _('Networks') ]}</td><td align='right'><select name='cust_net_$srctgt' style='width:200px;'>";
 		&fillselect(\%customnetwork,$fwdfwsettings{$fwdfwsettings{$grp}});
 		print"</select></td>";
 	}
 	#custom hosts
 	if (! -z $confighost || $optionsfw{'SHOWDROPDOWN'} eq 'on'){
-		print"<tr><td><input type='radio' name='$grp' id='cust_host_$srctgt' value='cust_host_$srctgt' $checked{$grp}{'cust_host_'.$srctgt}></td><td>$Lang::tr{'fwhost cust addr'}</td><td align='right'><select name='cust_host_$srctgt' style='width:200px;'>";
+		print"<tr><td><input type='radio' name='$grp' id='cust_host_$srctgt' value='cust_host_$srctgt' $checked{$grp}{'cust_host_'.$srctgt}></td><td>@{[ _('Hosts') ]}</td><td align='right'><select name='cust_host_$srctgt' style='width:200px;'>";
 		&fillselect(\%customhost,$fwdfwsettings{$fwdfwsettings{$grp}});
 		print"</select></td>";
 	}
 	#custom groups
 	if (! -z $configgrp || $optionsfw{'SHOWDROPDOWN'} eq 'on'){
-		print"<tr><td valign='top'><input type='radio' name='$grp' id='cust_grp_$srctgt' value='cust_grp_$srctgt' $checked{$grp}{'cust_grp_'.$srctgt}></td><td >$Lang::tr{'fwhost cust grp'}</td><td align='right'><select name='cust_grp_$srctgt' style='width:200px;'>";
+		print"<tr><td valign='top'><input type='radio' name='$grp' id='cust_grp_$srctgt' value='cust_grp_$srctgt' $checked{$grp}{'cust_grp_'.$srctgt}></td><td >@{[ _('Network/Host Groups') ]}</td><td align='right'><select name='cust_grp_$srctgt' style='width:200px;'>";
 		foreach my $key (sort { ncmp($customgrp{$a}[0],$customgrp{$b}[0]) } keys %customgrp) {
 			if($helper ne $customgrp{$key}[0] && $customgrp{$key}[2] ne 'none'){
 				print"<option ";
@@ -1141,12 +1133,12 @@ END
 
 	print "<tr>\n";
 	print "<td valign='top'><input type='radio' name='$grp' id='cust_location_$srctgt' value='cust_location_$srctgt' $checked{$grp}{'cust_location_'.$srctgt}></td>\n";
-	print "<td>$Lang::tr{'location'}</td>\n";
+	print "<td>@{[ _('Location') ]}</td>\n";
 	print "<td align='right'><select name='cust_location_$srctgt' style='width:200px;'>\n";
 
 	# Add Location groups to dropdown.
 	if (!-z $configlocationgrp) {
-		print "<optgroup label='$Lang::tr{'fwhost cust locationgroup'}'>\n";
+		print "<optgroup label='@{[ _('Location Groups') ]}'>\n";
 		foreach my $key (sort { ncmp($customlocationgrp{$a}[0],$customlocationgrp{$b}[0]) } keys %customlocationgrp) {
 			my $selected;
 
@@ -1167,7 +1159,7 @@ END
 	}
 
 	# Add locations.
-	print "<optgroup label='$Lang::tr{'fwhost cust location'}'>\n";
+	print "<optgroup label='@{[ _('Location Groups') ]}'>\n";
 	foreach my $location (@locations) {
 		# Get country name.
 		my $country_name = &Location::Functions::get_full_country_name($location);
@@ -1195,7 +1187,7 @@ END
 					<input type='radio' name='$grp' id='wg_peer_$srctgt' value='wg_peer_$srctgt' $checked{$grp}{'wg_peer_'.$srctgt}>
 				</td>
 				<td nowrap='nowrap' width='16%'>
-					$Lang::tr{'fwhost wg peers'}
+					@{[ _('WireGuard Peers') ]}
 				</td>
 				<td nowrap='nowrap' width='1%' align='right'>
 					<select name='wg_peer_$srctgt' style='width:200px;'>"
@@ -1222,14 +1214,14 @@ EOF
 
 	# CCD networks
 	if( ! -z $configccdnet || $optionsfw{'SHOWDROPDOWN'} eq 'on'){
-		print"<td width='1%'><input type='radio' name='$grp' id='ovpn_net_$srctgt' value='ovpn_net_$srctgt'  $checked{$grp}{'ovpn_net_'.$srctgt}></td><td nowrap='nowrap' width='16%'>$Lang::tr{'fwhost ccdnet'}</td><td nowrap='nowrap' width='1%' align='right'><select name='ovpn_net_$srctgt' style='width:200px;'>";
+		print"<td width='1%'><input type='radio' name='$grp' id='ovpn_net_$srctgt' value='ovpn_net_$srctgt'  $checked{$grp}{'ovpn_net_'.$srctgt}></td><td nowrap='nowrap' width='16%'>@{[ _('OpenVPN Networks:') ]}</td><td nowrap='nowrap' width='1%' align='right'><select name='ovpn_net_$srctgt' style='width:200px;'>";
 		&fillselect(\%ccdnet,$fwdfwsettings{$fwdfwsettings{$grp}});
 		print"</select></td></tr>";
 	}
 	#OVPN CCD Hosts
 	foreach my $key (sort { ncmp($ccdhost{$a}[0],$ccdhost{$b}[0]) } keys %ccdhost){
 		if ($ccdhost{$key}[33] ne '' ){
-			print"<tr><td width='1%'><input type='radio' name='$grp' id='ovpn_host_$srctgt' value='ovpn_host_$srctgt' $checked{$grp}{'ovpn_host_'.$srctgt}></td><td nowrap='nowrap' width='16%'>$Lang::tr{'fwhost ccdhost'}</td><td nowrap='nowrap' width='1%' align='right'><select name='ovpn_host_$srctgt' style='width:200px;'>" if ($show eq '');
+			print"<tr><td width='1%'><input type='radio' name='$grp' id='ovpn_host_$srctgt' value='ovpn_host_$srctgt' $checked{$grp}{'ovpn_host_'.$srctgt}></td><td nowrap='nowrap' width='16%'>@{[ _('OpenVPN Clients:') ]}</td><td nowrap='nowrap' width='1%' align='right'><select name='ovpn_host_$srctgt' style='width:200px;'>" if ($show eq '');
 			$show='1';
 			print "<option value='$ccdhost{$key}[1]'";
 			print "selected='selected'" if ($fwdfwsettings{$fwdfwsettings{$grp}} eq $ccdhost{$key}[1]);
@@ -1237,13 +1229,13 @@ EOF
 		}
 	}
 	if($optionsfw{'SHOWDROPDOWN'} eq 'on' && $show eq ''){
-		print"<tr><td width='1%'><input type='radio' name='$grp' id='ovpn_host_$srctgt' value='ovpn_host_$srctgt' $checked{$grp}{'ovpn_host_'.$srctgt}></td><td nowrap='nowrap' width='16%'>$Lang::tr{'fwhost ccdhost'}</td><td nowrap='nowrap' width='1%' align='right'><select name='ovpn_host_$srctgt' style='width:200px;'></select></td></tr>" ;
+		print"<tr><td width='1%'><input type='radio' name='$grp' id='ovpn_host_$srctgt' value='ovpn_host_$srctgt' $checked{$grp}{'ovpn_host_'.$srctgt}></td><td nowrap='nowrap' width='16%'>@{[ _('OpenVPN Clients:') ]}</td><td nowrap='nowrap' width='1%' align='right'><select name='ovpn_host_$srctgt' style='width:200px;'></select></td></tr>" ;
 	}
 	if ($show eq '1'){$show='';print"</select></td></tr>";}
 	#OVPN N2N
 	foreach my $key (sort { ncmp($ccdhost{$a}[1],$ccdhost{$b}[1]) } keys %ccdhost){
 		if ($ccdhost{$key}[3] eq 'net'){
-			print"<tr><td width='1%'><input type='radio' name='$grp' id='ovpn_n2n_$srctgt' value='ovpn_n2n_$srctgt' $checked{$grp}{'ovpn_n2n_'.$srctgt}></td><td nowrap='nowrap' width='16%'>$Lang::tr{'fwhost ovpn_n2n'}:</td><td nowrap='nowrap' width='1%' align='right'><select name='ovpn_n2n_$srctgt' style='width:200px;'>" if ($show eq '');
+			print"<tr><td width='1%'><input type='radio' name='$grp' id='ovpn_n2n_$srctgt' value='ovpn_n2n_$srctgt' $checked{$grp}{'ovpn_n2n_'.$srctgt}></td><td nowrap='nowrap' width='16%'>@{[ _('OpenVPN Net-to-Net:') ]}</td><td nowrap='nowrap' width='1%' align='right'><select name='ovpn_n2n_$srctgt' style='width:200px;'>" if ($show eq '');
 			$show='1';
 			print "<option value='$ccdhost{$key}[1]'";
 			print "selected='selected'" if ($fwdfwsettings{$fwdfwsettings{$grp}} eq $ccdhost{$key}[1]);
@@ -1251,13 +1243,13 @@ EOF
 		}
 	}
 	if($optionsfw{'SHOWDROPDOWN'} eq 'on' && $show eq ''){
-		print"<tr><td width='1%'><input type='radio' name='$grp' id='ovpn_n2n_$srctgt' value='ovpn_n2n_$srctgt' $checked{$grp}{'ovpn_n2n_'.$srctgt}></td><td nowrap='nowrap' width='16%'>$Lang::tr{'fwhost ovpn_n2n'}</td><td nowrap='nowrap' width='1%' align='right'><select name='ovpn_n2n_$srctgt' style='width:200px;'></select></td></tr>" ;
+		print"<tr><td width='1%'><input type='radio' name='$grp' id='ovpn_n2n_$srctgt' value='ovpn_n2n_$srctgt' $checked{$grp}{'ovpn_n2n_'.$srctgt}></td><td nowrap='nowrap' width='16%'>@{[ _('OpenVPN Net-to-Net') ]}</td><td nowrap='nowrap' width='1%' align='right'><select name='ovpn_n2n_$srctgt' style='width:200px;'></select></td></tr>" ;
 	}
 	if ($show eq '1'){$show='';print"</select></td></tr>";}
 	#IPsec netze
 	foreach my $key (sort { ncmp($ipsecconf{$a}[1],$ipsecconf{$b}[1]) } keys %ipsecconf) {
 		if ($ipsecconf{$key}[3] eq 'net' || ($optionsfw{'SHOWDROPDOWN'} eq 'on' && $ipsecconf{$key}[3] ne 'host')){
-			print"<tr><td valign='top'><input type='radio' name='$grp' id='ipsec_net_$srctgt' value='ipsec_net_$srctgt' $checked{$grp}{'ipsec_net_'.$srctgt}></td><td >$Lang::tr{'fwhost ipsec net'}</td><td align='right'><select name='ipsec_net_$srctgt' style='width:200px;'>" if ($show eq '');
+			print"<tr><td valign='top'><input type='radio' name='$grp' id='ipsec_net_$srctgt' value='ipsec_net_$srctgt' $checked{$grp}{'ipsec_net_'.$srctgt}></td><td >@{[ _('IPsec Networks:') ]}</td><td align='right'><select name='ipsec_net_$srctgt' style='width:200px;'>" if ($show eq '');
 			$show='1';
 
 			#Check if we have more than one REMOTE subnet in config
@@ -1268,14 +1260,14 @@ EOF
 			print "value=$ipsecconf{$key}[1]";
 			print " selected " if ($fwdfwsettings{$fwdfwsettings{$grp}} eq "$ipsecconf{$key}[1]");
 			print ">$ipsecconf{$key}[1] ";
-			print "($Lang::tr{'fwdfw all subnets'})" if $cnt1 > 1; #If this Conenction has more than one subnet, print one option for all subnets
+			print "(@{[ _('All Subnets') ]})" if $cnt1 > 1; #If this Conenction has more than one subnet, print one option for all subnets
 			print "</option>";
 
 			if ($cnt1 > 1){
 				foreach my $val (@arr1){
 					#normalize subnet to cidr notation
 					my ($val1,$val2) = split /\//, $val;
-					my $val3 = &General::iporsubtocidr($val2);
+					my $val3 = &Network::get_prefix($val);
 					print "<option ";
 					print "value='$ipsecconf{$key}[1]|$val1/$val3'";
 					print "selected " if ($fwdfwsettings{$fwdfwsettings{$grp}} eq "$ipsecconf{$key}[1]|$val1/$val3");
@@ -1285,7 +1277,7 @@ EOF
 		}
 	}
 	if($optionsfw{'SHOWDROPDOWN'} eq 'on' && $show eq ''){
-		print"<tr><td valign='top'><input type='radio' name='$grp' id='ipsec_net_$srctgt' value='ipsec_net_$srctgt' $checked{$grp}{'ipsec_net_'.$srctgt}></td><td >$Lang::tr{'fwhost ipsec net'}</td><td align='right'><select name='ipsec_net_$srctgt' style='width:200px;'><select></td></tr>";
+		print"<tr><td valign='top'><input type='radio' name='$grp' id='ipsec_net_$srctgt' value='ipsec_net_$srctgt' $checked{$grp}{'ipsec_net_'.$srctgt}></td><td >@{[ _('IPsec Networks:') ]}</td><td align='right'><select name='ipsec_net_$srctgt' style='width:200px;'><select></td></tr>";
 	}
 	if ($show eq '1'){$show='';print"</select></td></tr>";}
 
@@ -1299,23 +1291,23 @@ sub get_ip
 	my $a;
 	my $b;
 	&General::readhash("/var/ipfire/ethernet/settings", \%netsettings);
-	if ($fwdfwsettings{$grp} ne $Lang::tr{'fwhost any'}){
+	if ($fwdfwsettings{$grp} ne _('Any')){
 		if ($fwdfwsettings{$grp} eq $val.'_addr'){
 			($a,$b)   = split (/\//, $fwdfwsettings{$fwdfwsettings{$grp}});
 		}elsif($fwdfwsettings{$grp} eq 'std_net_'.$val){
 			if ($fwdfwsettings{$fwdfwsettings{$grp}} eq "GREEN"){
 				$a=$netsettings{'GREEN_NETADDRESS'};
-				$b=&General::iporsubtocidr($netsettings{'GREEN_NETMASK'});
+				$b=&Network::convert_netmask2prefix($netsettings{'GREEN_NETMASK'});
 			}elsif($fwdfwsettings{$fwdfwsettings{$grp}} eq "ORANGE"){
 				$a=$netsettings{'ORANGE_NETADDRESS'};
-				$b=&General::iporsubtocidr($netsettings{'ORANGE_NETMASK'});
+				$b=&Network::convert_netmask2prefix($netsettings{'ORANGE_NETMASK'});
 			}elsif($fwdfwsettings{$fwdfwsettings{$grp}} eq "BLUE"){
 				$a=$netsettings{'BLUE_NETADDRESS'};
-				$b=&General::iporsubtocidr($netsettings{'BLUE_NETMASK'});
+				$b=&Network::convert_netmask2prefix($netsettings{'BLUE_NETMASK'});
 			}elsif($fwdfwsettings{$fwdfwsettings{$grp}} eq "OpenVPN-Dyn"){
 				&General::readhash("$configovpn",\%ovpnsettings);
 				($a,$b)   = split (/\//, $ovpnsettings{'DOVPN_SUBNET'});
-				$b=&General::iporsubtocidr($b);
+				$b=&Network::get_prefix("$a/$b");
 
 			# WireGuard
 			} elsif ($fwdfwsettings{$fwdfwsettings{$grp}} eq "WGRW") {
@@ -1326,7 +1318,7 @@ sub get_ip
 			foreach my $key (keys %customnetwork){
 				if($customnetwork{$key}[0] eq $fwdfwsettings{$fwdfwsettings{$grp}}){
 					$a=$customnetwork{$key}[1];
-					$b=&General::iporsubtocidr($customnetwork{$key}[2]);
+					$b=&Network::get_prefix("$a/$customnetwork{$key}[2]");
 				}
 			}
 		}elsif($fwdfwsettings{$grp} eq 'cust_host_'.$val){
@@ -1335,10 +1327,10 @@ sub get_ip
 				if($customhost{$key}[0] eq $fwdfwsettings{$fwdfwsettings{$grp}}){
 					if ($customhost{$key}[1] eq 'ip'){
 						($a,$b)=split (/\//,$customhost{$key}[2]);
-						$b=&General::iporsubtocidr($b);
+						$b=&Network::get_prefix("$a/$b");
 					}else{
 						if ($grp eq 'grp2'){
-							$errormessage=$Lang::tr{'fwdfw err tgt_mac'};
+							$errormessage=_('A MAC addresses cannot be used as destination.');
 						}
 					}
 				}
@@ -1435,7 +1427,7 @@ sub getcolor
 	my $hash=shift;
 	if($optionsfw{'SHOWCOLORS'} eq 'on'){
 		# Don't colourise MAC addresses
-		if (&General::validmac($val)) {
+		if (&Network::valid_mac($val)) {
 			$tdcolor = "";
 			return;
 		}
@@ -1475,15 +1467,15 @@ sub getcolor
 			return;
 		}elsif($val =~ /^(.*?)\/(.*?)$/){
 			my ($sip,$scidr) = split ("/",$val);
-			if ( &Header::orange_used() && &General::IpInSubnet($sip,$netsettings{'ORANGE_ADDRESS'},$netsettings{'ORANGE_NETMASK'})){
+			if ( &Network::is_zone_available("orange") && &Network::ip_address_in_network($sip, "$netsettings{'ORANGE_ADDRESS'}/$netsettings{'ORANGE_NETMASK'}")){
 				$tdcolor="style='background-color: $Header::colourorange;color:white;'";
 				return;
 			}
-			if ( &General::IpInSubnet($sip,$netsettings{'GREEN_ADDRESS'},$netsettings{'GREEN_NETMASK'})){
+			if ( &Network::ip_address_in_network($sip, "$netsettings{'GREEN_ADDRESS'}/$netsettings{'GREEN_NETMASK'}")){
 				$tdcolor="style='background-color: $Header::colourgreen;color:white;'";
 				return;
 			}
-			if ( &Header::blue_used() && &General::IpInSubnet($sip,$netsettings{'BLUE_ADDRESS'},$netsettings{'BLUE_NETMASK'})){
+			if ( &Network::is_zone_available("blue") && &Network::ip_address_in_network($sip, "$netsettings{'BLUE_ADDRESS'}/$netsettings{'BLUE_NETMASK'}")){
 				$tdcolor="style='background-color: $Header::colourblue;color:white;'";
 				return;
 			}
@@ -1496,15 +1488,14 @@ sub getcolor
 			#Check if IP is part of OpenVPN dynamic subnet
 			my ($a,$b) = split("/",$ovpnsettings{'DOVPN_SUBNET'});
 			my ($c,$d) = split("/",$val);
-			if (&General::IpInSubnet($c,$a,$b)){
+			if (&Network::ip_address_in_network($c, "$a/$b")){
 				$tdcolor="style='background-color: $Header::colourovpn;color:white;'";
 				return;
 			}
 			#Check if IP is part of OpenVPN static subnet
 			foreach my $key (sort keys %ccdnet){
 				my ($a,$b) = split("/",$ccdnet{$key}[1]);
-				$b =&General::iporsubtodec($b);
-				if (&General::IpInSubnet($c,$a,$b)){
+				if (&Network::ip_address_in_network($c, "$a/$b")){
 					$tdcolor="style='background-color: $Header::colourovpn;color:white;'";
 					return;
 				}
@@ -1513,7 +1504,7 @@ sub getcolor
 			foreach my $key (sort keys %ccdhost){
 				if ($ccdhost{$key}[3] eq 'net'){
 					my ($a,$b) = split("/",$ccdhost{$key}[11]);
-					if (&General::IpInSubnet($c,$a,$b)){
+					if (&Network::ip_address_in_network($c, "$a/$b")){
 						$tdcolor="style='background-color: $Header::colourovpn;color:white;'";
 						return;
 					}
@@ -1522,8 +1513,7 @@ sub getcolor
 			#Check if IP is part of IPsec RW network
 			if ($ipsecsettings{'RW_NET'} ne ''){
 				my ($a,$b) = split("/",$ipsecsettings{'RW_NET'});
-				$b=&General::iporsubtodec($b);
-				if (&General::IpInSubnet($c,$a,$b)){
+				if (&Network::ip_address_in_network($c, "$a/$b")){
 					$tdcolor="style='background-color: $Header::colourvpn;color:white;'";
 					return;
 				}
@@ -1532,8 +1522,7 @@ sub getcolor
 			foreach my $key (sort keys %ipsecconf){
 				if ($ipsecconf{$key}[11]){
 					my ($a,$b) = split("/",$ipsecconf{$key}[11]);
-					$b=&General::iporsubtodec($b);
-					if (&General::IpInSubnet($c,$a,$b)){
+					if (&Network::ip_address_in_network($c, "$a/$b")){
 						$tdcolor="style='background-color: $Header::colourvpn;color:white;'";
 						return;
 					}
@@ -1577,7 +1566,7 @@ sub getcolor
 sub hint
 {
 	if ($hint) {
-		&Header::openbox('100%', 'left', $Lang::tr{'fwhost hint'});
+		&Header::openbox('100%', 'left', _('Note'));
 		print "<class name='base'>$hint\n";
 		print "&nbsp;</class>\n";
 		&Header::closebox();
@@ -1597,7 +1586,7 @@ sub newrule
 	&General::readhasharray("$configgrp", \%customgrp);
 	&General::readhasharray("$configlocationgrp", \%customlocationgrp);
 	&General::readhasharray("$configipsec", \%ipsecconf);
-	&General::get_aliases(\%aliases);
+	&Network::get_aliases(\%aliases);
 
 	my %checked = ();
 	my %selected = ();
@@ -1686,7 +1675,6 @@ sub newrule
 				$fwdfwsettings{'ratecon'}				= $hash{$key}[35];
 				$fwdfwsettings{'RATETIME'}				= $hash{$key}[36];
 				$fwdfwsettings{'SYN_FLOOD_PROTECTION'}			= $hash{$key}[37];
-				$fwdfwsettings{'XDP_SYNPROXY_ACCELERATION'}		= $hash{$key}[38];
 				$checked{'grp1'}{$fwdfwsettings{'grp1'}} 				= 'CHECKED';
 				$checked{'grp2'}{$fwdfwsettings{'grp2'}} 				= 'CHECKED';
 				$checked{'grp3'}{$fwdfwsettings{'grp3'}} 				= 'CHECKED';
@@ -1695,7 +1683,6 @@ sub newrule
 				$checked{'ACTIVE'}{$fwdfwsettings{'ACTIVE'}} 			= 'CHECKED';
 				$checked{'LOG'}{$fwdfwsettings{'LOG'}} 					= 'CHECKED';
 				$checked{'SYN_FLOOD_PROTECTION'}{$fwdfwsettings{'SYN_FLOOD_PROTECTION'}} 		= 'CHECKED';
-				$checked{'XDP_SYNPROXY_ACCELERATION'}{$fwdfwsettings{'XDP_SYNPROXY_ACCELERATION'}} 	= 'CHECKED';
 				$checked{'TIME'}{$fwdfwsettings{'TIME'}} 				= 'CHECKED';
 				$checked{'TIME_MON'}{$fwdfwsettings{'TIME_MON'}} 		= 'CHECKED';
 				$checked{'TIME_TUE'}{$fwdfwsettings{'TIME_TUE'}} 		= 'CHECKED';
@@ -1731,12 +1718,11 @@ sub newrule
 		$fwdfwsettings{'olduseratelimit'}=$fwdfwsettings{'RATE_LIMIT'};
 		$fwdfwsettings{'olduseratelimitamount'}=$fwdfwsettings{'ratecon'};
 		$fwdfwsettings{'oldratelimittime'}=$fwdfwsettings{'RATETIME'};
-		$fwdfwsettings{'oldxdpsynproxyacceleration'}=$fwdfwsettings{'XDP_SYNPROXY_ACCELERATION'};
 
 		#check if manual ip (source) is orange network
 		if ($fwdfwsettings{'grp1'} eq 'src_addr'){
 			my ($sip,$scidr) = split("/",$fwdfwsettings{$fwdfwsettings{'grp1'}});
-			if ( &General::IpInSubnet($sip,$netsettings{'ORANGE_ADDRESS'},$netsettings{'ORANGE_NETMASK'})){
+			if ( &Network::ip_address_in_network($sip, "$netsettings{'ORANGE_ADDRESS'}/$netsettings{'ORANGE_NETMASK'}")){
 				$fwdfwsettings{'oldorange'} ='on';
 			}
 		}
@@ -1755,11 +1741,10 @@ sub newrule
 		$fwdfwsettings{'oldruleremark'}=$fwdfwsettings{'ruleremark'};
 		$fwdfwsettings{'oldnat'}=$fwdfwsettings{'USE_NAT'};
 		$fwdfwsettings{'oldconcon'}=$fwdfwsettings{'LIMIT_CON_CON'};
-		$fwdfwsettings{'oldxdpsynproxyacceleration'}=$fwdfwsettings{'XDP_SYNPROXY_ACCELERATION'};
 		#check if manual ip (source) is orange network
 		if ($fwdfwsettings{'grp1'} eq 'src_addr'){
 			my ($sip,$scidr) = split("/",$fwdfwsettings{$fwdfwsettings{'grp1'}});
-			if ( &General::IpInSubnet($sip,$netsettings{'ORANGE_ADDRESS'},$netsettings{'ORANGE_NETMASK'})){
+			if ( &Network::ip_address_in_network($sip, "$netsettings{'ORANGE_ADDRESS'}/$netsettings{'ORANGE_NETMASK'}")){
 				$fwdfwsettings{'oldorange'} ='on';
 			}
 		}
@@ -1769,19 +1754,19 @@ sub newrule
 	if ($scidr eq '32'){$fwdfwsettings{$fwdfwsettings{'grp1'}}=$sip;}
 	my ($dip,$dcidr) = split("/",$fwdfwsettings{$fwdfwsettings{'grp2'}});
 	if ($dcidr eq '32'){$fwdfwsettings{$fwdfwsettings{'grp2'}}=$dip;}
-	&Header::openbox('100%', 'left', $Lang::tr{'fwdfw source'});
+	&Header::openbox('100%', 'left', _('Source'));
 	#------SOURCE-------------------------------------------------------
 	print "<form method='post'>";
 	print<<END;
 		<table width='100%' border='0'>
-		<tr><td width='1%'><input type='radio' name='grp1' value='src_addr'  checked></td><td width='60%'>$Lang::tr{'fwdfw sourceip'}<input type='TEXT' name='src_addr' value='$fwdfwsettings{'src_addr'}' size='16' maxlength='18' ></td><td width='1%'><input type='radio' name='grp1' id='ipfire_src' value='ipfire_src'  $checked{'grp1'}{'ipfire_src'}></td><td><b>Firewall</b></td>
+		<tr><td width='1%'><input type='radio' name='grp1' value='src_addr'  checked></td><td width='60%'>@{[ _('Source Address (MAC/IP address or network):') ]}<input type='TEXT' name='src_addr' value='$fwdfwsettings{'src_addr'}' size='16' maxlength='18' ></td><td width='1%'><input type='radio' name='grp1' id='ipfire_src' value='ipfire_src'  $checked{'grp1'}{'ipfire_src'}></td><td><b>Firewall</b></td>
 END
 		print"<td align='right'><select name='ipfire_src' style='width:200px;'>";
-		print "<option value='ALL' $selected{'ipfire_src'}{'ALL'}>$Lang::tr{'all'}</option>";
-		print "<option value='GREEN' $selected{'ipfire_src'}{'GREEN'}>$Lang::tr{'green'} ($ifaces{'GREEN_ADDRESS'})</option>" if $ifaces{'GREEN_ADDRESS'};
-		print "<option value='ORANGE' $selected{'ipfire_src'}{'ORANGE'}>$Lang::tr{'orange'} ($ifaces{'ORANGE_ADDRESS'})</option>" if (&Header::orange_used());
-		print "<option value='BLUE' $selected{'ipfire_src'}{'BLUE'}>$Lang::tr{'blue'} ($ifaces{'BLUE_ADDRESS'})</option>" if (&Header::blue_used());
-		print "<option value='RED1' $selected{'ipfire_src'}{'RED1'}>$Lang::tr{'red1'} ($redip)" if ($redip);
+		print "<option value='ALL' $selected{'ipfire_src'}{'ALL'}>@{[ _('All') ]}</option>";
+		print "<option value='GREEN' $selected{'ipfire_src'}{'GREEN'}>@{[ _('GREEN') ]} ($ifaces{'GREEN_ADDRESS'})</option>" if $ifaces{'GREEN_ADDRESS'};
+		print "<option value='ORANGE' $selected{'ipfire_src'}{'ORANGE'}>@{[ _('ORANGE') ]} ($ifaces{'ORANGE_ADDRESS'})</option>" if (&Network::is_zone_available("orange"));
+		print "<option value='BLUE' $selected{'ipfire_src'}{'BLUE'}>@{[ _('BLUE') ]} ($ifaces{'BLUE_ADDRESS'})</option>" if (&Network::is_zone_available("blue"));
+		print "<option value='RED1' $selected{'ipfire_src'}{'RED1'}>@{[ _('RED') ]} ($redip)" if ($redip);
 		if (! -z "${General::swroot}/ethernet/aliases"){
 			foreach my $alias (sort keys %aliases)
 			{
@@ -1801,7 +1786,7 @@ END
 		print<<END;
 			<label>
 				<input type='checkbox' name='USE_NAT' id='USE_NAT' value="ON" $checked{'USE_NAT'}{'ON'}>
-				$Lang::tr{'fwdfw use nat'}
+				@{[ _('Use Network Address Translation (NAT)') ]}
 			</label>
 			<div class="NAT">
 				<table class='fw-nat' width='100%' border='0'>
@@ -1810,17 +1795,17 @@ END
 						<td width='40%'>
 							<label>
 								<input type='radio' name='nat'  value='dnat' $checked{'nat'}{'dnat'}>
-								$Lang::tr{'fwdfw dnat'}
+								@{[ _('Destination NAT (Port forwarding)') ]}
 							</label>
 						</td>
 END
 
 	print <<END;
-						<td width='25%' align='right'><span class='dnat'>$Lang::tr{'dnat address'}:</span></td>
+						<td width='25%' align='right'><span class='dnat'>@{[ _('Firewall Interface:') ]}</span></td>
 						<td width='30%'>
 							<select name='dnat' class='dnat' style='width: 100%;'>
-								<option value='AUTO' $selected{'dnat'}{'AUTO'}>- $Lang::tr{'automatic'} -</option>
-								<option value='Default IP' $selected{'dnat'}{'Default IP'}>$Lang::tr{'red1'} ($redip)</option>
+								<option value='AUTO' $selected{'dnat'}{'AUTO'}>- @{[ _('Automatic') ]} -</option>
+								<option value='Default IP' $selected{'dnat'}{'Default IP'}>@{[ _('RED') ]} ($redip)</option>
 END
 		if (%aliases) {
 			foreach my $alias (sort keys %aliases) {
@@ -1846,13 +1831,13 @@ END
 						<td width='40%'>
 							<label>
 								<input type='radio' name='nat'  value='snat' $checked{'nat'}{'snat'}>
-								$Lang::tr{'fwdfw snat'}
+								@{[ _('Source NAT') ]}
 							</label>
 						</td>
-						<td width='25%' align='right'><span class='snat'>$Lang::tr{'snat new source ip address'}:</span></td>
+						<td width='25%' align='right'><span class='snat'>@{[ _('New Source IP Address:') ]}</span></td>
 						<td width='30%'>
 							<select name='snat' class='snat' style='width: 100%;'>
-								<option value='RED' $selected{'snat'}{'RED'}>$Lang::tr{'red1'} ($redip)</option>
+								<option value='RED' $selected{'snat'}{'RED'}>@{[ _('RED') ]} ($redip)</option>
 END
 
 		foreach my $alias (sort keys %aliases) {
@@ -1876,17 +1861,17 @@ END
 		&Header::closebox();
 
 		#---TARGET------------------------------------------------------
-		&Header::openbox('100%', 'left', $Lang::tr{'fwdfw target'});
+		&Header::openbox('100%', 'left', _('Destination'));
 		print<<END;
 		<table width='100%' border='0'>
-		<tr><td width='1%'><input type='radio' name='grp2' value='tgt_addr'  checked></td><td width='60%' nowrap='nowrap'>$Lang::tr{'fwdfw targetip'}<input type='TEXT' name='tgt_addr' value='$fwdfwsettings{'tgt_addr'}' size='16' maxlength='18'><td width='1%'><input type='radio' name='grp2' id='ipfire' value='ipfire'  $checked{'grp2'}{'ipfire'}></td><td><b>Firewall</b></td>
+		<tr><td width='1%'><input type='radio' name='grp2' value='tgt_addr'  checked></td><td width='60%' nowrap='nowrap'>@{[ _('Destination Address (IP address or network):') ]}<input type='TEXT' name='tgt_addr' value='$fwdfwsettings{'tgt_addr'}' size='16' maxlength='18'><td width='1%'><input type='radio' name='grp2' id='ipfire' value='ipfire'  $checked{'grp2'}{'ipfire'}></td><td><b>Firewall</b></td>
 END
 		print"<td align='right'><select name='ipfire' style='width:200px;'>";
-		print "<option value='ALL' $selected{'ipfire'}{'ALL'}>$Lang::tr{'all'}</option>";
-		print "<option value='GREEN' $selected{'ipfire'}{'GREEN'}>$Lang::tr{'green'} ($ifaces{'GREEN_ADDRESS'})</option>" if $ifaces{'GREEN_ADDRESS'};
-		print "<option value='ORANGE' $selected{'ipfire'}{'ORANGE'}>$Lang::tr{'orange'} ($ifaces{'ORANGE_ADDRESS'})</option>" if (&Header::orange_used());
-		print "<option value='BLUE' $selected{'ipfire'}{'BLUE'}>$Lang::tr{'blue'} ($ifaces{'BLUE_ADDRESS'})</option>"if (&Header::blue_used());
-		print "<option value='RED1' $selected{'ipfire'}{'RED1'}>$Lang::tr{'red1'} ($redip)" if ($redip);
+		print "<option value='ALL' $selected{'ipfire'}{'ALL'}>@{[ _('All') ]}</option>";
+		print "<option value='GREEN' $selected{'ipfire'}{'GREEN'}>@{[ _('GREEN') ]} ($ifaces{'GREEN_ADDRESS'})</option>" if $ifaces{'GREEN_ADDRESS'};
+		print "<option value='ORANGE' $selected{'ipfire'}{'ORANGE'}>@{[ _('ORANGE') ]} ($ifaces{'ORANGE_ADDRESS'})</option>" if (&Network::is_zone_available("orange"));
+		print "<option value='BLUE' $selected{'ipfire'}{'BLUE'}>@{[ _('BLUE') ]} ($ifaces{'BLUE_ADDRESS'})</option>"if (&Network::is_zone_available("blue"));
+		print "<option value='RED1' $selected{'ipfire'}{'RED1'}>@{[ _('RED') ]} ($redip)" if ($redip);
 		if (! -z "${General::swroot}/ethernet/aliases"){
 			foreach my $alias (sort keys %aliases)
 			{
@@ -1909,7 +1894,7 @@ END
 			$fwdfwsettings{'dnatport'} = "";
 		}
 
-		&Header::openbox('100%', 'left', $Lang::tr{'fwhost prot'});
+		&Header::openbox('100%', 'left', _('Protocol'));
 		#Fix Protocol for JQuery
 		if ($fwdfwsettings{'grp3'} eq 'cust_srv' || $fwdfwsettings{'grp3'} eq 'cust_srvgrp'){
 			$fwdfwsettings{'PROT'} = 'template';
@@ -1924,11 +1909,11 @@ END
 		if ($fwdfwsettings{'PROT'} eq '') {
 			print " selected=\"selected\"";
 		}
-		print ">$Lang::tr{'all'}</option>";
+		print ">@{[ _('All') ]}</option>";
 
 		print "<option value=\"template\"";
 		print " selected=\"selected\"" if ($fwdfwsettings{'grp3'} eq 'cust_srv' || $fwdfwsettings{'grp3'} eq 'cust_srvgrp');
-		print ">- $Lang::tr{'template'} -</option>";
+		print ">- @{[ _('Preset') ]} -</option>";
 
 		foreach (@PROTOCOLS) {
 			print"<option value=\"$_\"";
@@ -1936,7 +1921,7 @@ END
 				print " selected=\"selected\"";
 			}
 			if($_ eq "IPv6"){
-				print ">$Lang::tr{'fwdfw prot41'}</option>";
+				print ">@{[ _('IPv6 Encapsulation (Protocol 41)') ]}</option>";
 			}else{
 				print ">$_</option>";
 			}
@@ -1948,12 +1933,12 @@ END
 					<td width="75%">
 						<table width='100%' border='0' id="PROTOCOL_ICMP_TYPES">
 							<tr>
-								<td width='20%'>$Lang::tr{'fwhost icmptype'}</td>
+								<td width='20%'>@{[ _('ICMP Type:') ]}</td>
 								<td colspan='2'>
 									<select name='ICMP_TYPES' style='min-width:230px;'>
 END
 		&General::readhasharray("${General::swroot}/fwhosts/icmp-types", \%icmptypes);
-		print"<option value='All ICMP-Types'>$Lang::tr{'fwdfw all icmp'}</option>";
+		print"<option value='All ICMP-Types'>@{[ _('All ICMP Types') ]}</option>";
 		foreach my $key (sort { ncmp($icmptypes{$a}[0],$icmptypes{$b}[0]) }keys %icmptypes){
 			if($fwdfwsettings{'ICMP_TYPES'} eq "$icmptypes{$key}[0]"){
 				print"<option selected>$icmptypes{$key}[0] ($icmptypes{$key}[1])</option>";
@@ -1968,25 +1953,11 @@ END
 							</tr>
 						</table>
 
-                                                <table width="40%" border="0" id="XDP_SYNPROXY">
-                                                        <tr>
-                                                                <!-- #XDP_SYNPROXY_ACCELERATION -->
-                                                                <td>
-                                                                        $Lang::tr{'fwdfw use synproxy'}
-                                                                </td>
-
-                                                                <td>
-                                                                        <input type='checkbox' name='XDP_SYNPROXY_ACCELERATION' id='XDP_SYNPROXY_ACCELERATION' value="ON" $checked{'XDP_SYNPROXY_ACCELERATION'}{'ON'}>
-                                                                </td>
-                                                        </tr>
-                                                </table>
-
-
 						<table width="100%" border="0" id="PROTOCOL_PORTS">
 							<tr>
 								<!-- #SOURCEPORT -->
 								<td>
-									$Lang::tr{'fwdfw use srcport'}
+									@{[ _('Source Port:') ]}
 								</td>
 								<td>
 									<input type='text' name='SRC_PORT' value='$fwdfwsettings{'SRC_PORT'}' maxlength='20' size='18'>
@@ -1996,7 +1967,7 @@ END
 
 								<!-- #TARGETPORT -->
 								<td>
-									$Lang::tr{'fwdfw use srv'}
+									@{[ _('Destination Port:') ]}
 								</td>
 
 								<td>
@@ -2005,7 +1976,7 @@ END
 							</tr>
 							<tr class="NAT">
 								<td colspan='3'></td>
-								<td>$Lang::tr{'fwdfw external port nat'}:</td>
+								<td>@{[ _('External Port (NAT):') ]}</td>
 								<td>
 									<input type='text' name='dnatport' value=\"$fwdfwsettings{'dnatport'}\" maxlength='20' size='18'>
 								</td>
@@ -2016,7 +1987,7 @@ END
 							<tr>
 								<td>
 									<input type='radio' name='grp3' id='cust_srv' value='cust_srv' checked>
-									$Lang::tr{'fwhost cust service'}
+									@{[ _('Services', 'firewall') ]}
 								</td>
 								<td>
 									<select name='cust_srv' style='min-width: 230px;'>
@@ -2036,7 +2007,7 @@ END
 							<tr>
 								<td>
 									<input type='radio' name='grp3' id='cust_srvgrp' value='cust_srvgrp' $checked{'grp3'}{'cust_srvgrp'}>
-									$Lang::tr{'fwhost cust srvgrp'}
+									@{[ _('Service Groups') ]}
 								</td>
 								<td>
 									<select name='cust_srvgrp' style='min-width:230px;'>
@@ -2071,19 +2042,19 @@ END
 					<td width="33%" class="policy is-allowed">
 						<label>
 							<input type="radio" name="RULE_ACTION" value="ACCEPT" $checked{"RULE_ACTION"}{"ACCEPT"}>
-							<strong>$Lang::tr{'fwdfw ACCEPT'}</strong>
+							<strong>@{[ _('ACCEPT') ]}</strong>
 						</label>
 					</td>
 					<td width="33%" class="policy is-blocked">
 						<label>
 							<input type="radio" name="RULE_ACTION" value="DROP" $checked{"RULE_ACTION"}{"DROP"}>
-							<strong>$Lang::tr{'fwdfw DROP'}</strong>
+							<strong>@{[ _('DROP') ]}</strong>
 						</label>
 					</td>
 					<td width="33%" class="policy is-rejected">
 						<label>
 							<input type="radio" name="RULE_ACTION" value="REJECT" $checked{"RULE_ACTION"}{"REJECT"}>
-							<strong>$Lang::tr{'fwdfw REJECT'}</strong>
+							<strong>@{[ _('REJECT') ]}</strong>
 						</label>
 					</td>
 				</tr>
@@ -2092,13 +2063,13 @@ END
 			<br>
 END
 		#---Activate/logging/remark-------------------------------------
-		&Header::openbox('100%', 'left', $Lang::tr{'fwdfw additional'});
+		&Header::openbox('100%', 'left', _('Additional Settings'));
 		print<<END;
 		<table width='100%' border='0'>
 END
-		print"<tr><td width='12%'>$Lang::tr{'remark'}:</td><td width='88%' align='left'><input type='text' name='ruleremark' maxlength='255' value='$fwdfwsettings{'ruleremark'}' style='width:99%;'></td></tr>";
+		print"<tr><td width='12%'>@{[ _('Remark:') ]}</td><td width='88%' align='left'><input type='text' name='ruleremark' maxlength='255' value='$fwdfwsettings{'ruleremark'}' style='width:99%;'></td></tr>";
 		if($fwdfwsettings{'updatefwrule'} eq 'on' || $fwdfwsettings{'copyfwrule'} eq 'on'){
-			print "<tr><td width='12%'>$Lang::tr{'fwdfw rulepos'}:</td><td><select name='rulepos' >";
+			print "<tr><td width='12%'>@{[ _('Rule Position:') ]}</td><td><select name='rulepos' >";
 			for (my $count =1; $count <= $sum; $count++){
 				print"<option value='$count' ";
 				print"selected='selected'" if($fwdfwsettings{'oldrulenumber'} eq $count);
@@ -2106,7 +2077,7 @@ END
 			}
 			print"</select></td></tr>";
 		}else{
-			print "<tr><td width='12%'>$Lang::tr{'fwdfw rulepos'}:</td><td><input type='text' name='rulepos' size='2'></td></tr>";
+			print "<tr><td width='12%'>@{[ _('Rule Position:') ]}</td><td><input type='text' name='rulepos' size='2'></td></tr>";
 		}
 
 		print<<END;
@@ -2120,7 +2091,7 @@ END
 				<td>
 					<input type='checkbox' name='ACTIVE' value="ON" $checked{'ACTIVE'}{'ON'}>
 				</td>
-				<td>$Lang::tr{'fwdfw rule activate'}</td>
+				<td>@{[ _('Activate Rule') ]}</td>
 END
 		} else {
 			print <<END;
@@ -2136,32 +2107,32 @@ END
 				<td>
 					<input type='checkbox' name='LOG' value='ON' $checked{'LOG'}{'ON'}>
 				</td>
-				<td>$Lang::tr{'fwdfw log rule'}</td>
+				<td>@{[ _('Log Rule') ]}</td>
 			</tr>
 			<tr>
 				<td>
 					<input type='checkbox' name='SYN_FLOOD_PROTECTION' value='ON' $checked{'SYN_FLOOD_PROTECTION'}{'ON'}>
 				</td>
-				<td>$Lang::tr{'fwdfw syn flood protection'}</td>
+				<td>@{[ _('Enable SYN Flood Protection (TCP only)') ]}</td>
 			</tr>
 			<tr>
 				<td width='1%'>
 					<input type='checkbox' name='TIME' id="USE_TIME_CONSTRAINTS" value='ON' $checked{'TIME'}{'ON'}>
 				</td>
-				<td>$Lang::tr{'fwdfw timeframe'}</td>
+				<td>@{[ _('Use Time Constraints') ]}</td>
 			</tr>
 			<tr id="TIME_CONSTRAINTS">
 				<td colspan="2">
 					<table width="66%" border="0">
 						<tr>
 							<td width="8em">&nbsp;</td>
-							<td align="center">$Lang::tr{'advproxy monday'}</td>
-							<td align="center">$Lang::tr{'advproxy tuesday'}</td>
-							<td align="center">$Lang::tr{'advproxy wednesday'}</td>
-							<td align="center">$Lang::tr{'advproxy thursday'}</td>
-							<td align="center">$Lang::tr{'advproxy friday'}</td>
-							<td align="center">$Lang::tr{'advproxy saturday'}</td>
-							<td align="center">$Lang::tr{'advproxy sunday'}</td>
+							<td align="center">@{[ _('Mon') ]}</td>
+							<td align="center">@{[ _('Tue') ]}</td>
+							<td align="center">@{[ _('Wed') ]}</td>
+							<td align="center">@{[ _('Thu') ]}</td>
+							<td align="center">@{[ _('Fri') ]}</td>
+							<td align="center">@{[ _('Sat') ]}</td>
+							<td align="center">@{[ _('Sun') ]}</td>
 							<td>&nbsp;</td>
 						</tr>
 						<tr>
@@ -2207,14 +2178,14 @@ END
 				<td width='1%'>
 					<input type='checkbox' name='LIMIT_CON_CON' id="USE_LIMIT_CONCURRENT_CONNECTIONS_PER_IP" value='ON' $checked{'LIMIT_CON_CON'}{'ON'}>
 				</td>
-				<td>$Lang::tr{'fwdfw limitconcon'}</td>
+				<td>@{[ _('Limit Concurrent Connections per IP Address') ]}</td>
 			</tr>
 			<tr id="LIMIT_CON">
 				<td colspan='2'>
 					<table width='66%' border='0'>
 						<tr>
 							<td width="20em">&nbsp;</td>
-							<td>$Lang::tr{'fwdfw maxconcon'}: <input type='text' name='concon' size='2' value="$fwdfwsettings{'concon'}"></td>
+							<td>@{[ _('Max. Concurrent Connections:') ]} <input type='text' name='concon' size='2' value="$fwdfwsettings{'concon'}"></td>
 						</tr>
 					</table>
 				</td>
@@ -2223,18 +2194,18 @@ END
 				<td width='1%'>
 					<input type='checkbox' name='RATE_LIMIT' id="USE_RATELIMIT" value='ON' $checked{'RATE_LIMIT'}{'ON'}>
 				</td>
-				<td>$Lang::tr{'fwdfw ratelimit'}</td>
+				<td>@{[ _('Rate-Limit New Connections') ]}</td>
 			</tr>
 			<tr id="RATELIMIT">
 				<td colspan='2'>
 					<table width='66%' border='0'>
 						<tr>
 							<td width="20em">&nbsp;</td>
-							<td>$Lang::tr{'fwdfw numcon'}: <input type='text' name='ratecon' size='2' value="$fwdfwsettings{'ratecon'}"> /
+							<td>@{[ _('Number of Connections:') ]} <input type='text' name='ratecon' size='2' value="$fwdfwsettings{'ratecon'}"> /
 								<select name='RATETIME' style='width:100px;'>
-									<option value='second' $selected{'RATETIME'}{'second'}>$Lang::tr{'age second'}</option>
-									<option value='minute' $selected{'RATETIME'}{'minute'}>$Lang::tr{'minute'}</option>
-									<option value='hour' $selected{'RATETIME'}{'hour'}>$Lang::tr{'hour'}</option>
+									<option value='second' $selected{'RATETIME'}{'second'}>@{[ _('Second') ]}</option>
+									<option value='minute' $selected{'RATETIME'}{'minute'}>@{[ _('Minute') ]}</option>
+									<option value='hour' $selected{'RATETIME'}{'hour'}>@{[ _('Hour') ]}</option>
 								</select>
 							</td>
 						</tr>
@@ -2249,17 +2220,17 @@ END
 		if($fwdfwsettings{'updatefwrule'} ne 'on'){
 			print<<END;
 			<table border='0' width='100%'>
-			<tr><td align='right'><input type='submit' value='$Lang::tr{'add'}' style='min-width:100px;' />
+			<tr><td align='right'><input type='submit' value='@{[ _('Add') ]}' style='min-width:100px;' />
 			<input type='hidden' name='config' value='$config' >
 			<input type='hidden' name='ACTION' value='saverule' ></form>
-			<form method='post' style='display:inline;'><input type='submit' value='$Lang::tr{'fwhost back'}' style='min-width:100px;'><input type='hidden' name='ACTION' value='reset'></form></td></tr>
+			<form method='post' style='display:inline;'><input type='submit' value='@{[ _('Back') ]}' style='min-width:100px;'><input type='hidden' name='ACTION' value='reset'></form></td></tr>
 			</table>
 			<br>
 END
 		}else{
 			print<<END;
 			<table border='0' width='100%'>
-			<tr><td align='right'><input type='submit' value='$Lang::tr{'fwdfw change'}' style='min-width:100px;' /><input type='hidden' name='updatefwrule' value='$fwdfwsettings{'updatefwrule'}'><input type='hidden' name='key' value='$fwdfwsettings{'key'}'>
+			<tr><td align='right'><input type='submit' value='@{[ _('Update') ]}' style='min-width:100px;' /><input type='hidden' name='updatefwrule' value='$fwdfwsettings{'updatefwrule'}'><input type='hidden' name='key' value='$fwdfwsettings{'key'}'>
 			<input type='hidden' name='oldgrp1a' value='$fwdfwsettings{'oldgrp1a'}' />
 			<input type='hidden' name='oldgrp1b' value='$fwdfwsettings{'oldgrp1b'}' />
 			<input type='hidden' name='oldgrp2a' value='$fwdfwsettings{'oldgrp2a'}' />
@@ -2272,10 +2243,9 @@ END
 			<input type='hidden' name='oldruleremark' value='$fwdfwsettings{'oldruleremark'}' />
 			<input type='hidden' name='oldorange' value='$fwdfwsettings{'oldorange'}' />
 			<input type='hidden' name='oldnat' value='$fwdfwsettings{'oldnat'}' />
-			<input type='hidden' name='oldxdpsynproxyacceleration' value='$fwdfwsettings{'oldxdpsynproxyacceleration'}' />
 			<input type='hidden' name='oldruletype' value='$fwdfwsettings{'oldruletype'}' />
 			<input type='hidden' name='oldconcon' value='$fwdfwsettings{'oldconcon'}' />
-			<input type='hidden' name='ACTION' value='saverule' ></form><form method='post' style='display:inline'><input type='submit' value='$Lang::tr{'fwhost back'}' style='min-width:100px;'><input type='hidden' name='ACTION' value'reset'></td></td>
+			<input type='hidden' name='ACTION' value='saverule' ></form><form method='post' style='display:inline'><input type='submit' value='@{[ _('Back') ]}' style='min-width:100px;'><input type='hidden' name='ACTION' value'reset'></td></td>
 			</table></form>
 END
 		}
@@ -2415,7 +2385,6 @@ sub saverule
 			$$hash{$key}[35] = $fwdfwsettings{'ratecon'};
 			$$hash{$key}[36] = $fwdfwsettings{'RATETIME'};
 			$$hash{$key}[37] = $fwdfwsettings{'SYN_FLOOD_PROTECTION'};
-			$$hash{$key}[38] = $fwdfwsettings{'XDP_SYNPROXY_ACCELERATION'};
 			&General::writehasharray("$config", $hash);
 		}else{
 			foreach my $key (sort {$a <=> $b} keys %$hash){
@@ -2458,7 +2427,6 @@ sub saverule
 					$$hash{$key}[35] = $fwdfwsettings{'ratecon'};
 					$$hash{$key}[36] = $fwdfwsettings{'RATETIME'};
 					$$hash{$key}[37] = $fwdfwsettings{'SYN_FLOOD_PROTECTION'};
-					$$hash{$key}[38] = $fwdfwsettings{'XDP_SYNPROXY_ACCELERATION'};
 					last;
 				}
 			}
@@ -2542,9 +2510,9 @@ sub viewtablerule
 {
 	&General::readhash("/var/ipfire/ethernet/settings", \%netsettings);
 
-	&viewtablenew(\%configfwdfw, $configfwdfw, $Lang::tr{'firewall rules'});
-	&viewtablenew(\%configinputfw, $configinput, $Lang::tr{'incoming firewall access'});
-	&viewtablenew(\%configoutgoingfw, $configoutgoing, $Lang::tr{'outgoing firewall access'});
+	&viewtablenew(\%configfwdfw, $configfwdfw, _('Firewall Rules'));
+	&viewtablenew(\%configinputfw, $configinput, _('Incoming Firewall Access'));
+	&viewtablenew(\%configoutgoingfw, $configoutgoing, _('Outgoing Firewall Access'));
 }
 sub viewtablenew
 {
@@ -2556,7 +2524,7 @@ sub viewtablenew
 	my $show_box = (! -z $config) || ($optionsfw{'SHOWTABLES'} eq 'on');
 	return if (!$show_box);
 
-	&General::get_aliases(\%aliases);
+	&Network::get_aliases(\%aliases);
 	&General::readhasharray("$confighost", \%customhost);
 	&General::readhasharray("$config", $hash);
 	&General::readhasharray("$configccdnet", \%ccdnet);
@@ -2584,19 +2552,19 @@ sub viewtablenew
 						#
 					</th>
 					<th>
-						<b>$Lang::tr{'protocol'}</b>
+						<b>@{[ _('Protocol') ]}</b>
 					</th>
 					<th width='30%'>
-						<b>$Lang::tr{'fwdfw source'}</b>
+						<b>@{[ _('Source') ]}</b>
 					</th>
 					<th>
-						<b>$Lang::tr{'fwdfw log'}</b>
+						<b>@{[ _('Log') ]}</b>
 					</th>
 					<th width='30%'>
-						<b>$Lang::tr{'fwdfw target'}</b>
+						<b>@{[ _('Destination') ]}</b>
 					</th>
 					<th colspan='6' width='18%'>
-						<b>$Lang::tr{'fwdfw action'}</b>
+						<b>@{[ _('Action') ]}</b>
 					</th>
 				</tr>
 END
@@ -2629,7 +2597,7 @@ END
 					if(&fwlib::get_ovpn_host_ip($host,33) eq ''){
 						$coloryellow='on';
 					}
-				}elsif($$hash{$key}[3] eq 'wg_peer_src') {
+				} elsif ($$hash{$key}[3] eq 'wg_peer_src') {
 					if (!defined &Wireguard::get_peer_by_name($host)) {
 						$coloryellow = 'on';
 					}
@@ -2652,7 +2620,7 @@ END
 					if(&fwlib::get_ovpn_host_ip($host,33) eq ''){
 						$coloryellow='on';
 					}
-				}elsif($$hash{$key}[3] eq 'wg_peer_tgt') {
+				} elsif ($$hash{$key}[3] eq 'wg_peer_tgt') {
 					if (!defined &Wireguard::get_peer_by_name($host)) {
 						$coloryellow = 'on';
 					}
@@ -2712,7 +2680,7 @@ END
 			my $prot;
 			if ($$hash{$key}[8]){
 				if ($$hash{$key}[8] eq "IPv6"){
-					push (@protocols,$Lang::tr{'fwdfw prot41 short'})
+					push (@protocols,_('IPv6 Encap'))
 				}else{
 					push (@protocols,$$hash{$key}[8]);
 				}
@@ -2721,7 +2689,7 @@ END
 			}elsif($$hash{$key}[14] eq 'cust_srvgrp'){
 				&get_serviceports("group",$$hash{$key}[15]);
 			}else{
-				push (@protocols,$Lang::tr{'all'});
+				push (@protocols,_('All'));
 			}
 
 			my $protz=join(", ",@protocols);
@@ -2734,7 +2702,7 @@ END
 					}
 				}
 			}elsif($#protocols gt '3'){
-				print"<td align='center'><span title='$protz'>$Lang::tr{'fwdfw many'}</span></td>";
+				print"<td align='center'><span title='$protz'>@{[ _('Many') ]}</span></td>";
 			}else{
 				print"<td align='center'>$protz</td>";
 			}
@@ -2749,7 +2717,7 @@ END
 			}
 			print"<td align='center' width='30%' $tdcolor>";
 			if ($$hash{$key}[3] eq 'ipfire_src'){
-				$ipfireiface=$Lang::tr{'fwdfw iface'};
+				$ipfireiface=_('Interface');
 			}
 			if ($$hash{$key}[3] eq 'std_net_src'){
 				print &get_name($$hash{$key}[4]);
@@ -2765,15 +2733,21 @@ END
 				if ($split2) {
 					print "$split2\n";
 				}else{
-					print "$Lang::tr{'location'}: $$hash{$key}[4]\n";
+					print "@{[ _('Location:') ]} $$hash{$key}[4]\n";
 				}
 			}elsif ($$hash{$key}[4] eq 'RED1'){
-				print "$ipfireiface $Lang::tr{'fwdfw red'}";
+				print "$ipfireiface @{[ _('RED') ]}";
 			}elsif ($$hash{$key}[4] eq 'ALL'){
-				print "$ipfireiface $Lang::tr{'all'}";
+				print "$ipfireiface @{[ _('All') ]}";
 			}else{
 				if ($$hash{$key}[4] eq 'GREEN' || $$hash{$key}[4] eq 'ORANGE' || $$hash{$key}[4] eq 'BLUE' || $$hash{$key}[4] eq 'RED'){
-					print "$ipfireiface $Lang::tr{lc($$hash{$key}[4])}";
+					my %zone_names = (
+						'GREEN'  => _('GREEN'),
+						'BLUE'   => _('BLUE'),
+						'ORANGE' => _('ORANGE'),
+						'RED'    => _('Internet'),
+					);
+					print "$ipfireiface $zone_names{$$hash{$key}[4]}";
 				}else{
 					print "$ipfireiface $$hash{$key}[4]";
 				}
@@ -2800,10 +2774,10 @@ END
 					</td>
 					<td align='center'>
 						<form method='POST' action=''>
-							<input type='image' img src='$log' alt='$Lang::tr{'click to disable'}' title='$Lang::tr{'fwdfw togglelog'}' style='padding-top: 0px; padding-left: 0px; padding-bottom: 0px ;padding-right: 0px ;'/>
+							<input type='image' img src='$log' alt='@{[ _('Enabled (click to disable)') ]}' title='@{[ _('Activate or Deactivate Logging') ]}' style='padding-top: 0px; padding-left: 0px; padding-bottom: 0px ;padding-right: 0px ;'/>
 							<input type='hidden' name='key' value='$key' />
 							<input type='hidden' name='config' value='$config' />
-							<input type='hidden' name='ACTION' value='$Lang::tr{'fwdfw togglelog'}' />
+							<input type='hidden' name='ACTION' value='@{[ _('Activate or Deactivate Logging') ]}' />
 						</form>
 					</td>
 END
@@ -2820,7 +2794,7 @@ END
 			#Is this a DNAT rule?
 			my $natstring;
 			if ($$hash{$key}[31] eq 'dnat' && $$hash{$key}[28] eq 'ON'){
-				if ($$hash{$key}[29] eq 'Default IP'){$$hash{$key}[29]=$Lang::tr{'red1'};}
+				if ($$hash{$key}[29] eq 'Default IP'){$$hash{$key}[29]=_('RED');}
 				if ($$hash{$key}[29] eq 'AUTO'){
 					my @src_addresses=&fwlib::get_addresses(\%$hash,$key,'src');
 					my @nat_ifaces;
@@ -2832,7 +2806,7 @@ END
 				}else{
 					$natstring = "($$hash{$key}[29])";
 				}
-				print "$Lang::tr{'firewall'} $natstring";
+				print "@{[ _('Firewall') ]} $natstring";
 				if($$hash{$key}[30] ne ''){
 					$$hash{$key}[30]=~ tr/|/,/;
 					print": $$hash{$key}[30]";
@@ -2841,7 +2815,7 @@ END
 			}
 			if ($$hash{$key}[5] eq 'std_net_tgt' || $$hash{$key}[5] eq 'ipfire'){
 				if ($$hash{$key}[6] eq 'RED1'){
-					print "$Lang::tr{'red1'}";
+					print _('RED');
 				}elsif ($$hash{$key}[6] eq 'GREEN' || $$hash{$key}[6] eq 'ORANGE' || $$hash{$key}[6] eq 'BLUE'|| $$hash{$key}[6] eq 'ALL' || $$hash{$key}[6] eq 'RED')
 				{
 					print &get_name($$hash{$key}[6]);
@@ -2853,7 +2827,7 @@ END
 				if ($split2) {
 					print "$split2\n";
 				}else{
-					print "$Lang::tr{'location'}: $$hash{$key}[6]\n";
+					print "@{[ _('Location:') ]} $$hash{$key}[6]\n";
 				}
 			}elsif ($$hash{$key}[5] eq 'tgt_addr'){
 				my ($split1,$split2) = split("/",$$hash{$key}[6]);
@@ -2878,15 +2852,15 @@ END
 			print<<END;
 				<td width='3%' align='center'>
 					<form method='POST' action=''>
-						<input type='image' img src='$gif' alt='$Lang::tr{'click to disable'}' title='$Lang::tr{'fwdfw toggle'}' style='padding-top: 0px; padding-left: 0px; padding-bottom: 0px ;padding-right: 0px ;display: block;' />
+						<input type='image' img src='$gif' alt='@{[ _('Enabled (click to disable)') ]}' title='@{[ _('Activate or Deactivate') ]}' style='padding-top: 0px; padding-left: 0px; padding-bottom: 0px ;padding-right: 0px ;display: block;' />
 						<input type='hidden' name='key' value='$key' />
 						<input type='hidden' name='config' value='$config' />
-						<input type='hidden' name='ACTION' value='$Lang::tr{'fwdfw toggle'}' />
+						<input type='hidden' name='ACTION' value='@{[ _('Activate or Deactivate') ]}' />
 					</form>
 				</td>
 				<td width='3%' align='center'>
 					<form method='POST' action=''>
-						<input type='image' img src='/images/edit.gif' alt='$Lang::tr{'edit'}' title='$Lang::tr{'fwdfw edit'}' style='padding-top: 0px; padding-left: 0px; padding-bottom: 0px ;padding-right: 0px ;display: block;'  />
+						<input type='image' img src='/images/edit.gif' alt='@{[ _('Edit') ]}' title='@{[ _('Edit') ]}' style='padding-top: 0px; padding-left: 0px; padding-bottom: 0px ;padding-right: 0px ;display: block;'  />
 						<input type='hidden' name='key' value='$key' />
 						<input type='hidden' name='config' value='$config' />
 						<input type='hidden' name='ACTION' value='editrule' />
@@ -2894,7 +2868,7 @@ END
 				</td>
 				<td width='3%' align='center'>
 					<form method='POST' action=''>
-						<input type='image' img src='/images/addblue.gif' alt='$Lang::tr{'fwdfw copy'}' title='$Lang::tr{'fwdfw copy'}' style='padding-top: 0px; padding-left: 0px; padding-bottom: 0px ;padding-right: 0px ;display: block;' />
+						<input type='image' img src='/images/addblue.gif' alt='@{[ _('Copy') ]}' title='@{[ _('Copy') ]}' style='padding-top: 0px; padding-left: 0px; padding-bottom: 0px ;padding-right: 0px ;display: block;' />
 						<input type='hidden' name='key' value='$key' />
 						<input type='hidden' name='config' value='$config' />
 						<input type='hidden' name='ACTION' value='copyrule' />
@@ -2902,7 +2876,7 @@ END
 				</td>
 				<td width='3%' align='center'>
 					<form method='POST' action=''>
-						<input type='image' img src='/images/delete.gif' alt='$Lang::tr{'delete'}' title='$Lang::tr{'fwdfw delete'}' style='padding-top: 0px; padding-left: 0px; padding-bottom: 0px ;padding-right: 0px ;display: block;'   />
+						<input type='image' img src='/images/delete.gif' alt='@{[ _('Delete') ]}' title='@{[ _('Delete') ]}' style='padding-top: 0px; padding-left: 0px; padding-bottom: 0px ;padding-right: 0px ;display: block;'   />
 						<input type='hidden' name='key' value='$key' />
 						<input type='hidden' name='config' value='$config' />
 						<input type='hidden' name='ACTION' value='deleterule' />
@@ -2913,7 +2887,7 @@ END
 				print<<END;
 					<td width='3%' align='center'>
 						<form method='POST' action=''>
-							<input type='image' img src='/images/up.gif' alt='$Lang::tr{'fwdfw moveup'}' title='$Lang::tr{'fwdfw moveup'}'  style='padding-top: 0px; padding-left: 0px; padding-bottom: 0px ;padding-right: 0px ;display: block;'  />
+							<input type='image' img src='/images/up.gif' alt='@{[ _('Move Up') ]}' title='@{[ _('Move Up') ]}'  style='padding-top: 0px; padding-left: 0px; padding-bottom: 0px ;padding-right: 0px ;display: block;'  />
 							<input type='hidden' name='key' value='$key' />
 							<input type='hidden' name='config' value='$config' />
 							<input type='hidden' name='ACTION' value='moveup' />
@@ -2928,7 +2902,7 @@ END
 				print<<END;
 					<td width='3%' align='center'>
 						<form method='POST' action=''>
-							<input type='image' img src='/images/down.gif' alt='$Lang::tr{'fwdfw movedown'}' title='$Lang::tr{'fwdfw movedown'}' style='padding-top: 0px; padding-left: 0px; padding-bottom: 0px ;padding-right: 0px ;display: block;'  />
+							<input type='image' img src='/images/down.gif' alt='@{[ _('Move Down') ]}' title='@{[ _('Move Down') ]}' style='padding-top: 0px; padding-left: 0px; padding-bottom: 0px ;padding-right: 0px ;display: block;'  />
 							<input type='hidden' name='key' value='$key' />
 							<input type='hidden' name='config' value='$config' />
 							<input type='hidden' name='ACTION' value='movedown' />
@@ -2955,13 +2929,13 @@ END
 				#TIMEFRAME
 				if ($$hash{$key}[18] eq 'ON'){
 					my @days=();
-					if($$hash{$key}[19] ne ''){push (@days,$Lang::tr{'fwdfw wd_mon'});}
-					if($$hash{$key}[20] ne ''){push (@days,$Lang::tr{'fwdfw wd_tue'});}
-					if($$hash{$key}[21] ne ''){push (@days,$Lang::tr{'fwdfw wd_wed'});}
-					if($$hash{$key}[22] ne ''){push (@days,$Lang::tr{'fwdfw wd_thu'});}
-					if($$hash{$key}[23] ne ''){push (@days,$Lang::tr{'fwdfw wd_fri'});}
-					if($$hash{$key}[24] ne ''){push (@days,$Lang::tr{'fwdfw wd_sat'});}
-					if($$hash{$key}[25] ne ''){push (@days,$Lang::tr{'fwdfw wd_sun'});}
+					if($$hash{$key}[19] ne ''){push (@days,_('Mon'));}
+					if($$hash{$key}[20] ne ''){push (@days,_('Tue'));}
+					if($$hash{$key}[21] ne ''){push (@days,_('Wed'));}
+					if($$hash{$key}[22] ne ''){push (@days,_('Thu'));}
+					if($$hash{$key}[23] ne ''){push (@days,_('Fri'));}
+					if($$hash{$key}[24] ne ''){push (@days,_('Sat'));}
+					if($$hash{$key}[25] ne ''){push (@days,_('Sun'));}
 					my $weekdays=join(",",@days);
 					if (@days){
 						print"<tr class='$color'>";
@@ -2973,7 +2947,7 @@ END
 	} elsif ($optionsfw{'SHOWTABLES'} eq 'on') {
 		print <<END;
 			<tr>
-				<td colspan='7' height='30' bgcolor=$color{'color22'} align='center'>$Lang::tr{'fwhost empty'}</td>
+				<td colspan='7' height='30' bgcolor=$color{'color22'} align='center'>@{[ _('No Rules Defined') ]}</td>
 			</tr>
 END
 	}
@@ -2996,28 +2970,28 @@ END
 		print <<END;
 			<tr>
 				<td class="intf green">
-					$Lang::tr{'green'} &gt;
+					@{[ _('GREEN') ]} &gt;
 				</td>
 				<td class="intf red">
-					$Lang::tr{'red'}
-					($Lang::tr{'fwdfw pol allow'})
+					@{[ _('Internet') ]}
+					(@{[ _('Allowed') ]})
 				</td>
 END
 
-		if (&Header::orange_used()) {
+		if (&Network::is_zone_available("orange")) {
 			print <<END;
 				<td class="intf orange">
-					$Lang::tr{'orange'}
-					($Lang::tr{'fwdfw pol allow'})
+					@{[ _('ORANGE') ]}
+					(@{[ _('Allowed') ]})
 				</td>
 END
 		}
 
-		if (&Header::blue_used()) {
+		if (&Network::is_zone_available("blue")) {
 			print <<END;
 				<td class='intf blue'>
-					$Lang::tr{'blue'}
-					($Lang::tr{'fwdfw pol allow'})
+					@{[ _('BLUE') ]}
+					(@{[ _('Allowed') ]})
 				</td>
 END
 		}
@@ -3025,27 +2999,27 @@ END
 		print"</tr>";
 
 		# ORANGE
-		if (&Header::orange_used()) {
+		if (&Network::is_zone_available("orange")) {
 			print <<END;
 				<tr>
 					<td class='intf orange'>
-						$Lang::tr{'orange'} &gt;
+						@{[ _('ORANGE') ]} &gt;
 					</td>
 					<td class='intf red'>
-						$Lang::tr{'red'}
-						($Lang::tr{'fwdfw pol allow'})
+						@{[ _('Internet') ]}
+						(@{[ _('Allowed') ]})
 					</td>
 					<td class='intf green'>
-						$Lang::tr{'green'}
-						($Lang::tr{'fwdfw pol block'})
+						@{[ _('GREEN') ]}
+						(@{[ _('Blocked') ]})
 					</td>
 END
 
-			if (&Header::blue_used()) {
+			if (&Network::is_zone_available("blue")) {
 				print <<END;
 					<td class='intf blue'>
-						$Lang::tr{'blue'}
-						($Lang::tr{'fwdfw pol block'})
+						@{[ _('BLUE') ]}
+						(@{[ _('Blocked') ]})
 					</td>
 END
 			}
@@ -3053,31 +3027,31 @@ END
 			print"</tr>";
 		}
 
-		if (&Header::blue_used()) {
+		if (&Network::is_zone_available("blue")) {
 			print <<END;
 				<tr>
 					<td class='intf blue'>
-						$Lang::tr{'blue'} &gt;
+						@{[ _('BLUE') ]} &gt;
 					</td>
 					<td class='intf red'>
-						$Lang::tr{'red'}
-						($Lang::tr{'fwdfw pol allow'})
+						@{[ _('Internet') ]}
+						(@{[ _('Allowed') ]})
 					</td>
 END
 
-			if (&Header::orange_used()) {
+			if (&Network::is_zone_available("orange")) {
 				print <<END;
 					<td class='intf orange'>
-						$Lang::tr{'orange'}
-						($Lang::tr{'fwdfw pol block'})
+						@{[ _('ORANGE') ]}
+						(@{[ _('Blocked') ]})
 					</td>
 END
 			}
 
 			print <<END;
 					<td class='intf green'>
-						$Lang::tr{'green'}
-						($Lang::tr{'fwdfw pol block'})
+						@{[ _('GREEN') ]}
+						(@{[ _('Blocked') ]})
 					</td>
 				</tr>
 END
@@ -3088,13 +3062,13 @@ END
 			</tr>
 END
 
-		$message = $Lang::tr{'fwdfw pol allow'};
+		$message = _('Allowed');
 
 	} elsif ($config eq '/var/ipfire/firewall/outgoing' && ($fwdfwsettings{'POLICY1'} ne 'MODE1')) {
-		$message = $Lang::tr{'fwdfw pol allow'};
+		$message = _('Allowed');
 		$colour = "class='policy is-allowed'";
 	} else {
-		$message = $Lang::tr{'fwdfw pol block'};
+		$message = _('Blocked');
 		$colour = "class='policy is-blocked'";
 	}
 
@@ -3106,7 +3080,7 @@ END
 		print <<END;
 			<tr>
 				<td $colour colspan='$colspan'>
-					$Lang::tr{'policy'}: $message
+					@{[ _('Policy:') ]} $message
 				</td>
 			</tr>
 END

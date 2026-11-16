@@ -152,30 +152,30 @@ $filtersettings{'VALID'} = '';
 &Header::getcgihash(\%uqsettings);
 &Header::getcgihash(\%besettings);
 
-if (($filtersettings{'ACTION'} eq $Lang::tr{'save'}) ||
-    ($filtersettings{'ACTION'} eq $Lang::tr{'urlfilter save and restart'}) ||
-    ($filtersettings{'ACTION'} eq $Lang::tr{'urlfilter upload file'}) ||
-    ($filtersettings{'ACTION'} eq $Lang::tr{'urlfilter remove file'}) ||
-    ($filtersettings{'ACTION'} eq $Lang::tr{'urlfilter upload blacklist'}) ||
-    ($filtersettings{'ACTION'} eq $Lang::tr{'urlfilter backup'}) ||
-    ($filtersettings{'ACTION'} eq $Lang::tr{'urlfilter restore'}))
+if (($filtersettings{'ACTION'} eq _('Save')) ||
+    ($filtersettings{'ACTION'} eq _('Save and Restart')) ||
+    ($filtersettings{'ACTION'} eq _('Upload File')) ||
+    ($filtersettings{'ACTION'} eq _('Remove File From Repository')) ||
+    ($filtersettings{'ACTION'} eq _('Upload Blacklist')) ||
+    ($filtersettings{'ACTION'} eq _('Create Backup File')) ||
+    ($filtersettings{'ACTION'} eq _('Import Backup File')))
 {
 
 	@clients = split(/\n/,$filtersettings{'UNFILTERED_CLIENTS'});
 	foreach (@clients)
 	{
 		s/^\s+//g; s/\s+$//g; s/\s+-\s+/-/g; s/\s+/ /g; s/\n//g;
-		if (/.*-.*-.*/) { $errormessage = $Lang::tr{'urlfilter invalid ip or mask error'}; }
+		if (/.*-.*-.*/) { $errormessage = _('Invalid IP Address or Network Mask'); }
 		@temp = split(/-/);
-		foreach (@temp) { unless ((&General::validipormask($_)) || (&General::validipandmask($_))) { $errormessage = $Lang::tr{'urlfilter invalid ip or mask error'}; } }
+		foreach (@temp) { unless (&Network::check_ip_address($_) || &Network::check_subnet($_)) { $errormessage = _('Invalid IP Address or Network Mask'); } }
 	}
 	@clients = split(/\n/,$filtersettings{'BANNED_CLIENTS'});
 	foreach (@clients)
 	{
 		s/^\s+//g; s/\s+$//g; s/\s+-\s+/-/g; s/\s+/ /g; s/\n//g;
-		if (/.*-.*-.*/) { $errormessage = $Lang::tr{'urlfilter invalid ip or mask error'}; }
+		if (/.*-.*-.*/) { $errormessage = _('Invalid IP Address or Network Mask'); }
 		@temp = split(/-/);
-		foreach (@temp) { unless ((&General::validipormask($_)) || (&General::validipandmask($_))) { $errormessage = $Lang::tr{'urlfilter invalid ip or mask error'}; } }
+		foreach (@temp) { unless (&Network::check_ip_address($_) || &Network::check_subnet($_)) { $errormessage = _('Invalid IP Address or Network Mask'); } }
 	}
 	if ($errormessage) { goto ERROR; }
 
@@ -184,17 +184,17 @@ if (($filtersettings{'ACTION'} eq $Lang::tr{'save'}) ||
 		$filtersettings{'REDIRECT_PAGE'} = "http://".$filtersettings{'REDIRECT_PAGE'};
 	}
 
-	if ($filtersettings{'ACTION'} eq $Lang::tr{'urlfilter remove file'})
+	if ($filtersettings{'ACTION'} eq _('Remove File From Repository'))
 	{
 		if (-e "$repository/$filtersettings{'ID'}") { unlink("$repository/$filtersettings{'ID'}"); }
-		$filtersettings{'ACTION'} = $Lang::tr{'urlfilter manage repository'};
+		$filtersettings{'ACTION'} = _('Manage Repository');
 	}
 
-	if ($filtersettings{'ACTION'} eq $Lang::tr{'urlfilter upload file'})
+	if ($filtersettings{'ACTION'} eq _('Upload File'))
 	{
 		&Header::getcgihash(\%filtersettings, {'wantfile' => 1, 'filevar' => 'UPLOADFILE'});
 
-		$filtersettings{'ACTION'} = $Lang::tr{'urlfilter manage repository'};
+		$filtersettings{'ACTION'} = _('Manage Repository');
 		$_ = $filtersettings{'UPLOADFILE'};
 		tr/\\/\//;
 		$_ = substr($_,rindex($_,"/")+1);
@@ -208,13 +208,13 @@ if (($filtersettings{'ACTION'} eq $Lang::tr{'save'}) ||
 
 	}
 
-	if ($filtersettings{'ACTION'} eq $Lang::tr{'urlfilter upload blacklist'})
+	if ($filtersettings{'ACTION'} eq _('Upload Blacklist'))
 	{
 		&Header::getcgihash(\%filtersettings, {'wantfile' => 1, 'filevar' => 'UPDATEFILE'});
 
 		if (!($filtersettings{'UPDATEFILE'} =~ /.tar.gz$/))
 		{
-			$errormessage = $Lang::tr{'urlfilter wrong filetype'};
+			$errormessage = _('File does not have the extension .tar.gz');
 			goto ERROR;
 		}
 
@@ -230,7 +230,7 @@ if (($filtersettings{'ACTION'} eq $Lang::tr{'save'}) ||
 
 		if ($exitcode > 0)
 		{
-			$errormessage = $Lang::tr{'urlfilter tar error'};
+			$errormessage = _('Could not extract files from tar archive');
 		} else {
 
 			if (-d "${General::swroot}/urlfilter/update/BL")
@@ -245,17 +245,16 @@ if (($filtersettings{'ACTION'} eq $Lang::tr{'save'}) ||
 
 			if (!(-d "${General::swroot}/urlfilter/update/blacklists"))
 			{
-				$errormessage = $Lang::tr{'urlfilter invalid content'};
+				$errormessage = _('File is not a squidGuard compatible blacklist');
 			} else {
-				# XXX Uses globbing
-				system("cp -r ${General::swroot}/urlfilter/update/blacklists/* $dbdir");
+				&General::system("cp", "-r", glob("${General::swroot}/urlfilter/update/blacklists/*"), $dbdir);
 
 				&readblockcategories;
 				&readcustomlists;
 
 				&writeconfigfile;
 
-				$updatemessage = $Lang::tr{'urlfilter upload success'};
+				$updatemessage = _('Blacklist upload successfully completed.');
 				&General::system_background("${General::swroot}/urlfilter/bin/prebuild.pl");
 				&General::system("logger", "-t", "installpackage[urlfilter]", "URL filter blacklist - Blacklist update from local source completed");
 			}
@@ -265,12 +264,12 @@ if (($filtersettings{'ACTION'} eq $Lang::tr{'save'}) ||
 		if ($errormessage) { goto ERROR; }
 	}
 
-	if ($filtersettings{'ACTION'} eq $Lang::tr{'urlfilter backup'})
+	if ($filtersettings{'ACTION'} eq _('Create Backup File'))
 	{
 		$blistbackup = ($filtersettings{'ENABLE_FULLBACKUP'} eq 'on') ? "blacklists" : "blacklists/custom";
 		if (&General::system("/bin/tar", "-C", "${General::swroot}/urlfilter", "-czf", "${General::swroot}/urlfilter/backup.tar.gz", "settings", "timeconst", "userquota", "autoupdate", "$blistbackup"))
 		{
-			$errormessage = $Lang::tr{'urlfilter backup error'};
+			$errormessage = _('Unable to Create Backup File');
 			goto ERROR;
 		}
 		else
@@ -290,13 +289,13 @@ if (($filtersettings{'ACTION'} eq $Lang::tr{'save'}) ||
 		}
 	}
 
-	if ($filtersettings{'ACTION'} eq $Lang::tr{'urlfilter restore'})
+	if ($filtersettings{'ACTION'} eq _('Import Backup File'))
 	{
 		&Header::getcgihash(\%filtersettings, {'wantfile' => 1, 'filevar' => 'UPDATEFILE'});
 
 		if (!($filtersettings{'UPDATEFILE'} =~ /.tar.gz$/))
 		{
-			$errormessage = $Lang::tr{'urlfilter wrong filetype'};
+			$errormessage = _('File does not have the extension .tar.gz');
 			goto ERROR;
 		}
 
@@ -310,19 +309,18 @@ if (($filtersettings{'ACTION'} eq $Lang::tr{'save'}) ||
 		my $exitcode = &General::system("/bin/tar", "--no-same-owner", "--preserve-permissions", "-xzf", "${General::swroot}/urlfilter/backup.tar.gz", "-C", "${General::swroot}/urlfilter/restore");
 		if ($exitcode > 0)
 		{
-			$errormessage = $Lang::tr{'urlfilter tar error'};
+			$errormessage = _('Could not extract files from tar archive');
 		} else {
 			if (!(-e "${General::swroot}/urlfilter/restore/settings"))
 			{
-				$errormessage = $Lang::tr{'urlfilter invalid restore file'};
+				$errormessage = _('File is not a valid URL filter backup file');
 			} else {
-				# XXX uses globbing
-				system("cp -rp ${General::swroot}/urlfilter/restore/* ${General::swroot}/urlfilter/");
+				&General::system("cp", "-rp", glob("${General::swroot}/urlfilter/restore/*"), "${General::swroot}/urlfilter/");
 				&readblockcategories;
 				&readcustomlists;
 				&writeconfigfile;
 
-				$restoremessage = $Lang::tr{'urlfilter restore success'};
+				$restoremessage = _('URL filter configuration has been restored. The URL filter must be restarted to activate the new settings.');
 			}
 		}
 
@@ -331,22 +329,22 @@ if (($filtersettings{'ACTION'} eq $Lang::tr{'save'}) ||
 		if ($errormessage) { goto ERROR; }
 	}
 
-	if ($filtersettings{'ACTION'} eq $Lang::tr{'save'})
+	if ($filtersettings{'ACTION'} eq _('Save'))
 	{
               	$filtersettings{'VALID'} = 'yes';
 		&savesettings;
 	}
 
-	if ($filtersettings{'ACTION'} eq $Lang::tr{'urlfilter save and restart'})
+	if ($filtersettings{'ACTION'} eq _('Save and Restart'))
 	{
 		if ((!(-e "${General::swroot}/proxy/enable")) && (!(-e "${General::swroot}/proxy/enable_blue")))
 		{
-			$errormessage = $Lang::tr{'urlfilter web proxy service required'};
+			$errormessage = _('Web proxy service must be enabled to use URL filter');
 			goto ERROR;
 		}
 		if (!($proxysettings{'ENABLE_FILTER'} eq 'on'))
 		{
-			$errormessage = $Lang::tr{'urlfilter not enabled'};
+			$errormessage = _('URL filter is not enabled on the Web proxy page');
 			goto ERROR;
 		}
 
@@ -357,30 +355,30 @@ if (($filtersettings{'ACTION'} eq $Lang::tr{'save'}) ||
 	}
 }
 
-if ($tcsettings{'ACTION'} eq $Lang::tr{'urlfilter set time constraints'}) { $tcsettings{'TCMODE'} = 'on'}
+if ($tcsettings{'ACTION'} eq _('Set Time Constraints')) { $tcsettings{'TCMODE'} = 'on'}
 
-if (($tcsettings{'MODE'} eq 'TIMECONSTRAINT') && ($tcsettings{'ACTION'} eq $Lang::tr{'add'}))
+if (($tcsettings{'MODE'} eq 'TIMECONSTRAINT') && ($tcsettings{'ACTION'} eq _('Add')))
 {
 	$tcsettings{'TCMODE'}='on';
 
 	if (!$tcsettings{'DST'})
 	{
-		$errormessage=$Lang::tr{'urlfilter dst error'};
+		$errormessage=_('There must be at least one category selected');
 	}
 
 	if (!$tcsettings{'SRC'})
 	{
-		$errormessage=$Lang::tr{'urlfilter src error'};
+		$errormessage=_('Source cannot be empty');
 	}
 
 	if (!($tcsettings{'TO_HOUR'}.$tcsettings{'TO_MINUTE'} gt $tcsettings{'FROM_HOUR'}.$tcsettings{'FROM_MINUTE'}))
 	{
-		$errormessage=$Lang::tr{'urlfilter timespace error'};
+		$errormessage=_('Error in Time Space Declaration');
 	}
 
 	if (!(($tcsettings{'MON'} eq 'on') || ($tcsettings{'TUE'} eq 'on') || ($tcsettings{'WED'} eq 'on') || ($tcsettings{'THU'} eq 'on') || ($tcsettings{'FRI'} eq 'on') || ($tcsettings{'SAT'} eq 'on') || ($tcsettings{'SUN'} eq 'on')))
 	{
-		$errormessage=$Lang::tr{'urlfilter weekday error'};
+		$errormessage=_('There must be at least one day selected');
 	}
 
 	if (!$errormessage)
@@ -423,13 +421,13 @@ if (($tcsettings{'MODE'} eq 'TIMECONSTRAINT') && ($tcsettings{'ACTION'} eq $Lang
 	} else {
 		if ($tcsettings{'EDITING'} ne 'no')
 		{
-			$tcsettings{'ACTION'} = $Lang::tr{'edit'};
+			$tcsettings{'ACTION'} = _('Edit');
 			$tcsettings{'ID'} = $tcsettings{'EDITING'};
 		}
 	}
 }
 
-if (($tcsettings{'MODE'} eq 'TIMECONSTRAINT') && ($tcsettings{'ACTION'} eq $Lang::tr{'urlfilter copy rule'}) && (!$errormessage))
+if (($tcsettings{'MODE'} eq 'TIMECONSTRAINT') && ($tcsettings{'ACTION'} eq _('Copy')) && (!$errormessage))
 {
 	$id = 0;
 	foreach $line (@tclist)
@@ -461,7 +459,7 @@ if (($tcsettings{'MODE'} eq 'TIMECONSTRAINT') && ($tcsettings{'ACTION'} eq $Lang
 	$tcsettings{'TCMODE'}='on';
 }
 
-if (($tcsettings{'MODE'} eq 'TIMECONSTRAINT') && ($tcsettings{'ACTION'} eq $Lang::tr{'remove'}))
+if (($tcsettings{'MODE'} eq 'TIMECONSTRAINT') && ($tcsettings{'ACTION'} eq _('Remove')))
 {
 	$id = 0;
 	open(FILE, ">$tcfile");
@@ -476,22 +474,22 @@ if (($tcsettings{'MODE'} eq 'TIMECONSTRAINT') && ($tcsettings{'ACTION'} eq $Lang
 	$tcsettings{'TCMODE'}='on';
 }
 
-if (($tcsettings{'MODE'} eq 'TIMECONSTRAINT') && ($tcsettings{'ACTION'} eq $Lang::tr{'urlfilter restart'}))
+if (($tcsettings{'MODE'} eq 'TIMECONSTRAINT') && ($tcsettings{'ACTION'} eq _('Restart URL Filter')))
 {
 	if (!($proxysettings{'ENABLE_FILTER'} eq 'on'))
 	{
-		$errormessage = $Lang::tr{'urlfilter not enabled'};
+		$errormessage = _('URL filter is not enabled on the Web proxy page');
 	}
 	if ((!(-e "${General::swroot}/proxy/enable")) && (!(-e "${General::swroot}/proxy/enable_blue")))
 	{
-		$errormessage = $Lang::tr{'urlfilter web proxy service required'};
+		$errormessage = _('Web proxy service must be enabled to use URL filter');
 	}
 
 	if (!$errormessage) { &General::system('/usr/local/bin/squidctrl', 'restart'); }
 	$tcsettings{'TCMODE'}='on';
 }
 
-if (($tcsettings{'MODE'} eq 'TIMECONSTRAINT') && ($tcsettings{'ACTION'} eq $Lang::tr{'toggle enable disable'}))
+if (($tcsettings{'MODE'} eq 'TIMECONSTRAINT') && ($tcsettings{'ACTION'} eq _('Enable or Disable')))
 {
 	open(FILE, ">$tcfile");
 	flock FILE, 2;
@@ -513,7 +511,7 @@ if (($tcsettings{'MODE'} eq 'TIMECONSTRAINT') && ($tcsettings{'ACTION'} eq $Lang
 	$tcsettings{'TCMODE'}='on';
 }
 
-if (($tcsettings{'MODE'} eq 'TIMECONSTRAINT') && ($tcsettings{'ACTION'} eq $Lang::tr{'edit'}) && (!$errormessage))
+if (($tcsettings{'MODE'} eq 'TIMECONSTRAINT') && ($tcsettings{'ACTION'} eq _('Edit')) && (!$errormessage))
 {
 	$id = 0;
 	foreach $line (@tclist)
@@ -545,20 +543,20 @@ if (($tcsettings{'MODE'} eq 'TIMECONSTRAINT') && ($tcsettings{'ACTION'} eq $Lang
 	$tcsettings{'TCMODE'}='on';
 }
 
-if ((!$errormessage) && (!($tcsettings{'ACTION'} eq $Lang::tr{'urlfilter copy rule'})) && (!($tcsettings{'ACTION'} eq $Lang::tr{'edit'}))) {
+if ((!$errormessage) && (!($tcsettings{'ACTION'} eq _('Copy'))) && (!($tcsettings{'ACTION'} eq _('Edit')))) {
 	$tcsettings{'ENABLERULE'}='on';
 	$tcsettings{'TO_HOUR'}='24';
 }
 
-if ($uqsettings{'ACTION'} eq $Lang::tr{'urlfilter set user quota'}) { $uqsettings{'UQMODE'} = 'on'}
+if ($uqsettings{'ACTION'} eq _('Set User Quota')) { $uqsettings{'UQMODE'} = 'on'}
 
-if (($uqsettings{'MODE'} eq 'USERQUOTA') && ($uqsettings{'ACTION'} eq $Lang::tr{'add'}))
+if (($uqsettings{'MODE'} eq 'USERQUOTA') && ($uqsettings{'ACTION'} eq _('Add')))
 {
 	$uqsettings{'UQMODE'}='on';
 
 	if ((!($uqsettings{'TIME_QUOTA'} =~ /^\d+/)) || ($uqsettings{'TIME_QUOTA'} < '1'))
 	{
-		$errormessage=$Lang::tr{'urlfilter quota time error'};
+		$errormessage=_('Invalid Value for Time Quota');
 	}
 
 	@temp = split(/\n/,$uqsettings{'QUOTA_USERS'});
@@ -571,7 +569,7 @@ if (($uqsettings{'MODE'} eq 'USERQUOTA') && ($uqsettings{'ACTION'} eq $Lang::tr{
 
 	if ($uqsettings{'QUOTA_USERS'} eq '')
 	{
-		$errormessage=$Lang::tr{'urlfilter quota user error'};
+		$errormessage=_('At least one username is required');
 	}
 
 	$_  = $uqsettings{'QUOTA_USERS'};
@@ -580,7 +578,7 @@ if (($uqsettings{'MODE'} eq 'USERQUOTA') && ($uqsettings{'ACTION'} eq $Lang::tr{
 
 	if ($uqsettings{'QUOTA_USERS'} =~ /\\/)
 	{
-		$errormessage=$Lang::tr{'urlfilter invalid user error'};
+		$errormessage=_('Invalid Username');
 	}
 
 	if (!$errormessage) {
@@ -612,13 +610,13 @@ if (($uqsettings{'MODE'} eq 'USERQUOTA') && ($uqsettings{'ACTION'} eq $Lang::tr{
 	} else {
 		if ($uqsettings{'EDITING'} ne 'no')
 		{
-			$uqsettings{'ACTION'} = $Lang::tr{'edit'};
+			$uqsettings{'ACTION'} = _('Edit');
 			$uqsettings{'ID'} = $uqsettings{'EDITING'};
 		}
 	}
 }
 
-if (($uqsettings{'MODE'} eq 'USERQUOTA') && ($uqsettings{'ACTION'} eq $Lang::tr{'remove'}))
+if (($uqsettings{'MODE'} eq 'USERQUOTA') && ($uqsettings{'ACTION'} eq _('Remove')))
 {
 	$id = 0;
 	open(FILE, ">$uqfile");
@@ -637,7 +635,7 @@ if (!$errormessage) {
 	$uqsettings{'ENABLEQUOTA'}='on';
 }
 
-if (($uqsettings{'MODE'} eq 'USERQUOTA') && ($uqsettings{'ACTION'} eq $Lang::tr{'edit'}) && (!$errormessage))
+if (($uqsettings{'MODE'} eq 'USERQUOTA') && ($uqsettings{'ACTION'} eq _('Edit')) && (!$errormessage))
 {
 	$id = 0;
 	foreach $line (@uqlist)
@@ -657,7 +655,7 @@ if (($uqsettings{'MODE'} eq 'USERQUOTA') && ($uqsettings{'ACTION'} eq $Lang::tr{
 	$uqsettings{'UQMODE'}='on';
 }
 
-if (($uqsettings{'MODE'} eq 'USERQUOTA') && ($uqsettings{'ACTION'} eq $Lang::tr{'toggle enable disable'}))
+if (($uqsettings{'MODE'} eq 'USERQUOTA') && ($uqsettings{'ACTION'} eq _('Enable or Disable')))
 {
 	open(FILE, ">$uqfile");
 	flock FILE, 2;
@@ -679,22 +677,22 @@ if (($uqsettings{'MODE'} eq 'USERQUOTA') && ($uqsettings{'ACTION'} eq $Lang::tr{
 	$uqsettings{'UQMODE'}='on';
 }
 
-if (($uqsettings{'MODE'} eq 'USERQUOTA') && ($uqsettings{'ACTION'} eq $Lang::tr{'urlfilter restart'}))
+if (($uqsettings{'MODE'} eq 'USERQUOTA') && ($uqsettings{'ACTION'} eq _('Restart URL Filter')))
 {
 	if (!($proxysettings{'ENABLE_FILTER'} eq 'on'))
 	{
-		$errormessage = $Lang::tr{'urlfilter not enabled'};
+		$errormessage = _('URL filter is not enabled on the Web proxy page');
 	}
 	if ((!(-e "${General::swroot}/proxy/enable")) && (!(-e "${General::swroot}/proxy/enable_blue")))
 	{
-		$errormessage = $Lang::tr{'urlfilter web proxy service required'};
+		$errormessage = _('Web proxy service must be enabled to use URL filter');
 	}
 
 	if (!$errormessage) { &General::system('/usr/local/bin/squidctrl', 'restart'); }
 	$uqsettings{'UQMODE'}='on';
 }
 
-if ($besettings{'ACTION'} eq $Lang::tr{'urlfilter blacklist editor'}) { $besettings{'BEMODE'} = 'on'; }
+if ($besettings{'ACTION'} eq _('Blacklist Editor')) { $besettings{'BEMODE'} = 'on'; }
 
 if ($besettings{'MODE'} eq 'BLACKLIST_EDITOR')
 {
@@ -724,7 +722,7 @@ if ($besettings{'MODE'} eq 'BLACKLIST_EDITOR')
 	chomp($besettings{'BE_EXPRESSIONS'});
 }
 
-if (($besettings{'ACTION'} eq $Lang::tr{'urlfilter load blacklist'}) && ($besettings{'MODE'} = 'BLACKLIST_EDITOR'))
+if (($besettings{'ACTION'} eq _('Load Blacklist')) && ($besettings{'MODE'} = 'BLACKLIST_EDITOR'))
 {
 	$besettings{'BEMODE'} = 'on';
 
@@ -757,7 +755,7 @@ if (($besettings{'ACTION'} eq $Lang::tr{'urlfilter load blacklist'}) && ($besett
 	}
 }
 
-if (($besettings{'ACTION'} eq $Lang::tr{'urlfilter import blacklist'}) && ($besettings{'MODE'} = 'BLACKLIST_EDITOR'))
+if (($besettings{'ACTION'} eq _('Import Blacklist')) && ($besettings{'MODE'} = 'BLACKLIST_EDITOR'))
 {
 	$besettings{'BEMODE'} = 'on';
 
@@ -765,7 +763,7 @@ if (($besettings{'ACTION'} eq $Lang::tr{'urlfilter import blacklist'}) && ($bese
 
 	if (!($besettings{'IMPORTFILE'} =~ /.tar.gz$/))
 	{
-		$errormessage = $Lang::tr{'urlfilter wrong filetype'};
+		$errormessage = _('File does not have the extension .tar.gz');
 	} else {
 		if (!-d "$editdir") { mkdir("$editdir"); }
 
@@ -777,7 +775,7 @@ if (($besettings{'ACTION'} eq $Lang::tr{'urlfilter import blacklist'}) && ($bese
 			my $exitcode = &General::system("/bin/tar", "--no-same-owner", "--preserve-permissions", "-xzf", "$editdir/blacklist.tar.gz", "-C", "$editdir");
 			if ($exitcode > 0)
 			{
-				$errormessage = $Lang::tr{'urlfilter tar error'};
+				$errormessage = _('Could not extract files from tar archive');
 			} else {
 				$i = 0;
 				foreach (<$editdir/blacklists/*>)
@@ -791,7 +789,7 @@ if (($besettings{'ACTION'} eq $Lang::tr{'urlfilter import blacklist'}) && ($bese
 
 				if (!($i == 1))
 				{
-					$errormessage = $Lang::tr{'urlfilter invalid import file'};
+					$errormessage = _('File is not a valid URL filter blacklist editor file');
 				} else {
 					delete $besettings{'BE_DOMAINS'};
 					delete $besettings{'BE_URLS'};
@@ -827,13 +825,13 @@ if (($besettings{'ACTION'} eq $Lang::tr{'urlfilter import blacklist'}) && ($bese
 	}
 }
 
-if (($besettings{'ACTION'} eq $Lang::tr{'urlfilter export blacklist'}) && ($besettings{'MODE'} = 'BLACKLIST_EDITOR'))
+if (($besettings{'ACTION'} eq _('Export Blacklist')) && ($besettings{'MODE'} = 'BLACKLIST_EDITOR'))
 {
 	$besettings{'BEMODE'} = 'on';
 
 	if ($besettings{'BE_NAME'} eq '')
 	{
-		$errormessage = $Lang::tr{'urlfilter category name error'};
+		$errormessage = _('Blacklist Category Name Required');
 	} elsif ($besettings{'BE_DOMAINS'} || $besettings{'BE_URLS'} || $besettings{'BE_EXPRESSIONS'}) {
 
 		$_ = $besettings{'BE_NAME'}; tr/A-Z/a-z/; $besettings{'BE_NAME'} = $_;
@@ -857,7 +855,7 @@ if (($besettings{'ACTION'} eq $Lang::tr{'urlfilter export blacklist'}) && ($bese
 
 		if (&General::system("/bin/tar", "-C", "$editdir", "-czf", "$editdir/$besettings{'BE_NAME'}.tar.gz", "blacklists"))
 		{
-			$errormessage = $Lang::tr{'urlfilter export error'};
+			$errormessage = _('Unable to Create Export File');
 		}
 		else
 		{
@@ -875,17 +873,17 @@ if (($besettings{'ACTION'} eq $Lang::tr{'urlfilter export blacklist'}) && ($bese
 			exit;
 		}
 	} else {
-		$errormessage = $Lang::tr{'urlfilter category data error'};
+		$errormessage = _('Blacklist is empty');
 	}
 }
 
-if (($besettings{'ACTION'} eq $Lang::tr{'urlfilter install blacklist'}) && ($besettings{'MODE'} = 'BLACKLIST_EDITOR'))
+if (($besettings{'ACTION'} eq _('Install Blacklist')) && ($besettings{'MODE'} = 'BLACKLIST_EDITOR'))
 {
 	$besettings{'BEMODE'} = 'on';
 
 	if ($besettings{'BE_NAME'} eq '')
 	{
-		$errormessage = $Lang::tr{'urlfilter category name error'};
+		$errormessage = _('Blacklist Category Name Required');
 	} elsif ($besettings{'BE_DOMAINS'} || $besettings{'BE_URLS'} || $besettings{'BE_EXPRESSIONS'}) {
 
 		$_ = $besettings{'BE_NAME'}; tr/A-Z/a-z/; $besettings{'BE_NAME'} = $_;
@@ -935,16 +933,18 @@ if (($besettings{'ACTION'} eq $Lang::tr{'urlfilter install blacklist'}) && ($bes
 		print FILE "}\n";
 		close FILE;
 
-		# XXX uses globbing
 		if(!($besettings{'BE_NAME'} =~ /^[a-zA-Z0-9-_]+$/))
 		{
 			$errormessage = 'Invalid blacklist name (use only alphanumeric characters plus hyphens or underscores)';
 			goto ERROR;
 		}
-		system("rm -f $dbdir/$besettings{'BE_NAME'}/*.db");
+		unlink(glob("$dbdir/$besettings{'BE_NAME'}/*.db"));
 		&General::system("/usr/bin/squidGuard", "-c", "$editdir/install.conf", "-C", "all");
-		# XXX uses globbing
-		system("chmod a+w $dbdir/$besettings{'BE_NAME'}/*.db");
+		foreach my $db (glob("$dbdir/$besettings{'BE_NAME'}/*.db"))
+		{
+			# Make the database writable for everybody
+			chmod((stat($db))[2] & 07777 | 0222, $db);
+		}
 
 		&readblockcategories;
 		&readcustomlists;
@@ -955,15 +955,15 @@ if (($besettings{'ACTION'} eq $Lang::tr{'urlfilter install blacklist'}) && ($bes
 
 		if (-d $editdir) { &General::system("rm", "-rf", "$editdir"); }
 	} else {
-		$errormessage = $Lang::tr{'urlfilter category data error'};
+		$errormessage = _('Blacklist is empty');
 	}
 }
 
-if ($filtersettings{'ACTION'} eq $Lang::tr{'urlfilter save schedule'})
+if ($filtersettings{'ACTION'} eq _('Save Update Settings'))
 {
 	if (($filtersettings{'UPDATE_SOURCE'} eq 'custom') && ($filtersettings{'CUSTOM_UPDATE_URL'} eq ''))
 	{
-		$errormessage = $Lang::tr{'urlfilter custom url required'};
+		$errormessage = _('Custom Source URL Required');
 	} else {
 		open (FILE, ">$updconffile");
 		print FILE "ENABLE_AUTOUPDATE=$filtersettings{'ENABLE_AUTOUPDATE'}\n";
@@ -995,13 +995,13 @@ if ($filtersettings{'ACTION'} eq $Lang::tr{'urlfilter save schedule'})
 	}
 }
 
-if ($filtersettings{'ACTION'} eq $Lang::tr{'urlfilter update now'})
+if ($filtersettings{'ACTION'} eq _('Update Now'))
 {
 	if ($filtersettings{'UPDATE_SOURCE'} eq 'custom')
 	{
 		if ($filtersettings{'CUSTOM_UPDATE_URL'} eq '')
 		{
-			$errormessage = $Lang::tr{'urlfilter custom url required'};
+			$errormessage = _('Custom Source URL Required');
 		} else {
 			&General::system_background("${General::swroot}/urlfilter/bin/autoupdate.pl", "$filtersettings{'CUSTOM_UPDATE_URL'}");
 		}
@@ -1139,22 +1139,22 @@ $selected{'BE_BLACKLIST'}{$besettings{'BE_BLACKLIST'}} = "selected='selected'";
 
 &Header::showhttpheaders();
 
-&Header::openpage($Lang::tr{'urlfilter configuration'}, 1, '');
+&Header::openpage(_('URL Filter Configuration'), 1, '');
 
 &Header::openbigbox('100%', 'left', '', $errormessage);
 
 if ($errormessage) {
-	&Header::openbox('100%', 'left', $Lang::tr{'error messages'});
+	&Header::openbox('100%', 'left', _('Error Messages'));
 	print "<font class='base'>$errormessage&nbsp;</font>\n";
 	&Header::closebox();
 } elsif (($tcsettings{'CHANGED'} eq 'yes') || ($uqsettings{'CHANGED'} eq 'yes') ) {
 	&writeconfigfile;
 	print "<form method='post' action='$ENV{'SCRIPT_NAME'}'>\n";
-	&Header::openbox('100%', 'left', "$Lang::tr{'urlfilter restart notification'}:");
-	print "<class name='base'>$Lang::tr{'urlfilter restart message'}\n";
-	if ($uqsettings{'MODE'} eq 'USERQUOTA') { print "<p><class name='base'>$Lang::tr{'urlfilter quota restart message'}\n"; }
+	&Header::openbox('100%', 'left', "@{[ _('Activate Changed Rules:') ]}");
+	print "<class name='base'>@{[ _('The URL filter must be restarted to activate the changed rules') ]}\n";
+	if ($uqsettings{'MODE'} eq 'USERQUOTA') { print "<p><class name='base'>@{[ _('Note: The counters will be reset for all users when restarting the URL filter') ]}\n"; }
 	print "</class>\n";
-	print "<p><input type='submit' name='ACTION' value='$Lang::tr{'urlfilter restart'}' />";
+	print "<p><input type='submit' name='ACTION' value='@{[ _('Restart URL Filter') ]}' />";
 	if ($tcsettings{'MODE'} eq 'TIMECONSTRAINT') { print "<input type='hidden' name='MODE' value='TIMECONSTRAINT' />"; }
 	if ($uqsettings{'MODE'} eq 'USERQUOTA') { print "<input type='hidden' name='MODE' value='USERQUOTA' />"; }
 	&Header::closebox();
@@ -1162,7 +1162,7 @@ if ($errormessage) {
 }
 
 if ($restoremessage) {
-	&Header::openbox('100%', 'left', "$Lang::tr{'urlfilter restore results'}:");
+	&Header::openbox('100%', 'left', "@{[ _('Restore Results:') ]}");
 	print "<class name='base'>$restoremessage\n";
         print "&nbsp;</class>\n";
 	&Header::closebox();
@@ -1170,7 +1170,7 @@ if ($restoremessage) {
 
 if ((!$tcsettings{'TCMODE'}) && (!$uqsettings{'UQMODE'}) && (!$besettings{'BEMODE'})) {
 
-if (!($filtersettings{'ACTION'} eq $Lang::tr{'urlfilter manage repository'})) {
+if (!($filtersettings{'ACTION'} eq _('Manage Repository'))) {
 
 #==========================================================
 #
@@ -1180,11 +1180,11 @@ if (!($filtersettings{'ACTION'} eq $Lang::tr{'urlfilter manage repository'})) {
 
 print "<form method='post' action='$ENV{'SCRIPT_NAME'}' enctype='multipart/form-data'>\n";
 
-&Header::openbox('100%', 'left', "$Lang::tr{'urlfilter filter settings'}");
+&Header::openbox('100%', 'left', _('URL Filter Settings'));
 print <<END
 <table width='100%'>
 <tr>
-        <td colspan='4'><b>$Lang::tr{'urlfilter block categories'}</b></td>
+        <td colspan='4'><b>@{[ _('Block Categories') ]}</b></td>
 </tr>
 END
 ;
@@ -1192,7 +1192,7 @@ END
 if (@categories == 0) {
 print <<END
 <tr>
-        <td><i>$Lang::tr{'urlfilter no categories'}</i></td>
+        <td><i>@{[ _('No Categories Available') ]}</i></td>
         <td>&nbsp;</td>
         <td>&nbsp;</td>
         <td>&nbsp;</td>
@@ -1218,18 +1218,18 @@ print <<END
 <hr size='1'>
 <table width='100%'>
 <tr>
-        <td><b>$Lang::tr{'urlfilter custom blacklist'}</b></td>
+        <td><b>@{[ _('Custom Blacklist') ]}</b></td>
         <td>&nbsp;</td>
         <td>&nbsp;</td>
         <td>&nbsp;</td>
 </tr>
 <tr>
-	<td colspan='2'>$Lang::tr{'urlfilter blocked domains'}</td>
-	<td colspan='2'>$Lang::tr{'urlfilter blocked urls'}</td>
+	<td colspan='2'>@{[ _('Blocked Domains (one per line)') ]}</td>
+	<td colspan='2'>@{[ _('Blocked URLs (one per line)') ]}</td>
 </tr>
 <tr>
-	<td colspan='2'>$Lang::tr{'urlfilter example'}</td>
-	<td colspan='2'>$Lang::tr{'urlfilter example ads'}</td>
+	<td colspan='2'>@{[ _('Example: www.domain.com') ]}</td>
+	<td colspan='2'>@{[ _('Example: www.domain.com/ads/') ]}</td>
 </tr>
 <tr>
 	<td colspan='2' width='50%'><textarea name='CUSTOM_BLACK_DOMAINS' cols='32' rows='6' wrap='off'>
@@ -1252,7 +1252,7 @@ print <<END
 </table>
 <table width='100%'>
 <tr>
-        <td class='base' width='25%'>$Lang::tr{'urlfilter enable custom blacklist'}:</td>
+        <td class='base' width='25%'>@{[ _('Enable Custom Blacklist:') ]}</td>
         <td><input type='checkbox' name='ENABLE_CUSTOM_BLACKLIST' $checked{'ENABLE_CUSTOM_BLACKLIST'}{'on'} /></td>
         <td>&nbsp;</td>
         <td>&nbsp;</td>
@@ -1261,18 +1261,18 @@ print <<END
 <hr size='1'>
 <table width='100%'>
 <tr>
-        <td><b>$Lang::tr{'urlfilter custom whitelist'}</b></td>
+        <td><b>@{[ _('Custom Whitelist') ]}</b></td>
         <td>&nbsp;</td>
         <td>&nbsp;</td>
         <td>&nbsp;</td>
 </tr>
 <tr>
-	<td colspan='2'>$Lang::tr{'urlfilter allowed domains'}</td>
-	<td colspan='2'>$Lang::tr{'urlfilter allowed urls'}</td>
+	<td colspan='2'>@{[ _('Allowed Domains (one per line)') ]}</td>
+	<td colspan='2'>@{[ _('Allowed URLs (one per line)') ]}</td>
 </tr>
 <tr>
-	<td colspan='2'>$Lang::tr{'urlfilter example'}</td>
-	<td colspan='2'>$Lang::tr{'urlfilter example ads'}</td>
+	<td colspan='2'>@{[ _('Example: www.domain.com') ]}</td>
+	<td colspan='2'>@{[ _('Example: www.domain.com/ads/') ]}</td>
 </tr>
 <tr>
 	<td colspan='2' width='50%'><textarea name='CUSTOM_WHITE_DOMAINS' cols='32' rows='6' wrap='off'>
@@ -1295,7 +1295,7 @@ print <<END
 </table>
 <table width='100%'>
 <tr>
-        <td class='base' width='25%'>$Lang::tr{'urlfilter enable custom whitelist'}:</td>
+        <td class='base' width='25%'>@{[ _('Enable Custom Whitelist:') ]}</td>
         <td><input type='checkbox' name='ENABLE_CUSTOM_WHITELIST' $checked{'ENABLE_CUSTOM_WHITELIST'}{'on'} /></td>
         <td>&nbsp;</td>
         <td>&nbsp;</td>
@@ -1304,10 +1304,10 @@ print <<END
 <hr size='1'>
 <table width='100%'>
 <tr>
-        <td colspan='4'><b>$Lang::tr{'urlfilter custom expression list'}</b></td>
+        <td colspan='4'><b>@{[ _('Custom Expression List') ]}</b></td>
 </tr>
 <tr>
-	<td colspan='4'>$Lang::tr{'urlfilter blocked expressions'}</td>
+	<td colspan='4'>@{[ _('Blocked Expressions (as regular expressions)') ]}</td>
 </tr>
 <tr>
 	<td colspan='4'><textarea name='CUSTOM_EXPRESSIONS' cols='70' rows='3' wrap='off'>
@@ -1320,7 +1320,7 @@ print <<END
 </textarea></td>
 </tr>
 <tr>
-        <td class='base' width='25%'>$Lang::tr{'urlfilter enable custom expression list'}:</td>
+        <td class='base' width='25%'>@{[ _('Enable Custom Expression List:') ]}</td>
         <td><input type='checkbox' name='ENABLE_CUSTOM_EXPRESSIONS' $checked{'ENABLE_CUSTOM_EXPRESSIONS'}{'on'} /></td>
         <td>&nbsp;</td>
         <td>&nbsp;</td>
@@ -1329,16 +1329,16 @@ print <<END
 <hr size='1'>
 <table width='100%'>
 <tr>
-        <td colspan='4'><b>$Lang::tr{'urlfilter file ext block'}</b></td>
+        <td colspan='4'><b>@{[ _('File Extension Blocking') ]}</b></td>
 </tr>
 <tr>
-        <td width='25%' class='base'>$Lang::tr{'urlfilter block executables'}:</td>
+        <td width='25%' class='base'>@{[ _('Block Executable Files:') ]}</td>
         <td width='12%'><input type='checkbox' name='BLOCK_EXECUTABLES' $checked{'BLOCK_EXECUTABLES'}{'on'} /></td>
-        <td width='25%'  class='base'>$Lang::tr{'urlfilter block audio-video'}:</td>
+        <td width='25%'  class='base'>@{[ _('Block Audio/Video Files:') ]}</td>
         <td><input type='checkbox' name='BLOCK_AUDIO-VIDEO' $checked{'BLOCK_AUDIO-VIDEO'}{'on'} /></td>
 </tr>
 <tr>
-        <td class='base'>$Lang::tr{'urlfilter block archives'}:</td>
+        <td class='base'>@{[ _('Block Compressed Archive Files:') ]}</td>
         <td><input type='checkbox' name='BLOCK_ARCHIVES' $checked{'BLOCK_ARCHIVES'}{'on'} /></td>
         <td>&nbsp;</td>
         <td>&nbsp;</td>
@@ -1347,16 +1347,16 @@ print <<END
 <hr size='1'>
 <table width='100%'>
 <tr>
-        <td colspan='4'><b>$Lang::tr{'urlfilter local file redirection'}</b></td>
+        <td colspan='4'><b>@{[ _('Local File Redirection') ]}</b></td>
 </tr>
 <tr>
-	<td width='25%' class='base'>$Lang::tr{'urlfilter enable rewrite rules'}:</td>
+	<td width='25%' class='base'>@{[ _('Enable Local File Redirection:') ]}</td>
 	<td width='12%'><input type='checkbox' name='ENABLE_REWRITE' $checked{'ENABLE_REWRITE'}{'on'} /></td>
         <td>&nbsp;</td>
         <td>&nbsp;</td>
 </tr>
 <tr>
-	<td><input type='submit' name='ACTION' value='$Lang::tr{'urlfilter manage repository'}'></td>
+	<td><input type='submit' name='ACTION' value='@{[ _('Manage Repository') ]}'></td>
         <td>&nbsp;</td>
         <td>&nbsp;</td>
         <td>&nbsp;</td>
@@ -1365,13 +1365,13 @@ print <<END
 <hr size='1'>
 <table width='100%'>
 <tr>
-        <td colspan='2'><b>$Lang::tr{'urlfilter network access control'}</b></td>
+        <td colspan='2'><b>@{[ _('Network Based Access Control') ]}</b></td>
         <td>&nbsp;</td>
         <td>&nbsp;</td>
 </tr>
 <tr>
-	<td colspan='2'>$Lang::tr{'urlfilter unfiltered clients'}</td>
-	<td colspan='2'>$Lang::tr{'urlfilter banned clients'}</td>
+	<td colspan='2'>@{[ _('Unfiltered IP Addresses') ]}</td>
+	<td colspan='2'>@{[ _('Banned IP Addresses') ]}</td>
 </tr>
 <tr>
 	<td colspan='2' width='50%'><textarea name='UNFILTERED_CLIENTS' cols='32' rows='6' wrap='off'>
@@ -1415,11 +1415,11 @@ print <<END
 <hr size='1'>
 <table width='100%'>
 <tr>
-        <td colspan='4'><b>$Lang::tr{'urlfilter timebased access control'}</b></td>
+        <td colspan='4'><b>@{[ _('Time Based Access Control') ]}</b></td>
 </tr>
 <tr>
-	<td width='25%'><input type='submit' name='ACTION' value='$Lang::tr{'urlfilter set time constraints'}'></td>
-	<td width='25%'><input type='submit' name='ACTION' value='$Lang::tr{'urlfilter set user quota'}'></td>
+	<td width='25%'><input type='submit' name='ACTION' value='@{[ _('Set Time Constraints') ]}'></td>
+	<td width='25%'><input type='submit' name='ACTION' value='@{[ _('Set User Quota') ]}'></td>
         <td>&nbsp;</td>
         <td>&nbsp;</td>
 </tr>
@@ -1427,10 +1427,10 @@ print <<END
 <hr size='1'>
 <table width='100%'>
 <tr>
-        <td colspan='4'><b>$Lang::tr{'urlfilter block settings'}</b></td>
+        <td colspan='4'><b>@{[ _('Block Page Settings') ]}</b></td>
 </tr>
 <tr>
-	<td width='25%' class='base'>$Lang::tr{'urlfilter redirect template'}</td>
+	<td width='25%' class='base'>@{[ _('Redirect Page Template') ]}</td>
 	<td width='75%' colspan='2'>
 		<select name='REDIRECT_TEMPLATE'>
 END
@@ -1448,72 +1448,72 @@ print <<END
 	</td>
 </tr>
 <tr>
-	<td width='25%' class='base'>$Lang::tr{'urlfilter show category'}:</td>
+	<td width='25%' class='base'>@{[ _('Show Category on Block Page:') ]}</td>
 	<td width='12%'><input type='checkbox' name='SHOW_CATEGORY' $checked{'SHOW_CATEGORY'}{'on'} /></td>
-	<td width='25%' class='base'>$Lang::tr{'urlfilter redirectpage'}:</td>
+	<td width='25%' class='base'>@{[ _('Redirect to this URL:') ]}</td>
 	<td><input type='text' name='REDIRECT_PAGE' value='$filtersettings{'REDIRECT_PAGE'}' size='40' /></td>
 </tr>
 <tr>
-	<td class='base'>$Lang::tr{'urlfilter show url'}:</td>
+	<td class='base'>@{[ _('Show URL on Block Page:') ]}</td>
 	<td><input type='checkbox' name='SHOW_URL' $checked{'SHOW_URL'}{'on'} /></td>
-	<td class='base'>$Lang::tr{'urlfilter msg text 1'}:</td>
+	<td class='base'>@{[ _('Message Line 1:') ]}</td>
 	<td><input type='text' name='MSG_TEXT_1' value='$filtersettings{'MSG_TEXT_1'}' size='40' /></td>
 </tr>
 <tr>
-	<td class='base'>$Lang::tr{'urlfilter show ip'}:</td>
+	<td class='base'>@{[ _('Show IP on Block Page:') ]}</td>
 	<td><input type='checkbox' name='SHOW_IP' $checked{'SHOW_IP'}{'on'} /></td>
-	<td class='base'>$Lang::tr{'urlfilter msg text 2'}:</td>
+	<td class='base'>@{[ _('Message Line 2:') ]}</td>
 	<td><input type='text' name='MSG_TEXT_2' value='$filtersettings{'MSG_TEXT_2'}' size='40' /></td>
 </tr>
 <tr>
-	<td class='base'>$Lang::tr{'urlfilter show dnserror'}:</td>
+	<td class='base'>@{[ _('Use "DNS Error" to Block URLs:') ]}</td>
 	<td><input type='checkbox' name='ENABLE_DNSERROR' $checked{'ENABLE_DNSERROR'}{'on'} /></td>
-	<td class='base'>$Lang::tr{'urlfilter msg text 3'}:</td>
+	<td class='base'>@{[ _('Message Line 3:') ]}</td>
 	<td><input type='text' name='MSG_TEXT_3' value='$filtersettings{'MSG_TEXT_3'}' size='40' /></td>
 </tr>
 </table>
 <hr size='1'>
 <table width='100%'>
 <tr>
-	<td colspan='4'><b>$Lang::tr{'urlfilter advanced settings'}</b></td>
+	<td colspan='4'><b>@{[ _('Advanced Settings') ]}</b></td>
 </tr>
 <tr>
-	<td width='25%' class='base'>$Lang::tr{'urlfilter enable expression lists'}:</td>
+	<td width='25%' class='base'>@{[ _('Enable Expression Lists:') ]}</td>
 	<td width='12%'><input type='checkbox' name='ENABLE_EXPR_LISTS' $checked{'ENABLE_EXPR_LISTS'}{'on'} /></td>
-	<td width='25%' class='base'>$Lang::tr{'urlfilter enable log'}:</td>
+	<td width='25%' class='base'>@{[ _('Enable Log:') ]}</td>
 	<td><input type='checkbox' name='ENABLE_LOG' $checked{'ENABLE_LOG'}{'on'} /></td>
 </tr>
 <tr>
-	<td class='base'>$Lang::tr{'urlfilter empty ads'}:</td>
+	<td class='base'>@{[ _('Block "ads" With Empty Window:') ]}</td>
 	<td><input type='checkbox' name='ENABLE_EMPTY_ADS' $checked{'ENABLE_EMPTY_ADS'}{'on'} /></td>
-	<td class='base'>$Lang::tr{'urlfilter username log'}:</td>
+	<td class='base'>@{[ _('Log Username:') ]}</td>
 	<td><input type='checkbox' name='ENABLE_USERNAME_LOG' $checked{'ENABLE_USERNAME_LOG'}{'on'} /></td>
 </tr>
 <tr>
-	<td class='base'>$Lang::tr{'urlfilter block ip'}:</td>
+	<td class='base'>@{[ _('Block sites accessed by it\'s IP address:') ]}</td>
 	<td><input type='checkbox' name='BLOCK_IP_ADDR' $checked{'BLOCK_IP_ADDR'}{'on'} /></td>
-	<td class='base'>$Lang::tr{'urlfilter category log'}:</td>
+	<td class='base'>@{[ _('Split Log by Categories:') ]}</td>
 	<td><input type='checkbox' name='ENABLE_CATEGORY_LOG' $checked{'ENABLE_CATEGORY_LOG'}{'on'} /></td>
 </tr>
 <tr>
-	<td class='base'>$Lang::tr{'urlfilter block all'}:</td>
+	<td class='base'>@{[ _('Block all URLs not explicitly allowed:') ]}</td>
 	<td><input type='checkbox' name='BLOCK_ALL' $checked{'BLOCK_ALL'}{'on'} /></td>
-	<td class='base'>$Lang::tr{'urlfilter whitelist always allowed'}:</td>
+	<td class='base'>@{[ _('Allow Custom Whitelist for Banned Clients:') ]}</td>
 	<td><input type='checkbox' name='ENABLE_GLOBAL_WHITELIST' $checked{'ENABLE_GLOBAL_WHITELIST'}{'on'} /></td>
 </tr>
 </table>
 <hr size='1'>
 <table width='100%'>
 <tr>
-	<td><img src='/blob.gif' align='top' alt='*' />&nbsp;<font class='base'>$Lang::tr{'required field'}</font></td>
+	<td><img src='/blob.gif' align='top' alt='*' />&nbsp;<font class='base'>@{[ _('Required Field') ]}</font></td>
 	<td align='right'>&nbsp;</td>
 </tr>
 </table>
 <table width='100%'>
 <tr>
 <td>&nbsp;</td>
-<td align='center'><input type='submit' name='ACTION' value='$Lang::tr{'save'}' /></td>
-<td align='center'><input type='submit' name='ACTION' value='$Lang::tr{'urlfilter save and restart'}' /></td>
+<td align='center'><input type='submit' name='ACTION' value='@{[ _('Save') ]}' /></td>
+<td align='center'><input type='submit' name='ACTION' value='@{[ _('Save and Restart') ]}' /></td>
 <td>&nbsp;</td>
 </tr>
 </table>
@@ -1526,18 +1526,18 @@ print "</form>\n";
 
 print "<form method='post' action='$ENV{'SCRIPT_NAME'}' enctype='multipart/form-data'>\n";
 
-&Header::openbox('100%', 'left', "$Lang::tr{'urlfilter maintenance'}");
+&Header::openbox('100%', 'left', _('URL Filter Maintenance'));
 
 print <<END
 <table width='100%'>
 <tr>
-<td class='base'><b>$Lang::tr{'urlfilter blacklist update'}</b></td>
+<td class='base'><b>@{[ _('Blacklist Update') ]}</b></td>
 </tr>
 <tr>
-<td>$Lang::tr{'urlfilter upload information'}<p>$Lang::tr{'urlfilter upload text'}:</td>
+<td>@{[ _('The new blacklist will be automatically compiled to prebuilt databases. Depending on the size of the blacklist, this may take several minutes. Please wait for this task to be finished before restarting the URL filter.') ]}<p>@{[ _('To install an updated blacklist upload the .tar.gz file below:') ]}</td>
 </tr>
 <tr>
-<td><input type='file' name='UPDATEFILE' size='40' /> &nbsp; <input type='submit' name='ACTION' value='$Lang::tr{'urlfilter upload blacklist'}' /></td>
+<td><input type='file' name='UPDATEFILE' size='40' /> &nbsp; <input type='submit' name='ACTION' value='@{[ _('Upload Blacklist') ]}' /></td>
 </tr>
 </table>
 
@@ -1545,13 +1545,13 @@ print <<END
 
 <table width='100%'>
 <tr>
-	<td colspan='2' class='base'><b>$Lang::tr{'urlfilter automatic blacklist update'}</b>
+	<td colspan='2' class='base'><b>@{[ _('Automatic Blacklist Update') ]}</b>
 END
 ;
 if (-e "$updflagfile")
 {
 $blacklistage = int(-M "$updflagfile");
-print "&nbsp; <b>[</b> <small><i>$Lang::tr{'urlfilter blacklist age 1'} <b>$blacklistage</b> $Lang::tr{'urlfilter blacklist age 2'}</i></small> <b>]</b>";
+print "&nbsp; <b>[</b> <small><i>@{[ sprintf(_('Last successful blacklist update was %s days ago'), qq{<b>$blacklistage</b>}) ]}</i></small> <b>]</b>";
 }
 
 $updatesettings{'UPDATE_SCHEDULE'} = 'monthly';
@@ -1571,21 +1571,21 @@ print <<END
 	</td>
 </tr>
 <tr>
-	<td width='25%' class='base'>$Lang::tr{'urlfilter enable automatic blacklist update'}:</td>
+	<td width='25%' class='base'>@{[ _('Enable Automatic Update:') ]}</td>
         <td width='75%' class='base'><input type='checkbox' name='ENABLE_AUTOUPDATE' $checked{'ENABLE_AUTOUPDATE'}{'on'} /></td>
 </tr>
 <tr>
-	<td class='base'>$Lang::tr{'urlfilter automatic update schedule'}:</td>
+	<td class='base'>@{[ _('Automatic Update Schedule:') ]}</td>
 	<td class='base'>
 	<select name='UPDATE_SCHEDULE'>
-	<option value='daily' $selected{'UPDATE_SCHEDULE'}{'daily'}>$Lang::tr{'urlfilter daily'}</option>
-	<option value='weekly' $selected{'UPDATE_SCHEDULE'}{'weekly'}>$Lang::tr{'urlfilter weekly'}</option>
-	<option value='monthly' $selected{'UPDATE_SCHEDULE'}{'monthly'}>$Lang::tr{'urlfilter monthly'}</option>
+	<option value='daily' $selected{'UPDATE_SCHEDULE'}{'daily'}>@{[ _('Daily') ]}</option>
+	<option value='weekly' $selected{'UPDATE_SCHEDULE'}{'weekly'}>@{[ _('Weekly') ]}</option>
+	<option value='monthly' $selected{'UPDATE_SCHEDULE'}{'monthly'}>@{[ _('Monthly') ]}</option>
 	</select>
 	</td>
 </tr>
 <tr>
-	<td class='base'>$Lang::tr{'urlfilter select source'}:</td>
+	<td class='base'>@{[ _('Select Download Source:') ]}</td>
 	<td class='base' colspan='2'>
 	<select name='UPDATE_SOURCE'>
 END
@@ -1599,18 +1599,18 @@ foreach (@source_urllist) {
 }
 
 print <<END
-	<option value='custom' $selected{'UPDATE_SOURCE'}{'custom'}>$Lang::tr{'urlfilter custom url'}</option>
+	<option value='custom' $selected{'UPDATE_SOURCE'}{'custom'}>@{[ _('Custom Source URL') ]}</option>
 	</select>
 	</td>
 </tr>
 <tr>
-	<td>$Lang::tr{'urlfilter custom url'}:</td>
+	<td>@{[ _('Custom Source URL:') ]}</td>
 	<td><input type='text' name='CUSTOM_UPDATE_URL' value='$updatesettings{'CUSTOM_UPDATE_URL'}' size='72' /></td>
 </tr>
 </table>
 <table width='100%'>
 <tr>
-	<td width='25%'><input type='submit' name='ACTION' value='$Lang::tr{'urlfilter save schedule'}'>&nbsp;&nbsp;&nbsp;<input type='submit' name='ACTION' value='$Lang::tr{'urlfilter update now'}'></td>
+	<td width='25%'><input type='submit' name='ACTION' value='@{[ _('Save Update Settings') ]}'>&nbsp;&nbsp;&nbsp;<input type='submit' name='ACTION' value='@{[ _('Update Now') ]}'></td>
 </tr>
 </table>
 
@@ -1618,13 +1618,13 @@ print <<END
 
 <table width='100%'>
 <tr>
-	<td class='base'><b>$Lang::tr{'urlfilter blacklist editor'}</b></td>
+	<td class='base'><b>@{[ _('Blacklist Editor') ]}</b></td>
 </tr>
 <tr>
-	<td>$Lang::tr{'urlfilter blacklist editor info'}</td>
+	<td>@{[ _('Create and edit your own blacklist files') ]}</td>
 </tr>
 <tr>
-	<td><input type='submit' name='ACTION' value='$Lang::tr{'urlfilter blacklist editor'}' /></td>
+	<td><input type='submit' name='ACTION' value='@{[ _('Blacklist Editor') ]}' /></td>
 </tr>
 </table>
 
@@ -1632,16 +1632,16 @@ print <<END
 
 <table width='100%'>
 <tr>
-	<td colspan='4' class='base'><b>$Lang::tr{'urlfilter backup settings'}</b></td>
+	<td colspan='4' class='base'><b>@{[ _('Backup URL Filter Settings') ]}</b></td>
 </tr>
 <tr>
-	<td width='25%' class='base'>$Lang::tr{'urlfilter enable full backup'}:</td>
+	<td width='25%' class='base'>@{[ _('Include Complete Blacklist:') ]}</td>
         <td width='12%' class='base'><input type='checkbox' name='ENABLE_FULLBACKUP' $checked{'ENABLE_FULLBACKUP'}{'on'} /></td>
         <td>&nbsp;</td>
         <td>&nbsp;</td>
 </tr>
 <tr>
-	<td colspan='4' class='base'><input type='submit' name='ACTION' value='$Lang::tr{'urlfilter backup'}' /></td>
+	<td colspan='4' class='base'><input type='submit' name='ACTION' value='@{[ _('Create Backup File') ]}' /></td>
 </tr>
 </table>
 
@@ -1649,13 +1649,13 @@ print <<END
 
 <table width='100%'>
 <tr>
-	<td class='base'><b>$Lang::tr{'urlfilter restore settings'}</b></td>
+	<td class='base'><b>@{[ _('Restore URL Filter Settings') ]}</b></td>
 </tr>
 <tr>
-	<td>$Lang::tr{'urlfilter restore text'}:</td>
+	<td>@{[ _('To restore a previously saved configuration upload the .tar.gz backup file below:') ]}</td>
 </tr>
 <tr>
-	<td><input type='file' name='UPDATEFILE' size='40' /> &nbsp; <input type='submit' name='ACTION' value='$Lang::tr{'urlfilter restore'}' /></td>
+	<td><input type='file' name='UPDATEFILE' size='40' /> &nbsp; <input type='submit' name='ACTION' value='@{[ _('Import Backup File') ]}' /></td>
 </tr>
 </table>
 </form>
@@ -1674,26 +1674,26 @@ END
 
 print "<form method='post' action='$ENV{'SCRIPT_NAME'}' enctype='multipart/form-data'>\n";
 
-&Header::openbox('100%', 'left', "$Lang::tr{'urlfilter manage local file repository'}:");
+&Header::openbox('100%', 'left', "@{[ _('Manage Local File Repository:') ]}");
 print <<END
 <table width='100%'>
 <tr>
-	<td>$Lang::tr{'urlfilter repository information'}<br><br></td>
+	<td>@{[ _('Download requests for these files will be redirected from the original source to the local file repository.') ]}<br><br></td>
 </tr>
 <tr>
-	<td>$Lang::tr{'urlfilter upload file text'}:</td>
+	<td>@{[ _('To add a file to the local repository upload the file below:') ]}</td>
 </tr>
 <tr>
-	<td><input type='file' name='UPLOADFILE' size='50' /> &nbsp; <input type='submit' name='ACTION' value='$Lang::tr{'urlfilter upload file'}' /></td>
+	<td><input type='file' name='UPLOADFILE' size='50' /> &nbsp; <input type='submit' name='ACTION' value='@{[ _('Upload File') ]}' /></td>
 </tr>
 <tr>
-	<td><br><b>$Lang::tr{'urlfilter upload file information 1'}:</b> $Lang::tr{'urlfilter upload file information 2'}</td>
+	<td><br><b>@{[ _('Note:') ]}</b> @{[ _('The URL filter needs to be restarted to activate changes to the repository.') ]}</td>
 </tr>
 </table>
 <hr size='1'>
 <table width='100%'>
 <tr>
-	<td><input type='button' name='return2main' value='$Lang::tr{'urlfilter back to main page'}' onClick='self.location.href="$ENV{'SCRIPT_NAME'}"'></td>
+	<td><input type='button' name='return2main' value='@{[ _('Back to Main Page') ]}' onClick='self.location.href="$ENV{'SCRIPT_NAME'}"'></td>
 </tr>
 </table>
 </form>
@@ -1702,7 +1702,7 @@ END
 
 &Header::closebox();
 
-&Header::openbox('100%', 'left', "$Lang::tr{'urlfilter current files'}: </b>[$repository]");
+&Header::openbox('100%', 'left', "@{[ _('Current Files in Local Repository:') ]} </b>[$repository]");
 
 @repositorylist = <$repository/*>;
 
@@ -1717,8 +1717,8 @@ if (@repositoryfiles)
 	print <<END
 <table width='100%'>
 <tr>
-	<td align='center'><b>$Lang::tr{'urlfilter filename'}</b></td>
-	<td width='15%' align='center'><b>$Lang::tr{'urlfilter filesize'}</b></td>
+	<td align='center'><b>@{[ _('Name') ]}</b></td>
+	<td width='15%' align='center'><b>@{[ _('Size') ]}</b></td>
 	<td width='10%'></td>
 </tr>
 END
@@ -1731,8 +1731,7 @@ END
 			print "<tr bgcolor='$Header::table1colour'>\n"; }
 		else {
 			print "<tr bgcolor='$Header::table2colour'>\n"; }
-		$filesize = (-s "$repository/$line");
-		1 while $filesize =~ s/^(-?\d+)(\d{3})/$1.$2/;
+		$filesize = &General::format_bytes(-s "$repository/$line");
 
 print <<END
 		<td>&nbsp; &nbsp;$line</td>
@@ -1740,9 +1739,9 @@ print <<END
 
 		<td align='center'>
 		<form method='post' name='frma$id' action='$ENV{'SCRIPT_NAME'}'>
-		<input type='image' name='$Lang::tr{'remove'}' src='/images/delete.gif' title='$Lang::tr{'remove'}' alt='$Lang::tr{'remove'}' />
+		<input type='image' name='@{[ _('Remove') ]}' src='/images/delete.gif' title='@{[ _('Remove') ]}' alt='@{[ _('Remove') ]}' />
 		<input type='hidden' name='ID' value='$line' />
-		<input type='hidden' name='ACTION' value='$Lang::tr{'urlfilter remove file'}' />
+		<input type='hidden' name='ACTION' value='@{[ _('Remove File From Repository') ]}' />
 		</form>
 		</td>
 
@@ -1759,16 +1758,16 @@ print <<END
 </table>
 <table>
 	<tr>
-		<td class='boldbase'>&nbsp; <b>$Lang::tr{'legend'}:</b></td>
-		<td>&nbsp; &nbsp; <img src='/images/delete.gif' alt='$Lang::tr{'remove'}' /></td>
-		<td class='base'>$Lang::tr{'remove'}</td>
+		<td class='boldbase'>&nbsp; <b>@{[ _('Legend:') ]}</b></td>
+		<td>&nbsp; &nbsp; <img src='/images/delete.gif' alt='@{[ _('Remove') ]}' /></td>
+		<td class='base'>@{[ _('Remove') ]}</td>
 	</tr>
 </table>
 END
 ;
 } else {
 
-	print "<i>$Lang::tr{'urlfilter empty repository'}</i>\n";
+	print "<i>@{[ _('Local file repository is empty') ]}</i>\n";
 }
 
 &Header::closebox();
@@ -1785,37 +1784,37 @@ END
 
 print "<form method='post' action='$ENV{'SCRIPT_NAME'}'>\n";
 
-$buttontext = $Lang::tr{'urlfilter add rule'};
-if ($tcsettings{'ACTION'} eq $Lang::tr{'edit'}) {
-&Header::openbox('100%', 'left', $Lang::tr{'urlfilter edit time constraint rule'}.':');
-$buttontext = $Lang::tr{'urlfilter update rule'};
+$buttontext = _('Add');
+if ($tcsettings{'ACTION'} eq _('Edit')) {
+&Header::openbox('100%', 'left', _('Edit an Existing Time Constraint Rule:'));
+$buttontext = _('Update');
 } else {
-&Header::openbox('100%', 'left', $Lang::tr{'urlfilter add new time constraint rule'}.':');
+&Header::openbox('100%', 'left', _('Add New Time Constraint Rule:'));
 }
 print <<END
 
 <table width='100%'>
 <tr>
-	<td width='2%'>$Lang::tr{'urlfilter constraint definition'}</td>
+	<td width='2%'>@{[ _('Definition') ]}</td>
 	<td width='1%'>&nbsp;&nbsp;</td>
-	<td width='2%' align='center'>$Lang::tr{'urlfilter monday'}</td>
-	<td width='2%' align='center'>$Lang::tr{'urlfilter tuesday'}</td>
-	<td width='2%' align='center'>$Lang::tr{'urlfilter wednesday'}</td>
-	<td width='2%' align='center'>$Lang::tr{'urlfilter thursday'}</td>
-	<td width='2%' align='center'>$Lang::tr{'urlfilter friday'}</td>
-	<td width='2%' align='center'>$Lang::tr{'urlfilter saturday'}</td>
-	<td width='2%' align='center'>$Lang::tr{'urlfilter sunday'}</td>
+	<td width='2%' align='center'>@{[ _('Mon') ]}</td>
+	<td width='2%' align='center'>@{[ _('Tue') ]}</td>
+	<td width='2%' align='center'>@{[ _('Wed') ]}</td>
+	<td width='2%' align='center'>@{[ _('Thu') ]}</td>
+	<td width='2%' align='center'>@{[ _('Fri') ]}</td>
+	<td width='2%' align='center'>@{[ _('Sat') ]}</td>
+	<td width='2%' align='center'>@{[ _('Sun') ]}</td>
 	<td width='1%'>&nbsp;&nbsp;</td>
-	<td width='7%' colspan=3>$Lang::tr{'urlfilter from'}</td>
+	<td width='7%' colspan=3>@{[ _('From', 'time') ]}</td>
 	<td width='1%'>&nbsp;</td>
-	<td width='7%' colspan=3>$Lang::tr{'urlfilter to'}</td>
+	<td width='7%' colspan=3>@{[ _('To', 'time') ]}</td>
 	<td>&nbsp;</td>
 </tr>
 <tr>
 	<td class='base'>
 	<select name='DEFINITION'>
-	<option value='within' $selected{'DEFINITION'}{'within'}>$Lang::tr{'urlfilter constraint within'}</option>
-	<option value='outside' $selected{'DEFINITION'}{'outside'}>$Lang::tr{'urlfilter constraint outside'}</option>
+	<option value='within' $selected{'DEFINITION'}{'within'}>@{[ _('Within') ]}</option>
+	<option value='outside' $selected{'DEFINITION'}{'outside'}>@{[ _('Outside') ]}</option>
 	</select>
 	</td>
 	<td>&nbsp;</td>
@@ -1882,11 +1881,11 @@ print <<END
 
 <table width='100%'>
 	<tr>
-		<td width='5%'>$Lang::tr{'urlfilter source'}&nbsp;<img src='/blob.gif' alt='*' /></td>
+		<td width='5%'>@{[ _('Source host(s) Or network(s)') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
 		<td width='1%'>&nbsp;&nbsp;</td>
-		<td width='5%'>$Lang::tr{'urlfilter dst'}&nbsp;<img src='/blob.gif' alt='*' /></td>
+		<td width='5%'>@{[ _('Destination') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
 		<td width='1%'>&nbsp;&nbsp;</td>
-		<td width='5%'>$Lang::tr{'urlfilter access'}</td>
+		<td width='5%'>@{[ _('Access') ]}</td>
 		<td>&nbsp;</td>
 	</tr>
 	<tr>
@@ -1912,7 +1911,7 @@ print <<END
 		<td>&nbsp;</td>
 		<td class='base' rowspan='2' valign='top'>
 		<select name='DST' size='6' multiple>
-		<option value='any' $selected{'DST'}{'any'} = "selected='selected'">$Lang::tr{'urlfilter category all'}</option>
+		<option value='any' $selected{'DST'}{'any'} = "selected='selected'">@{[ _('Any') ]}</option>
 		<option value='in-addr' $selected{'DST'}{'in-addr'} = "selected='selected'">in-addr</option>
 END
 ;
@@ -1932,8 +1931,8 @@ print <<END
 		<td>&nbsp;</td>
 		<td class='base' valign='top'>
 		<select name='ACCESS'>
-		<option value='block' $selected{'ACCESS'}{'block'}>$Lang::tr{'urlfilter mode block'}</option>
-		<option value='allow' $selected{'ACCESS'}{'allow'}>$Lang::tr{'urlfilter mode allow'}</option>
+		<option value='block' $selected{'ACCESS'}{'block'}>@{[ _('Block') ]}</option>
+		<option value='allow' $selected{'ACCESS'}{'allow'}>@{[ _('Allow') ]}</option>
 		</select>
 		</td>
 		<td>&nbsp;</td>
@@ -1945,7 +1944,7 @@ print <<END
 		<td>&nbsp;</td>
 	</tr>
 	<tr>
-		<td>$Lang::tr{'remark'}</td>
+		<td>@{[ _('Remark') ]}</td>
 		<td>&nbsp;</td>
 		<td>&nbsp;</td>
 		<td>&nbsp;</td>
@@ -1964,7 +1963,7 @@ print <<END
 
 <table width='100%'>
 	<tr>
-		<td class='base'>$Lang::tr{'urlfilter enabled'}<input type='checkbox' name='ENABLERULE' $checked{'ENABLERULE'}{'on'} /></td>
+		<td class='base'>@{[ _('Enabled:') ]}<input type='checkbox' name='ENABLERULE' $checked{'ENABLERULE'}{'on'} /></td>
 	</tr>
 </table>
 
@@ -1972,29 +1971,29 @@ print <<END
 
 <table width='50%'>
 	<tr>
-		<td><input type='hidden' name='ACTION' value='$Lang::tr{'add'}' /></td>
+		<td><input type='hidden' name='ACTION' value='@{[ _('Add') ]}' /></td>
 		<td><input type='hidden' name='MODE' value='TIMECONSTRAINT' /></td>
 		<td><input type='submit' name='SUBMIT' value='$buttontext' /></td>
-		<td><input type='reset' name='ACTION' value='$Lang::tr{'urlfilter reset'}' /></td>
+		<td><input type='reset' name='ACTION' value='@{[ _('Reset') ]}' /></td>
 		<td>&nbsp;</td>
-		<td><input type='button' name='return2main' value='$Lang::tr{'urlfilter back to main page'}' onClick='self.location.href="$ENV{'SCRIPT_NAME'}"'></td>
+		<td><input type='button' name='return2main' value='@{[ _('Back to Main Page') ]}' onClick='self.location.href="$ENV{'SCRIPT_NAME'}"'></td>
 	</tr>
 </table>
 <p>
 <table width='100%'>
 	<tr>
 		<td width='1%' align='right'> <img src='/blob.gif' align='top' alt='*' />&nbsp;</td>
-		<td><font class='base'>$Lang::tr{'required field'}</font></td>
+		<td><font class='base'>@{[ _('Required Field') ]}</font></td>
 	</tr>
 	<tr>
 		<td width='1%' align='right'>&nbsp;</td>
-		<td><font class='base'>$Lang::tr{'urlfilter select multi'}</font></td>
+		<td><font class='base'>@{[ _('Press Ctrl key to select multiple categories') ]}</font></td>
 	</tr>
 </table>
 END
 ;
 
-if ($tcsettings{'ACTION'} eq $Lang::tr{'edit'}) {
+if ($tcsettings{'ACTION'} eq _('Edit')) {
 	print "<input type='hidden' name='EDITING' value='$tcsettings{'ID'}' />\n";
 } else {
 	print "<input type='hidden' name='EDITING' value='no' />\n";
@@ -2003,14 +2002,14 @@ if ($tcsettings{'ACTION'} eq $Lang::tr{'edit'}) {
 &Header::closebox();
 print "</form>\n";
 
-&Header::openbox('100%', 'left', $Lang::tr{'current rules'});
+&Header::openbox('100%', 'left', _('Current Rules:'));
 print <<END
 <table width='100%'>
 	<tr>
-		<td width='5%' class='boldbase' align='center'><b>$Lang::tr{'urlfilter constraint definition'}</b></td>
-		<td width='10%' class='boldbase' align='center'><b>$Lang::tr{'urlfilter time space'}</b></td>
-		<td width='15%' class='boldbase' align='center'><b>$Lang::tr{'urlfilter src'}</b></td>
-		<td width='5%' class='boldbase' align='center'><b>$Lang::tr{'urlfilter dst'}</b></td>
+		<td width='5%' class='boldbase' align='center'><b>@{[ _('Definition') ]}</b></td>
+		<td width='10%' class='boldbase' align='center'><b>@{[ _('Time Space') ]}</b></td>
+		<td width='15%' class='boldbase' align='center'><b>@{[ _('Source') ]}</b></td>
+		<td width='5%' class='boldbase' align='center'><b>@{[ _('Destination') ]}</b></td>
 		<td width='10%' class='boldbase' colspan='5' align='center'>&nbsp;</td>
 	</tr>
 END
@@ -2029,27 +2028,27 @@ foreach $line (@tclist)
 	$id++;
 	chomp($line);
 	@temp = split(/\,/,$line);
-	if($tcsettings{'ACTION'} eq $Lang::tr{'edit'} && $tcsettings{'ID'} eq $id) {
+	if($tcsettings{'ACTION'} eq _('Edit') && $tcsettings{'ID'} eq $id) {
 		print "<tr bgcolor='$Header::colouryellow'>\n"; }
 	elsif ($id % 2) {
 		print "<tr bgcolor='$Header::table1colour'>\n"; }
 	else {
 		print "<tr bgcolor='$Header::table2colour'>\n"; }
-	if ($temp[0] eq 'within') { $temp[0]=$Lang::tr{'urlfilter constraint within'}; } else { $temp[0]=$Lang::tr{'urlfilter constraint outside'}; }
-	if ($temp[13] eq 'any') { $temp[13]=$Lang::tr{'urlfilter category all'}; }
-	if ($temp[15] eq 'on') { $gif='on.gif'; $toggle='off'; $gdesc=$Lang::tr{'click to disable'};}
-	else { $gif='off.gif'; $toggle='on'; $gdesc=$Lang::tr{'click to enable'}; }
-	if ($temp[14] eq 'block') { $led='led-red.gif'; $ldesc=$Lang::tr{'urlfilter block access'};}
-	else { $led='led-green.gif'; $ldesc=$Lang::tr{'urlfilter allow access'}; }
+	if ($temp[0] eq 'within') { $temp[0]=_('Within'); } else { $temp[0]=_('Outside'); }
+	if ($temp[13] eq 'any') { $temp[13]=_('Any'); }
+	if ($temp[15] eq 'on') { $gif='on.gif'; $toggle='off'; $gdesc=_('Enabled (click to disable)');}
+	else { $gif='off.gif'; $toggle='on'; $gdesc=_('Disabled (click to enable)'); }
+	if ($temp[14] eq 'block') { $led='led-red.gif'; $ldesc=_('Block Access');}
+	else { $led='led-green.gif'; $ldesc=_('Allow Access'); }
 
 	undef $time;
-	if ($temp[1] eq 'on') { $time.=$Lang::tr{'urlfilter mon'}; } else { $time.='='; }
-	if ($temp[2] eq 'on') { $time.=$Lang::tr{'urlfilter tue'}; } else { $time.='='; }
-	if ($temp[3] eq 'on') { $time.=$Lang::tr{'urlfilter wed'}; } else { $time.='='; }
-	if ($temp[4] eq 'on') { $time.=$Lang::tr{'urlfilter thu'}; } else { $time.='='; }
-	if ($temp[5] eq 'on') { $time.=$Lang::tr{'urlfilter fri'}; } else { $time.='='; }
-	if ($temp[6] eq 'on') { $time.=$Lang::tr{'urlfilter sat'}; } else { $time.='='; }
-	if ($temp[7] eq 'on') { $time.=$Lang::tr{'urlfilter sun'}; } else { $time.='='; }
+	if ($temp[1] eq 'on') { $time.=_('M'); } else { $time.='='; }
+	if ($temp[2] eq 'on') { $time.=_('T', 'Tuesday'); } else { $time.='='; }
+	if ($temp[3] eq 'on') { $time.=_('W'); } else { $time.='='; }
+	if ($temp[4] eq 'on') { $time.=_('T'); } else { $time.='='; }
+	if ($temp[5] eq 'on') { $time.=_('F'); } else { $time.='='; }
+	if ($temp[6] eq 'on') { $time.=_('S'); } else { $time.='='; }
+	if ($temp[7] eq 'on') { $time.=_('S', 'Sunday'); } else { $time.='='; }
 	$time=$time.' &nbsp; '.$temp[8].':'.$temp[9].' to '.$temp[10].':'.$temp[11];
 
 	$temp[12] = &Header::escape($temp[12]);
@@ -2065,45 +2064,45 @@ print <<END
 
 		<td align='center'>
 		<form method='post' name='frma$id' action='$ENV{'SCRIPT_NAME'}'>
-		<input type='image' name='$Lang::tr{'toggle enable disable'}' src='/images/$gif' title='$gdesc' alt='$gdesc' />
+		<input type='image' name='@{[ _('Enable or Disable') ]}' src='/images/$gif' title='$gdesc' alt='$gdesc' />
 		<input type='hidden' name='MODE' value='TIMECONSTRAINT' />
 		<input type='hidden' name='ID' value='$id' />
 		<input type='hidden' name='ACTIVE' value='$toggle' />
-		<input type='hidden' name='ACTION' value='$Lang::tr{'toggle enable disable'}' />
+		<input type='hidden' name='ACTION' value='@{[ _('Enable or Disable') ]}' />
 		</form>
 		</td>
 
 		<td align='center'>
 		<form method='post' name='frmb$id' action='$ENV{'SCRIPT_NAME'}'>
-		<input type='image' name='$Lang::tr{'edit'}' src='/images/edit.gif' title='$Lang::tr{'edit'}' alt='$Lang::tr{'edit'}' />
+		<input type='image' name='@{[ _('Edit') ]}' src='/images/edit.gif' title='@{[ _('Edit') ]}' alt='@{[ _('Edit') ]}' />
 		<input type='hidden' name='MODE' value='TIMECONSTRAINT' />
 		<input type='hidden' name='ID' value='$id' />
-		<input type='hidden' name='ACTION' value='$Lang::tr{'edit'}' />
+		<input type='hidden' name='ACTION' value='@{[ _('Edit') ]}' />
 		</form>
 		</td>
 
 		<td align='center'>
 		<form method='post' name='frmc$id' action='$ENV{'SCRIPT_NAME'}'>
-		<input type='image' name='$Lang::tr{'urlfilter copy rule'}' src='/images/urlfilter/copy.gif' title='$Lang::tr{'urlfilter copy rule'}' alt='$Lang::tr{'urlfilter copy rule'}' />
+		<input type='image' name='@{[ _('Copy') ]}' src='/images/urlfilter/copy.gif' title='@{[ _('Copy') ]}' alt='@{[ _('Copy') ]}' />
 		<input type='hidden' name='MODE' value='TIMECONSTRAINT' />
 		<input type='hidden' name='ID' value='$id' />
-		<input type='hidden' name='ACTION' value='$Lang::tr{'urlfilter copy rule'}' />
+		<input type='hidden' name='ACTION' value='@{[ _('Copy') ]}' />
 		</form>
 		</td>
 
 		<td align='center'>
 		<form method='post' name='frmd$id' action='$ENV{'SCRIPT_NAME'}'>
-		<input type='image' name='$Lang::tr{'remove'}' src='/images/delete.gif' title='$Lang::tr{'remove'}' alt='$Lang::tr{'remove'}' />
+		<input type='image' name='@{[ _('Remove') ]}' src='/images/delete.gif' title='@{[ _('Remove') ]}' alt='@{[ _('Remove') ]}' />
 		<input type='hidden' name='MODE' value='TIMECONSTRAINT' />
 		<input type='hidden' name='ID' value='$id' />
-		<input type='hidden' name='ACTION' value='$Lang::tr{'remove'}' />
+		<input type='hidden' name='ACTION' value='@{[ _('Remove') ]}' />
 		</form>
 		</td>
 
 	</tr>
 END
 ;
-	if($tcsettings{'ACTION'} eq $Lang::tr{'edit'} && $tcsettings{'ID'} eq $id) {
+	if($tcsettings{'ACTION'} eq _('Edit') && $tcsettings{'ID'} eq $id) {
 		print "<tr bgcolor='$Header::colouryellow'>\n"; }
 	elsif ($id % 2) {
 		print "<tr bgcolor='$Header::table1colour'>\n"; }
@@ -2127,21 +2126,21 @@ print <<END
 
 <table>
 	<tr>
-		<td class='boldbase'>&nbsp; <b>$Lang::tr{'legend'}:</b></td>
-		<td>&nbsp; &nbsp; <img src='/images/urlfilter/led-green.gif' alt='$Lang::tr{'urlfilter allow access'}' /></td>
-		<td class='base'>$Lang::tr{'urlfilter allow'}</td>
-		<td>&nbsp; &nbsp; <img src='/images/urlfilter/led-red.gif' alt='$Lang::tr{'urlfilter block access'}' /></td>
-		<td class='base'>$Lang::tr{'urlfilter block'}</td>
-		<td>&nbsp; <img src='/images/on.gif' alt='$Lang::tr{'click to disable'}' /></td>
-		<td class='base'>$Lang::tr{'click to disable'}</td>
-		<td>&nbsp; &nbsp; <img src='/images/off.gif' alt='$Lang::tr{'click to enable'}' /></td>
-		<td class='base'>$Lang::tr{'click to enable'}</td>
-		<td>&nbsp; &nbsp; <img src='/images/edit.gif' alt='$Lang::tr{'edit'}' /></td>
-		<td class='base'>$Lang::tr{'edit'}</td>
-		<td>&nbsp; &nbsp; <img src='/images/urlfilter/copy.gif' alt='$Lang::tr{'urlfilter copy rule'}' /></td>
-		<td class='base'>$Lang::tr{'urlfilter copy rule'}</td>
-		<td>&nbsp; &nbsp; <img src='/images/delete.gif' alt='$Lang::tr{'remove'}' /></td>
-		<td class='base'>$Lang::tr{'remove'}</td>
+		<td class='boldbase'>&nbsp; <b>@{[ _('Legend:') ]}</b></td>
+		<td>&nbsp; &nbsp; <img src='/images/urlfilter/led-green.gif' alt='@{[ _('Allow Access') ]}' /></td>
+		<td class='base'>@{[ _('Allow') ]}</td>
+		<td>&nbsp; &nbsp; <img src='/images/urlfilter/led-red.gif' alt='@{[ _('Block Access') ]}' /></td>
+		<td class='base'>@{[ _('Block') ]}</td>
+		<td>&nbsp; <img src='/images/on.gif' alt='@{[ _('Enabled (click to disable)') ]}' /></td>
+		<td class='base'>@{[ _('Enabled (click to disable)') ]}</td>
+		<td>&nbsp; &nbsp; <img src='/images/off.gif' alt='@{[ _('Disabled (click to enable)') ]}' /></td>
+		<td class='base'>@{[ _('Disabled (click to enable)') ]}</td>
+		<td>&nbsp; &nbsp; <img src='/images/edit.gif' alt='@{[ _('Edit') ]}' /></td>
+		<td class='base'>@{[ _('Edit') ]}</td>
+		<td>&nbsp; &nbsp; <img src='/images/urlfilter/copy.gif' alt='@{[ _('Copy') ]}' /></td>
+		<td class='base'>@{[ _('Copy') ]}</td>
+		<td>&nbsp; &nbsp; <img src='/images/delete.gif' alt='@{[ _('Remove') ]}' /></td>
+		<td class='base'>@{[ _('Remove') ]}</td>
 	</tr>
 </table>
 END
@@ -2160,12 +2159,12 @@ END
 
 print "<form method='post' action='$ENV{'SCRIPT_NAME'}'>\n";
 
-$buttontext = $Lang::tr{'urlfilter add rule'};
-if ($uqsettings{'ACTION'} eq $Lang::tr{'edit'}) {
-&Header::openbox('100%', 'left', $Lang::tr{'urlfilter edit user quota rule'}.':');
-$buttontext = $Lang::tr{'urlfilter update rule'};
+$buttontext = _('Add');
+if ($uqsettings{'ACTION'} eq _('Edit')) {
+&Header::openbox('100%', 'left', _('Edit an Existing User Quota Rule:'));
+$buttontext = _('Update');
 } else {
-&Header::openbox('100%', 'left', $Lang::tr{'urlfilter add new user quota rule'}.':');
+&Header::openbox('100%', 'left', _('Add New User Quota Rule:'));
 }
 print <<END
 
@@ -2174,7 +2173,7 @@ print <<END
 	<td width='25%'></td> <td width='20%'> </td><td width='25%'> </td><td width='30%'></td>
 </tr>
 <tr>
-        <td class='base'>$Lang::tr{'urlfilter user time quota'}:&nbsp;<img src='/blob.gif' alt='*' /></td>
+        <td class='base'>@{[ _('Time Quota (in minutes):') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
         <td><input type='text' name='TIME_QUOTA' value='$uqsettings{'TIME_QUOTA'}' size='5' /></td>
 	<td colspan='2' rowspan= '5' valign='top' class='base'>
 		<table cellpadding='0' cellspacing='0'>
@@ -2182,7 +2181,7 @@ print <<END
 				<!-- intentionally left empty -->
 			</tr>
 			<tr>
-			<td>$Lang::tr{'urlfilter assigned quota users'}:&nbsp;<img src='/blob.gif' alt='*' /></td>
+			<td>@{[ _('Assigned Users (one per line):') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
 			</tr>
 			<tr>
 				<!-- intentionally left empty -->
@@ -2205,26 +2204,26 @@ print <<END
 	</td>
 </tr>
 <tr>
-        <td class='base'>$Lang::tr{'urlfilter activity detection'}:</td>
+        <td class='base'>@{[ _('Activity Detection:') ]}</td>
         <td class='base'><select name='SPORADIC'>
-                <option value='0'   $selected{'SPORADIC'}{'0'}>$Lang::tr{'urlfilter disabled'}</option>
-                <option value='300' $selected{'SPORADIC'}{'300'}>5 $Lang::tr{'urlfilter minutes'}</option>
-                <option value='900' $selected{'SPORADIC'}{'900'}>15 $Lang::tr{'urlfilter minutes'}</option>
+                <option value='0'   $selected{'SPORADIC'}{'0'}>@{[ _('Disabled') ]}</option>
+                <option value='300' $selected{'SPORADIC'}{'300'}>5 @{[ _('Minutes') ]}</option>
+                <option value='900' $selected{'SPORADIC'}{'900'}>15 @{[ _('Minutes') ]}</option>
         </select></td>
 </tr>
 <tr>
-        <td class='base'>$Lang::tr{'urlfilter renewal period'}:</td>
+        <td class='base'>@{[ _('Renewal Period:') ]}</td>
         <td class='base'><select name='RENEWAL'>
-                <option value='hourly' $selected{'RENEWAL'}{'hourly'}>$Lang::tr{'urlfilter hourly'}</option>
-                <option value='daily'  $selected{'RENEWAL'}{'daily'}>$Lang::tr{'urlfilter daily'}</option>
-                <option value='weekly' $selected{'RENEWAL'}{'weekly'}>$Lang::tr{'urlfilter weekly'}</option>
+                <option value='hourly' $selected{'RENEWAL'}{'hourly'}>@{[ _('Hourly') ]}</option>
+                <option value='daily'  $selected{'RENEWAL'}{'daily'}>@{[ _('Daily') ]}</option>
+                <option value='weekly' $selected{'RENEWAL'}{'weekly'}>@{[ _('Weekly') ]}</option>
         </select></td>
 </tr>
 <tr>
 	<td colspan='2'>&nbsp;</td>
 </tr>
 <tr>
-	<td class='base'>$Lang::tr{'urlfilter enabled'}</td>
+	<td class='base'>@{[ _('Enabled:') ]}</td>
 	<td class='base'><input type='checkbox' name='ENABLEQUOTA' $checked{'ENABLEQUOTA'}{'on'} /></td>
 </tr>
 
@@ -2233,12 +2232,12 @@ print <<END
 
 <table width='50%'>
 	<tr>
-		<td><input type='hidden' name='ACTION' value='$Lang::tr{'add'}' /></td>
+		<td><input type='hidden' name='ACTION' value='@{[ _('Add') ]}' /></td>
 		<td><input type='hidden' name='MODE' value='USERQUOTA' /></td>
 		<td><input type='submit' name='SUBMIT' value='$buttontext' /></td>
-		<td><input type='reset'  name='ACTION' value='$Lang::tr{'urlfilter reset'}' /></td>
+		<td><input type='reset'  name='ACTION' value='@{[ _('Reset') ]}' /></td>
 		<td>&nbsp;</td>
-		<td><input type='button' name='return2main' value='$Lang::tr{'urlfilter back to main page'}' onClick='self.location.href="$ENV{'SCRIPT_NAME'}"'></td>
+		<td><input type='button' name='return2main' value='@{[ _('Back to Main Page') ]}' onClick='self.location.href="$ENV{'SCRIPT_NAME'}"'></td>
 	</tr>
 </table>
 
@@ -2246,7 +2245,7 @@ print <<END
 END
 ;
 
-if ($uqsettings{'ACTION'} eq $Lang::tr{'edit'}) {
+if ($uqsettings{'ACTION'} eq _('Edit')) {
 	print "<input type='hidden' name='EDITING' value='$uqsettings{'ID'}' />\n";
 } else {
 	print "<input type='hidden' name='EDITING' value='no' />\n";
@@ -2255,14 +2254,14 @@ if ($uqsettings{'ACTION'} eq $Lang::tr{'edit'}) {
 &Header::closebox();
 print "</form>\n";
 
-&Header::openbox('100%', 'left', $Lang::tr{'current rules'});
+&Header::openbox('100%', 'left', _('Current Rules:'));
 print <<END
 <table width='100%'>
 	<tr>
-		<td width='15%' class='boldbase' align='center'><b><nobr>$Lang::tr{'urlfilter time quota'}</nobr></b></td>
-		<td width='15%' class='boldbase' align='center'><b><nobr>$Lang::tr{'urlfilter activity detection'}</nobr></b></td>
-		<td width='10%' class='boldbase' align='center'><b>$Lang::tr{'urlfilter renewal'}</b></td>
-		<td class='boldbase' align='center'><b>$Lang::tr{'urlfilter assigned users'}</b></td>
+		<td width='15%' class='boldbase' align='center'><b><nobr>@{[ _('Time Quota') ]}</nobr></b></td>
+		<td width='15%' class='boldbase' align='center'><b><nobr>@{[ _('Activity Detection') ]}</nobr></b></td>
+		<td width='10%' class='boldbase' align='center'><b>@{[ _('Renewal') ]}</b></td>
+		<td class='boldbase' align='center'><b>@{[ _('Assigned Users') ]}</b></td>
 		<td width='20%' class='boldbase' colspan='4' align='center'>&nbsp;</td>
 	</tr>
 END
@@ -2281,50 +2280,56 @@ foreach $line (@uqlist)
 	$id++;
 	chomp($line);
 	@temp = split(/\,/,$line);
-	if($uqsettings{'ACTION'} eq $Lang::tr{'edit'} && $uqsettings{'ID'} eq $id) {
+	if($uqsettings{'ACTION'} eq _('Edit') && $uqsettings{'ID'} eq $id) {
 		print "<tr bgcolor='$Header::colouryellow'>\n"; }
 	elsif ($id % 2) {
 		print "<tr bgcolor='$Header::table1colour'>\n"; }
 	else {
 		print "<tr bgcolor='$Header::table2colour'>\n"; }
-	if ($temp[4] eq 'on') { $gif='on.gif'; $toggle='off'; $gdesc=$Lang::tr{'click to disable'};}
-	else { $gif='off.gif'; $toggle='on'; $gdesc=$Lang::tr{'click to enable'}; }
+	if ($temp[4] eq 'on') { $gif='on.gif'; $toggle='off'; $gdesc=_('Enabled (click to disable)');}
+	else { $gif='off.gif'; $toggle='on'; $gdesc=_('Disabled (click to enable)'); }
 
 	$temp[5] = $temp[1];
-	if ($temp[1] eq '0') { $temp[5] = $Lang::tr{'urlfilter disabled'} } else { $temp[5] = ($temp[5]/60).' '.$Lang::tr{'urlfilter minutes'} }
+	if ($temp[1] eq '0') { $temp[5] = _('Disabled') } else { $temp[5] = ($temp[5]/60).' '._('Minutes') }
 	$_ = $temp[3]; s/\|/, /g; $temp[6] = $_;
 
+	my %renewals = (
+		'hourly' => _('Hourly'),
+		'daily'  => _('Daily'),
+		'weekly' => _('Weekly'),
+	);
+
 print <<END
-		<td align='center'>$temp[0] $Lang::tr{'urlfilter minutes'}</td>
+		<td align='center'>$temp[0] @{[ _('Minutes') ]}</td>
 		<td align='center'>$temp[5]</td>
-		<td align='center'>$Lang::tr{'urlfilter '.$temp[2]}</td>
+		<td align='center'>$renewals{$temp[2]}</td>
 		<td align='center'>$temp[6]</td>
 
 		<td align='center'>
 		<form method='post' name='frma$id' action='$ENV{'SCRIPT_NAME'}'>
-		<input type='image' name='$Lang::tr{'toggle enable disable'}' src='/images/$gif' title='$gdesc' alt='$gdesc' />
+		<input type='image' name='@{[ _('Enable or Disable') ]}' src='/images/$gif' title='$gdesc' alt='$gdesc' />
 		<input type='hidden' name='MODE' value='USERQUOTA' />
 		<input type='hidden' name='ID' value='$id' />
 		<input type='hidden' name='ACTIVE' value='$toggle' />
-		<input type='hidden' name='ACTION' value='$Lang::tr{'toggle enable disable'}' />
+		<input type='hidden' name='ACTION' value='@{[ _('Enable or Disable') ]}' />
 		</form>
 		</td>
 
 		<td align='center'>
 		<form method='post' name='frmb$id' action='$ENV{'SCRIPT_NAME'}'>
-		<input type='image' name='$Lang::tr{'edit'}' src='/images/edit.gif' title='$Lang::tr{'edit'}' alt='$Lang::tr{'edit'}' />
+		<input type='image' name='@{[ _('Edit') ]}' src='/images/edit.gif' title='@{[ _('Edit') ]}' alt='@{[ _('Edit') ]}' />
 		<input type='hidden' name='MODE' value='USERQUOTA' />
 		<input type='hidden' name='ID' value='$id' />
-		<input type='hidden' name='ACTION' value='$Lang::tr{'edit'}' />
+		<input type='hidden' name='ACTION' value='@{[ _('Edit') ]}' />
 		</form>
 		</td>
 
 		<td align='center'>
 		<form method='post' name='frmc$id' action='$ENV{'SCRIPT_NAME'}'>
-		<input type='image' name='$Lang::tr{'remove'}' src='/images/delete.gif' title='$Lang::tr{'remove'}' alt='$Lang::tr{'remove'}' />
+		<input type='image' name='@{[ _('Remove') ]}' src='/images/delete.gif' title='@{[ _('Remove') ]}' alt='@{[ _('Remove') ]}' />
 		<input type='hidden' name='MODE' value='USERQUOTA' />
 		<input type='hidden' name='ID' value='$id' />
-		<input type='hidden' name='ACTION' value='$Lang::tr{'remove'}' />
+		<input type='hidden' name='ACTION' value='@{[ _('Remove') ]}' />
 		</form>
 		</td>
 
@@ -2341,15 +2346,15 @@ print <<END
 
 <table>
 	<tr>
-		<td class='boldbase'>&nbsp; <b>$Lang::tr{'legend'}:</b></td>
-		<td>&nbsp; <img src='/images/on.gif' alt='$Lang::tr{'click to disable'}' /></td>
-		<td class='base'>$Lang::tr{'click to disable'}</td>
-		<td>&nbsp; &nbsp; <img src='/images/off.gif' alt='$Lang::tr{'click to enable'}' /></td>
-		<td class='base'>$Lang::tr{'click to enable'}</td>
-		<td>&nbsp; &nbsp; <img src='/images/edit.gif' alt='$Lang::tr{'edit'}' /></td>
-		<td class='base'>$Lang::tr{'edit'}</td>
-		<td>&nbsp; &nbsp; <img src='/images/delete.gif' alt='$Lang::tr{'remove'}' /></td>
-		<td class='base'>$Lang::tr{'remove'}</td>
+		<td class='boldbase'>&nbsp; <b>@{[ _('Legend:') ]}</b></td>
+		<td>&nbsp; <img src='/images/on.gif' alt='@{[ _('Enabled (click to disable)') ]}' /></td>
+		<td class='base'>@{[ _('Enabled (click to disable)') ]}</td>
+		<td>&nbsp; &nbsp; <img src='/images/off.gif' alt='@{[ _('Disabled (click to enable)') ]}' /></td>
+		<td class='base'>@{[ _('Disabled (click to enable)') ]}</td>
+		<td>&nbsp; &nbsp; <img src='/images/edit.gif' alt='@{[ _('Edit') ]}' /></td>
+		<td class='base'>@{[ _('Edit') ]}</td>
+		<td>&nbsp; &nbsp; <img src='/images/delete.gif' alt='@{[ _('Remove') ]}' /></td>
+		<td class='base'>@{[ _('Remove') ]}</td>
 	</tr>
 </table>
 END
@@ -2368,7 +2373,7 @@ END
 
 print "<form method='post' action='$ENV{'SCRIPT_NAME'}' enctype='multipart/form-data'>\n";
 
-&Header::openbox('100%', 'left', $Lang::tr{'urlfilter urlfilter blacklist editor'}.':');
+&Header::openbox('100%', 'left', _('URL Filter Blacklist Editor:'));
 
 print <<END
 
@@ -2377,10 +2382,10 @@ print <<END
 	<td width='25%'></td> <td width='20%'> </td><td width='25%'> </td><td width='30%'></td>
 </tr>
 <tr>
-       	<td class='base'><b>$Lang::tr{'urlfilter blacklist name'}</b></td>
+       	<td class='base'><b>@{[ _('Blacklist Name') ]}</b></td>
 </tr>
 <tr>
-       	<td class='base'>$Lang::tr{'urlfilter blacklist category name'}:&nbsp;<img src='/blob.gif' alt='*' /></td>
+       	<td class='base'>@{[ _('Blacklist Category Name:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
 	<td><input type='text' name='BE_NAME' value='$besettings{'BE_NAME'}' size='12' /></td>
 </tr>
 </table>
@@ -2390,11 +2395,11 @@ print <<END
 	<td width='25%'></td> <td width='20%'> </td><td width='25%'> </td><td width='20%'></td>
 </tr>
 <tr>
-       	<td class='base' colspan='4'><b>$Lang::tr{'urlfilter edit domains urls expressions'}</b>&nbsp;<img src='/blob.gif' alt='*' /></td>
+       	<td class='base' colspan='4'><b>@{[ _('Edit Domains, URLs and Expressions') ]}</b>&nbsp;<img src='/blob.gif' alt='*' /></td>
 </tr>
 <tr>
-	<td colspan='2'>$Lang::tr{'urlfilter domains'}</td>
-	<td colspan='2'>$Lang::tr{'urlfilter urls'}</td>
+	<td colspan='2'>@{[ _('Domains (one per line)') ]}</td>
+	<td colspan='2'>@{[ _('URLs (one per line)') ]}</td>
 </tr>
 <tr>
 	<td colspan='2'><textarea name='BE_DOMAINS' cols='38' rows='10' wrap='off'>
@@ -2415,7 +2420,7 @@ print <<END
 </textarea></td>
 </tr>
 <tr>
-	<td colspan='4'>$Lang::tr{'urlfilter expressions'}</td>
+	<td colspan='4'>@{[ _('Expressions (one per line)') ]}</td>
 </tr>
 <tr>
 	<td colspan='4'><textarea name='BE_EXPRESSIONS' cols='80' rows='3' wrap='off'>
@@ -2431,10 +2436,10 @@ print <<END
 <hr size='1'>
 <table width='100%'>
 <tr>
-       	<td class='base' colspan='4'><b>$Lang::tr{'urlfilter load blacklist'}</b></td>
+       	<td class='base' colspan='4'><b>@{[ _('Load Blacklist') ]}</b></td>
 </tr>
 <tr>
-       	<td width='25%' class='base'>$Lang::tr{'urlfilter select blacklist'}:</td>
+       	<td width='25%' class='base'>@{[ _('Select Existing Blacklist:') ]}</td>
 	<td width='20%' class='base'>
 	<select name='BE_BLACKLIST'>
 END
@@ -2452,56 +2457,56 @@ print <<END
 	<td>&nbsp;</td>
 	<td>&nbsp;</td>
 <tr>
-	<td colpsan='4'><input type='submit' name='ACTION' value='$Lang::tr{'urlfilter load blacklist'}' /></td>
+	<td colpsan='4'><input type='submit' name='ACTION' value='@{[ _('Load Blacklist') ]}' /></td>
 </tr>
 </tr>
 </table>
 <hr size='1'>
 <table width='100%'>
 <tr>
-       	<td class='base' colspan='4'><b>$Lang::tr{'urlfilter import blacklist'}</b></td>
+       	<td class='base' colspan='4'><b>@{[ _('Import Blacklist') ]}</b></td>
 </tr>
 <tr>
-	<td colspan='4'>$Lang::tr{'urlfilter import text'}:</td>
+	<td colspan='4'>@{[ _('To import a previously saved blacklist editor file upload the .tar.gz file below:') ]}</td>
 </tr>
 <tr>
-	<td nowrap><input type='file' name='IMPORTFILE' size='40' /> &nbsp; <input type='submit' name='ACTION' value='$Lang::tr{'urlfilter import blacklist'}' /></td>
+	<td nowrap><input type='file' name='IMPORTFILE' size='40' /> &nbsp; <input type='submit' name='ACTION' value='@{[ _('Import Blacklist') ]}' /></td>
 	<td><input type='hidden' name='MODE' value='BLACKLIST_EDITOR' /></td>
 </tr>
 </table>
 <hr size='1'>
 <table width='100%'>
 <tr>
-       	<td class='base' colspan='4'><b>$Lang::tr{'urlfilter export blacklist'}</b></td>
+       	<td class='base' colspan='4'><b>@{[ _('Export Blacklist') ]}</b></td>
 </tr>
 <tr>
-	<td><input type='submit' name='ACTION' value='$Lang::tr{'urlfilter export blacklist'}' /></td>
+	<td><input type='submit' name='ACTION' value='@{[ _('Export Blacklist') ]}' /></td>
 </tr>
 </table>
 <hr size='1'>
 <table width='100%'>
 <tr>
-       	<td class='base' colspan='4'><b>$Lang::tr{'urlfilter install blacklist'}</b></td>
+       	<td class='base' colspan='4'><b>@{[ _('Install Blacklist') ]}</b></td>
 </tr>
 <tr>
-	<td width='25%' class='base'>$Lang::tr{'urlfilter dont restart urlfilter'}:</td>
+	<td width='25%' class='base'>@{[ _('Do not restart URL filter:') ]}</td>
 	<td width='20%' class='base'><input type='checkbox' name='NORESTART' $checked{'NORESTART'}{'on'} /></td>
 	<td>&nbsp;</td>
 	<td>&nbsp;</td>
 </tr>
 <tr>
-	<td><input type='submit' name='ACTION' value='$Lang::tr{'urlfilter install blacklist'}' /></td>
+	<td><input type='submit' name='ACTION' value='@{[ _('Install Blacklist') ]}' /></td>
 </tr>
 <tr>
-       	<td class='base' colspan='4'><br>$Lang::tr{'urlfilter install information'}</td>
+       	<td class='base' colspan='4'><br>@{[ _('The new blacklist will be automatically compiled to prebuilt databases. Depending on the size of the blacklist, this may take several minutes.') ]}</td>
 </tr>
 </table>
 <hr size='1'>
 <table width='20%'>
 <tr>
-	<td><input type='reset' name='ACTION' value='$Lang::tr{'urlfilter reset'}' /></td>
+	<td><input type='reset' name='ACTION' value='@{[ _('Reset') ]}' /></td>
 	<td>&nbsp;</td>
-	<td><input type='button' name='return2main' value='$Lang::tr{'urlfilter back to main page'}' onClick='self.location.href="$ENV{'SCRIPT_NAME'}"'></td>
+	<td><input type='button' name='return2main' value='@{[ _('Back to Main Page') ]}' onClick='self.location.href="$ENV{'SCRIPT_NAME'}"'></td>
 </tr>
 </table>
 
@@ -2712,14 +2717,13 @@ sub setpermissions
 	foreach $category (<$bldir/*>)
 	{
         	 if (-d $category){
-			&General::system("chmod", "755", "$category");
+			chmod(0755, $category);
 			foreach $blacklist (<$category/*>)
 			{
-         			if (-f $blacklist) { &General::system("chmod", "644", "$blacklist"); }
-         			if (-d $blacklist) { &General::system("chmod", "755", "$blacklist"); }
+         			if (-f $blacklist) { chmod(0644, $blacklist); }
+         			if (-d $blacklist) { chmod(0755, $blacklist); }
 			}
-			# XXX uses globbing
-        	 	system("chmod 666 $category/*.db &> /dev/null");
+			chmod(0666, glob("$category/*.db"));
 			&setpermissions ($category);
 		}
 	 }
@@ -2924,7 +2928,7 @@ sub writeconfigfile
 				print FILE "src network-$idx {\n";
 				@clients = split(/ /,$tc[12]);
 				@temp = split(/-/,$clients[0]);
-				if ( (&General::validipormask($temp[0])) || (&General::validipandmask($temp[0])))
+				if (&Network::check_ip_address($temp[0]) || &Network::check_subnet($temp[0]))
 				{
 					print FILE "    ip $tc[12]\n";
 				} else {

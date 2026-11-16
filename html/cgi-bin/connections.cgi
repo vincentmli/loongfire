@@ -2,7 +2,7 @@
 ###############################################################################
 #                                                                             #
 # IPFire.org - A linux based firewall                                         #
-# Copyright (C) 2007-2023  IPFire Team  <info@ipfire.org>                     #
+# Copyright (C) 2007-2025  IPFire Team  <info@ipfire.org>                     #
 #                                                                             #
 # This program is free software: you can redistribute it and/or modify        #
 # it under the terms of the GNU General Public License as published by        #
@@ -22,7 +22,7 @@
 use strict;
 use Switch;
 
-# enable only the following on debugging purpose
+# only enable the following for debugging purposes
 #use warnings;
 #use CGI::Carp 'fatalsToBrowser';
 
@@ -67,7 +67,7 @@ if ($address) {
 }
 
 # Add all aliases
-my @aliases = &IDS::get_aliases();
+my @aliases = &Network::get_aliases();
 for my $alias (@aliases) {
 	$networks{"${alias}/32"} = ${Header::colourfw};
 }
@@ -171,7 +171,7 @@ if (-e "${General::swroot}/ovpn/n2nconf") {
 }
 
 # Show the page.
-&Header::openpage($Lang::tr{'connections'}, 1, '');
+&Header::openpage(_('Connections'), 1, '');
 &Header::openbigbox('100%', 'left');
 &Header::opensection();
 
@@ -180,31 +180,31 @@ print <<END;
 	<table style='width:100%'>
 		<tr>
 			<td style='text-align:center;'>
-				<b>$Lang::tr{'legend'} :</b>
+				<b>@{[ _('Legend') ]} :</b>
 			</td>
 			<td style='text-align:center; color:#FFFFFF; background-color:${Header::colourgreen}; font-weight:bold;'>
-				<b>$Lang::tr{'lan'}</b>
+				<b>@{[ _('LAN') ]}</b>
 			</td>
 			<td style='text-align:center; color:#FFFFFF; background-color:${Header::colourred};'>
-				<b>$Lang::tr{'internet'}</b>
+				<b>@{[ _('INTERNET') ]}</b>
 			</td>
 			<td style='text-align:center; color:#FFFFFF; background-color:${Header::colourorange};'>
-				<b>$Lang::tr{'dmz'}</b>
+				<b>@{[ _('DMZ') ]}</b>
 			</td>
 			<td style='text-align:center; color:#FFFFFF; background-color:${Header::colourblue};'>
-				<b>$Lang::tr{'wireless'}</b>
+				<b>@{[ _('Wireless') ]}</b>
 			</td>
 			<td style='text-align:center; color:#FFFFFF; background-color:${Header::colourfw};'>
 				<b>IPFire</b>
 			</td>
 			<td style='text-align:center; color:#FFFFFF; background-color:${Header::colourvpn};'>
-				<b>$Lang::tr{'vpn'}</b>
+				<b>@{[ _('VPN') ]}</b>
 			</td>
 			<td style='text-align:center; color:#FFFFFF; background-color:${Header::colourwg};'>
-				<b>$Lang::tr{'wireguard'}</b>
+				<b>@{[ _('WireGuard') ]}</b>
 			</td>
 			<td style='text-align:center; color:#FFFFFF; background-color:${Header::colourovpn};'>
-				<b>$Lang::tr{'OpenVPN'}</b>
+				<b>@{[ _('OpenVPN') ]}</b>
 			</td>
 			<td style='text-align:center; color:#FFFFFF; background-color:$colour_multicast;'>
 				<b>Multicast</b>
@@ -219,33 +219,38 @@ print <<END;
 	<table class="tbl">
 		<tr>
 			<th>
-				$Lang::tr{'protocol'}
+				@{[ _('Protocol') ]}
 			</th>
 			<th colspan='2'>
-				$Lang::tr{'source ip and port'}
+				@{[ _('Source IP: Port') ]}
 			</th>
 			<th></th>
 			<th colspan='2'>
-				$Lang::tr{'dest ip and port'}
+				@{[ _('Dest. IP: Port') ]}
 			</th>
 			<th></th>
 			<th colspan='2'>
-				$Lang::tr{'data transfer'}
+				@{[ _('Data Transfer') ]}
 			</th>
 			<th>
-				$Lang::tr{'connection'}<br>$Lang::tr{'status'}
+				@{[ _('Connection') ]}<br>@{[ _('Status') ]}
 			</th>
 			<th>
-				$Lang::tr{'expires'}<br>($Lang::tr{'hours:minutes:seconds'})
+				@{[ _('Expires') ]}<br>(@{[ _('H:M:S') ]})
 			</th>
 		</tr>
 END
 
 # Read and sort the connection tracking table
-open(CONNTRACK, "/usr/local/bin/getconntracktable | sort -k 5,5 --numeric-sort --reverse |")
+open(CONNTRACK, "-|", "/usr/local/bin/getconntracktable")
 	or die "Unable to read conntrack table";
 
-foreach my $line (<CONNTRACK>) {
+# Sort by the remaining lifetime which is in the fifth column
+my @conntrack = map { $_->[1] }
+	sort { $b->[0] <=> $a->[0] }
+	map { [ (split(' ', $_))[4], $_ ] } <CONNTRACK>;
+
+foreach my $line (@conntrack) {
 	my @conn = split(' ', $line);
 
 	# The first bit is the l3 protocol.
@@ -358,8 +363,8 @@ foreach my $line (<CONNTRACK>) {
 	}
 
 	# Format bytes
-	my $bytes_in  = &General::formatBytes($bytes[0]);
-	my $bytes_out = &General::formatBytes($bytes[1]);
+	my $bytes_in  = &General::format_bytes($bytes[0]);
+	my $bytes_out = &General::format_bytes($bytes[1]);
 
 	# enumerate location information
 	my $srcccode = &Location::Functions::lookup_country_code($sip_ret);

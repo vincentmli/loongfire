@@ -69,13 +69,13 @@ my %mainsettings = ();
 
 my $connstate = &Header::connectionstatus();
 
-if ($connstate =~ /$Lang::tr{'connecting'}/ || /$Lang::tr{'connection closed'}/ ){
+if ($connstate =~ /@{[ _('Connecting...') ]}/ || /@{[ _('Not connected...') ]}/ ){
 	$refresh = "<meta http-equiv='refresh' content='5;'>";
-} elsif ($connstate =~ /$Lang::tr{'dod waiting'}/ || -e "${General::swroot}/main/refreshindex") {
+} elsif ($connstate =~ /@{[ _('Dial on Demand Waiting') ]}/ || -e "${General::swroot}/main/refreshindex") {
 	$refresh = "<meta http-equiv='refresh' content='30;'>";
 }
 
-if ($cgiparams{'ACTION'} eq $Lang::tr{'dial profile'})
+if ($cgiparams{'ACTION'} eq _('Connect With Profile'))
 {
 	my $profile = $cgiparams{'PROFILE'};
 	my %tempcgiparams = ();
@@ -106,14 +106,14 @@ if ($cgiparams{'ACTION'} eq $Lang::tr{'dial profile'})
 	chmod 0600, "${General::swroot}/ppp/secrets";
 	close FILE;
 
-	&General::log("$Lang::tr{'profile made current'} $tempcgiparams{'PROFILENAME'}");
-	$cgiparams{'ACTION'} = "$Lang::tr{'dial'}";
+	&General::log("@{[ _('Profile Made Current:') ]} $tempcgiparams{'PROFILENAME'}");
+	$cgiparams{'ACTION'} = _('Connect');
 }
 
-if ($cgiparams{'ACTION'} eq $Lang::tr{'dial'}) {
+if ($cgiparams{'ACTION'} eq _('Connect')) {
 	&General::system('/usr/local/bin/redctrl', 'start') == 0
 	or &General::log("Dial failed: $?"); sleep 1;
-}elsif ($cgiparams{'ACTION'} eq $Lang::tr{'hangup'}) {
+}elsif ($cgiparams{'ACTION'} eq _('Disconnect')) {
 	&General::system('/usr/local/bin/redctrl', 'stop') == 0
 	or &General::log("Hangup failed: $?"); sleep 1;
 }
@@ -136,7 +136,7 @@ for ($c = 1; $c <= $maxprofiles; $c++) {
 $selected{'PROFILE'}{$pppsettings{'PROFILE'}} = "selected='selected'";
 my $dialButtonDisabled = "disabled='disabled'";
 
-&Header::openpage($Lang::tr{'main page'}, 1, $refresh);
+&Header::openpage(_('Main Page'), 1, $refresh);
 &Header::openbigbox('', 'center');
 if (open(IPADDR,"${General::swroot}/red/local-ipaddress")) {
 	    $ipaddr = <IPADDR>;
@@ -157,21 +157,21 @@ if ( ( $pppsettings{'VALID'} eq 'yes' && $modemsettings{'VALID'} eq 'yes' ) || (
 	    chomp ($ipaddr);
 	}
 } elsif ($modemsettings{'VALID'} eq 'no') {
-	print "$Lang::tr{'modem settings have errors'}\n </b></font>\n";
+	print "@{[ _('Modem settings have errors') ]}\n </b></font>\n";
 } else {
-	print "$Lang::tr{'profile has errors'}\n </b></font>\n";
+	print "@{[ _('Profile has errors') ]}\n </b></font>\n";
 }
 
 print <<END;
 <!-- Table of networks -->
 <table class='tbl'>
   <tr>
-        <th>$Lang::tr{'network'}</th>
-        <th>$Lang::tr{'ip address'}</th>
-        <th>$Lang::tr{'status'}</th>
+        <th>@{[ _('Network') ]}</th>
+        <th>@{[ _('IP Address') ]}</th>
+        <th>@{[ _('Status') ]}</th>
   </tr>
   <tr>
-        <td style='width:25%; text-align:center; background-color:$Header::colourred;'><a href='/cgi-bin/pppsetup.cgi' style='color:white;'><b>$Lang::tr{'internet'}</b></a><br/></td>
+        <td style='width:25%; text-align:center; background-color:$Header::colourred;'><a href='/cgi-bin/pppsetup.cgi' style='color:white;'><b>@{[ _('INTERNET') ]}</b></a><br/></td>
         <td style='width:30%; text-align:center;'>$ipaddr </td>
         <td style='width:45%; text-align:center;'>$connstate </td>
   </tr>
@@ -179,7 +179,7 @@ END
 	my $HOSTNAME = (gethostbyaddr(pack("C4", split(/\./, $ipaddr)), 2))[0];
 	if ( "$HOSTNAME" ne "" ) {
 		print <<END;
-	<tr><td><b>$Lang::tr{'hostname'}:</b><td style='text-align:center;'>$HOSTNAME</td><td></td>
+	<tr><td><b>@{[ _('Hostname:') ]}</b><td style='text-align:center;'>$HOSTNAME</td><td></td>
 END
 	}
 
@@ -189,11 +189,11 @@ END
 		chomp($GATEWAY);
 		close TMP;
 		print <<END;
-	<tr><td><b>$Lang::tr{'gateway'}:</b><td style='text-align:center;'>$GATEWAY</td><td></td></tr>
+	<tr><td><b>@{[ _('Gateway:') ]}</b><td style='text-align:center;'>$GATEWAY</td><td></td></tr>
 END
 	}
 
-	if (&General::RedIsWireless()) {
+	if (&Network::is_red_wireless()) {
 		my $iface = $netsettings{"RED_DEV"} || "red0";
 
 		my $essid        = &Network::wifi_get_essid($iface);
@@ -205,7 +205,7 @@ END
 		print <<END;
 			<tr>
 				<td>
-					<strong>$Lang::tr{'wireless network'}:</strong>
+					<strong>@{[ _('WiFi Network:') ]}</strong>
 				</td>
 				<td style="text-align: center">
 					$essid
@@ -217,7 +217,7 @@ END
 			<tr>
 				<td>
 					<strong>
-						$Lang::tr{'uplink bit rate'}:
+						@{[ _('Uplink Bit Rate:') ]}
 					</strong>
 				</td>
 				<td style="text-align: center">
@@ -241,7 +241,7 @@ if ( $netsettings{'RED_TYPE'} ne "STATIC" && $netsettings{'RED_TYPE'} ne "DHCP" 
 		<br/>
 		<table>
 		<tr><td>
-		<form method='post' action='$ENV{'SCRIPT_NAME'}'>$Lang::tr{'profile'}:
+		<form method='post' action='$ENV{'SCRIPT_NAME'}'>@{[ _('Profile:') ]}
 			<select name='PROFILE'>
 END
 		for ($c = 1; $c <= $maxprofiles; $c++)
@@ -254,7 +254,7 @@ END
 		$dialButtonDisabled = "disabled='disabled'" if (-e '/var/run/ppp-ipfire.pid' || -e "${General::swroot}/red/active");
 		print <<END;
 			</select>
-			<input type='submit' name='ACTION' value='$Lang::tr{'dial profile'}' $dialButtonDisabled />
+			<input type='submit' name='ACTION' value='@{[ _('Connect With Profile') ]}' $dialButtonDisabled />
 		</form>
 		</td>
 		<td style='text-align:center;'>
@@ -262,12 +262,12 @@ END
 				<tr>
 				<td style='width=50%; text-align:right;'>
 					<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-						<input type='submit' name='ACTION' value='$Lang::tr{'dial'}'>
+						<input type='submit' name='ACTION' value='@{[ _('Connect') ]}'>
 					</form>
 				</td>
 				<td style='width=50%; text-align:left;'>
 					<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-						<input type='submit' name='ACTION' value='$Lang::tr{'hangup'}'>
+						<input type='submit' name='ACTION' value='@{[ _('Disconnect') ]}'>
 					</form>
 				</td>
 				</tr>
@@ -277,7 +277,7 @@ END
 		</table>
 END
 	} else {
-		print "<br/><span style='color:red;'>$Lang::tr{'profile has errors'}</span><br/>";
+		print "<br/><span style='color:red;'>@{[ _('Profile has errors') ]}</span><br/>";
 	}
 }
 
@@ -286,55 +286,55 @@ print <<END;
 <br/>
 <table class='tbl'>
 <tr>
-	<th>$Lang::tr{'network'}</th>
-	<th>$Lang::tr{'ip address'}</th>
-	<th>$Lang::tr{'status'}</th>
+	<th>@{[ _('Network') ]}</th>
+	<th>@{[ _('IP Address') ]}</th>
+	<th>@{[ _('Status') ]}</th>
 </tr>
 END
 
 if ( $netsettings{'GREEN_DEV'} ) {
-		my $sub=&General::iporsubtocidr($netsettings{'GREEN_NETMASK'});
+		my $sub=&Network::convert_netmask2prefix($netsettings{'GREEN_NETMASK'});
 		print <<END;
 		<tr>
 			<td style='width:25%; text-align:center; background-color:$Header::colourgreen;'>
-				<a href='/cgi-bin/dhcp.cgi' style='color:white'><b>$Lang::tr{'lan'}</b></a>
+				<a href='/cgi-bin/dhcp.cgi' style='color:white'><b>@{[ _('LAN') ]}</b></a>
 			</td>
 			<td style='width:30%; text-align:center;'>$netsettings{'GREEN_ADDRESS'}/$sub</td>
 			<td style='width:45%; text-align:center;'>
 END
 		if ( $proxysettings{'ENABLE'} eq 'on' ) {
-			print $Lang::tr{'advproxy on'};
+			print _('Proxy On');
 			if ( $proxysettings{'TRANSPARENT'} eq 'on' ) { print " (transparent)"; }
-		}	else { print $Lang::tr{'advproxy off'};  }
+		}	else { print _('Proxy Off');  }
 		print '</td>';
 		print '</tr>';
 	}
-if (&Header::blue_used()) {
-		my $sub=&General::iporsubtocidr($netsettings{'BLUE_NETMASK'});
+if (&Network::is_zone_available("blue")) {
+		my $sub=&Network::convert_netmask2prefix($netsettings{'BLUE_NETMASK'});
 		print <<END;
 		<tr>
 			<td style='width:25%; text-align:center; background-color:$Header::colourblue;'>
-				<a href='/cgi-bin/wireless.cgi' style='color:white'><b>$Lang::tr{'wireless'}</b></a>
+				<a href='/cgi-bin/wireless.cgi' style='color:white'><b>@{[ _('Wireless') ]}</b></a>
 			</td>
 			<td style='width:30%; text-align:center;'>$netsettings{'BLUE_ADDRESS'}/$sub
 			<td style='width:45%; text-align:center;'>
 END
 		if ( $proxysettings{'ENABLE_BLUE'} eq 'on' ) {
-			print $Lang::tr{'advproxy on'};
+			print _('Proxy On');
 			if ( $proxysettings{'TRANSPARENT_BLUE'} eq 'on' ) { print " (transparent)"; }
-		}	else { print $Lang::tr{'advproxy off'};  }
+		}	else { print _('Proxy Off');  }
 		print '</td>';
 		print '</tr>';
 	}
-if (&Header::orange_used()) {
-		my $sub=&General::iporsubtocidr($netsettings{'ORANGE_NETMASK'});
+if (&Network::is_zone_available("orange")) {
+		my $sub=&Network::convert_netmask2prefix($netsettings{'ORANGE_NETMASK'});
 		print <<END;
 		<tr>
 			<td style='width:25%; text-align:center; background-color:$Header::colourorange;'>
-				<a href='/cgi-bin/firewall.cgi' style='color:white'><b>$Lang::tr{'dmz'}</b></a>
+				<a href='/cgi-bin/firewall.cgi' style='color:white'><b>@{[ _('DMZ') ]}</b></a>
 			</td>
 			<td style='width:30%; text-align:center;'>$netsettings{'ORANGE_ADDRESS'}/$sub</td>
-			<td style='width:45%; text-align:center; color:$Header::colourgreen;'>$Lang::tr{'online'}</td>
+			<td style='width:45%; text-align:center; color:$Header::colourgreen;'>@{[ _('Online') ]}</td>
 		</tr>
 END
 	}
@@ -343,10 +343,10 @@ if ( $vpnsettings{'ENABLED'} eq 'on' || $vpnsettings{'ENABLED_BLUE'} eq 'on' ) {
 print<<END;
 		<tr>
 			<td style='width:25%; text-align:center; background-color:$Header::colourvpn;'>
-				<a href='/cgi-bin/vpnmain.cgi' style='color:white'><b>$Lang::tr{'ipsec'}</b></a>
+				<a href='/cgi-bin/vpnmain.cgi' style='color:white'><b>@{[ _('IPsec') ]}</b></a>
 			</td>
 			<td style='width:30%; text-align:center;'></td>
-			<td style='width:45%; text-align:center; color:$Header::colourgreen;'>$Lang::tr{'online'}</td>
+			<td style='width:45%; text-align:center; color:$Header::colourgreen;'>@{[ _('Online') ]}</td>
 		</tr>
 END
 }
@@ -359,7 +359,7 @@ if (($confighash{'ENABLED'} eq "on") ||
     ($confighash{'ENABLED_BLUE'} eq "on") ||
     ($confighash{'ENABLED_ORANGE'} eq "on")) {
 	my ($ovpnip,$sub) = split("/",$confighash{'DOVPN_SUBNET'});
-	$sub=&General::iporsubtocidr($sub);
+	$sub=&Network::get_prefix($confighash{'DOVPN_SUBNET'});
 	$ovpnip="$ovpnip/$sub";
 print <<END;
 	<tr>
@@ -367,7 +367,7 @@ print <<END;
 			<a href='/cgi-bin/ovpnmain.cgi' style='color:white'><b>OpenVPN</b></a>
 		</td>
 		<td style='width:30%; text-align:center;'>$ovpnip</td>
-		<td style='width:45%; text-align:center; color:$Header::colourgreen;'>$Lang::tr{'online'}</td>
+		<td style='width:45%; text-align:center; color:$Header::colourgreen;'>@{[ _('Online') ]}</td>
 	</tr>
 END
 }
@@ -379,10 +379,10 @@ if (&Wireguard::is_enabled()) {
 	print<<END;
 		<tr>
 			<td style='width:25%; text-align:center; background-color:$Header::colourwg;'>
-				<a href='/cgi-bin/wireguard.cgi' style='color:white'><b>$Lang::tr{'wireguard'}</b></a>
+				<a href='/cgi-bin/wireguard.cgi' style='color:white'><b>@{[ _('WireGuard') ]}</b></a>
 			</td>
 			<td style='width:30%; text-align:center;'>$network</td>
-			<td style='width:45%; text-align:center; color:$Header::colourgreen;'>$Lang::tr{'online'}</td>
+			<td style='width:45%; text-align:center; color:$Header::colourgreen;'>@{[ _('Online') ]}</td>
 		</tr>
 END
 }
@@ -424,9 +424,9 @@ if ($showbox){
 		print <<END;
 		<table class='tbl'>
 		<tr>
-			<th style='width:40%;'>$Lang::tr{'ipsec network'}</th>
-			<th style='width:30%;'>$Lang::tr{'ip address'}</th>
-			<th style='width:30%;'>$Lang::tr{'status'}</th>
+			<th style='width:40%;'>@{[ _('IPsec Network') ]}</th>
+			<th style='width:30%;'>@{[ _('IP Address') ]}</th>
+			<th style='width:30%;'>@{[ _('Status') ]}</th>
 		</tr>
 END
 		foreach my $key (sort { uc($vpnconfig{$a}[1]) cmp uc($vpnconfig{$b}[1]) } keys %vpnconfig) {
@@ -452,26 +452,26 @@ END
 				print "<td style='text-align:center; background-color:$col'>" . join("<br>", @n) . "</td>";
 
 				my $activecolor = $Header::colourred;
-				my $activestatus = $Lang::tr{'capsclosed'};
+				my $activestatus = _('DISCONNECTED');
 				if ($vpnconfig{$key}[33] eq "add") {
 					$activecolor = ${Header::colourorange};
-					$activestatus = $Lang::tr{'vpn wait'};
+					$activestatus = _('WAITING');
 				}
 				if ($vpnconfig{$key}[0] eq 'off') {
 					$activecolor = $Header::colourblue;
-					$activestatus = $Lang::tr{'capsclosed'};
+					$activestatus = _('DISCONNECTED');
 				} else {
 					foreach my $line (@status) {
 						if (($line =~ /\"$vpnconfig{$key}[1]\".*IPsec SA established/) || ($line =~/$vpnconfig{$key}[1]\{.*INSTALLED/ )){
 							$activecolor = $Header::colourgreen;
-							$activestatus = $Lang::tr{'capsopen'};
+							$activestatus = _('CONNECTED');
 							last;
 						} elsif ($line =~ /$vpnconfig{$key}[1]\[.*CONNECTING/) {
 							$activecolor = $Header::colourorange;
-							$activestatus = $Lang::tr{'vpn connecting'};
+							$activestatus = _('CONNECTING');
 						} elsif ($line =~ /$vpnconfig{$key}[1]\{.*ROUTED/) {
 							$activecolor = $Header::colourorange;
-							$activestatus = $Lang::tr{'vpn on-demand'};
+							$activestatus = _('ON-DEMAND');
 						}
 					}
 				}
@@ -488,9 +488,9 @@ END
 		<br/>
 		<table class='tbl'>
 		<tr>
-			<th style='width:40%;'>$Lang::tr{'openvpn network'}</th>
-			<th style='width:30%;'>$Lang::tr{'ip address'}</th>
-			<th style='width:30%;'>$Lang::tr{'status'}</th>
+			<th style='width:40%;'>@{[ _('OpenVPN Networks') ]}</th>
+			<th style='width:30%;'>@{[ _('IP Address') ]}</th>
+			<th style='width:30%;'>@{[ _('Status') ]}</th>
 END
 
 		# Check if the OpenVPN server for Road Warrior Connections is running and display status information.
@@ -512,7 +512,7 @@ END
 					my $display_colour = $Header::colourred;
 					if ( $tustate[1] eq 'CONNECTED' || ($tustate[1] eq 'WAIT')) {
 						$display_colour = $Header::colourgreen;
-						$display = $Lang::tr{'capsopen'};
+						$display = _('CONNECTED');
 					} else {
 						$display = $tustate[1];
 					}
@@ -524,7 +524,7 @@ END
 					$active='off';
 					#make cidr from ip
 					my ($vpnip,$vpnsub) = split("/",$ovpnconfig{$dkey}[11]);
-					my $vpnsub=&General::iporsubtocidr($vpnsub);
+					my $vpnsub=&Network::get_prefix($ovpnconfig{$dkey}[11]);
 					my $vpnip="$vpnip/$vpnsub";
 					print <<END;
 					<tr>
@@ -537,7 +537,7 @@ END
 			}
 		}
 		if ($active ne 'off'){
-			print "<tr><td colspan='3' style='text-align:center;'>$Lang::tr{'ovpn no connections'}</td></tr>";
+			print "<tr><td colspan='3' style='text-align:center;'>@{[ _('No Active OpenVPN Connections') ]}</td></tr>";
 		}
 		print"</table>";
 	}
@@ -549,7 +549,7 @@ my @warnings = ();
 
 # Fireinfo
 if ( ! -e "/var/ipfire/main/send_profile") {
-	push(@warnings, "<a href='fireinfo.cgi'>$Lang::tr{'fireinfo please enable'}</a>");
+	push(@warnings, "<a href='fireinfo.cgi'>@{[ _('Please enable the fireinfo service.') ]}</a>");
 }
 
 # Diskspace usage warning
@@ -565,7 +565,7 @@ foreach my $line (@df) {
 		if ($1<5) {
 			# available:plain value in MB, and not %used as 10% is too much to waste on small disk
 			# and root size should not vary during time
-			push(@warnings, "$Lang::tr{'filesystem full'}: $temp[0] <b>$Lang::tr{'free'}=$1M</b>");
+			push(@warnings, sprintf(_('Filesystem Full: %s <b>Free=%s</b>'), $temp[0], "$1M"));
 		}
 
 	} else {
@@ -574,29 +574,29 @@ foreach my $line (@df) {
 		if ($1>90) {
 			@temp = split(/ /,$line);
 			$temp2=int(100-$1);
-			push(@warnings, "$Lang::tr{'filesystem full'}: $temp[0] <b>$Lang::tr{'free'}=$temp2%</b>");
+			push(@warnings, sprintf(_('Filesystem Full: %s <b>Free=%s</b>'), $temp[0], "$temp2%"));
 		}
 	}
 }
 
 # S.M.A.R.T. health warning
-my @files = `/bin/ls /var/run/smartctl_out_hddtemp-* 2>/dev/null`;
-foreach my $file (@files) {
-	chomp ($file);
-	my $disk=`echo $file | cut -d"-" -f2`;
-	chomp ($disk);
-	if (`/bin/grep "SAVE ALL DATA" $file`) {
-		push(@warnings, "$Lang::tr{'smartwarn1'} /dev/$disk $Lang::tr{'smartwarn2'}");
+foreach my $file (glob("/var/run/smartctl_out_hddtemp-*")) {
+	my ($disk) = ($file =~ m/^[^-]*-([^-]*)/);
+
+	open(my $fh, "<", $file) or next;
+	if (grep { /SAVE ALL DATA/ } <$fh>) {
+		push(@warnings, sprintf(_('Device: %s reports S.M.A.R.T. error'), "/dev/$disk"));
 	}
+	close($fh);
 }
 
 my %coredb = &Pakfire::coredbinfo();
 if (defined $coredb{'AvailableRelease'}) {
-	push(@warnings, "<a href='pakfire.cgi'>$Lang::tr{'core notice 1'} $coredb{'Release'} $Lang::tr{'core notice 2'} $coredb{'AvailableRelease'} $Lang::tr{'core notice 3'}</a>");
+	push(@warnings, "<a href='pakfire.cgi'>@{[ sprintf(_('<strong>Notice:</strong> There is a core update from %s to %s available.'), $coredb{'Release'}, $coredb{'AvailableRelease'}) ]}</a>");
 }
 
 if ( -e "/var/run/need_reboot" ) {
-	push(@warnings, $Lang::tr{'needreboot'});
+	push(@warnings, _('An Update Requires a Restart'));
 }
 
 # Show any warnings

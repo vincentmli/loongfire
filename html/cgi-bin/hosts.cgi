@@ -93,7 +93,7 @@ if ($settings{'PTR'} eq '') {
 
 
 # Toggle enable/disable field.  Field is in second position
-if ($settings{'ACTION'} eq $Lang::tr{'toggle enable disable'}) {
+if ($settings{'ACTION'} eq _('Enable or Disable')) {
     #move out new line
     chomp(@current[$settings{'KEY1'}]);
     my @temp = split(/\,/,@current[$settings{'KEY1'}]);
@@ -102,7 +102,7 @@ if ($settings{'ACTION'} eq $Lang::tr{'toggle enable disable'}) {
     @current[$settings{'KEY1'}] = join (',',@temp)."\n";
     $settings{'KEY1'} = ''; 				# End edit mode
 
-    &General::log($Lang::tr{'hosts config changed'});
+    &General::log(_('Hosts Config Changed'));
 
     #Save current
     open(FILE, ">$datafile") or die 'hosts datafile error';
@@ -113,28 +113,28 @@ if ($settings{'ACTION'} eq $Lang::tr{'toggle enable disable'}) {
     &BuildConfiguration;
 }
 
-if ($settings{'ACTION'} eq $Lang::tr{'add'}) {
+if ($settings{'ACTION'} eq _('Add')) {
     # Validate inputs
-    unless(&General::validip($settings{'IP'})) {
-	$errormessage = $Lang::tr{'invalid fixed ip address'};
+    unless(&Network::check_ip_address($settings{'IP'})) {
+	$errormessage = _('Invalid Fixed IP Address');
     }
 
-    unless(&General::validhostname($settings{'HOST'})) {
-	$errormessage = $Lang::tr{'invalid hostname'};
+    unless(&Network::check_hostname($settings{'HOST'})) {
+	$errormessage = _('Invalid hostname.');
     }
 
-    if ($settings{'DOM'} && ! &General::validdomainname($settings{'DOM'})) {
-        $errormessage = $Lang::tr{'invalid domain name'};
+    if ($settings{'DOM'} && ! &Network::check_domainname($settings{'DOM'})) {
+        $errormessage = _('Invalid domain name.');
     }
 
     unless ($errormessage) {
 	if ($settings{'KEY1'} eq '') { #add or edit ?
 	    unshift (@current, "$settings{'EN'},$settings{'IP'},$settings{'HOST'},$settings{'DOM'},$settings{'PTR'}\n");
-	    &General::log($Lang::tr{'hosts config added'});
+	    &General::log(_('Hosts Config Added'));
 	} else {
 	    @current[$settings{'KEY1'}] = "$settings{'EN'},$settings{'IP'},$settings{'HOST'},$settings{'DOM'},$settings{'PTR'}\n";
 	    $settings{'KEY1'} = '';       # End edit mode
-	    &General::log($Lang::tr{'hosts config changed'});
+	    &General::log(_('Hosts Config Changed'));
 	}
 
         # Write changes to config file.
@@ -145,7 +145,7 @@ if ($settings{'ACTION'} eq $Lang::tr{'add'}) {
     }
 }
 
-if ($settings{'ACTION'} eq $Lang::tr{'edit'}) {
+if ($settings{'ACTION'} eq _('Edit')) {
     #move out new line
     my $line = @current[$settings{'KEY1'}];	# KEY1 is the index in current
     chomp($line);
@@ -161,13 +161,13 @@ if ($settings{'ACTION'} eq $Lang::tr{'edit'}) {
     }
 }
 
-if ($settings{'ACTION'} eq $Lang::tr{'remove'}) {
+if ($settings{'ACTION'} eq _('Remove')) {
     splice (@current,$settings{'KEY1'},1);		# Delete line
     open(FILE, ">$datafile") or die 'hosts datafile error';
     print FILE @current;
     close(FILE);
     $settings{'KEY1'} = '';				# End remove mode
-    &General::log($Lang::tr{'hosts config changed'});
+    &General::log(_('Hosts Config Changed'));
 
     &BuildConfiguration;				# then re-build conf which use new data
 }
@@ -202,12 +202,12 @@ if ($settings{'ACTION'} eq '' ) { # First launch from GUI
     $settings{'PTR'} = 'on';
 }
 
-&Header::openpage($Lang::tr{'hostname'}, 1, '');
+&Header::openpage(_('Hostname'), 1, '');
 &Header::openbigbox('100%', 'left', '', $errormessage);
 my %checked=();     # Checkbox manipulations
 
 if ($errormessage) {
-    &Header::openbox('100%', 'left', $Lang::tr{'error messages'});
+    &Header::openbox('100%', 'left', _('Error Messages'));
     print "<font class='base'>$errormessage&nbsp;</font>";
     &Header::closebox();
 }
@@ -216,14 +216,14 @@ if ($errormessage) {
 # Remove if no Setting1 needed
 #
 #if ($warnmessage) {
-#    $warnmessage = "<font color=${Header::colourred}><b>$Lang::tr{'capswarning'}</b></font>: $warnmessage";
+#    $warnmessage = "<font color=${Header::colourred}><b>@{[ _('WARNING') ]}</b></font>: $warnmessage";
 #}
-#&Header::openbox('100%', 'left', $Lang::tr{'settings'});
+#&Header::openbox('100%', 'left', _('Settings'));
 #print "<form method='post' action='$ENV{'SCRIPT_NAME'}'>";
 #print <<END
 #<table width='100%'>
 #<tr>
-#    <td class='base'>$Lang::tr{'domain name'} : $settings{'DOMAINNAME'}</td>
+#    <td class='base'>@{[ _('Domain Name') ]} : $settings{'DOMAINNAME'}</td>
 #</table>
 #
 #END
@@ -233,9 +233,9 @@ if ($errormessage) {
 #<table width='100%'>
 #<hr />
 #<tr>
-#    <td class='base' width='25%'><!--<img src='/blob.gif' align='top' alt='*' />&nbsp;$Lang::tr{'required field'}</td>-->
+#    <td class='base' width='25%'><!--<img src='/blob.gif' align='top' alt='*' />&nbsp;@{[ _('Required Field') ]}</td>-->
 #    <td class='base' width='25%'>$warnmessage</td>
-#    <td width='50%' align='center'><input type='submit' name='ACTION' value='$Lang::tr{'save'}' disabled='disabled' /></td>
+#    <td width='50%' align='center'><input type='submit' name='ACTION' value='@{[ _('Save') ]}' disabled='disabled' /></td>
 #</tr>
 #</table>
 #</form>
@@ -250,12 +250,12 @@ if ($errormessage) {
 $checked{'EN'}{'on'} = ($settings{'EN'} eq '' ) ? '' : "checked='checked'";
 $checked{'PTR'}{'on'} = ($settings{'PTR'} eq 'off' ) ? '' : "checked='checked'";
 
-my $buttontext = $Lang::tr{'add'};
+my $buttontext = _('Add');
 if ($settings{'KEY1'} ne '') {
-    $buttontext = $Lang::tr{'update'};
-    &Header::openbox('100%', 'left', $Lang::tr{'edit an existing host'});
+    $buttontext = _('Update');
+    &Header::openbox('100%', 'left', _('Edit an Existing Host'));
 } else {
-    &Header::openbox('100%', 'left', $Lang::tr{'add a host'});
+    &Header::openbox('100%', 'left', _('Add a Host'));
 }
 
 #Edited line number (KEY1) passed until cleared by 'save' or 'remove' or 'new sort order'
@@ -264,21 +264,21 @@ print <<END
 <input type='hidden' name='KEY1' value='$settings{'KEY1'}' />
 <table width='100%'>
 <tr>
-    <td class='base'>$Lang::tr{'host ip'}:&nbsp;<img src='/blob.gif' alt='*' /></td>
+    <td class='base'>@{[ _('Host IP Address:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
     <td><input type='text' name='IP' value='$settings{'IP'}' /></td>
-    <td class='base'>$Lang::tr{'hostname'}:&nbsp;<img src='/blob.gif' alt='*' /></td>
+    <td class='base'>@{[ _('Hostname:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
     <td><input type='text' name='HOST' value='$settings{'HOST'}' /></td>
 </tr>
 <tr>
-    <td class='base'>$Lang::tr{'domain name'}:</td>
+    <td class='base'>@{[ _('Domain Name:') ]}</td>
     <td><input type='text' name='DOM' value='$settings{'DOM'}' /></td>
-    <td class='base'>$Lang::tr{'generate ptr'}:</td>
+    <td class='base'>@{[ _('Generate PTR:') ]}</td>
     <td><input type='checkbox' name='PTR' $checked{'PTR'}{'on'} /></td>
 </tr>
 <tr>
     <td>&nbsp;</td>
     <td>&nbsp;</td>
-    <td class='base'>$Lang::tr{'enabled'}</td>
+    <td class='base'>@{[ _('Enabled:') ]}</td>
     <td><input type='checkbox' name='EN' $checked{'EN'}{'on'} /></td>
 </tr>
 </table>
@@ -286,8 +286,8 @@ print <<END
 <hr />
 <table width='100%'>
 <tr>
-    <td class='base' width='50%'><img src='/blob.gif' align='top' alt='*' />&nbsp;$Lang::tr{'required field'}</td>
-    <td width='50%' align='right'><input type='hidden' name='ACTION' value='$Lang::tr{'add'}' /><input type='submit' name='SUBMIT' value='$buttontext' /></td>
+    <td class='base' width='50%'><img src='/blob.gif' align='top' alt='*' />&nbsp;@{[ _('Required Field') ]}</td>
+    <td width='50%' align='right'><input type='hidden' name='ACTION' value='@{[ _('Add') ]}' /><input type='submit' name='SUBMIT' value='$buttontext' /></td>
 </tr>
 </table>
 </form>
@@ -300,15 +300,15 @@ END
 #
 # Columns headers may content a link. In this case it must be named in $sortstring
 #
-&Header::openbox('100%', 'left', $Lang::tr{'current hosts'});
+&Header::openbox('100%', 'left', _('Current Hosts'));
 print <<END
 <table width='100%' class='tbl'>
 <tr>
-    <th width='20%' align='center'><a href='$ENV{'SCRIPT_NAME'}?IP'><b>$Lang::tr{'host ip'}</b></a></th>
-    <th width='20%' align='center'><a href='$ENV{'SCRIPT_NAME'}?HOST'><b>$Lang::tr{'hostname'}</b></a></th>
-    <th width='40%' align='center'><a href='$ENV{'SCRIPT_NAME'}?DOM'><b>$Lang::tr{'domain name'}</b></a></th>
-    <th width='10%' align='center' class='boldbase'><b>$Lang::tr{'ptr'}</b></th>
-    <th width='10%' colspan='3' class='boldbase' align='center'><b>$Lang::tr{'action'}</b></th>
+    <th width='20%' align='center'><a href='$ENV{'SCRIPT_NAME'}?IP'><b>@{[ _('Host IP Address') ]}</b></a></th>
+    <th width='20%' align='center'><a href='$ENV{'SCRIPT_NAME'}?HOST'><b>@{[ _('Hostname') ]}</b></a></th>
+    <th width='40%' align='center'><a href='$ENV{'SCRIPT_NAME'}?DOM'><b>@{[ _('Domain Name') ]}</b></a></th>
+    <th width='10%' align='center' class='boldbase'><b>@{[ _('PTR') ]}</b></th>
+    <th width='10%' colspan='3' class='boldbase' align='center'><b>@{[ _('Action') ]}</b></th>
 </tr>
 END
 ;
@@ -328,16 +328,16 @@ foreach my $line (@current) {
     my $gdesc = '';
     if ($temp[0] ne '' ) {
 	$gif = 'on.gif';
-	$gdesc = $Lang::tr{'click to disable'};
+	$gdesc = _('Enabled (click to disable)');
     } else {
 	$gif = 'off.gif';
-	$gdesc = $Lang::tr{'click to enable'};
+	$gdesc = _('Disabled (click to enable)');
     }
 
    if ($temp[4] eq '' || $temp[4] eq 'on') {
-        $temp[4] = $Lang::tr{'yes'};
+        $temp[4] = _('Yes');
    } else {
-        $temp[4] = $Lang::tr{'no'};
+        $temp[4] = _('No');
    }
 
     #Colorize each line
@@ -357,24 +357,24 @@ foreach my $line (@current) {
 <td align='center' $col>$temp[4]</td>
 <td align='center' $col>
 <form method='post' action='$ENV{'SCRIPT_NAME'}'>
-<input type='hidden' name='ACTION' value='$Lang::tr{'toggle enable disable'}' />
-<input type='image' name='$Lang::tr{'toggle enable disable'}' src='/images/$gif' alt='$gdesc' title='$gdesc' />
+<input type='hidden' name='ACTION' value='@{[ _('Enable or Disable') ]}' />
+<input type='image' name='@{[ _('Enable or Disable') ]}' src='/images/$gif' alt='$gdesc' title='$gdesc' />
 <input type='hidden' name='KEY1' value='$key' />
 </form>
 </td>
 
 <td align='center' $col>
 <form method='post' action='$ENV{'SCRIPT_NAME'}'>
-<input type='hidden' name='ACTION' value='$Lang::tr{'edit'}' />
-<input type='image' name='$Lang::tr{'edit'}' src='/images/edit.gif' alt='$Lang::tr{'edit'}' title='$Lang::tr{'edit'}' />
+<input type='hidden' name='ACTION' value='@{[ _('Edit') ]}' />
+<input type='image' name='@{[ _('Edit') ]}' src='/images/edit.gif' alt='@{[ _('Edit') ]}' title='@{[ _('Edit') ]}' />
 <input type='hidden' name='KEY1' value='$key' />
 </form>
 </td>
 
 <td align='center' $col>
 <form method='post' action='$ENV{'SCRIPT_NAME'}'>
-<input type='hidden' name='ACTION' value='$Lang::tr{'remove'}' />
-<input type='image' name='$Lang::tr{'remove'}' src='/images/delete.gif' alt='$Lang::tr{'remove'}' title='$Lang::tr{'remove'}' />
+<input type='hidden' name='ACTION' value='@{[ _('Remove') ]}' />
+<input type='image' name='@{[ _('Remove') ]}' src='/images/delete.gif' alt='@{[ _('Remove') ]}' title='@{[ _('Remove') ]}' />
 <input type='hidden' name='KEY1' value='$key' />
 </form>
 </td>
@@ -390,18 +390,18 @@ if ($key) {
 print <<END
 <table>
 <tr>
-    <td class='boldbase'>&nbsp;<b>$Lang::tr{'legend'}:&nbsp;</b></td>
-    <td><img src='/images/on.gif' alt='$Lang::tr{'click to disable'}' /></td>
-    <td class='base'>$Lang::tr{'click to disable'}</td>
+    <td class='boldbase'>&nbsp;<b>@{[ _('Legend:') ]}&nbsp;</b></td>
+    <td><img src='/images/on.gif' alt='@{[ _('Enabled (click to disable)') ]}' /></td>
+    <td class='base'>@{[ _('Enabled (click to disable)') ]}</td>
     <td>&nbsp;&nbsp;</td>
-    <td><img src='/images/off.gif' alt='$Lang::tr{'click to enable'}' /></td>
-    <td class='base'>$Lang::tr{'click to enable'}</td>
+    <td><img src='/images/off.gif' alt='@{[ _('Disabled (click to enable)') ]}' /></td>
+    <td class='base'>@{[ _('Disabled (click to enable)') ]}</td>
     <td>&nbsp;&nbsp;</td>
-    <td><img src='/images/edit.gif' alt='$Lang::tr{'edit'}' /></td>
-    <td class='base'>$Lang::tr{'edit'}</td>
+    <td><img src='/images/edit.gif' alt='@{[ _('Edit') ]}' /></td>
+    <td class='base'>@{[ _('Edit') ]}</td>
     <td>&nbsp;&nbsp;</td>
-    <td><img src='/images/delete.gif' alt='$Lang::tr{'remove'}' /></td>
-    <td class='base'>$Lang::tr{'remove'}</td>
+    <td><img src='/images/delete.gif' alt='@{[ _('Remove') ]}' /></td>
+    <td class='base'>@{[ _('Remove') ]}</td>
 </tr>
 </table>
 END

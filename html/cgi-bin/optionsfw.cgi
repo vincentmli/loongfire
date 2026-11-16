@@ -45,9 +45,9 @@ my $filename = "${General::swroot}/optionsfw/settings";
 
 #Get GUI values
 &Header::getcgihash(\%settings);
-if ($settings{'ACTION'} eq $Lang::tr{'save'}) {
+if ($settings{'ACTION'} eq _('Save')) {
 	if ($settings{'defpol'} ne '1'){
-		$errormessage .= $Lang::tr{'new optionsfw later'};
+		$errormessage .= _('Some options need a reboot to take effect');
 		&General::writehash($filename, \%settings);             # Save good settings
 		&General::system("/usr/local/bin/firewallctrl");
 	}else{
@@ -69,28 +69,16 @@ if ($settings{'ACTION'} eq $Lang::tr{'save'}) {
 	&General::readhash($filename, \%settings);             # Load good settings
 }
 
-&Header::openpage($Lang::tr{'options fw'}, 1, '');
+&Header::openpage(_('Firewall Options'), 1, '');
 &Header::openbigbox('100%', 'left', '', $errormessage);
 &General::readhash($filename, \%settings);
 if ($errormessage) {
-        &Header::openbox('100%', 'left', $Lang::tr{'warning messages'});
+        &Header::openbox('100%', 'left', _('Warning Messages'));
         print "<font color='red'>$errormessage&nbsp;</font>";
         &Header::closebox();
 }
 
 # Set new defaults
-if (!$settings{'FWBRIDGEMODE'}) {
-	$settings{'FWBRIDGEMODE'} = 'off';
-}
-if (!$settings{'FWBRIDGEIP'}) {
-	$settings{'FWBRIDGEIP'} = '0.0.0.0';
-}
-if (!$settings{'FWBRIDGEMASK'}) {
-	$settings{'FWBRIDGEMASK'} = '0.0.0.0';
-}
-if (!$settings{'BRIDGENETFILTER'}) {
-	$settings{'BRIDGENETFILTER'} = 'off';
-}
 if (!$settings{'MASQUERADE_GREEN'}) {
 	$settings{'MASQUERADE_GREEN'} = 'on';
 }
@@ -182,93 +170,49 @@ $selected{'MASQUERADE_ORANGE'}{$settings{'MASQUERADE_ORANGE'}} = 'selected="sele
 $selected{'MASQUERADE_BLUE'}{'off'} = '';
 $selected{'MASQUERADE_BLUE'}{'on'} = '';
 $selected{'MASQUERADE_BLUE'}{$settings{'MASQUERADE_BLUE'}} = 'selected="selected"';
-$selected{'FWBRIDGEMODE'}{'off'} = '';
-$selected{'FWBRIDGEMODE'}{'on'} = '';
-$selected{'FWBRIDGEMODE'}{$settings{'FWBRIDGEMODE'}} = 'selected="selected"';
-$selected{'BRIDGENETFILTER'}{'off'} = '';
-$selected{'BRIDGENETFILTER'}{'on'} = '';
-$selected{'BRIDGENETFILTER'}{$settings{'BRIDGENETFILTER'}} = 'selected="selected"';
 
 &Header::openbox('100%', 'center',);
 print "<form method='post' action='$ENV{'SCRIPT_NAME'}'>";
 
 print <<END;
 <form method='post' action='$ENV{'SCRIPT_NAME'}'>
-        <table width='95%' cellspacing='0'>
-                <tr bgcolor='$color{'color20'}'>
-                        <td colspan='2' align='left'><b>$Lang::tr{'fw mode'}</b></td>
-                </tr>
-                <tr>
-                        <td align='left' width='60%'>$Lang::tr{'fw bridge mode'}</td>
-                        <td>
-                                <select name='FWBRIDGEMODE'>
-                                        <option value='off' $selected{'FWBRIDGEMODE'}{'off'}>$Lang::tr{'fw bridge mode disabled'}</option>
-                                        <option value='on' $selected{'FWBRIDGEMODE'}{'on'}>$Lang::tr{'fw bridge mode enabled'}</option>
-                                </select>
-                        </td>
-                </tr>
-                <tr>
-                        <td align='left' width='60%'>$Lang::tr{'fw bridge ip'}</td>
-                        <td>
-				<input type='text' name='FWBRIDGEIP' value='$settings{'FWBRIDGEIP'}'/>
-                        </td>
-                </tr>
-                <tr>
-                        <td align='left' width='60%'>$Lang::tr{'fw bridge mask'}</td>
-                        <td>
-				<input type='text' name='FWBRIDGEMASK' value='$settings{'FWBRIDGEMASK'}'/>
-                        </td>
-                </tr>
-                <tr>
-                        <td align='left' width='60%'>$Lang::tr{'fw bridge netfilter'}</td>
-                        <td>
-                                <select name='BRIDGENETFILTER'>
-                                        <option value='off' $selected{'BRIDGENETFILTER'}{'off'}>$Lang::tr{'fw bridge netfilter disabled'}</option>
-                                        <option value='on' $selected{'BRIDGENETFILTER'}{'on'}>$Lang::tr{'fw bridge netfilter enabled'}</option>
-                                </select>
-                        </td>
-                </tr>
-	</table>
-
-	<br>
-
 	<table width='95%' cellspacing='0'>
 		<tr bgcolor='$color{'color20'}'>
-			<td colspan='2' align='left'><b>$Lang::tr{'masquerading'}</b></td>
+			<td colspan='2' align='left'><b>@{[ _('Masquerading') ]}</b></td>
 		</tr>
 		<tr>
-			<td align='left' width='60%'>$Lang::tr{'masquerade green'}</td>
+			<td align='left' width='60%'>@{[ _('Masquerade GREEN') ]}</td>
 			<td>
 				<select name='MASQUERADE_GREEN'>
-					<option value='on' $selected{'MASQUERADE_GREEN'}{'on'}>$Lang::tr{'masquerading enabled'}</option>
-					<option value='off' $selected{'MASQUERADE_GREEN'}{'off'}>$Lang::tr{'masquerading disabled'}</option>
+					<option value='on' $selected{'MASQUERADE_GREEN'}{'on'}>@{[ _('Masquerading Enabled') ]}</option>
+					<option value='off' $selected{'MASQUERADE_GREEN'}{'off'}>@{[ _('Masquerading Disabled') ]}</option>
 				</select>
 			</td>
 		</tr>
 END
 
-	if (&Header::orange_used()) {
+	if (&Network::is_zone_available("orange")) {
 		print <<END;
 			<tr>
-				<td align='left' width='60%'>$Lang::tr{'masquerade orange'}</td>
+				<td align='left' width='60%'>@{[ _('Masquerade ORANGE') ]}</td>
 				<td>
 					<select name='MASQUERADE_ORANGE'>
-						<option value='on' $selected{'MASQUERADE_ORANGE'}{'on'}>$Lang::tr{'masquerading enabled'}</option>
-						<option value='off' $selected{'MASQUERADE_ORANGE'}{'off'}>$Lang::tr{'masquerading disabled'}</option>
+						<option value='on' $selected{'MASQUERADE_ORANGE'}{'on'}>@{[ _('Masquerading Enabled') ]}</option>
+						<option value='off' $selected{'MASQUERADE_ORANGE'}{'off'}>@{[ _('Masquerading Disabled') ]}</option>
 					</select>
 				</td>
 			</tr>
 END
 	}
 
-	if (&Header::blue_used()) {
+	if (&Network::is_zone_available("blue")) {
 		print <<END;
 			<tr>
-				<td align='left' width='60%'>$Lang::tr{'masquerade blue'}</td>
+				<td align='left' width='60%'>@{[ _('Masquerade BLUE') ]}</td>
 				<td>
 					<select name='MASQUERADE_BLUE'>
-						<option value='on' $selected{'MASQUERADE_BLUE'}{'on'}>$Lang::tr{'masquerading enabled'}</option>
-						<option value='off' $selected{'MASQUERADE_BLUE'}{'off'}>$Lang::tr{'masquerading disabled'}</option>
+						<option value='on' $selected{'MASQUERADE_BLUE'}{'on'}>@{[ _('Masquerading Enabled') ]}</option>
+						<option value='off' $selected{'MASQUERADE_BLUE'}{'off'}>@{[ _('Masquerading Disabled') ]}</option>
 					</select>
 				</td>
 			</tr>
@@ -282,136 +226,135 @@ END
 
 <table width='95%' cellspacing='0'>
 	<tr bgcolor='$color{'color20'}'>
-		<td colspan='2' align='left'><b>$Lang::tr{'fw red'}</b></td>
+		<td colspan='2' align='left'><b>@{[ _('Firewall Options for RED Interface') ]}</b></td>
 	</tr>
 	<tr>
-		<td align='left' width='60%'>$Lang::tr{'drop hostile'}</td>
+		<td align='left' width='60%'>@{[ _('Drop packets from and to hostile networks (listed at <a href="https://www.spamhaus.org/blocklists/do-not-route-or-peer/" target="_blank">Spamhaus DROP</a>, etc.)') ]}</td>
 		<td align='left'>
-			$Lang::tr{'on'} <input type='radio' name='DROPHOSTILE' value='on' $checked{'DROPHOSTILE'}{'on'} />/
-			<input type='radio' name='DROPHOSTILE' value='off' $checked{'DROPHOSTILE'}{'off'} /> $Lang::tr{'off'}
+			@{[ _('on') ]} <input type='radio' name='DROPHOSTILE' value='on' $checked{'DROPHOSTILE'}{'on'} />/
+			<input type='radio' name='DROPHOSTILE' value='off' $checked{'DROPHOSTILE'}{'off'} /> @{[ _('Off') ]}
 		</td>
 	</tr>
 </table>
 <br>
 
 <table width='95%' cellspacing='0'>
-<tr bgcolor='$color{'color20'}'><td colspan='2' align='left'><b>$Lang::tr{'fw blue'}</b></td></tr>
-<tr><td align='left' width='60%'>$Lang::tr{'drop proxy'}</td><td align='left'>$Lang::tr{'on'} <input type='radio' name='DROPPROXY' value='on' $checked{'DROPPROXY'}{'on'} />/
-																						<input type='radio' name='DROPPROXY' value='off' $checked{'DROPPROXY'}{'off'} /> $Lang::tr{'off'}</td></tr>
-<tr><td align='left' width='60%'>$Lang::tr{'drop samba'}</td><td align='left'>$Lang::tr{'on'} <input type='radio' name='DROPSAMBA' value='on' $checked{'DROPSAMBA'}{'on'} />/
-																						<input type='radio' name='DROPSAMBA' value='off' $checked{'DROPSAMBA'}{'off'} /> $Lang::tr{'off'}</td></tr>
+<tr bgcolor='$color{'color20'}'><td colspan='2' align='left'><b>@{[ _('Firewall Options for BLUE Interface') ]}</b></td></tr>
+<tr><td align='left' width='60%'>@{[ _('Drop all packets not addressed to proxy') ]}</td><td align='left'>@{[ _('on') ]} <input type='radio' name='DROPPROXY' value='on' $checked{'DROPPROXY'}{'on'} />/
+																						<input type='radio' name='DROPPROXY' value='off' $checked{'DROPPROXY'}{'off'} /> @{[ _('Off') ]}</td></tr>
+<tr><td align='left' width='60%'>@{[ _('Drop All Microsoft Ports 135,137,138,139,445,1025') ]}</td><td align='left'>@{[ _('on') ]} <input type='radio' name='DROPSAMBA' value='on' $checked{'DROPSAMBA'}{'on'} />/
+																						<input type='radio' name='DROPSAMBA' value='off' $checked{'DROPSAMBA'}{'off'} /> @{[ _('Off') ]}</td></tr>
 </table>
 <br>
 
 <table width='95%' cellspacing='0'>
 	<tr bgcolor='$color{'color20'}'>
-		<td colspan='2' align='left'><b>$Lang::tr{'fw logging'}</b></td>
+		<td colspan='2' align='left'><b>@{[ _('Firewall Logging') ]}</b></td>
 	</tr>
 	<tr>
-		<td align='left' width='60%'>$Lang::tr{'drop newnotsyn'}</td>
+		<td align='left' width='60%'>@{[ _('Log dropped new not SYN packets') ]}</td>
 		<td align='left'>
-			$Lang::tr{'on'} <input type='radio' name='DROPNEWNOTSYN' value='on' $checked{'DROPNEWNOTSYN'}{'on'} />/
-			<input type='radio' name='DROPNEWNOTSYN' value='off' $checked{'DROPNEWNOTSYN'}{'off'} /> $Lang::tr{'off'}
+			@{[ _('on') ]} <input type='radio' name='DROPNEWNOTSYN' value='on' $checked{'DROPNEWNOTSYN'}{'on'} />/
+			<input type='radio' name='DROPNEWNOTSYN' value='off' $checked{'DROPNEWNOTSYN'}{'off'} /> @{[ _('Off') ]}
 		</td>
 	</tr>
 	<tr>
-		<td align='left' width='60%'>$Lang::tr{'log dropped conntrack invalids'}</td>
+		<td align='left' width='60%'>@{[ _('Log dropped packets classified as INVALID by connection tracking') ]}</td>
 		<td align='left'>
-			$Lang::tr{'on'} <input type='radio' name='LOGDROPCTINVALID' value='on' $checked{'LOGDROPCTINVALID'}{'on'} />/
-			<input type='radio' name='LOGDROPCTINVALID' value='off' $checked{'LOGDROPCTINVALID'}{'off'} /> $Lang::tr{'off'}
+			@{[ _('on') ]} <input type='radio' name='LOGDROPCTINVALID' value='on' $checked{'LOGDROPCTINVALID'}{'on'} />/
+			<input type='radio' name='LOGDROPCTINVALID' value='off' $checked{'LOGDROPCTINVALID'}{'off'} /> @{[ _('Off') ]}
 		</td>
 	</tr>
 	<tr>
-		<td align='left' width='60%'>$Lang::tr{'drop input'}</td>
+		<td align='left' width='60%'>@{[ _('Log Dropped Input Packets') ]}</td>
 		<td align='left'>
-			$Lang::tr{'on'} <input type='radio' name='DROPINPUT' value='on' $checked{'DROPINPUT'}{'on'} />/
-			<input type='radio' name='DROPINPUT' value='off' $checked{'DROPINPUT'}{'off'} /> $Lang::tr{'off'}
+			@{[ _('on') ]} <input type='radio' name='DROPINPUT' value='on' $checked{'DROPINPUT'}{'on'} />/
+			<input type='radio' name='DROPINPUT' value='off' $checked{'DROPINPUT'}{'off'} /> @{[ _('Off') ]}
 		</td>
 	</tr>
 	<tr>
-		<td align='left' width='60%'>$Lang::tr{'drop forward'}</td>
+		<td align='left' width='60%'>@{[ _('Log Dropped Forward Packets') ]}</td>
 		<td align='left'>
-			$Lang::tr{'on'} <input type='radio' name='DROPFORWARD' value='on' $checked{'DROPFORWARD'}{'on'} />/
-			<input type='radio' name='DROPFORWARD' value='off' $checked{'DROPFORWARD'}{'off'} /> $Lang::tr{'off'}
+			@{[ _('on') ]} <input type='radio' name='DROPFORWARD' value='on' $checked{'DROPFORWARD'}{'on'} />/
+			<input type='radio' name='DROPFORWARD' value='off' $checked{'DROPFORWARD'}{'off'} /> @{[ _('Off') ]}
 		</td>
 	</tr>
 	<tr>
-		<td align='left' width='60%'>$Lang::tr{'drop outgoing'}</td>
+		<td align='left' width='60%'>@{[ _('Log Dropped Outgoing Packets') ]}</td>
 		<td align='left'>
-			$Lang::tr{'on'} <input type='radio' name='DROPOUTGOING' value='on' $checked{'DROPOUTGOING'}{'on'} />/
-			<input type='radio' name='DROPOUTGOING' value='off' $checked{'DROPOUTGOING'}{'off'} /> $Lang::tr{'off'}
+			@{[ _('on') ]} <input type='radio' name='DROPOUTGOING' value='on' $checked{'DROPOUTGOING'}{'on'} />/
+			<input type='radio' name='DROPOUTGOING' value='off' $checked{'DROPOUTGOING'}{'off'} /> @{[ _('Off') ]}
 		</td>
 	</tr>
 	<tr>
-		<td align='left' width='60%'>$Lang::tr{'drop portscan'}</td>
+		<td align='left' width='60%'>@{[ _('Log Dropped Portscan Packets') ]}</td>
 		<td align='left'>
-			$Lang::tr{'on'} <input type='radio' name='DROPPORTSCAN' value='on' $checked{'DROPPORTSCAN'}{'on'} />/
-			<input type='radio' name='DROPPORTSCAN' value='off' $checked{'DROPPORTSCAN'}{'off'} /> $Lang::tr{'off'}
+			@{[ _('on') ]} <input type='radio' name='DROPPORTSCAN' value='on' $checked{'DROPPORTSCAN'}{'on'} />/
+			<input type='radio' name='DROPPORTSCAN' value='off' $checked{'DROPPORTSCAN'}{'off'} /> @{[ _('Off') ]}
 		</td>
 	</tr>
 	<tr>
-		<td align='left' width='60%'>$Lang::tr{'drop wirelessinput'}</td>
+		<td align='left' width='60%'>@{[ _('Log Dropped Wireless Input Packets') ]}</td>
 		<td align='left'>
-			$Lang::tr{'on'} <input type='radio' name='DROPWIRELESSINPUT' value='on' $checked{'DROPWIRELESSINPUT'}{'on'} />/
-			<input type='radio' name='DROPWIRELESSINPUT' value='off' $checked{'DROPWIRELESSINPUT'}{'off'} /> $Lang::tr{'off'}
+			@{[ _('on') ]} <input type='radio' name='DROPWIRELESSINPUT' value='on' $checked{'DROPWIRELESSINPUT'}{'on'} />/
+			<input type='radio' name='DROPWIRELESSINPUT' value='off' $checked{'DROPWIRELESSINPUT'}{'off'} /> @{[ _('Off') ]}
 		</td>
 	</tr>
 	<tr>
-		<td align='left' width='60%'>$Lang::tr{'drop wirelessforward'}</td>
+		<td align='left' width='60%'>@{[ _('Log Dropped Wireless Forward Packets') ]}</td>
 		<td align='left'>
-			$Lang::tr{'on'} <input type='radio' name='DROPWIRELESSFORWARD' value='on' $checked{'DROPWIRELESSFORWARD'}{'on'} />/
-			<input type='radio' name='DROPWIRELESSFORWARD' value='off' $checked{'DROPWIRELESSFORWARD'}{'off'} /> $Lang::tr{'off'}
+			@{[ _('on') ]} <input type='radio' name='DROPWIRELESSFORWARD' value='on' $checked{'DROPWIRELESSFORWARD'}{'on'} />/
+			<input type='radio' name='DROPWIRELESSFORWARD' value='off' $checked{'DROPWIRELESSFORWARD'}{'off'} /> @{[ _('Off') ]}
 		</td>
 	</tr>
 	<tr>
-		<td align='left' width='60%'>$Lang::tr{'drop spoofed martians'}</td>
+		<td align='left' width='60%'>@{[ _('Log Dropped Spoofed Packets and Martians') ]}</td>
 		<td align='left'>
-			$Lang::tr{'on'} <input type='radio' name='DROPSPOOFEDMARTIAN' value='on' $checked{'DROPSPOOFEDMARTIAN'}{'on'} />/
-			<input type='radio' name='DROPSPOOFEDMARTIAN' value='off' $checked{'DROPSPOOFEDMARTIAN'}{'off'} /> $Lang::tr{'off'}
+			@{[ _('on') ]} <input type='radio' name='DROPSPOOFEDMARTIAN' value='on' $checked{'DROPSPOOFEDMARTIAN'}{'on'} />/
+			<input type='radio' name='DROPSPOOFEDMARTIAN' value='off' $checked{'DROPSPOOFEDMARTIAN'}{'off'} /> @{[ _('Off') ]}
 		</td>
 	</tr>
 	<tr>
-		<td align='left' width='60%'>$Lang::tr{'log drop hostile in'}</td>
+		<td align='left' width='60%'>@{[ _('Log Dropped Packets FROM Hostile Networks') ]}</td>
 		<td align='left'>
-			$Lang::tr{'on'} <input type='radio' name='LOGDROPHOSTILEIN' value='on' $checked{'LOGDROPHOSTILEIN'}{'on'} />/
-			<input type='radio' name='LOGDROPHOSTILEIN' value='off' $checked{'LOGDROPHOSTILEIN'}{'off'} /> $Lang::tr{'off'}
+			@{[ _('on') ]} <input type='radio' name='LOGDROPHOSTILEIN' value='on' $checked{'LOGDROPHOSTILEIN'}{'on'} />/
+			<input type='radio' name='LOGDROPHOSTILEIN' value='off' $checked{'LOGDROPHOSTILEIN'}{'off'} /> @{[ _('Off') ]}
 		</td>
 	</tr>
 	<tr>
-		<td align='left' width='60%'>$Lang::tr{'log drop hostile out'}</td>
+		<td align='left' width='60%'>@{[ _('Log Dropped Packets TO Hostile Networks') ]}</td>
 		<td align='left'>
-			$Lang::tr{'on'} <input type='radio' name='LOGDROPHOSTILEOUT' value='on' $checked{'LOGDROPHOSTILEOUT'}{'on'} />/
-			<input type='radio' name='LOGDROPHOSTILEOUT' value='off' $checked{'LOGDROPHOSTILEOUT'}{'off'} /> $Lang::tr{'off'}
+			@{[ _('on') ]} <input type='radio' name='LOGDROPHOSTILEOUT' value='on' $checked{'LOGDROPHOSTILEOUT'}{'on'} />/
+			<input type='radio' name='LOGDROPHOSTILEOUT' value='off' $checked{'LOGDROPHOSTILEOUT'}{'off'} /> @{[ _('Off') ]}
 		</td>
 	</tr>
 </table>
 <br/>
 
 <table width='95%' cellspacing='0'>
-<tr bgcolor='$color{'color20'}'><td colspan='2' align='left'><b>$Lang::tr{'fw settings'}</b></td></tr>
-<tr><td align='left' width='60%'>$Lang::tr{'fw settings color'}</td><td align='left'>$Lang::tr{'on'} <input type='radio' name='SHOWCOLORS' value='on' $checked{'SHOWCOLORS'}{'on'} />/
-																						<input type='radio' name='SHOWCOLORS' value='off' $checked{'SHOWCOLORS'}{'off'} /> $Lang::tr{'off'}</td></tr>
-<tr><td align='left' width='60%'>$Lang::tr{'fw settings remark'}</td><td align='left'>$Lang::tr{'on'} <input type='radio' name='SHOWREMARK' value='on' $checked{'SHOWREMARK'}{'on'} />/
-																						<input type='radio' name='SHOWREMARK' value='off' $checked{'SHOWREMARK'}{'off'} /> $Lang::tr{'off'}</td></tr>
-<tr><td align='left' width='60%'>$Lang::tr{'fw settings ruletable'}</td><td align='left'>$Lang::tr{'on'} <input type='radio' name='SHOWTABLES' value='on' $checked{'SHOWTABLES'}{'on'} />/
-																						<input type='radio' name='SHOWTABLES' value='off' $checked{'SHOWTABLES'}{'off'} /> $Lang::tr{'off'}</td></tr>
-<tr><td align='left' width='60%'>$Lang::tr{'fw settings dropdown'}</td><td align='left'>$Lang::tr{'on'} <input type='radio' name='SHOWDROPDOWN' value='on' $checked{'SHOWDROPDOWN'}{'on'} />/
-																						<input type='radio' name='SHOWDROPDOWN' value='off' $checked{'SHOWDROPDOWN'}{'off'} /> $Lang::tr{'off'}</td></tr>
+<tr bgcolor='$color{'color20'}'><td colspan='2' align='left'><b>@{[ _('Firewall Settings') ]}</b></td></tr>
+<tr><td align='left' width='60%'>@{[ _('Show Colors in Rule Table') ]}</td><td align='left'>@{[ _('on') ]} <input type='radio' name='SHOWCOLORS' value='on' $checked{'SHOWCOLORS'}{'on'} />/
+																						<input type='radio' name='SHOWCOLORS' value='off' $checked{'SHOWCOLORS'}{'off'} /> @{[ _('Off') ]}</td></tr>
+<tr><td align='left' width='60%'>@{[ _('Show Remarks in Rule Table') ]}</td><td align='left'>@{[ _('on') ]} <input type='radio' name='SHOWREMARK' value='on' $checked{'SHOWREMARK'}{'on'} />/
+																						<input type='radio' name='SHOWREMARK' value='off' $checked{'SHOWREMARK'}{'off'} /> @{[ _('Off') ]}</td></tr>
+<tr><td align='left' width='60%'>@{[ _('Show Empty Rule Tables') ]}</td><td align='left'>@{[ _('on') ]} <input type='radio' name='SHOWTABLES' value='on' $checked{'SHOWTABLES'}{'on'} />/
+																						<input type='radio' name='SHOWTABLES' value='off' $checked{'SHOWTABLES'}{'off'} /> @{[ _('Off') ]}</td></tr>
+<tr><td align='left' width='60%'>@{[ _('Show All Networks on Rule Creation Site') ]}</td><td align='left'>@{[ _('on') ]} <input type='radio' name='SHOWDROPDOWN' value='on' $checked{'SHOWDROPDOWN'}{'on'} />/
+																						<input type='radio' name='SHOWDROPDOWN' value='off' $checked{'SHOWDROPDOWN'}{'off'} /> @{[ _('Off') ]}</td></tr>
 </table>
 
 <br />
 <table width='95%' cellspacing='0'>
-<tr bgcolor='$color{'color20'}'><td colspan='2' align='left'><b>$Lang::tr{'fw default drop'}</b></td></tr>
-<tr><td align='left' width='60%'>$Lang::tr{'drop action'}</td><td><select name='FWPOLICY'>
+<tr bgcolor='$color{'color20'}'><td colspan='2' align='left'><b>@{[ _('Firewall Policy') ]}</b></td></tr>
+<tr><td align='left' width='60%'>@{[ _('Default behaviour of (forward) firewall in mode "Blocked"') ]}</td><td><select name='FWPOLICY'>
 <option value='DROP' $selected{'FWPOLICY'}{'DROP'}>DROP</option>
-<option value='ACCEPT' $selected{'FWPOLICY'}{'ACCEPT'}>ACCEPT</option>
 <option value='REJECT' $selected{'FWPOLICY'}{'REJECT'}>REJECT</option></select>
 </td></tr>
-<tr><td align='left' width='60%'>$Lang::tr{'drop action1'}</td><td><select name='FWPOLICY1'>
+<tr><td align='left' width='60%'>@{[ _('Default behaviour of (outgoing) firewall in mode "Blocked"') ]}</td><td><select name='FWPOLICY1'>
 <option value='DROP' $selected{'FWPOLICY1'}{'DROP'}>DROP</option>
 <option value='REJECT' $selected{'FWPOLICY1'}{'REJECT'}>REJECT</option></select>
 </td></tr>
-<tr><td align='left' width='60%'>$Lang::tr{'drop action2'}</td><td><select name='FWPOLICY2'>
+<tr><td align='left' width='60%'>@{[ _('Default Behaviour of (input) Firewall') ]}</td><td><select name='FWPOLICY2'>
 <option value='DROP' $selected{'FWPOLICY2'}{'DROP'}>DROP</option>
 <option value='REJECT' $selected{'FWPOLICY2'}{'REJECT'}>REJECT</option></select>
 </td></tr>
@@ -420,7 +363,7 @@ END
 <br />
 <table width='100%' cellspacing='0'>
 <tr><td align='right'><form method='post' action='$ENV{'SCRIPT_NAME'}'>
-<input type='submit' name='ACTION' value='$Lang::tr{'save'}' />
+<input type='submit' name='ACTION' value='@{[ _('Save') ]}' />
 </form></td></tr>
 </table>
 </form>
@@ -428,7 +371,7 @@ END
 ;
 &Header::closebox();
 
-&Header::openbox('100%', 'center', $Lang::tr{'fwdfw pol title'});
+&Header::openbox('100%', 'center', _('Default Firewall Behaviour'));
 	if ($fwdfwsettings{'POLICY'} eq 'MODE1'){ $selected{'POLICY'}{'MODE1'} = 'selected'; } else { $selected{'POLICY'}{'MODE1'} = ''; }
 	if ($fwdfwsettings{'POLICY'} eq 'MODE2'){ $selected{'POLICY'}{'MODE2'} = 'selected'; } else { $selected{'POLICY'}{'MODE2'} = ''; }
 	if ($fwdfwsettings{'POLICY1'} eq 'MODE1'){ $selected{'POLICY1'}{'MODE1'} = 'selected'; } else { $selected{'POLICY1'}{'MODE1'} = ''; }
@@ -437,12 +380,12 @@ print <<END;
 	<form method='post' action='$ENV{'SCRIPT_NAME'}'>
 	<table width='100%' border='0'>
 		<tr><td colspan='3' style='font-weight:bold;color:red;' align='left'>FORWARD </td></tr>
-		<tr><td colspan='3' align='left'>$Lang::tr{'fwdfw pol text'}</td></tr>
+		<tr><td colspan='3' align='left'>@{[ _('Sets the default firewall behaviour for connections from local networks. You may either allow all new connections or block them by default. Connections between the local networks are also blocked in the latter mode.') ]}</td></tr>
 		<tr><td colspan='3'><hr /></td></tr>
 		<tr><td width='15%' align='left'>	<select name='POLICY' style="width: 100px">
-		<option value='MODE1' $selected{'POLICY'}{'MODE1'}>$Lang::tr{'fwdfw pol block'}</option>
-		<option value='MODE2' $selected{'POLICY'}{'MODE2'}>$Lang::tr{'fwdfw pol allow'}</option></select>
-	    <input type='submit' name='ACTION' value='$Lang::tr{'save'}' /><input type='hidden' name='defpol' value='1'></td>
+		<option value='MODE1' $selected{'POLICY'}{'MODE1'}>@{[ _('Blocked') ]}</option>
+		<option value='MODE2' $selected{'POLICY'}{'MODE2'}>@{[ _('Allowed') ]}</option></select>
+	    <input type='submit' name='ACTION' value='@{[ _('Save') ]}' /><input type='hidden' name='defpol' value='1'></td>
 END
 	print "</tr></table></form>";
 	print"<br><br>";
@@ -450,12 +393,12 @@ END
 	<form method='post' action='$ENV{'SCRIPT_NAME'}'>
 	<table width='100%' border='0'>
 		<tr><td colspan='3' style='font-weight:bold;color:red;' align='left'>OUTGOING </td></tr>
-		<tr><td colspan='3' align='left'>$Lang::tr{'fwdfw pol text1'}</td></tr>
+		<tr><td colspan='3' align='left'>@{[ _('Sets the default firewall behaviour for connections initiated by the firewall itself. Attention! You may lock yourself out.') ]}</td></tr>
 		<tr><td colspan='3'><hr /></td></tr>
 		<tr><td width='15%' align='left'>	<select name='POLICY1' style="width: 100px">
-		<option value='MODE1' $selected{'POLICY1'}{'MODE1'}>$Lang::tr{'fwdfw pol block'}</option>
-		<option value='MODE2' $selected{'POLICY1'}{'MODE2'}>$Lang::tr{'fwdfw pol allow'}</option></select>
-	    <input type='submit' name='ACTION' value='$Lang::tr{'save'}' /><input type='hidden' name='defpol' value='1'></td>
+		<option value='MODE1' $selected{'POLICY1'}{'MODE1'}>@{[ _('Blocked') ]}</option>
+		<option value='MODE2' $selected{'POLICY1'}{'MODE2'}>@{[ _('Allowed') ]}</option></select>
+	    <input type='submit' name='ACTION' value='@{[ _('Save') ]}' /><input type='hidden' name='defpol' value='1'></td>
 END
 	print "</tr></table></form>";
 	&Header::closebox();

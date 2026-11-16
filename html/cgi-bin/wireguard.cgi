@@ -2,7 +2,7 @@
 ###############################################################################
 #                                                                             #
 # IPFire.org - A linux based firewall                                         #
-# Copyright (C) 2024 - 2025 Michael Tremer <michael.tremer@ipfire.org>        #
+# Copyright (C) 2024-2025 Michael Tremer <michael.tremer@ipfire.org>          #
 #                                                                             #
 # This program is free software: you can redistribute it and/or modify        #
 # it under the terms of the GNU General Public License as published by        #
@@ -21,9 +21,10 @@
 
 use strict;
 
-# enable only the following on debugging purpose
+# only enable the following for debugging purposes
 #use warnings;
 #use CGI::Carp 'fatalsToBrowser';
+
 use Imager::QRCode;
 use MIME::Base64;
 
@@ -42,7 +43,7 @@ my @errormessages = ();
 &Header::getcgihash(\%cgiparams, {'wantfile' => 1, 'filevar' => 'FH'});
 
 # Save on main page
-if ($cgiparams{"ACTION"} eq $Lang::tr{'save'}) {
+if ($cgiparams{"ACTION"} eq _('Save')) {
 	my @client_dns = ();
 
 	# Store whether enabled or not
@@ -51,17 +52,17 @@ if ($cgiparams{"ACTION"} eq $Lang::tr{'save'}) {
 	}
 
 	# Check endpoint
-	if (&General::validfqdn($cgiparams{'ENDPOINT'}) || &Network::check_ip_address($cgiparams{'ENDPOINT'}) || ($cgiparams{'ENDPOINT'} eq '')) {
+	if (&Network::check_fqdn($cgiparams{'ENDPOINT'}) || &Network::check_ip_address($cgiparams{'ENDPOINT'}) || ($cgiparams{'ENDPOINT'} eq '')) {
 		$Wireguard::settings{'ENDPOINT'} = $cgiparams{'ENDPOINT'};
 	} else {
-		push(@errormessages, $Lang::tr{'invalid endpoint'});
+		push(@errormessages, _('Invalid Endpoint'));
 	}
 
 	# Check port
-	if (&General::validport($cgiparams{'PORT'})) {
+	if (&Network::check_port($cgiparams{'PORT'})) {
 		$Wireguard::settings{'PORT'} = $cgiparams{'PORT'};
 	} else {
-		push(@errormessages, $Lang::tr{'invalid port'});
+		push(@errormessages, _('Invalid port. Must be a valid port number.'));
 	}
 
 	# Check client pool
@@ -70,7 +71,7 @@ if ($cgiparams{"ACTION"} eq $Lang::tr{'save'}) {
 	} elsif (&Network::check_subnet($cgiparams{'CLIENT_POOL'})) {
 		$Wireguard::settings{'CLIENT_POOL'} = &Network::normalize_network($cgiparams{'CLIENT_POOL'});
 	} elsif ($cgiparams{'CLIENT_POOL'} ne '') {
-		push(@errormessages, $Lang::tr{'wg invalid client pool'});
+		push(@errormessages, _('Invalid Client Pool'));
 	}
 
 	# Check client DNS
@@ -79,7 +80,7 @@ if ($cgiparams{"ACTION"} eq $Lang::tr{'save'}) {
 
 		foreach my $dns (@client_dns) {
 			unless (&Network::check_ip_address($dns)) {
-				push(@errormessages, "$Lang::tr{'wg invalid client dns'}: ${dns}");
+				push(@errormessages, "@{[ _('Invalid Client DNS Address:') ]} ${dns}");
 			}
 		}
 
@@ -87,20 +88,6 @@ if ($cgiparams{"ACTION"} eq $Lang::tr{'save'}) {
 		$Wireguard::settings{'CLIENT_DNS'} = join("|", @client_dns);
 	}
 
-# Check wg0 ADDRESS - make it optional
-if (defined $cgiparams{'ADDRESS'}) {
-    if ($cgiparams{'ADDRESS'} ne '') {
-        my $address = $cgiparams{'ADDRESS'};
-        unless (&Network::check_ip_address($address)) {
-            push(@errormessages, "$Lang::tr{'wg invalid wg0 address'}: ${address}");
-        }
-        # Store ADDRESS only if it's valid and not empty
-        $Wireguard::settings{'ADDRESS'} = $address;
-    } else {
-        # Explicitly set to empty string when field is empty
-        $Wireguard::settings{'ADDRESS'} = '';
-    }
-}
 	# Don't continue on error
 	goto MAIN if (scalar @errormessages);
 
@@ -108,19 +95,19 @@ if (defined $cgiparams{'ADDRESS'}) {
 	&General::writehash("/var/ipfire/wireguard/settings", \%Wireguard::settings);
 
 	# Start if enabled
-	if ($Wireguard::settings{'ENABLED'} eq "on") {
+	if (&Wireguard::is_enabled()) {
 		&General::system("/usr/local/bin/wireguardctrl", "start");
 	} else {
 		&General::system("/usr/local/bin/wireguardctrl", "stop");
 	}
 
 # Delete an existing peer
-} elsif ($cgiparams{"ACTION"} eq $Lang::tr{'remove'}) {
+} elsif ($cgiparams{"ACTION"} eq _('Remove')) {
 	my $key = $cgiparams{'KEY'};
 
 	# Fail if the peer does not exist
 	unless (exists $Wireguard::peers{$key}) {
-		push(@errormessages, $Lang::tr{'wg peer does not exist'});
+		push(@errormessages, _('Peer does not exist'));
 		goto MAIN;
 	}
 
@@ -131,17 +118,17 @@ if (defined $cgiparams{'ADDRESS'}) {
 	&General::writehasharray("/var/ipfire/wireguard/peers", \%Wireguard::peers);
 
 	# Reload if enabled
-	if ($Wireguard::settings{'ENABLED'} eq "on") {
+	if (&Wireguard::is_enabled()) {
 		&General::system("/usr/local/bin/wireguardctrl", "start");
 	}
 
 # Edit an existing peer
-} elsif ($cgiparams{"ACTION"} eq $Lang::tr{'edit'}) {
+} elsif ($cgiparams{"ACTION"} eq _('Edit')) {
 	my $key = $cgiparams{'KEY'};
 
 	# Fail if the peer does not exist
 	unless (exists $Wireguard::peers{$key}) {
-		push(@errormessages, $Lang::tr{'wg peer does not exist'});
+		push(@errormessages, _('Peer does not exist'));
 		goto MAIN;
 	}
 
@@ -195,11 +182,11 @@ if (defined $cgiparams{'ADDRESS'}) {
 			$subnet =~ s/\s+$//g;
 
 			unless (&Network::check_subnet($subnet)) {
-				push(@errormessages, $Lang::tr{'wg invalid local subnet'} . ": ${subnet}");
+				push(@errormessages, _('Invalid Local Subnet:') . " ${subnet}");
 			}
 		}
 	} else {
-		push(@errormessages, $Lang::tr{'wg no local subnets'});
+		push(@errormessages, _('No Local Subnets Given'));
 	}
 
 	# Show any error messages
@@ -244,7 +231,7 @@ if (defined $cgiparams{'ADDRESS'}) {
 	&General::writehasharray("/var/ipfire/wireguard/peers", \%Wireguard::peers);
 
 	# Reload if enabled
-	if ($Wireguard::settings{'ENABLED'} eq "on") {
+	if (&Wireguard::is_enabled()) {
 		&General::system("/usr/local/bin/wireguardctrl", "start");
 	}
 
@@ -259,23 +246,23 @@ if (defined $cgiparams{'ADDRESS'}) {
 
 	# Check if the name is valid
 	unless (&Wireguard::name_is_valid($name)) {
-		push(@errormessages, $Lang::tr{'wg invalid name'});
+		push(@errormessages, _('Invalid name (Only letters, numbers, space and hyphen are allowed)'));
 	}
 
 	# Check if the name is free
 	unless (&Wireguard::name_is_free($name, $key)) {
-		push(@errormessages, $Lang::tr{'wg name is already used'});
+		push(@errormessages, _('The name is already in use'));
 	}
 
 	# Check the endpoint address
 	if ($cgiparams{'ENDPOINT_ADDRESS'} eq '') {
 		# The endpoint address may be empty
-	} elsif (&General::validfqdn($cgiparams{'ENDPOINT_ADDRESS'})) {
+	} elsif (&Network::check_fqdn($cgiparams{'ENDPOINT_ADDRESS'})) {
 		# The endpoint is a valid FQDN
 	} elsif (&Network::check_ip_address($cgiparams{'ENDPOINT_ADDRESS'})) {
 		# The endpoint is a valid IP address
 	} else {
-		push(@errormessages, $Lang::tr{'wg invalid endpoint address'});
+		push(@errormessages, _('Invalid Endpoint Address'));
 	}
 
 	# Check local subnets
@@ -287,11 +274,11 @@ if (defined $cgiparams{'ADDRESS'}) {
 			$subnet =~ s/\s+$//g;
 
 			unless (&Network::check_subnet($subnet)) {
-				push(@errormessages, $Lang::tr{'wg invalid local subnet'} . ": ${subnet}");
+				push(@errormessages, _('Invalid Local Subnet:') . " ${subnet}");
 			}
 		}
 	} else {
-		push(@errormessages, $Lang::tr{'wg no local subnets'});
+		push(@errormessages, _('No Local Subnets Given'));
 	}
 
 	# Check remote subnets
@@ -303,11 +290,11 @@ if (defined $cgiparams{'ADDRESS'}) {
 			$subnet =~ s/\s+$//g;
 
 			unless (&Network::check_subnet($subnet)) {
-				push(@errormessages, $Lang::tr{'wg invalid remote subnet'} . ": ${subnet}");
+				push(@errormessages, _('Invalid Remote Subnet:') . " ${subnet}");
 			}
 		}
 	} else {
-		push(@errormessages, $Lang::tr{'wg no remote subnets'});
+		push(@errormessages, _('No Remote Subnets Given'));
 	}
 
 	# If there are any errors, we go back to the editor
@@ -363,7 +350,7 @@ if (defined $cgiparams{'ADDRESS'}) {
 	&General::writehasharray("/var/ipfire/wireguard/peers", \%Wireguard::peers);
 
 	# Reload if enabled
-	if ($Wireguard::settings{'ENABLED'} eq "on") {
+	if (&Wireguard::is_enabled()) {
 		&General::system("/usr/local/bin/wireguardctrl", "start");
 	}
 
@@ -371,7 +358,7 @@ if (defined $cgiparams{'ADDRESS'}) {
 	&Header::showhttpheaders();
 
 	# Open the page
-	&Header::openpage($Lang::tr{'wireguard'}, 1, '');
+	&Header::openpage(_('WireGuard'), 1, '');
 
 	# Generate the client configuration
 	my $config = &Wireguard::generate_peer_configuration($key, $remote_private_key);
@@ -380,7 +367,7 @@ if (defined $cgiparams{'ADDRESS'}) {
 	$config = &MIME::Base64::encode_base64($config);
 
 	# Open a new box
-	&Header::openbox('100%', '', "$Lang::tr{'wg peer configuration'}: $name");
+	&Header::openbox('100%', '', "@{[ _('Peer Configuration:') ]} $name");
 
 	# Make the filename for files
 	my $filename = &Header::normalize("${name}.conf");
@@ -389,17 +376,17 @@ if (defined $cgiparams{'ADDRESS'}) {
 		<div class="text-center">
 			<p>
 				<a href="data:text/plain;base64,${config}" download="${filename}">
-					$Lang::tr{'wg download configuration file'}
+					@{[ _('Download the Configuration File') ]}
 				</a>
 			</p>
 
 			<p class="text-error">
-				$Lang::tr{'wg warning configuration only shown once'}
+				@{[ _('Attention: This WireGuard configuration file will only be shown this one time as it contains private key material that is not being stored on IPFire.') ]}
 			</p>
 
 			<p>
 				<form method="GET" action="">
-					<button type="submit">$Lang::tr{'done'}</button>
+					<button type="submit">@{[ _('Done') ]}</button>
 				</form>
 			</p>
 		</div>
@@ -427,24 +414,24 @@ END
 
 	# Check if the name is valid
 	unless (&Wireguard::name_is_valid($cgiparams{"NAME"})) {
-		push(@errormessages, $Lang::tr{'wg invalid name'});
+		push(@errormessages, _('Invalid name (Only letters, numbers, space and hyphen are allowed)'));
 	}
 
 	# Check if the name is free
 	unless (&Wireguard::name_is_free($cgiparams{"NAME"}, $key)) {
-		push(@errormessages, $Lang::tr{'wg name is already used'});
+		push(@errormessages, _('The name is already in use'));
 	}
 
 	# Check the public key
 	unless (&Wireguard::key_is_valid($cgiparams{'PUBLIC_KEY'})) {
-		push(@errormessages, $Lang::tr{'wg invalid public key'});
+		push(@errormessages, _('Invalid Public Key'));
 	}
 
 	# Check PSK
 	if ($cgiparams{'PSK'} eq '') {
 		# The PSK may be empty
 	} elsif (!&Wireguard::key_is_valid($cgiparams{'PSK'})) {
-		push(@errormessages, $Lang::tr{'wg invalid psk'});
+		push(@errormessages, _('Invalid Pre-Shared Key'));
 	}
 
 	# Select a new random port if none given
@@ -452,29 +439,29 @@ END
 		$cgiparams{'PORT'} = &Wireguard::get_free_port();
 
 	# If a port was given we check that it is valid
-	} elsif (!&General::validport($cgiparams{'PORT'})) {
+	} elsif (!&Network::check_port($cgiparams{'PORT'})) {
 		push(@errormessages, $LANG::tr{'invalid port'});
 	}
 
 	# Check the endpoint address
 	if ($cgiparams{'ENDPOINT_ADDRESS'} eq '') {
 		# The endpoint address may be empty
-	} elsif (&General::validfqdn($cgiparams{'ENDPOINT_ADDRESS'})) {
+	} elsif (&Network::check_fqdn($cgiparams{'ENDPOINT_ADDRESS'})) {
 		# The endpoint is a valid FQDN
 	} elsif (&Network::check_ip_address($cgiparams{'ENDPOINT_ADDRESS'})) {
 		# The endpoint is a valid IP address
 	} else {
-		push(@errormessages, $Lang::tr{'wg invalid endpoint address'});
+		push(@errormessages, _('Invalid Endpoint Address'));
 	}
 
 	# Check the endpoint port
-	unless (&General::validport($cgiparams{'ENDPOINT_PORT'})) {
-		push(@errormessages, $Lang::tr{'wg invalid endpoint port'});
+	unless (&Network::check_port($cgiparams{'ENDPOINT_PORT'})) {
+		push(@errormessages, _('Invalid Endpoint Port'));
 	}
 
 	# Check keepalive
 	unless (&Wireguard::keepalive_is_valid($cgiparams{'KEEPALIVE'})) {
-		push(@errormessages, $Lang::tr{'wg invalid keepalive interval'});
+		push(@errormessages, _('Invalid Keepalive Interval (Must be between 0 and 65535)'));
 	}
 
 	# Check local subnets
@@ -486,11 +473,11 @@ END
 			$subnet =~ s/\s+$//g;
 
 			unless (&Network::check_subnet($subnet)) {
-				push(@errormessages, $Lang::tr{'wg invalid local subnet'} . ": ${subnet}");
+				push(@errormessages, _('Invalid Local Subnet:') . " ${subnet}");
 			}
 		}
 	} else {
-		push(@errormessages, $Lang::tr{'wg no local subnets'});
+		push(@errormessages, _('No Local Subnets Given'));
 	}
 
 	# Check remote subnets
@@ -502,11 +489,11 @@ END
 			$subnet =~ s/\s+$//g;
 
 			unless (&Network::check_subnet($subnet)) {
-				push(@errormessages, $Lang::tr{'wg invalid remote subnet'} . ": ${subnet}");
+				push(@errormessages, _('Invalid Remote Subnet:') . " ${subnet}");
 			}
 		}
 	} else {
-		push(@errormessages, $Lang::tr{'wg no remote subnets'});
+		push(@errormessages, _('No Remote Subnets Given'));
 	}
 
 	# If there are any errors, we go back to the editor
@@ -548,7 +535,7 @@ END
 	&General::writehasharray("/var/ipfire/wireguard/peers", \%Wireguard::peers);
 
 	# Reload if enabled
-	if ($Wireguard::settings{'ENABLED'} eq "on") {
+	if (&Wireguard::is_enabled()) {
 		&General::system("/usr/local/bin/wireguardctrl", "start");
 	}
 
@@ -565,12 +552,12 @@ END
 
 	# Check if the name is valid
 	unless (&Wireguard::name_is_valid($cgiparams{"NAME"})) {
-		push(@errormessages, $Lang::tr{'wg invalid name'});
+		push(@errormessages, _('Invalid name (Only letters, numbers, space and hyphen are allowed)'));
 	}
 
 	# Check if the name is free
 	unless (&Wireguard::name_is_free($cgiparams{"NAME"}, $key)) {
-		push(@errormessages, $Lang::tr{'wg name is already used'});
+		push(@errormessages, _('The name is already in use'));
 	}
 
 	# Check local subnets
@@ -582,11 +569,11 @@ END
 			$subnet =~ s/\s+$//g;
 
 			unless (&Network::check_subnet($subnet)) {
-				push(@errormessages, $Lang::tr{'wg invalid local subnet'} . ": ${subnet}");
+				push(@errormessages, _('Invalid Local Subnet:') . " ${subnet}");
 			}
 		}
 	} else {
-		push(@errormessages, $Lang::tr{'wg no local subnets'});
+		push(@errormessages, _('No Local Subnets Given'));
 	}
 
 	# Check if we have address space left in the pool
@@ -596,7 +583,7 @@ END
 
 		# Fail if we ran out of addresses
 		if (scalar @free_addresses == 0) {
-			push(@errormessages, $Lang::tr{'wg no more free addresses in pool'});
+			push(@errormessages, _('No More Free Addresses in Pool'));
 		}
 	}
 
@@ -663,7 +650,7 @@ END
 	&General::writehasharray("/var/ipfire/wireguard/peers", \%Wireguard::peers);
 
 	# Reload if enabled
-	if ($Wireguard::settings{'ENABLED'} eq "on") {
+	if (&Wireguard::is_enabled()) {
 		&General::system("/usr/local/bin/wireguardctrl", "start");
 	}
 
@@ -673,7 +660,7 @@ END
 		&Header::showhttpheaders();
 
 		# Open the page
-		&Header::openpage($Lang::tr{'wireguard'}, 1, '');
+		&Header::openpage(_('WireGuard'), 1, '');
 
 		# Load the peer
 		my $peer = &Wireguard::load_peer($key);
@@ -709,7 +696,7 @@ END
 		$config = &MIME::Base64::encode_base64($config);
 
 		# Open a new box
-		&Header::openbox('100%', '', "$Lang::tr{'wg peer configuration'}: $peer->{'NAME'}");
+		&Header::openbox('100%', '', "@{[ _('Peer Configuration:') ]} $peer->{'NAME'}");
 
 		# Make the filename for files
 		my $filename = &Header::normalize($peer->{'NAME'}) . ".conf";
@@ -717,26 +704,26 @@ END
 		print <<END;
 			<div class="text-center">
 				<p>
-					<img src="data:image/png;base64,${qrcode}" alt="$Lang::tr{'qr code'}">
+					<img src="data:image/png;base64,${qrcode}" alt="@{[ _('QR Code') ]}">
 				</p>
 
 				<p>
-					$Lang::tr{'wg scan the qr code'}
+					@{[ _('Scan the QR code to import the WireGuard configuration into a mobile client.') ]}
 				</p>
 
 				<p>
 					<a href="data:text/plain;base64,${config}" download="${filename}">
-						$Lang::tr{'wg download configuration file'}
+						@{[ _('Download the Configuration File') ]}
 					</a>
 				</p>
 
 				<p class="text-error">
-					$Lang::tr{'wg warning configuration only shown once'}
+					@{[ _('Attention: This WireGuard configuration file will only be shown this one time as it contains private key material that is not being stored on IPFire.') ]}
 				</p>
 
 				<p>
 					<form method="GET" action="">
-						<button type="submit">$Lang::tr{'done'}</button>
+						<button type="submit">@{[ _('Done') ]}</button>
 					</form>
 				</p>
 			</div>
@@ -748,7 +735,7 @@ END
 		exit(0);
 	}
 
-} elsif ($cgiparams{"ACTION"} eq $Lang::tr{'add'}) {
+} elsif ($cgiparams{"ACTION"} eq _('Add')) {
 	if ($cgiparams{"TYPE"} eq "net") {
 		goto CREATENET;
 
@@ -779,7 +766,7 @@ END
 	&General::writehasharray("/var/ipfire/wireguard/peers", \%Wireguard::peers);
 
 	# Reload if enabled
-	if ($Wireguard::settings{'ENABLED'} eq "on") {
+	if (&Wireguard::is_enabled()) {
 		&General::system("/usr/local/bin/wireguardctrl", "start");
 	}
 }
@@ -790,16 +777,16 @@ MAIN:
 	&Header::showhttpheaders();
 
 	# Open the page
-	&Header::openpage($Lang::tr{'wireguard'}, 1, '');
+	&Header::openpage(_('WireGuard'), 1, '');
 
 	# Show any error messages
 	&Header::errorbox(@errormessages);
 
 	# Open a box for Global Settings
-	&Header::openbox('100%', '', $Lang::tr{'global settings'});
+	&Header::openbox('100%', '', _('Global Settings'));
 
 	my %checked = (
-		"ENABLED" => ($Wireguard::settings{'ENABLED'} eq "on") ? "checked" : "",
+		"ENABLED" => (&Wireguard::is_enabled()) ? "checked" : "",
 	);
 
 	my %readonly = (
@@ -812,28 +799,21 @@ MAIN:
 		<form method="POST" action="">
 			<table class="form">
 				<tr>
-					<td>$Lang::tr{'enabled'}</td>
+					<td>@{[ _('Enabled:') ]}</td>
 					<td>
 						<input type="checkbox" name="ENABLED" $checked{'ENABLED'} />
 					</td>
 				</tr>
 
 				<tr>
-					<td>$Lang::tr{'wg endpoint'}&nbsp;<img src='/blob.gif' alt='*' /></td>
+					<td>@{[ _('Endpoint') ]}</td>
 					<td>
 						<input type="text" name="ENDPOINT" value="$Wireguard::settings{'ENDPOINT'}" placeholder="$General::mainsettings{'HOSTNAME'}.$General::mainsettings{'DOMAINNAME'}" />
 					</td>
 				</tr>
 
 				<tr>
-					<td>$Lang::tr{'wg address'}</td>
-					<td>
-						<input type="text" name="ADDRESS" value="$Wireguard::settings{'ADDRESS'}" placeolder="pick one IP from client pool for wg0" />
-					</td>
-				</tr>
-
-				<tr>
-					<td>$Lang::tr{'port'}&nbsp;<img src='/blob.gif' alt='*' /></td>
+					<td>@{[ _('Port') ]}</td>
 					<td>
 						<input type="number" name="PORT" value="$Wireguard::settings{'PORT'}"
 							min="1024" max="65535" />
@@ -841,11 +821,11 @@ MAIN:
 				</tr>
 			</table>
 
-			<h6>$Lang::tr{'wg host to net client settings'}</h6>
+			<h6>@{[ _('Host-to-Net Client Settings') ]}</h6>
 
 			<table class="form">
 				<tr>
-					<td>$Lang::tr{'wg client pool'}&nbsp;<img src='/blob.gif' alt='*' /></td>
+					<td>@{[ _('Client Pool') ]}</td>
 					<td>
 						<input type="text" name="CLIENT_POOL"
 							value="$Wireguard::settings{'CLIENT_POOL'}" $readonly{'CLIENT_POOL'} />
@@ -853,7 +833,7 @@ MAIN:
 				</tr>
 
 				<tr>
-					<td>$Lang::tr{'wg dns'}&nbsp;<img src='/blob.gif' alt='*' /></td>
+					<td>@{[ _('DNS') ]}</td>
 					<td>
 						<input type="text" name="CLIENT_DNS"
 							value="$client_dns" />
@@ -862,7 +842,7 @@ MAIN:
 
 				<tr class="action">
 					<td colspan="2">
-						<input type='submit' name='ACTION' value='$Lang::tr{'save'}' />
+						<input type='submit' name='ACTION' value='@{[ _('Save') ]}' />
 					</td>
 				</tr>
 			</table>
@@ -878,19 +858,19 @@ END
 			<table class='tbl'>
 				<tr>
 					<th width='15%'>
-						$Lang::tr{'name'}
+						@{[ _('Name') ]}
 					</th>
 
 					<th>
-						$Lang::tr{'remark'}
+						@{[ _('Remark') ]}
 					</th>
 
 					<th width='20%' colspan='2'>
-						$Lang::tr{'status'}
+						@{[ _('Status') ]}
 					</th>
 
 					<th width='10%' colspan='3'>
-						$Lang::tr{'action'}
+						@{[ _('Action') ]}
 					</th>
 				</tr>
 END
@@ -911,7 +891,7 @@ END
 			my $routes   = $Wireguard::peers{$key}[8];
 			my $remarks  = &Wireguard::decode_remarks($Wireguard::peers{$key}[9]);
 
-			my $connected = $Lang::tr{'capsclosed'};
+			my $connected = _('DISCONNECTED');
 			my $country   = "ZZ";
 			my $location  = "";
 
@@ -934,7 +914,7 @@ END
 			if ($is_connected) {
 				push(@status, "is-connected");
 
-				$connected = $Lang::tr{'capsopen'};
+				$connected = _('CONNECTED');
 
 				# If we have an endpoint lets lookup the country
 				if ($actual_endpoint) {
@@ -995,8 +975,8 @@ END
 			print <<END;
 					<td class="text-center">
 						<form method='post'>
-							<input type='image' name='$Lang::tr{'toggle enable disable'}' src='/images/$gif'
-								alt='$Lang::tr{'toggle enable disable'}' title='$Lang::tr{'toggle enable disable'}' />
+							<input type='image' name='@{[ _('Enable or Disable') ]}' src='/images/$gif'
+								alt='@{[ _('Enable or Disable') ]}' title='@{[ _('Enable or Disable') ]}' />
 							<input type='hidden' name='ACTION' value='TOGGLE-ENABLE-DISABLE' />
 							<input type='hidden' name='KEY' value='$key' />
 						</form>
@@ -1004,18 +984,18 @@ END
 
 					<td class="text-center">
 						<form method='post'>
-							<input type='hidden' name='ACTION' value='$Lang::tr{'edit'}' />
-							<input type='image' name='$Lang::tr{'edit'}' src='/images/edit.gif'
-								alt='$Lang::tr{'edit'}' title='$Lang::tr{'edit'}' />
+							<input type='hidden' name='ACTION' value='@{[ _('Edit') ]}' />
+							<input type='image' name='@{[ _('Edit') ]}' src='/images/edit.gif'
+								alt='@{[ _('Edit') ]}' title='@{[ _('Edit') ]}' />
 							<input type='hidden' name='KEY' value='$key' />
 						</form>
 					</td>
 
 					<td class="text-center">
 						<form method='post'>
-							<input type='hidden' name='ACTION' value='$Lang::tr{'remove'}' />
-							<input type='image'  name='$Lang::tr{'remove'}' src='/images/delete.gif'
-								alt='$Lang::tr{'remove'}' title='$Lang::tr{'remove'}' />
+							<input type='hidden' name='ACTION' value='@{[ _('Remove') ]}' />
+							<input type='image'  name='@{[ _('Remove') ]}' src='/images/delete.gif'
+								alt='@{[ _('Remove') ]}' title='@{[ _('Remove') ]}' />
 							<input type='hidden' name='KEY' value='$key' />
 						</form>
 					</td>
@@ -1032,7 +1012,7 @@ END
 			<tr class="action">
 				<td>
 					<form method='post'>
-						<input type='submit' name='ACTION' value='$Lang::tr{'add'}' />
+						<input type='submit' name='ACTION' value='@{[ _('Add') ]}' />
 					</form>
 				</td>
 			</tr>
@@ -1049,13 +1029,13 @@ ADD:
 	&Header::showhttpheaders();
 
 	# Open the page
-	&Header::openpage($Lang::tr{'wireguard'}, 1, '');
+	&Header::openpage(_('WireGuard'), 1, '');
 
 	# Show any error messages
 	&Header::errorbox(@errormessages);
 
 	# Open a new box
-	&Header::openbox('100%', '', $Lang::tr{'connection type'});
+	&Header::openbox('100%', '', _('Connection Type'));
 
 	my %disabled = (
 		"host" => "",
@@ -1085,28 +1065,28 @@ ADD:
 			<p>
 				<label>
 					<input type='radio' name='TYPE' value='host' $disabled{'host'} $checked{'host'} />
-					$Lang::tr{'host to net vpn'}
+					@{[ _('Host-to-Net Virtual Private Network (RoadWarrior)') ]}
 				</label>
 			</p>
 
 			<p>
 				<label>
 					<input type='radio' name='TYPE' value='net' $checked{'net'} />
-					$Lang::tr{'net to net vpn'}
+					@{[ _('Net-to-Net Virtual Private Network') ]}
 				</label>
 			</p>
 
 			<p>
 				<label>
 					<input type='radio' name='TYPE' value='import' />
-					$Lang::tr{'import connection'}
+					@{[ _('Import a Connection') ]}
 				</label>
 			</p>
 
 			<table class="form">
 				<tr class="action">
 					<td>
-						<input type='submit' name='ACTION' value='$Lang::tr{'add'}' />
+						<input type='submit' name='ACTION' value='@{[ _('Add') ]}' />
 					</td>
 				</tr>
 			</table>
@@ -1123,13 +1103,13 @@ IMPORT:
 	&Header::showhttpheaders();
 
 	# Open the page
-	&Header::openpage($Lang::tr{'wireguard'}, 1, '');
+	&Header::openpage(_('WireGuard'), 1, '');
 
 	# Show any error messages
 	&Header::errorbox(@errormessages);
 
 	# Open a new box
-	&Header::openbox('100%', '', $Lang::tr{'wg import peer'});
+	&Header::openbox('100%', '', _('Import Peer'));
 
 	print <<END;
 		<form method="POST" ENCTYPE="multipart/form-data">
@@ -1138,7 +1118,7 @@ IMPORT:
 			<table class="form">
 				<tr>
 					<td>
-						$Lang::tr{'name'}
+						@{[ _('Name') ]}
 					</td>
 
 					<td>
@@ -1149,7 +1129,7 @@ IMPORT:
 
 				<tr>
 					<td>
-						$Lang::tr{'remarks'}
+						@{[ _('Remarks') ]}
 					</td>
 
 					<td>
@@ -1160,7 +1140,7 @@ IMPORT:
 
 				<tr>
 					<td>
-						$Lang::tr{'configuration file'}
+						@{[ _('Configuration File') ]}
 					</td>
 
 					<td>
@@ -1169,12 +1149,12 @@ IMPORT:
 				</tr>
 			</table>
 
-			<h6>$Lang::tr{'routing'}</h6>
+			<h6>@{[ _('Routing') ]}</h6>
 
 			<table class="form">
 				<tr>
 					<td>
-						$Lang::tr{'local subnets'}
+						@{[ _('Local Subnets') ]}
 					</td>
 
 					<td>
@@ -1187,7 +1167,7 @@ IMPORT:
 			<table class="form">
 				<tr class="action">
 					<td colspan="2">
-						<input type='submit' value='$Lang::tr{'import'}' />
+						<input type='submit' value='@{[ _('Import') ]}' />
 					</td>
 				</tr>
 			</table>
@@ -1204,13 +1184,13 @@ CREATENET:
 	&Header::showhttpheaders();
 
 	# Open the page
-	&Header::openpage($Lang::tr{'wireguard'}, 1, '');
+	&Header::openpage(_('WireGuard'), 1, '');
 
 	# Show any error messages
 	&Header::errorbox(@errormessages);
 
 	# Open a new box
-	&Header::openbox('100%', '', $Lang::tr{'wg create net-to-net peer'});
+	&Header::openbox('100%', '', _('Create a New Net-to-Net Peer'));
 
 	# Set defaults
 	&General::set_defaults(\%cgiparams, {
@@ -1226,7 +1206,7 @@ CREATENET:
 			<table class="form">
 				<tr>
 					<td>
-						$Lang::tr{'name'}
+						@{[ _('Name') ]}
 					</td>
 
 					<td>
@@ -1237,7 +1217,7 @@ CREATENET:
 
 				<tr>
 					<td>
-						$Lang::tr{'remarks'}
+						@{[ _('Remarks') ]}
 					</td>
 
 					<td>
@@ -1247,12 +1227,12 @@ CREATENET:
 				</tr>
 			</table>
 
-			<h6>$Lang::tr{'wg endpoint'}</h6>
+			<h6>@{[ _('Endpoint') ]}</h6>
 
 			<table class="form">
 				<tr>
 					<td>
-						$Lang::tr{'endpoint address'}
+						@{[ _('Endpoint Address') ]}
 					</td>
 
 					<td>
@@ -1262,12 +1242,12 @@ CREATENET:
 				</tr>
 			</table>
 
-			<h6>$Lang::tr{'routing'}</h6>
+			<h6>@{[ _('Routing') ]}</h6>
 
 			<table class="form">
 				<tr>
 					<td>
-						$Lang::tr{'local subnets'}
+						@{[ _('Local Subnets') ]}
 					</td>
 
 					<td>
@@ -1278,7 +1258,7 @@ CREATENET:
 
 				<tr>
 					<td>
-						$Lang::tr{'remote subnets'}
+						@{[ _('Remote Subnets') ]}
 					</td>
 
 					<td>
@@ -1289,7 +1269,7 @@ CREATENET:
 
 				<tr class="action">
 					<td colspan="2">
-						<input type='submit' value='$Lang::tr{'create'}' />
+						<input type='submit' value='@{[ _('Create') ]}' />
 					</td>
 				</tr>
 			</table>
@@ -1306,7 +1286,7 @@ EDITNET:
 	&Header::showhttpheaders();
 
 	# Open the page
-	&Header::openpage($Lang::tr{'wireguard'}, 1, '');
+	&Header::openpage(_('WireGuard'), 1, '');
 
 	# Show any error messages
 	&Header::errorbox(@errormessages);
@@ -1315,7 +1295,7 @@ EDITNET:
 	my $key = $cgiparams{'KEY'};
 
 	# Open a new box
-	&Header::openbox('100%', '', $Lang::tr{'wg edit net-to-net peer'});
+	&Header::openbox('100%', '', _('Edit Net-to-Net Peer'));
 
 	# Derive our own public key
 	my $public_key = &Wireguard::derive_public_key($cgiparams{'PRIVATE_KEY'});
@@ -1328,7 +1308,7 @@ EDITNET:
 			<table class="form">
 				<tr>
 					<td>
-						$Lang::tr{'name'}
+						@{[ _('Name') ]}
 					</td>
 
 					<td>
@@ -1339,7 +1319,7 @@ EDITNET:
 
 				<tr>
 					<td>
-						$Lang::tr{'remarks'}
+						@{[ _('Remarks') ]}
 					</td>
 
 					<td>
@@ -1350,7 +1330,7 @@ EDITNET:
 
 				<tr>
 					<td>
-						$Lang::tr{'public key'}
+						@{[ _('Public Key') ]}
 					</td>
 
 					<td>
@@ -1359,12 +1339,12 @@ EDITNET:
 				</tr>
 			</table>
 
-			<h6>$Lang::tr{'wg endpoint'}</h6>
+			<h6>@{[ _('Endpoint') ]}</h6>
 
 			<table class="form">
 				<tr>
 					<td>
-						$Lang::tr{'endpoint address'}
+						@{[ _('Endpoint Address') ]}
 					</td>
 
 					<td>
@@ -1375,7 +1355,7 @@ EDITNET:
 
 				<tr>
 					<td>
-						$Lang::tr{'endpoint port'}
+						@{[ _('Endpoint Port') ]}
 					</td>
 
 					<td>
@@ -1387,18 +1367,18 @@ EDITNET:
 
 				<tr>
 					<td>
-						$Lang::tr{'local port'}
+						@{[ _('Local Port') ]}
 					</td>
 
 					<td>
 						<input type="number" name="PORT"
 							value="$cgiparams{'PORT'}" min="1" max="65535"
-							placeholder="$Lang::tr{'wg leave empty to automatically select'}" />
+							placeholder="@{[ _('Leave Empty to Automatically Select') ]}" />
 					</td>
 				</tr>
 
 				<tr>
-					<td>$Lang::tr{'public key'}</td>
+					<td>@{[ _('Public Key') ]}</td>
 					<td>
 						<input type="text" name="PUBLIC_KEY"
 							value="$cgiparams{'PUBLIC_KEY'}" required />
@@ -1406,7 +1386,7 @@ EDITNET:
 				</tr>
 
 				<tr>
-					<td>$Lang::tr{'wg pre-shared key (optional)'}</td>
+					<td>@{[ _('Pre-Shared Key (optional)') ]}</td>
 					<td>
 						<input type="text" name="PSK"
 							value="$cgiparams{'PSK'}" />
@@ -1415,7 +1395,7 @@ EDITNET:
 
 				<tr>
 					<td>
-						$Lang::tr{'wg keepalive interval'}
+						@{[ _('Keepalive Interval') ]}
 					</td>
 
 					<td>
@@ -1426,12 +1406,12 @@ EDITNET:
 				</tr>
 			</table>
 
-			<h6>$Lang::tr{'routing'}</h6>
+			<h6>@{[ _('Routing') ]}</h6>
 
 			<table class="form">
 				<tr>
 					<td>
-						$Lang::tr{'local subnets'}
+						@{[ _('Local Subnets') ]}
 					</td>
 
 					<td>
@@ -1442,7 +1422,7 @@ EDITNET:
 
 				<tr>
 					<td>
-						$Lang::tr{'remote subnets'}
+						@{[ _('Remote Subnets') ]}
 					</td>
 
 					<td>
@@ -1453,7 +1433,7 @@ EDITNET:
 
 				<tr class="action">
 					<td colspan="2">
-						<input type='submit' value='$Lang::tr{'save'}' />
+						<input type='submit' value='@{[ _('Save') ]}' />
 					</td>
 				</tr>
 			</table>
@@ -1471,7 +1451,7 @@ EDITHOST:
 	&Header::showhttpheaders();
 
 	# Open the page
-	&Header::openpage($Lang::tr{'wireguard'}, 1, '');
+	&Header::openpage(_('WireGuard'), 1, '');
 
 	# Show any error messages
 	&Header::errorbox(@errormessages);
@@ -1481,7 +1461,7 @@ EDITHOST:
 
 	# Open a new box
 	&Header::openbox('100%', '',
-		(defined $key) ? $Lang::tr{'wg edit host-to-net peer'} : $Lang::tr{'wg create host-to-net peer'});
+		(defined $key) ? _('Edit Host-to-Net Peer') : _('Create a New Host-to-Net Peer'));
 
 	# Set defaults
 	unless (defined $key) {
@@ -1498,7 +1478,7 @@ EDITHOST:
 			<table class="form">
 				<tr>
 					<td>
-						$Lang::tr{'name'}
+						@{[ _('Name') ]}
 					</td>
 
 					<td>
@@ -1509,7 +1489,7 @@ EDITHOST:
 
 				<tr>
 					<td>
-						$Lang::tr{'remarks'}
+						@{[ _('Remarks') ]}
 					</td>
 
 					<td>
@@ -1519,12 +1499,12 @@ EDITHOST:
 				</tr>
 			</table>
 
-			<h6>$Lang::tr{'routing'}</h6>
+			<h6>@{[ _('Routing') ]}</h6>
 
 			<table class="form">
 				<tr>
 					<td>
-						$Lang::tr{'allowed subnets'}
+						@{[ _('Allowed Subnets') ]}
 					</td>
 
 					<td>
@@ -1535,7 +1515,7 @@ EDITHOST:
 
 				<tr class="action">
 					<td colspan="2">
-						<input type='submit' value='$Lang::tr{'save'}' />
+						<input type='submit' value='@{[ _('Save') ]}' />
 					</td>
 				</tr>
 			</table>

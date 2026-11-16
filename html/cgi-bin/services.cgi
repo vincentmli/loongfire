@@ -50,75 +50,75 @@ $querry[0] = '' unless defined $querry[0];
 $querry[1] = 'hour' unless defined $querry[1];
 
 	&Header::showhttpheaders();
-	&Header::openpage($Lang::tr{'status information'}, 1, '');
+	&Header::openpage(_('Status Information'), 1, '');
 	&Header::openbigbox('100%', 'left');
 
 	&Header::opensection();
 
 	&Header::ServiceStatus({
 		# DHCP Server
-		$Lang::tr{'dhcp server'} => {
+		_('DHCP Server') => {
 			"process" => "dhcpd",
 		},
 
 		# Web Server
-		$Lang::tr{'web server'} => {
+		_('Web Server') => {
 			"process" => "httpd",
 		},
 
 		# Cron Server
-		$Lang::tr{'cron server'} => {
+		_('CRON Server') => {
 			"process" => "fcron",
 		},
 
 		# DNS Resolver
-		$Lang::tr{'dns resolver'} => {
+		_('DNS Resolver') => {
 			"process" => "kresd",
 		},
 
 		# Syslog
-		$Lang::tr{'logging server'} => {
+		_('Logging Server') => {
 			"process" => "syslogd",
 		},
 
 		# Time Server
-		$Lang::tr{'ntp server'} => {
+		_('NTP Server') => {
 			"process" => "ntpd",
 		},
 
 		# SSH Server
-		$Lang::tr{'secure shell server'} => {
+		_('Secure Shell Server') => {
 			"process" => "sshd",
 		},
 
 		# IPsec
-		$Lang::tr{'vpn'} => {
+		_('VPN') => {
 			"process" => "charon",
 		},
 
 		# Web Proxy
-		$Lang::tr{'web proxy'} => {
+		_('Web Proxy') => {
 			"process" => "squid",
 		},
 
 		# IPS
-		$Lang::tr{'intrusion prevention system'} => {
+		_('Intrusion Prevention System') => {
 			"pidfile" => "/var/run/suricata.pid",
 		},
 
 		# OpenVPN Roadwarrior
-		$Lang::tr{'ovpn roadwarrior server'} => {
+		_('OpenVPN Roadwarrior Server') => {
 			"process" => "openvpn",
 			"pidfile" => "/var/run/openvpn-rw.pid",
 		},
 
 		# LLDPD
-		$Lang::tr{'lldp'} => {
+		_('Link Layer Discovery Protocol') => {
 			"process" => "lldpd",
 		},
 
 		# DBus
-		$Lang::tr{'messagebus'} => {
+		_('D-Bus Daemon') => {
 			"process" => "dbus-daemon",
 			"pidfile" => "/var/run/dbus/pid",
 		}
@@ -126,7 +126,7 @@ $querry[1] = 'hour' unless defined $querry[1];
 
 	&Header::closesection();
 
-	&Header::openbox('100%', 'left', "$Lang::tr{addon} - $Lang::tr{services}");
+	&Header::openbox('100%', 'left', "@{[ _('Add-on') ]} - @{[ _('Services') ]}");
 	my $paramstr=$ENV{QUERY_STRING};
 	my @param=split(/!/, $paramstr);
 	# Make sure action parameter is actually one of the allowed service actions
@@ -143,11 +143,11 @@ $querry[1] = 'hour' unless defined $querry[1];
 	print <<END
 <table class='tbl'>
 <tr>
-	<th align='left'><b>$Lang::tr{addon} $Lang::tr{service}</b></th>
+	<th align='left'><b>@{[ _('Add-on') ]} @{[ _('Service') ]}</b></th>
 	<th align='center'><b>Boot</b></th>
-	<th align='center' colspan=2><b>$Lang::tr{'action'}</b></th>
-	<th align='center'><b>$Lang::tr{'status'}</b></th>
-	<th align='center'><b>$Lang::tr{'memory'}</b></th>
+	<th align='center' colspan=2><b>@{[ _('Action') ]}</b></th>
+	<th align='center'><b>@{[ _('Status') ]}</b></th>
+	<th align='center'><b>@{[ _('Memory') ]}</b></th>
 </tr>
 END
 ;
@@ -193,15 +193,15 @@ sub isautorun (@) {
 	my ($pak, $service) = @_;
 	my @testcmd = &General::system_output("/usr/local/bin/addonctrl", "$pak", "boot-status", "$service");
 	my $testcmd = @testcmd[0];
-	my $status = "<td align='center'><img alt='$Lang::tr{'service boot setting unavailable'}' title='$Lang::tr{'service boot setting unavailable'}' src='/images/dialog-warning.png' border='0' width='16' height='16' /></td>";
+	my $status = "<td align='center'><img alt='@{[ _('No valid runlevel symlink was found for the initscript of this service.') ]}' title='@{[ _('No valid runlevel symlink was found for the initscript of this service.') ]}' src='/images/dialog-warning.png' border='0' width='16' height='16' /></td>";
 
 	# Check if autorun for the given service is enabled.
 	if ( $testcmd =~ /enabled\ on\ boot/ ) {
 		# Adjust status.
-		$status = "<td align='center'><a href='services.cgi?$pak!disable!$service'><img alt='$Lang::tr{'deactivate'}' title='$Lang::tr{'deactivate'}' src='/images/on.gif' border='0' width='16' height='16' /></a></td>";
+		$status = "<td align='center'><a href='services.cgi?$pak!disable!$service'><img alt='@{[ _('Deactivate') ]}' title='@{[ _('Deactivate') ]}' src='/images/on.gif' border='0' width='16' height='16' /></a></td>";
 	} elsif ( $testcmd =~ /disabled\ on\ boot/ ) {
 		# Adjust status.
-		$status = "<td align='center'><a href='services.cgi?$pak!enable!$service'><img alt='$Lang::tr{'activate'}' title='$Lang::tr{'activate'}' src='/images/off.gif' border='0' width='16' height='16' /></a></td>";
+		$status = "<td align='center'><a href='services.cgi?$pak!enable!$service'><img alt='@{[ _('Activate') ]}' title='@{[ _('Activate') ]}' src='/images/off.gif' border='0' width='16' height='16' /></a></td>";
 	}
 
 	# Return the status.
@@ -211,7 +211,7 @@ sub isautorun (@) {
 sub isrunningaddon (@) {
 	my ($pak, $service) = @_;
 
-	my $status = "<td class='status is-stopped is-fixed'>$Lang::tr{'stopped'}</td><td colspan='2'></td>";
+	my $status = "<td class='status is-stopped is-fixed'>@{[ _('STOPPED') ]}</td><td colspan='2'></td>";
 	my $testcmd = '';
 	my $exename;
 
@@ -219,9 +219,9 @@ sub isrunningaddon (@) {
 	my $testcmd = @testcmd[0];
 
 	if ( $testcmd =~ /is\ running/ && $testcmd !~ /is\ not\ running/){
-		$status = "<td align='center' width='8%'><a href='services.cgi?$pak!stop!$service'><img alt='$Lang::tr{'stop'}' title='$Lang::tr{'stop'}' src='/images/go-down.png' border='0' /></a></td> ";
-		$status .= "<td align='center' width='8%'><a href='services.cgi?$pak!restart!$service'><img alt='$Lang::tr{'restart'}' title='$Lang::tr{'restart'}' src='/images/reload.gif' border='0' /></a></td> ";
-		$status .= "<td class='status is-running'>$Lang::tr{'running'}</td>";
+		$status = "<td align='center' width='8%'><a href='services.cgi?$pak!stop!$service'><img alt='@{[ _('Stop') ]}' title='@{[ _('Stop') ]}' src='/images/go-down.png' border='0' /></a></td> ";
+		$status .= "<td align='center' width='8%'><a href='services.cgi?$pak!restart!$service'><img alt='@{[ _('Restart') ]}' title='@{[ _('Restart') ]}' src='/images/reload.gif' border='0' /></a></td> ";
+		$status .= "<td class='status is-running'>@{[ _('RUNNING') ]}</td>";
 		$testcmd =~ s/.* //gi;
 		$testcmd =~ s/[a-z_]//gi;
 		$testcmd =~ s/\[[0-1]\;[0-9]+//gi;
@@ -235,12 +235,12 @@ sub isrunningaddon (@) {
 		my $memory = &General::get_memory_consumption(@pid);
 
 		# Format memory
-		$memory = &General::formatBytes($memory);
+		$memory = &General::format_bytes($memory);
 
 		$status .="<td align='right'>$memory</td>";
 	}else{
-		$status = "<td align='center' width='16%' colspan=2><a href='services.cgi?$pak!start!$service'><img alt='$Lang::tr{'start'}' title='$Lang::tr{'start'}' src='/images/go-up.png' border='0' /></a></td>";
-		$status .= "<td class='status is-stopped is-fixed'>$Lang::tr{'stopped'}</td><td colspan='2'></td>";
+		$status = "<td align='center' width='16%' colspan=2><a href='services.cgi?$pak!start!$service'><img alt='@{[ _('Start') ]}' title='@{[ _('Start') ]}' src='/images/go-up.png' border='0' /></a></td>";
+		$status .= "<td class='status is-stopped is-fixed'>@{[ _('STOPPED') ]}</td><td colspan='2'></td>";
 	}
 	return $status;
 }

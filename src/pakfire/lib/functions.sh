@@ -113,9 +113,3 @@ stop_service() {
 	fi
 }
 
-rebuild_langcache() {
-	echo "Rebuilding language cache..."
-	perl -e "require '/var/ipfire/lang.pl'; &Lang::BuildCacheLang"
-	echo "...Finished."
-}
-

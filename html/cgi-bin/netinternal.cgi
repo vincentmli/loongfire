@@ -41,27 +41,27 @@ my @graphs=();
 my @wireless=();
 
 &Header::showhttpheaders();
-&Header::openpage($Lang::tr{'network traffic graphs internal'}, 1, '');
+&Header::openpage(_('Net-Traffic Graphs (internal)'), 1, '');
 &Header::openbigbox('100%', 'left');
 
 push (@graphs, ($netsettings{'GREEN_DEV'}));
-if (&Header::blue_used() && $netsettings{'BLUE_DEV'}) {push (@graphs, ($netsettings{'BLUE_DEV'})); }
-if (&Header::orange_used() && $netsettings{'ORANGE_DEV'}) {push (@graphs, ($netsettings{'ORANGE_DEV'})); }
+if (&Network::is_zone_available("blue") && $netsettings{'BLUE_DEV'}) {push (@graphs, ($netsettings{'BLUE_DEV'})); }
+if (&Network::is_zone_available("orange") && $netsettings{'ORANGE_DEV'}) {push (@graphs, ($netsettings{'ORANGE_DEV'})); }
 
-my @wirelessgraphs = `ls -dA /var/log/rrd/collectd/localhost/wireless* 2>/dev/null`;
-foreach (@wirelessgraphs){
-	$_ =~ /(.*)\/wireless-(.*)/;
-	push(@wireless,$2);
+foreach (glob("/var/log/rrd/collectd/localhost/wireless-*")) {
+	if ($_ =~ /\/wireless-(.*)/) {
+		push(@wireless, $1);
+	}
 }
 
 foreach (@graphs) {
-	&Header::openbox('100%', 'center', "$_ $Lang::tr{'graph'}");
+	&Header::openbox('100%', 'center', "$_ @{[ _('Graph') ]}");
 	&Graphs::makegraphbox("netinternal.cgi",$_,"day");
 	&Header::closebox();
 }
 
 foreach (@wireless) {
-	&Header::openbox('100%', 'center', "Wireless $_ $Lang::tr{'graph'}");
+	&Header::openbox('100%', 'center', "Wireless $_ @{[ _('Graph') ]}");
 	&Graphs::makegraphbox("netinternal.cgi","wireless".$_,"day");
 	&Header::closebox();
 }

@@ -39,11 +39,11 @@ $modemsettings{'VALID'} = '';
 
 &Header::getcgihash(\%modemsettings);
 
-if ($modemsettings{'ACTION'} eq $Lang::tr{'save'})
+if ($modemsettings{'ACTION'} eq _('Save'))
 {
         if (!($modemsettings{'TIMEOUT'} =~ /^\d+$/))
         {
-      	 	$errormessage = $Lang::tr{'timeout must be a number'};
+      	 	$errormessage = _('Timeout must be a number.');
 	 	goto ERROR;
         }
 ERROR:
@@ -55,48 +55,48 @@ ERROR:
 	&General::writehash("${General::swroot}/modem/settings", \%modemsettings);
 }
 
-if ($modemsettings{'ACTION'} eq $Lang::tr{'restore defaults'})
+if ($modemsettings{'ACTION'} eq _('Restore Defaults'))
 {
 	&General::system("cp", "-f", "${General::swroot}/modem/defaults", "${General::swroot}/modem/settings");
 }
 
 &General::readhash("${General::swroot}/modem/settings", \%modemsettings);
 
-&Header::openpage($Lang::tr{'modem configuration'}, 1, '');
+&Header::openpage(_('Modem Configuration'), 1, '');
 
 &Header::openbigbox('100%', 'left', '', $errormessage);
 
 if ($errormessage) {
-	&Header::openbox('100%', 'left', $Lang::tr{'error messages'});
+	&Header::openbox('100%', 'left', _('Error Messages'));
 	print "<font class='base'>$errormessage&nbsp;</font>\n";
 	&Header::closebox();
 }
 
 print "<form method='post' action='$ENV{'SCRIPT_NAME'}'>\n";
 
-&Header::openbox('100%', 'left', "$Lang::tr{'modem configuration'}:");
+&Header::openbox('100%', 'left', "@{[ _('Modem Configuration:') ]}");
 print <<END
 <table width='100%'>
 <tr>
-	<td width='25%' class='base'>$Lang::tr{'init string'}</td>
+	<td width='25%' class='base'>@{[ _('Init:') ]}</td>
 	<td width='25%'><input type='text' name='INIT' value='$modemsettings{'INIT'}' /></td>
-	<td width='25%' class='base'>$Lang::tr{'hangup string'}</td>
+	<td width='25%' class='base'>@{[ _('Hangup:') ]}</td>
 	<td width='25%'><input type='text' name='HANGUP' value='$modemsettings{'HANGUP'}' /></td>
 </tr>
 <tr>
-	<td class='base'>$Lang::tr{'speaker on'}</td>
+	<td class='base'>@{[ _('Speaker On:') ]}</td>
 	<td><input type='text' name='SPEAKER_ON' value='$modemsettings{'SPEAKER_ON'}' /></td>
-	<td class='base'>$Lang::tr{'speaker off'}</td>
+	<td class='base'>@{[ _('Speaker Off:') ]}</td>
 	<td><input type='text' name='SPEAKER_OFF' value='$modemsettings{'SPEAKER_OFF'}' /></td>
 </tr>
 <tr>
-	<td class='base'>$Lang::tr{'tone dial'}</td>
+	<td class='base'>@{[ _('Tone Dial:') ]}</td>
 	<td><input type='text' name='TONE_DIAL' value='$modemsettings{'TONE_DIAL'}' /></td>
-	<td class='base'>$Lang::tr{'pulse dial'}</td>
+	<td class='base'>@{[ _('Pulse Dial:') ]}</td>
 	<td><input type='text' name='PULSE_DIAL' value='$modemsettings{'PULSE_DIAL'}' /></td>
 </tr>
 <tr>
-	<td class='base'>$Lang::tr{'connect timeout'}&nbsp;<img src='/blob.gif' alt='*' /></td>
+	<td class='base'>@{[ _('Connect Timeout:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
 	<td><input type='text' name='TIMEOUT' value='$modemsettings{'TIMEOUT'}' /></td>
 	<td class='base'>&nbsp;</td>
 	<td>&nbsp;</td>
@@ -107,13 +107,13 @@ print <<END
 <hr />
 <tr>
 	<td width='33%'>
-		<img src='/blob.gif' align='top' alt='*' />&nbsp;<font class='base'>$Lang::tr{'required field'}</font>
+		<img src='/blob.gif' align='top' alt='*' />&nbsp;<font class='base'>@{[ _('Required Field') ]}</font>
 	</td>
 	<td width='33%' align='center'>
-		<input type='submit' name='ACTION' value='$Lang::tr{'restore defaults'}' />
+		<input type='submit' name='ACTION' value='@{[ _('Restore Defaults') ]}' />
 	</td>
 	<td width='33%' align='center'>
-		<input type='submit' name='ACTION' value='$Lang::tr{'save'}' />
+		<input type='submit' name='ACTION' value='@{[ _('Save') ]}' />
 	</td>
 </tr>
 </table>

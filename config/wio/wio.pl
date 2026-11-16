@@ -77,12 +77,12 @@ my $rediface   = "/var/ipfire/red/iface";
 my $reddev     = '';
 
 if ( -e $rediface ) {
-	$reddev = &General::get_red_interface;
+	$reddev = &Network::get_red_interface;
 }
 
 my $redip      = $hostname;
-my $vpnpid     = ( -e "/var/run/charon.pid" ? `awk '{print $1}' /var/run/charon.pid`: '');
-my $ovpnpid    = ( -e  "/var/run/openvpn.pid" ? `awk '{print $1}' /var/run/openvpn.pid`: '');
+my $vpnpid     = &readpidfile("/var/run/charon.pid");
+my $ovpnpid    = &readpidfile("/var/run/openvpn-rw.pid");
 
 my $steptime   = $wiosettings{'CRON'} *= 60;
 my $i_ping     = 'icmp';
@@ -206,14 +206,14 @@ foreach (@myarray) {
 		|| ($vpnpid?($ping_tv = $tvpn->ping($client)) : 0) )
 	{
 		$mode       = 100;
-		$msg        = "$Lang::tr{'wio up'}";
+		$msg        = _('Active');
 		$onbak      = $on;
 		$togglestat = ( $on ne 'on' ) ? 1 : 0;
 		$on         = 'on';
 	}
 	else {
 		$mode       = 0;
-		$msg        = "$Lang::tr{'wio down'}";
+		$msg        = _('Inactive');
 		$onbak      = $on;
 		$togglestat = ( $on ne 'off' ) ? 1 : 0;
 		$on         = 'off';
@@ -285,16 +285,34 @@ if ( !-e $onoffip ) {
 	close(FILE);
 }
 else {
-	system("/bin/sed -i 's#$tmp[0],$tmp[1],$tmp[2],$tmp[3],$tmp[4],$tmp[5],$tmp[6],$tmp[7],$tmp[8],$tmp[9],$tmp[10],$tmp[11]#$id,$timestamp,$ipadr,$host,$enable,$remark,$dyndns,$mailon,$mailoff,$ping,$on,$httphost#g' $ipadrfile");
+	# Replace the line of the client that has been checked
+	my $old = join(",", map { defined($_) ? $_ : '' } @tmp[0..11]);
+	my $new = "$id,$timestamp,$ipadr,$host,$enable,$remark,$dyndns,$mailon,$mailoff,$ping,$on,$httphost";
+
+	open( FILE, "< $ipadrfile" );
+	my @lines = <FILE>;
+	close(FILE);
+
+	foreach my $line (@lines) {
+		my $newline = ( $line =~ /\n$/ ? "\n" : '' );
+		( my $content = $line ) =~ s/\n$//;
+
+		if ( $content eq $old ) { $line = $new . $newline; }
+	}
+
+	open( FILE, "> $ipadrfile" );
+	print FILE @lines;
+	close(FILE);
+
 	chmod ( 0644, $ipadrfile ); 
 	chown ( $owner, $group, $ipadrfile );
 }
 
 if ($debug) {
-	printf ("\n$Lang::tr{'wio_scriptruntime'}:  %.4f $Lang::tr{'age ssecond'}\n\n", tv_interval($start));
+	printf ("\n@{[ _('Script Execution Time:') ]}  %.4f @{[ _('Sec') ]}\n\n", tv_interval($start));
 }
 
-if ( $smailtxt ne '' ) { &WIO::mailsender($Lang::tr{'wio_sub'}, $smailtxt); }
+if ( $smailtxt ne '' ) { &WIO::mailsender(_('WIO Client-Status-Mail'), $smailtxt); }
 
 undef (@tmp);
 undef (@myarray);
@@ -303,6 +321,18 @@ undef (@arptmp);
 undef (@arpclients);
 
 if ( -e $onoffip ) { unlink($onoffip); }
+
+sub readpidfile {
+	my $file = shift;
+
+	return '' unless ( -r $file );
+
+	open(FILE, "$file");
+	my $pid = join('', <FILE>);
+	close (FILE);
+
+	return $pid;
+}
 
 sub updatewiodata {
 	my $id = $_[0];
@@ -328,7 +358,7 @@ sub updatewiodata {
 sub startdebug {
 printf "
 HOSTNAME    : $hostname
-TIMEOUT     : $timeout $Lang::tr{'age ssecond'}
+TIMEOUT     : $timeout @{[ _('Sec') ]}
 MAILSTYLE   : $mailstyle
 RED TYPE    : $netsettings{'RED_TYPE'}
 RED DEVICE  : $reddev
@@ -339,11 +369,11 @@ if ($ovpnpid) {printf "OpenVPN PID : $ovpnpid"}
 if ($vpnpid) {printf "IPsec PID   : $vpnpid"}
 
 printf  "
-$Lang::tr{'wio_search'}
+@{[ _('Searching for active hosts in the local network ...') ]}
 
 %3s%17s%7s%8s%9s%10s%15s%12s
 ---------------------------------------------------------------------------------
-","ID ", "$Lang::tr{'wio ipadress'}", "Ping", "DynDNS", "Status", "Mail", "$Lang::tr{'wio_answer_time'}", "$Lang::tr{'wio_answer'}";
+","ID ", _('IP Address'), "Ping", "DynDNS", "Status", "Mail", _('Response Time'), _('Answer');
 }
 
 sub help {

@@ -23,6 +23,5 @@
 #
 . /opt/pakfire/lib/functions.sh
 extract_files
-/usr/local/bin/update-lang-cache
 restore_backup ${NAME}
 start_service --background ${NAME}

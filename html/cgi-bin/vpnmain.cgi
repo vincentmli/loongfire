@@ -62,19 +62,19 @@ my %mainsettings = ();
 &General::readhash("${General::swroot}/ethernet/settings", \%netsettings);
 
 my %INACTIVITY_TIMEOUTS = (
-	300		=> $Lang::tr{'five minutes'},
-	600		=> $Lang::tr{'ten minutes'},
-	900		=> $Lang::tr{'fifteen minutes'},
-	1800		=> $Lang::tr{'thirty minutes'},
-	3600		=> $Lang::tr{'one hour'},
-	43200		=> $Lang::tr{'twelve hours'},
-	86400		=> $Lang::tr{'24 hours'},
-	0		=> "- $Lang::tr{'unlimited'} -",
+	300		=> _('5 Minutes'),
+	600		=> _('10 Minutes'),
+	900		=> _('15 Minutes'),
+	1800		=> _('30 Minutes'),
+	3600		=> _('One Hour'),
+	43200		=> _('12 Hours'),
+	86400		=> _('24 Hours'),
+	0		=> "- @{[ _('Unlimited') ]} -",
 );
 
 # Load aliases
 my %aliases;
-&General::get_aliases(\%aliases);
+&Network::get_aliases(\%aliases);
 
 my $col="";
 
@@ -217,7 +217,7 @@ sub callssl ($) {
 		}
 	}
 
-	return $ret ? "$Lang::tr{'openssl produced an error'}: $ret" : '' ;
+	return $ret ? "@{[ _('OpenSSL Produced an Error:') ]} $ret" : '' ;
 }
 ###
 ### Obtain a CN from given cert
@@ -544,16 +544,16 @@ if ($ENV{"REMOTE_ADDR"} eq "") {
 ###
 ### Save main settings
 ###
-if ($cgiparams{'ACTION'} eq $Lang::tr{'save'} && $cgiparams{'TYPE'} eq '' && $cgiparams{'KEY'} eq '') {
+if ($cgiparams{'ACTION'} eq _('Save') && $cgiparams{'TYPE'} eq '' && $cgiparams{'KEY'} eq '') {
 	&General::readhash("${General::swroot}/vpn/settings", \%vpnsettings);
 
-	if ($cgiparams{'RW_ENDPOINT'} ne '' && !&General::validip($cgiparams{'RW_ENDPOINT'}) && !&General::validfqdn($cgiparams{'RW_ENDPOINT'})) {
-		$errormessage = $Lang::tr{'ipsec invalid ip address or fqdn for rw endpoint'};
+	if ($cgiparams{'RW_ENDPOINT'} ne '' && !&Network::check_ip_address($cgiparams{'RW_ENDPOINT'}) && !&Network::check_fqdn($cgiparams{'RW_ENDPOINT'})) {
+		$errormessage = _('Invalid IP address or FQDN for Host-to-Net Endpoint');
 		goto SAVE_ERROR;
 	}
 
-	if ( $cgiparams{'RW_NET'} ne '' and !&General::validipandmask($cgiparams{'RW_NET'}) ) {
-		$errormessage = $Lang::tr{'urlfilter invalid ip or mask error'};
+	if ( $cgiparams{'RW_NET'} ne '' and !&Network::check_subnet($cgiparams{'RW_NET'}) ) {
+		$errormessage = _('Invalid IP Address or Network Mask');
 		goto SAVE_ERROR;
 	}
 
@@ -572,7 +572,7 @@ if ($cgiparams{'ACTION'} eq $Lang::tr{'save'} && $cgiparams{'TYPE'} eq '' && $cg
 ###
 ### Reset all step 2
 ###
-} elsif ($cgiparams{'ACTION'} eq $Lang::tr{'remove x509'} && $cgiparams{'AREUSURE'} eq 'yes') {
+} elsif ($cgiparams{'ACTION'} eq _('Remove x509') && $cgiparams{'AREUSURE'} eq 'yes') {
 	&General::readhasharray("${General::swroot}/vpn/config", \%confighash);
 
 	foreach my $key (keys %confighash) {
@@ -596,23 +596,23 @@ if ($cgiparams{'ACTION'} eq $Lang::tr{'save'} && $cgiparams{'TYPE'} eq '' && $cg
 ###
 ### Reset all step 1
 ###
-} elsif ($cgiparams{'ACTION'} eq $Lang::tr{'remove x509'}) {
+} elsif ($cgiparams{'ACTION'} eq _('Remove x509')) {
 	&Header::showhttpheaders();
-	&Header::openpage($Lang::tr{'ipsec'}, 1, '');
+	&Header::openpage(_('IPsec'), 1, '');
 	&Header::openbigbox('100%', 'left', '', '');
-	&Header::openbox('100%', 'left', $Lang::tr{'are you sure'});
+	&Header::openbox('100%', 'left', _('Are you sure?'));
 	print <<END
 	<form method='post' action='$ENV{'SCRIPT_NAME'}'>
 		<table width='100%'>
 			<tr>
 				<td align='center'>
 					<input type='hidden' name='AREUSURE' value='yes' />
-					<b><font color='${Header::colourred}'>$Lang::tr{'capswarning'}</font></b>:&nbsp;$Lang::tr{'resetting the vpn configuration will remove the root ca, the host certificate and all certificate based connections'}
+					<b><font color='${Header::colourred}'>@{[ _('WARNING') ]}</font></b>:&nbsp;@{[ _('Resetting the X509 remove the root CA, the host certificate and all certificate based connections.') ]}
 				</td>
 			</tr><tr>
 				<td align='center'>
-					<input type='submit' name='ACTION' value='$Lang::tr{'remove x509'}' />
-		<input type='submit' name='ACTION' value='$Lang::tr{'cancel'}' /></td>
+					<input type='submit' name='ACTION' value='@{[ _('Remove x509') ]}' />
+		<input type='submit' name='ACTION' value='@{[ _('Cancel') ]}' /></td>
 			</tr>
 		</table>
 	</form>
@@ -626,34 +626,34 @@ END
 ###
 ### Upload CA Certificate
 ###
-} elsif ($cgiparams{'ACTION'} eq $Lang::tr{'upload ca certificate'}) {
+} elsif ($cgiparams{'ACTION'} eq _('Upload CA Certificate')) {
 	&General::readhasharray("${General::swroot}/vpn/caconfig", \%cahash);
 
 	if ($cgiparams{'CA_NAME'} !~ /^[a-zA-Z0-9 ]*$/) {
-		$errormessage = $Lang::tr{'ca name must only contain characters and spaces'};
+		$errormessage = _('CA Name must only contain characters or spaces.');
 		goto UPLOADCA_ERROR;
 	}
 
 	if (length($cgiparams{'CA_NAME'}) >60) {
-		$errormessage = $Lang::tr{'name too long'};
+		$errormessage = _('User\'s full name or system hostname is too long');
 		goto VPNCONF_ERROR;
 	}
 
 	if ($cgiparams{'CA_NAME'} eq 'ca') {
-		$errormessage = $Lang::tr{'name is invalid'};
+		$errormessage = _('Name is invalid');
 		goto UPLOAD_CA_ERROR;
 	}
 
 	# Check if there is no other entry with this name
 	foreach my $key (keys %cahash) {
 		if ($cahash{$key}[0] eq $cgiparams{'CA_NAME'}) {
-			$errormessage = $Lang::tr{'a ca certificate with this name already exists'};
+			$errormessage = _('A CA certificate with this name already exists.');
 			goto UPLOADCA_ERROR;
 		}
 	}
 
 	unless (ref ($cgiparams{'FH'})) {
-		$errormessage = $Lang::tr{'there was no file upload'};
+		$errormessage = _('There was no file upload.');
 		goto UPLOADCA_ERROR;
 	}
 	# Move uploaded ca to a temporary file
@@ -664,12 +664,12 @@ END
 	}
 	my $temp = `/usr/bin/openssl x509 -text -in $filename`;
 	if ($temp !~ /CA:TRUE/i) {
-		$errormessage = $Lang::tr{'not a valid ca certificate'};
+		$errormessage = _('Not a valid CA certificate.');
 		unlink ($filename);
 		goto UPLOADCA_ERROR;
 	} else {
 		unless(move($filename, "${General::swroot}/ca/$cgiparams{'CA_NAME'}cert.pem")) {
-			$errormessage = "$Lang::tr{'certificate file move failed'}: $!";
+			$errormessage = "@{[ _('Certificate File Move Failed:') ]} $!";
 			unlink ($filename);
 			goto UPLOADCA_ERROR;
 		}
@@ -688,30 +688,30 @@ END
 ###
 ### Display ca certificate
 ###
-} elsif ($cgiparams{'ACTION'} eq $Lang::tr{'show ca certificate'}) {
+} elsif ($cgiparams{'ACTION'} eq _('Show CA Certificate')) {
 	&General::readhasharray("${General::swroot}/vpn/caconfig", \%cahash);
 
 	if ( -f "${General::swroot}/ca/$cahash{$cgiparams{'KEY'}}[0]cert.pem") {
 		&Header::showhttpheaders();
-		&Header::openpage($Lang::tr{'ipsec'}, 1, '');
+		&Header::openpage(_('IPsec'), 1, '');
 		&Header::openbigbox('100%', 'left', '', '');
-		&Header::openbox('100%', 'left', "$Lang::tr{'ca certificate'}:");
+		&Header::openbox('100%', 'left', "@{[ _('CA Certificate:') ]}");
 		my @output = &General::system_output("/usr/bin/openssl", "x509", "-text", "-in", "${General::swroot}/ca/$cahash{$cgiparams{'KEY'}}[0]cert.pem");
 		my $output = &Header::escape(join("", @output));
 		print "<pre>$output</pre>\n";
 		&Header::closebox();
-		print "<div align='center'><a href='/cgi-bin/vpnmain.cgi'>$Lang::tr{'back'}</a></div>";
+		print "<div align='center'><a href='/cgi-bin/vpnmain.cgi'>@{[ _('Back') ]}</a></div>";
 		&Header::closebigbox();
 		&Header::closepage();
 		exit(0);
 	} else {
-		$errormessage = $Lang::tr{'invalid key'};
+		$errormessage = _('Invalid key.');
 	}
 
 ###
 ### Export ca certificate to browser
 ###
-} elsif ($cgiparams{'ACTION'} eq $Lang::tr{'download ca certificate'}) {
+} elsif ($cgiparams{'ACTION'} eq _('Download CA Certificate')) {
 	&General::readhasharray("${General::swroot}/vpn/caconfig", \%cahash);
 
 	if ( -f "${General::swroot}/ca/$cahash{$cgiparams{'KEY'}}[0]cert.pem" ) {
@@ -723,13 +723,13 @@ END
 		print "@cert";
 		exit(0);
 	} else {
-		$errormessage = $Lang::tr{'invalid key'};
+		$errormessage = _('Invalid key.');
 	}
 
 ###
 ### Remove ca certificate (step 2)
 ###
-} elsif ($cgiparams{'ACTION'} eq $Lang::tr{'remove ca certificate'} && $cgiparams{'AREUSURE'} eq 'yes') {
+} elsif ($cgiparams{'ACTION'} eq _('Remove CA Certificate') && $cgiparams{'AREUSURE'} eq 'yes') {
 	&General::readhasharray("${General::swroot}/vpn/config", \%confighash);
 	&General::readhasharray("${General::swroot}/vpn/caconfig", \%cahash);
 
@@ -752,12 +752,12 @@ END
 		&General::system('/usr/local/bin/ipsecctrl', 'R');
 		sleep $sleepDelay;
 	} else {
-		$errormessage = $Lang::tr{'invalid key'};
+		$errormessage = _('Invalid key.');
 	}
 ###
 ### Remove ca certificate (step 1)
 ###
-} elsif ($cgiparams{'ACTION'} eq $Lang::tr{'remove ca certificate'}) {
+} elsif ($cgiparams{'ACTION'} eq _('Remove CA Certificate')) {
 	&General::readhasharray("${General::swroot}/vpn/config", \%confighash);
 	&General::readhasharray("${General::swroot}/vpn/caconfig", \%cahash);
 
@@ -771,9 +771,9 @@ END
 		}
 		if ($assignedcerts) {
 			&Header::showhttpheaders();
-			&Header::openpage($Lang::tr{'ipsec'}, 1, '');
+			&Header::openpage(_('IPsec'), 1, '');
 			&Header::openbigbox('100%', 'left', '', '');
-			&Header::openbox('100%', 'left', $Lang::tr{'are you sure'});
+			&Header::openbox('100%', 'left', _('Are you sure?'));
 			print <<END
 			<form method='post' action='$ENV{'SCRIPT_NAME'}'>
 				<table width='100%'>
@@ -783,11 +783,11 @@ END
 			<input type='hidden' name='AREUSURE' value='yes' /></td>
 					</tr><tr>
 						<td align='center'>
-							<b><font color='${Header::colourred}'>$Lang::tr{'capswarning'}</font></b>&nbsp;$Lang::tr{'connections are associated with this ca.  deleting the ca will delete these connections as well.'}</td>
+							<b><font color='${Header::colourred}'>@{[ _('WARNING') ]}</font></b>&nbsp;@{[ _('Connections are associated with this CA. Deleting the CA will delete these connections as well.') ]}</td>
 					</tr><tr>
 						<td align='center'>
-							<input type='submit' name='ACTION' value='$Lang::tr{'remove ca certificate'}' />
-			<input type='submit' name='ACTION' value='$Lang::tr{'cancel'}' /></td>
+							<input type='submit' name='ACTION' value='@{[ _('Remove CA Certificate') ]}' />
+			<input type='submit' name='ACTION' value='@{[ _('Cancel') ]}' /></td>
 					</tr>
 				</table>
 			</form>
@@ -805,29 +805,29 @@ END
 			sleep $sleepDelay;
 		}
 	} else {
-		$errormessage = $Lang::tr{'invalid key'};
+		$errormessage = _('Invalid key.');
 	}
 
 ###
 ### Display root certificate
 ###
-} elsif ($cgiparams{'ACTION'} eq $Lang::tr{'show root certificate'} ||
-	$cgiparams{'ACTION'} eq $Lang::tr{'show host certificate'}) {
+} elsif ($cgiparams{'ACTION'} eq _('Show Root Certificate') ||
+	$cgiparams{'ACTION'} eq _('Show Host Certificate')) {
 	my @output;
 	&Header::showhttpheaders();
-	&Header::openpage($Lang::tr{'ipsec'}, 1, '');
+	&Header::openpage(_('IPsec'), 1, '');
 	&Header::openbigbox('100%', 'left', '', '');
-	if ($cgiparams{'ACTION'} eq $Lang::tr{'show root certificate'}) {
-		&Header::openbox('100%', 'left', "$Lang::tr{'root certificate'}:");
+	if ($cgiparams{'ACTION'} eq _('Show Root Certificate')) {
+		&Header::openbox('100%', 'left', "@{[ _('Root Certificate:') ]}");
 		@output = &General::system_output("/usr/bin/openssl", "x509", "-text", "-in", "${General::swroot}/ca/cacert.pem");
 	} else {
-		&Header::openbox('100%', 'left', "$Lang::tr{'host certificate'}:");
+		&Header::openbox('100%', 'left', "@{[ _('Host Certificate:') ]}");
 		@output = &General::system_output("/usr/bin/openssl", "x509", "-text", "-in", "${General::swroot}/certs/hostcert.pem");
 	}
 	my $output = &Header::escape(join("", @output));
 	print "<pre>$output</pre>\n";
 	&Header::closebox();
-	print "<div align='center'><a href='/cgi-bin/vpnmain.cgi'>$Lang::tr{'back'}</a></div>";
+	print "<div align='center'><a href='/cgi-bin/vpnmain.cgi'>@{[ _('Back') ]}</a></div>";
 	&Header::closebigbox();
 	&Header::closepage();
 	exit(0);
@@ -835,7 +835,7 @@ END
 ###
 ### Export root certificate to browser
 ###
-} elsif ($cgiparams{'ACTION'} eq $Lang::tr{'download root certificate'}) {
+} elsif ($cgiparams{'ACTION'} eq _('Download Root Certificate')) {
 	if ( -f "${General::swroot}/ca/cacert.pem" ) {
 		print "Content-Type: application/force-download\n";
 		print "Content-Disposition: attachment; filename=cacert.pem\r\n\r\n";
@@ -847,7 +847,7 @@ END
 ###
 ### Export host certificate to browser
 ###
-} elsif ($cgiparams{'ACTION'} eq $Lang::tr{'download host certificate'}) {
+} elsif ($cgiparams{'ACTION'} eq _('Download Host Certificate')) {
 	if ( -f "${General::swroot}/certs/hostcert.pem" ) {
 		print "Content-Type: application/force-download\n";
 		print "Content-Disposition: attachment; filename=hostcert.pem\r\n\r\n";
@@ -859,17 +859,17 @@ END
 ###
 ### Regenerate the host certificate
 ###
-} elsif ($cgiparams{'ACTION'} eq $Lang::tr{'regenerate host certificate'}) {
+} elsif ($cgiparams{'ACTION'} eq _('Renew Host Certificate')) {
 	$errormessage = &regenerate_host_certificate();
 
 ###
 ### Form for generating/importing the caroot+host certificate
 ###
-} elsif ($cgiparams{'ACTION'} eq $Lang::tr{'generate root/host certificates'} ||
-	$cgiparams{'ACTION'} eq $Lang::tr{'upload p12 file'}) {
+} elsif ($cgiparams{'ACTION'} eq _('Generate Root/Host Certificates') ||
+	$cgiparams{'ACTION'} eq _('Upload PKCS12 File')) {
 
 	if (-f "${General::swroot}/ca/cacert.pem") {
-		$errormessage = $Lang::tr{'valid root certificate already exists'};
+		$errormessage = _('A valid root certificate already exists.');
 		goto ROOTCERT_SKIP;
 	}
 
@@ -888,11 +888,11 @@ END
 			}
 		}
 		$cgiparams{'ROOTCERT_COUNTRY'} = $vpnsettings{'ROOTCERT_COUNTRY'} if (!$cgiparams{'ROOTCERT_COUNTRY'});
-	} elsif ($cgiparams{'ACTION'} eq $Lang::tr{'upload p12 file'}) {
+	} elsif ($cgiparams{'ACTION'} eq _('Upload PKCS12 File')) {
 		&General::log("charon", "Importing from p12...");
 
 		unless (ref ($cgiparams{'FH'})) {
-			$errormessage = $Lang::tr{'there was no file upload'};
+			$errormessage = _('There was no file upload.');
 			goto ROOTCERT_ERROR;
 		}
 
@@ -946,21 +946,21 @@ END
 		if (!$errormessage) {
 			&General::log("charon", "Moving cacert...");
 			unless(move("/tmp/newcacert", "${General::swroot}/ca/cacert.pem")) {
-				$errormessage = "$Lang::tr{'certificate file move failed'}: $!";
+				$errormessage = "@{[ _('Certificate File Move Failed:') ]} $!";
 			}
 		}
 
 		if (!$errormessage) {
 			&General::log("charon", "Moving host cert...");
 			unless(move("/tmp/newhostcert", "${General::swroot}/certs/hostcert.pem")) {
-				$errormessage = "$Lang::tr{'certificate file move failed'}: $!";
+				$errormessage = "@{[ _('Certificate File Move Failed:') ]} $!";
 			}
 		}
 
 		if (!$errormessage) {
 			&General::log("charon", "Moving private key...");
 			unless(move("/tmp/newhostkey", "${General::swroot}/certs/hostkey.pem")) {
-				$errormessage = "$Lang::tr{'certificate file move failed'}: $!";
+				$errormessage = "@{[ _('Certificate File Move Failed:') ]} $!";
 			}
 		}
 
@@ -987,47 +987,47 @@ END
 
 		# Validate input since the form was submitted
 		if ($cgiparams{'ROOTCERT_ORGANIZATION'} eq ''){
-			$errormessage = $Lang::tr{'organization cant be empty'};
+			$errormessage = _('Organization can\'t be empty.');
 			goto ROOTCERT_ERROR;
 		}
 		if (length($cgiparams{'ROOTCERT_ORGANIZATION'}) >60) {
-			$errormessage = $Lang::tr{'organization too long'};
+			$errormessage = _('Organization is too long; it should not be longer than 60 characters.');
 			goto ROOTCERT_ERROR;
 		}
 		if ($cgiparams{'ROOTCERT_ORGANIZATION'} !~ /^[a-zA-Z0-9 ,\.\-_]*$/) {
-			$errormessage = $Lang::tr{'invalid input for organization'};
+			$errormessage = _('Invalid Input for Organization');
 			goto ROOTCERT_ERROR;
 		}
 		if ($cgiparams{'ROOTCERT_HOSTNAME'} eq ''){
-			$errormessage = $Lang::tr{'hostname cant be empty'};
+			$errormessage = _('Hostname cannot be empty.');
 			goto ROOTCERT_ERROR;
 		}
-		unless (&General::validfqdn($cgiparams{'ROOTCERT_HOSTNAME'}) || &General::validip($cgiparams{'ROOTCERT_HOSTNAME'})) {
-			$errormessage = $Lang::tr{'invalid input for hostname'};
+		unless (&Network::check_fqdn($cgiparams{'ROOTCERT_HOSTNAME'}) || &Network::check_ip_address($cgiparams{'ROOTCERT_HOSTNAME'})) {
+			$errormessage = _('Invalid input for hostname.');
 			goto ROOTCERT_ERROR;
 		}
 		if ($cgiparams{'ROOTCERT_EMAIL'} ne '' && (! &General::validemail($cgiparams{'ROOTCERT_EMAIL'}))) {
-			$errormessage = $Lang::tr{'invalid input for e-mail address'};
+			$errormessage = _('Invalid input for email address.');
 			goto ROOTCERT_ERROR;
 		}
 		if (length($cgiparams{'ROOTCERT_EMAIL'}) > 40) {
-			$errormessage = $Lang::tr{'e-mail address too long'};
+			$errormessage = _('Email address is too long; it should not be longer than 40 characters.');
 			goto ROOTCERT_ERROR;
 		}
 		if ($cgiparams{'ROOTCERT_OU'} ne '' && $cgiparams{'ROOTCERT_OU'} !~ /^[a-zA-Z0-9 ,\.\-_]*$/) {
-			$errormessage = $Lang::tr{'invalid input for department'};
+			$errormessage = _('Invalid input for department.');
 			goto ROOTCERT_ERROR;
 		}
 		if ($cgiparams{'ROOTCERT_CITY'} ne '' && $cgiparams{'ROOTCERT_CITY'} !~ /^[a-zA-Z0-9 ,\.\-_]*$/) {
-			$errormessage = $Lang::tr{'invalid input for city'};
+			$errormessage = _('Invalid input for city.');
 			goto ROOTCERT_ERROR;
 		}
 		if ($cgiparams{'ROOTCERT_STATE'} ne '' && $cgiparams{'ROOTCERT_STATE'} !~ /^[a-zA-Z0-9 ,\.\-_]*$/) {
-			$errormessage = $Lang::tr{'invalid input for state or province'};
+			$errormessage = _('Invalid input for state or province.');
 			goto ROOTCERT_ERROR;
 		}
 		if ($cgiparams{'ROOTCERT_COUNTRY'} !~ /^[A-Z]*$/) {
-			$errormessage = $Lang::tr{'invalid input for country'};
+			$errormessage = _('Invalid input for country.');
 			goto ROOTCERT_ERROR;
 		}
 		#the exact syntax is a list comma separated of
@@ -1039,12 +1039,12 @@ END
 		# example: email:franck@foo.com,IP:10.0.0.10,DNS:franck.foo.com
 
 		if ($cgiparams{'SUBJECTALTNAME'} eq '') {
-			$errormessage = $Lang::tr{'vpn subjectaltname missing'};
+			$errormessage = _('SubjectAlternativeName cannot be empty.');
 			goto ROOTCERT_ERROR;
 		}
 
 		if ($cgiparams{'SUBJECTALTNAME'} ne '' && $cgiparams{'SUBJECTALTNAME'} !~ /^(email|URI|DNS|RID|IP):[a-zA-Z0-9 :\/,\.\-_@]*$/) {
-			$errormessage = $Lang::tr{'vpn altname syntax'};
+			$errormessage = _('SubjectAltName is a comma separated list of email, dns, uri, rid and ip objects.<br />email:an email address. Syntax email:copy takes the email field from the cert to be used.<br />DNS:a valid domain name.<br />URI:any valid uri.<br />RID:registered object identifier.<br />IP:an IP address.<br />Note:charset is limited and case is significant.<br />Example:<br /><b>email:</b>ipfire@foo.org<b>,email:</b>copy<b>,DNS:</b>www.ipfire.org<b>,IP:</b>127.0.0.1<b>,URI:</b>http://url/to/something');
 			goto VPNCONF_ERROR;
 		}
 
@@ -1159,31 +1159,31 @@ END
 
 	ROOTCERT_ERROR:
 	&Header::showhttpheaders();
-	&Header::openpage($Lang::tr{'ipsec'}, 1, '');
+	&Header::openpage(_('IPsec'), 1, '');
 	&Header::openbigbox('100%', 'left', '', $errormessage);
 	if ($errormessage) {
-		&Header::openbox('100%', 'left', $Lang::tr{'error messages'});
+		&Header::openbox('100%', 'left', _('Error Messages'));
 		print "<class name='base'>$errormessage";
 		print "&nbsp;</class>";
 		&Header::closebox();
 	}
-	&Header::openbox('100%', 'left', "$Lang::tr{'generate root/host certificates'}:");
+	&Header::openbox('100%', 'left', "@{[ _('Generate Root/Host Certificates:') ]}");
 	print <<END
 	<form method='post' enctype='multipart/form-data' action='$ENV{'SCRIPT_NAME'}'>
 		<table width='100%' border='0' cellspacing='1' cellpadding='0'>
-	<tr><td width='40%' class='base'>$Lang::tr{'organization name'}:&nbsp;<img src='/blob.gif' alt='*' /></td>
+	<tr><td width='40%' class='base'>@{[ _('Organization Name:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
 		<td width='60%' class='base' nowrap='nowrap'><input type='text' name='ROOTCERT_ORGANIZATION' value='$cgiparams{'ROOTCERT_ORGANIZATION'}' size='32' /></td></tr>
-	<tr><td class='base'>$Lang::tr{'ipfires hostname'}:&nbsp;<img src='/blob.gif' alt='*' /></td>
+	<tr><td class='base'>@{[ _('IPFire\'s Hostname:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
 		<td class='base' nowrap='nowrap'><input type='text' name='ROOTCERT_HOSTNAME' value='$cgiparams{'ROOTCERT_HOSTNAME'}' size='32' /></td></tr>
-	<tr><td class='base'>$Lang::tr{'your e-mail'}:</td>
+	<tr><td class='base'>@{[ _('Your email address:') ]}</td>
 		<td class='base' nowrap='nowrap'><input type='text' name='ROOTCERT_EMAIL' value='$cgiparams{'ROOTCERT_EMAIL'}' size='32' /></td></tr>
-	<tr><td class='base'>$Lang::tr{'your department'}:</td>
+	<tr><td class='base'>@{[ _('Your department:') ]}</td>
 		<td class='base' nowrap='nowrap'><input type='text' name='ROOTCERT_OU' value='$cgiparams{'ROOTCERT_OU'}' size='32' /></td></tr>
-	<tr><td class='base'>$Lang::tr{'city'}:</td>
+	<tr><td class='base'>@{[ _('City:') ]}</td>
 		<td class='base' nowrap='nowrap'><input type='text' name='ROOTCERT_CITY' value='$cgiparams{'ROOTCERT_CITY'}' size='32' /></td></tr>
-	<tr><td class='base'>$Lang::tr{'state or province'}:</td>
+	<tr><td class='base'>@{[ _('State or Province:') ]}</td>
 		<td class='base' nowrap='nowrap'><input type='text' name='ROOTCERT_STATE' value='$cgiparams{'ROOTCERT_STATE'}' size='32' /></td></tr>
-	<tr><td class='base'>$Lang::tr{'country'}:</td>
+	<tr><td class='base'>@{[ _('Country:') ]}</td>
 		<td class='base'><select name='ROOTCERT_COUNTRY'>
 END
 ;
@@ -1196,23 +1196,23 @@ END
 	}
 	print <<END
 		</select></td></tr>
-	<tr><td class='base'>$Lang::tr{'vpn subjectaltname'} (subjectAltName=email:*,URI:*,DNS:*,RID:*)&nbsp;<img src='/blob.gif' alt='*' /></td>
+	<tr><td class='base'>@{[ _('SubjectAlternativeName') ]} (subjectAltName=email:*,URI:*,DNS:*,RID:*)&nbsp;<img src='/blob.gif' alt='*' /></td>
 	<td class='base' nowrap='nowrap'><input type='text' name='SUBJECTALTNAME' value='$cgiparams{'SUBJECTALTNAME'}' size='32' /></td></tr>
 	<tr><td>&nbsp;</td>
-		<td><br /><input type='submit' name='ACTION' value='$Lang::tr{'generate root/host certificates'}' /><br /><br /></td></tr>
+		<td><br /><input type='submit' name='ACTION' value='@{[ _('Generate Root/Host Certificates') ]}' /><br /><br /></td></tr>
 	<tr><td class='base' colspan='2' align='left'>
-		<b><font color='${Header::colourred}'>$Lang::tr{'capswarning'}</font></b>:
-		$Lang::tr{'generating the root and host certificates may take a long time. it can take up to several minutes on older hardware. please be patient'}
+		<b><font color='${Header::colourred}'>@{[ _('WARNING') ]}</font></b>:
+		@{[ _('Generating the root and host certificates may take a long time. It can take up to several minutes on older hardware. Please be patient.') ]}
 	</td></tr>
 	<tr><td colspan='2'><hr></td></tr>
-	<tr><td class='base' nowrap='nowrap'>$Lang::tr{'upload p12 file'}:</td>
+	<tr><td class='base' nowrap='nowrap'>@{[ _('Upload PKCS12 File:') ]}</td>
 		<td nowrap='nowrap'><input type='file' name='FH' size='32' /></td></tr>
-	<tr><td class='base'>$Lang::tr{'pkcs12 file password'}:</td>
+	<tr><td class='base'>@{[ _('PKCS12 File Password:') ]}</td>
 		<td class='base' nowrap='nowrap'><input type='password' name='P12_PASS' value='$cgiparams{'P12_PASS'}' size='32' /></td></tr>
 	<tr><td>&nbsp;</td>
-		<td><input type='submit' name='ACTION' value='$Lang::tr{'upload p12 file'}' /></td></tr>
+		<td><input type='submit' name='ACTION' value='@{[ _('Upload PKCS12 File') ]}' /></td></tr>
 	<tr><td class='base' colspan='2' align='left'>
-		<img src='/blob.gif' alt='*' />&nbsp;$Lang::tr{'required field'}</td></tr>
+		<img src='/blob.gif' alt='*' />&nbsp;@{[ _('Required Field') ]}</td></tr>
 	</table></form>
 END
 ;
@@ -1230,7 +1230,7 @@ END
 ###
 ### Export PKCS12 file to browser
 ###
-} elsif ($cgiparams{'ACTION'} eq $Lang::tr{'download pkcs12 file'}) {
+} elsif ($cgiparams{'ACTION'} eq _('Download PKCS12 File')) {
 	&General::readhasharray("${General::swroot}/vpn/config", \%confighash);
 	print "Content-Type: application/force-download\n";
 	print "Content-Disposition: attachment; filename=" . $confighash{$cgiparams{'KEY'}}[1] . ".p12\r\n";
@@ -1244,7 +1244,7 @@ END
 	exit (0);
 
 # Export Apple profile to browser
-} elsif ($cgiparams{'ACTION'} eq $Lang::tr{'download apple profile'}) {
+} elsif ($cgiparams{'ACTION'} eq _('Download Apple Configuration Profile')) {
 	# Read global configuration
 	&General::readhash("${General::swroot}/vpn/settings", \%vpnsettings);
 
@@ -1511,19 +1511,19 @@ END
 ###
 ### Display certificate
 ###
-} elsif ($cgiparams{'ACTION'} eq $Lang::tr{'show certificate'}) {
+} elsif ($cgiparams{'ACTION'} eq _('Show File')) {
 	&General::readhasharray("${General::swroot}/vpn/config", \%confighash);
 
 	if ( -f "${General::swroot}/certs/$confighash{$cgiparams{'KEY'}}[1]cert.pem") {
 		&Header::showhttpheaders();
-		&Header::openpage($Lang::tr{'ipsec'}, 1, '');
+		&Header::openpage(_('IPsec'), 1, '');
 		&Header::openbigbox('100%', 'left', '', '');
-		&Header::openbox('100%', 'left', "$Lang::tr{'cert'}:");
+		&Header::openbox('100%', 'left', "@{[ _('Certificate:') ]}");
 		my @output = &General::system_output("/usr/bin/openssl", "x509", "-text", "-in", "${General::swroot}/certs/$confighash{$cgiparams{'KEY'}}[1]cert.pem");
 		my $output = &Header::escape(join("", @output));
 		print "<pre>$output</pre>\n";
 		&Header::closebox();
-		print "<div align='center'><a href='/cgi-bin/vpnmain.cgi'>$Lang::tr{'back'}</a></div>";
+		print "<div align='center'><a href='/cgi-bin/vpnmain.cgi'>@{[ _('Back') ]}</a></div>";
 		&Header::closebigbox();
 		&Header::closepage();
 		exit(0);
@@ -1532,7 +1532,7 @@ END
 ###
 ### Export Certificate to browser
 ###
-} elsif ($cgiparams{'ACTION'} eq $Lang::tr{'download certificate'}) {
+} elsif ($cgiparams{'ACTION'} eq _('Download File')) {
 	&General::readhasharray("${General::swroot}/vpn/config", \%confighash);
 
 	if ( -f "${General::swroot}/certs/$confighash{$cgiparams{'KEY'}}[1]cert.pem") {
@@ -1550,7 +1550,7 @@ END
 ###
 ### Enable/Disable connection
 ###
-} elsif ($cgiparams{'ACTION'} eq $Lang::tr{'toggle enable disable'}) {
+} elsif ($cgiparams{'ACTION'} eq _('Enable or Disable')) {
 
 	&General::readhash("${General::swroot}/vpn/settings", \%vpnsettings);
 	&General::readhasharray("${General::swroot}/vpn/config", \%confighash);
@@ -1569,13 +1569,13 @@ END
 		}
 		sleep $sleepDelay;
 	} else {
-		$errormessage = $Lang::tr{'invalid key'};
+		$errormessage = _('Invalid key.');
 	}
 
 ###
 ### Restart connection
 ###
-} elsif ($cgiparams{'ACTION'} eq $Lang::tr{'restart'}) {
+} elsif ($cgiparams{'ACTION'} eq _('Restart')) {
 	&General::readhash("${General::swroot}/vpn/settings", \%vpnsettings);
 	&General::readhasharray("${General::swroot}/vpn/config", \%confighash);
 
@@ -1585,13 +1585,13 @@ END
 			sleep $sleepDelay;
 		}
 	} else {
-		$errormessage = $Lang::tr{'invalid key'};
+		$errormessage = _('Invalid key.');
 	}
 
 ###
 ### Remove connection
 ###
-} elsif ($cgiparams{'ACTION'} eq $Lang::tr{'remove'}) {
+} elsif ($cgiparams{'ACTION'} eq _('Remove')) {
 	&General::readhash("${General::swroot}/vpn/settings", \%vpnsettings);
 	&General::readhasharray("${General::swroot}/vpn/config", \%confighash);
 
@@ -1611,28 +1611,28 @@ END
                         goto VPNCONF_ERROR;
                 }
         } else {
-                $errormessage = $Lang::tr{'invalid key'};
+                $errormessage = _('Invalid key.');
         }
         &General::firewall_reload();
 ###
 ### Choose between adding a host-net or net-net connection
 ###
-} elsif ($cgiparams{'ACTION'} eq $Lang::tr{'add'} && $cgiparams{'TYPE'} eq '') {
+} elsif ($cgiparams{'ACTION'} eq _('Add') && $cgiparams{'TYPE'} eq '') {
 	&Header::showhttpheaders();
-	&Header::openpage($Lang::tr{'ipsec'}, 1, '');
+	&Header::openpage(_('IPsec'), 1, '');
 	&Header::openbigbox('100%', 'left', '', '');
-	&Header::openbox('100%', 'left', $Lang::tr{'connection type'});
+	&Header::openbox('100%', 'left', _('Connection Type'));
 	print <<END
 		<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-		<b>$Lang::tr{'connection type'}:</b><br />
+		<b>@{[ _('Connection Type:') ]}</b><br />
 		<table>
 		<tr><td><input type='radio' name='TYPE' value='host' checked='checked' /></td>
-		<td class='base'>$Lang::tr{'host to net vpn'}</td>
+		<td class='base'>@{[ _('Host-to-Net Virtual Private Network (RoadWarrior)') ]}</td>
 		</tr><tr>
 		<td><input type='radio' name='TYPE' value='net' /></td>
-		<td class='base'>$Lang::tr{'net to net vpn'}</td>
+		<td class='base'>@{[ _('Net-to-Net Virtual Private Network') ]}</td>
 		</tr><tr>
-		<td align='center' colspan='2'><input type='submit' name='ACTION' value='$Lang::tr{'add'}' /></td>
+		<td align='center' colspan='2'><input type='submit' name='ACTION' value='@{[ _('Add') ]}' /></td>
 		</tr>
 		</table></form>
 END
@@ -1644,17 +1644,17 @@ END
 ###
 ### Adding/Editing/Saving a connection
 ###
-} elsif (($cgiparams{'ACTION'} eq $Lang::tr{'add'}) ||
-	($cgiparams{'ACTION'} eq $Lang::tr{'edit'}) ||
-	($cgiparams{'ACTION'} eq $Lang::tr{'save'} && $cgiparams{'ADVANCED'} eq '')) {
+} elsif (($cgiparams{'ACTION'} eq _('Add')) ||
+	($cgiparams{'ACTION'} eq _('Edit')) ||
+	($cgiparams{'ACTION'} eq _('Save') && $cgiparams{'ADVANCED'} eq '')) {
 
 	&General::readhash("${General::swroot}/vpn/settings", \%vpnsettings);
 	&General::readhasharray("${General::swroot}/vpn/caconfig", \%cahash);
 	&General::readhasharray("${General::swroot}/vpn/config", \%confighash);
 
-	if ($cgiparams{'ACTION'} eq $Lang::tr{'edit'}) {
+	if ($cgiparams{'ACTION'} eq _('Edit')) {
 		if (! $confighash{$cgiparams{'KEY'}}[0]) {
-			$errormessage = $Lang::tr{'invalid key'};
+			$errormessage = _('Invalid key.');
 			goto VPNCONF_END;
 		}
 		$cgiparams{'ENABLED'}			= $confighash{$cgiparams{'KEY'}}[0];
@@ -1723,25 +1723,25 @@ END
 			$cgiparams{'INTERFACE_MTU'} = 1500;
 		}
 
-	} elsif ($cgiparams{'ACTION'} eq $Lang::tr{'save'}) {
+	} elsif ($cgiparams{'ACTION'} eq _('Save')) {
 		$cgiparams{'REMARK'} = &Header::escape($cgiparams{'REMARK'});
 		if ($cgiparams{'TYPE'} !~ /^(host|net)$/) {
-			$errormessage = $Lang::tr{'connection type is invalid'};
+			$errormessage = _('Connection type is invalid.');
 			goto VPNCONF_ERROR;
 		}
 
 		if ($cgiparams{'NAME'} !~ /^[a-zA-Z0-9]+$/) {
-			$errormessage = $Lang::tr{'name must only contain characters'};
+			$errormessage = _('Name must only contain characters.');
 			goto VPNCONF_ERROR;
 		}
 
 		if ($cgiparams{'NAME'} =~ /^(host|01|block|private|clear|packetdefault)$/) {
-			$errormessage = $Lang::tr{'name is invalid'};
+			$errormessage = _('Name is invalid');
 			goto VPNCONF_ERROR;
 		}
 
 		if (length($cgiparams{'NAME'}) >60) {
-			$errormessage = $Lang::tr{'name too long'};
+			$errormessage = _('User\'s full name or system hostname is too long');
 			goto VPNCONF_ERROR;
 		}
 
@@ -1749,32 +1749,32 @@ END
 		if (! $cgiparams{'KEY'}) { #only for add
 			foreach my $key (keys %confighash) {
 				if ($confighash{$key}[1] eq $cgiparams{'NAME'}) {
-					$errormessage = $Lang::tr{'a connection with this name already exists'};
+					$errormessage = _('A connection with this name already exists.');
 					goto VPNCONF_ERROR;
 				}
 			}
 		}
 
 		if (($cgiparams{'TYPE'} eq 'net') && (! $cgiparams{'REMOTE'})) {
-			$errormessage = $Lang::tr{'invalid input for remote host/ip'};
+			$errormessage = _('Invalid input for remote host/ip.');
 			goto VPNCONF_ERROR;
 		}
 
 		if ($cgiparams{'LOCAL'}) {
-			if (($cgiparams{'LOCAL'} ne "") && (!&General::validip($cgiparams{'LOCAL'}))) {
-				$errormessage = $Lang::tr{'invalid input for local ip address'};
+			if (($cgiparams{'LOCAL'} ne "") && (!&Network::check_ip_address($cgiparams{'LOCAL'}))) {
+				$errormessage = _('Invalid Input for Local IP Address');
 				goto VPNCONF_ERROR;
 			}
 		}
 
 		if ($cgiparams{'REMOTE'}) {
-			if (($cgiparams{'REMOTE'} ne '%any') && (! &General::validip($cgiparams{'REMOTE'}))) {
-				if (! &General::validfqdn ($cgiparams{'REMOTE'})) {
-					$errormessage = $Lang::tr{'invalid input for remote host/ip'};
+			if (($cgiparams{'REMOTE'} ne '%any') && (! &Network::check_ip_address($cgiparams{'REMOTE'}))) {
+				if (! &Network::check_fqdn ($cgiparams{'REMOTE'})) {
+					$errormessage = _('Invalid input for remote host/ip.');
 					goto VPNCONF_ERROR;
 				} else {
 					if (&valid_dns_host($cgiparams{'REMOTE'})) {
-						$warnmessage = "$Lang::tr{'check vpn lr'} $cgiparams{'REMOTE'}. $Lang::tr{'dns check failed'}";
+						$warnmessage = sprintf(_('Check %s. DNS check failed'), $cgiparams{'REMOTE'});
 					}
 				}
 			}
@@ -1783,7 +1783,7 @@ END
 		my @local_subnets = split(",", $cgiparams{'LOCAL_SUBNET'});
 		foreach my $subnet (@local_subnets) {
 			unless (&Network::check_subnet($subnet)) {
-				$errormessage = $Lang::tr{'local subnet is invalid'};
+				$errormessage = _('Local subnet is invalid.');
 				goto VPNCONF_ERROR;
 			}
 		}
@@ -1794,7 +1794,7 @@ END
 				if ( ($cgiparams{'KEY'} ne $key) &&
 					($confighash{$key}[4] eq 'psk') &&
 					($confighash{$key}[10] eq '') ) {
-					$errormessage = $Lang::tr{'you can only define one roadwarrior connection when using pre-shared key authentication'};
+					$errormessage = _('You can only define one Roadwarrior connection when using pre-shared key authentication.<br />Either you already have a Roadwarrior connection with pre-shared key authentication, or you\'re trying to add one now.');
 					goto VPNCONF_ERROR;
 				}
 			}
@@ -1804,33 +1804,33 @@ END
 			my @remote_subnets = split(",", $cgiparams{'REMOTE_SUBNET'});
 			foreach my $subnet (@remote_subnets) {
 				unless (&Network::check_subnet($subnet)) {
-					$errormessage = $Lang::tr{'remote subnet is invalid'};
+					$errormessage = _('Remote subnet is invalid.');
 					goto VPNCONF_ERROR;
 				}
 			}
 
 			if ($cgiparams{'MODE'} !~ /^(tunnel|transport)$/) {
-				$errormessage = $Lang::tr{'invalid input for mode'};
+				$errormessage = _('Invalid Input for Mode');
 				goto VPNCONF_ERROR;
 			}
 
 			if ($cgiparams{'INTERFACE_MODE'} !~ /^(|gre|vti)$/) {
-				$errormessage = $Lang::tr{'invalid input for interface mode'};
+				$errormessage = _('Invalid Input for Interface Mode');
 				goto VPNCONF_ERROR;
 			}
 
 			if (($cgiparams{'INTERFACE_MODE'} eq "vti") && ($cgiparams{'MODE'} eq "transport")) {
-				$errormessage = $Lang::tr{'transport mode does not support vti'};
+				$errormessage = _('VTI is not support in transport mode');
 				goto VPNCONF_ERROR;
 			}
 
 			if (($cgiparams{'INTERFACE_MODE'} ne "") && !&Network::check_subnet($cgiparams{'INTERFACE_ADDRESS'})) {
-				$errormessage = $Lang::tr{'invalid input for interface address'};
+				$errormessage = _('Invalid Input for Interface Address');
 				goto VPNCONF_ERROR;
 			}
 
 			if ($cgiparams{'INTERFACE_MTU'} !~ /^\d+$/) {
-				$errormessage = $Lang::tr{'invalid input for interface mtu'};
+				$errormessage = _('Invalid Input to Interface MTU');
 				goto VPNCONF_ERROR;
 			}
 		}
@@ -1839,18 +1839,18 @@ END
 			my @servers = split(",", $cgiparams{'DNS_SERVERS'});
 			foreach my $server (@servers) {
 				unless (&Network::check_ip_address($server)) {
-					$errormessage = $Lang::tr{'ipsec dns server address is invalid'};
+					$errormessage = _('Invalid DNS Server IP address(es)');
 					goto VPNCONF_ERROR;
 				}
 			}
 		}
 
 		if ($cgiparams{'ENABLED'} !~ /^(on|off)$/) {
-			$errormessage = $Lang::tr{'invalid input'};
+			$errormessage = _('Invalid Input');
 			goto VPNCONF_ERROR;
 		}
 		if ($cgiparams{'EDIT_ADVANCED'} !~ /^(on|off)$/) {
-			$errormessage = $Lang::tr{'invalid input'};
+			$errormessage = _('Invalid Input');
 			goto VPNCONF_ERROR;
 		}
 
@@ -1860,7 +1860,7 @@ END
 			($cgiparams{'REMOTE_ID'} !~ /^(|[\w.-]*@[@#]?[\w. =*\/-]+|\d+\.\d+\.\d+\.\d+)$/) ||
 			(($cgiparams{'REMOTE_ID'} eq $cgiparams{'LOCAL_ID'}) && ($cgiparams{'LOCAL_ID'} ne ''))
 		) {
-			$errormessage = $Lang::tr{'invalid local-remote id'} . '<br />' .
+			$errormessage = _('local & remote id must not be equal and begin with a "@" sign. These are leftid and rightid in strongswan terminology.') . '<br />' .
 			'DER_ASN1_DN: @c=FR/ou=Paris/ou=Home/cn=*<br />' .
 			'FQDN: @ipfire.org<br />' .
 			'USER_FQDN: info@ipfire.org<br />' .
@@ -1871,34 +1871,34 @@ END
 		if ( $cgiparams{'REMOTE_ID'} eq '' && (
 			$cgiparams{'AUTH'} eq 'auth-dn'|| # while creation
 			$confighash{$cgiparams{'KEY'}}[2] eq '%auth-dn')){ # while editing
-				$errormessage = $Lang::tr{'vpn missing remote id'};
+				$errormessage = _('You must specify a correct Distinguished Name (DN) for this authentication.');
 				goto VPNCONF_ERROR;
 		}
 
 		if ($cgiparams{'TYPE'} eq 'net'){
 			$warnmessage=&General::checksubnets('',$cgiparams{'REMOTE_SUBNET'},'ipsec');
 			if ($warnmessage ne ''){
-				$warnmessage=$Lang::tr{'remote subnet'}." ($cgiparams{'REMOTE_SUBNET'}) <br>".$warnmessage;
+				$warnmessage=_('Remote Subnet:')." ($cgiparams{'REMOTE_SUBNET'}) <br>".$warnmessage;
 			}
 		}
 
 		if ($cgiparams{'AUTH'} eq 'psk') {
 			if (! length($cgiparams{'PSK'}) ) {
-				$errormessage = $Lang::tr{'pre-shared key is too short'};
+				$errormessage = _('Pre-shared key is too short.');
 				goto VPNCONF_ERROR;
 			}
 			if ($cgiparams{'PSK'} =~ /'/) {
 				$cgiparams{'PSK'} =~ tr/'/ /;
-				$errormessage = $Lang::tr{'invalid characters found in pre-shared key'};
+				$errormessage = _('Invalid single quotation mark found in pre-shared key.');
 				goto VPNCONF_ERROR;
 			}
 	} elsif ($cgiparams{'AUTH'} eq 'certreq') {
 		if ($cgiparams{'KEY'}) {
-			$errormessage = $Lang::tr{'cant change certificates'};
+			$errormessage = _('Can\'t change certificates.');
 			goto VPNCONF_ERROR;
 		}
 		unless (ref ($cgiparams{'FH'})) {
-			$errormessage = $Lang::tr{'there was no file upload'};
+			$errormessage = _('There was no file upload.');
 			goto VPNCONF_ERROR;
 		}
 
@@ -1926,14 +1926,14 @@ END
 
 		$cgiparams{'CERT_NAME'} = getCNfromcert ("${General::swroot}/certs/$cgiparams{'NAME'}cert.pem");
 		if ($cgiparams{'CERT_NAME'} eq '') {
-			$errormessage = $Lang::tr{'could not retrieve common name from certificate'};
+			$errormessage = _('Could not retrieve common name from certificate.');
 			goto VPNCONF_ERROR;
 		}
 	} elsif ($cgiparams{'AUTH'} eq 'pkcs12') {
 		&General::log("charon", "Importing from p12...");
 
 		unless (ref ($cgiparams{'FH'})) {
-			$errormessage = $Lang::tr{'there was no file upload'};
+			$errormessage = _('There was no file upload.');
 			goto ROOTCERT_ERROR;
 		}
 
@@ -1982,7 +1982,7 @@ END
 			if ($casubject) { # a new one!
 				my @temp = &General::system_output("/usr/bin/openssl", "x509", "-text", "-in", "/tmp/newcacert");
 				if (! grep(/CA:TRUE/, @temp)) {
-					$errormessage = $Lang::tr{'not a valid ca certificate'};
+					$errormessage = _('Not a valid CA certificate.');
 				} else {
 					#compute a name for it
 					my $idx=0;
@@ -1991,7 +1991,7 @@ END
 					$cgiparams{'CERT_NAME'}=&Header::escape(getCNfromcert ('/tmp/newhostcert'));
 
 					unless(move("/tmp/newcacert", "${General::swroot}/ca/$cgiparams{'CA_NAME'}cert.pem")) {
-						$errormessage = "$Lang::tr{'certificate file move failed'}: $!";
+						$errormessage = "@{[ _('Certificate File Move Failed:') ]} $!";
 					}
 
 					if (!$errormessage) {
@@ -2007,7 +2007,7 @@ END
 		if (!$errormessage) {
 			&General::log("charon", "Moving host cert...");
 			unless(move("/tmp/newhostcert", "${General::swroot}/certs/$cgiparams{'NAME'}cert.pem")) {
-				$errormessage = "$Lang::tr{'certificate file move failed'}: $!";
+				$errormessage = "@{[ _('Certificate File Move Failed:') ]} $!";
 			}
 		}
 
@@ -2023,11 +2023,11 @@ END
 		&General::log("charon", "p12 import completed!");
 	} elsif ($cgiparams{'AUTH'} eq 'certfile') {
 		if ($cgiparams{'KEY'}) {
-			$errormessage = $Lang::tr{'cant change certificates'};
+			$errormessage = _('Can\'t change certificates.');
 			goto VPNCONF_ERROR;
 		}
 		unless (ref ($cgiparams{'FH'})) {
-			$errormessage = $Lang::tr{'there was no file upload'};
+			$errormessage = _('There was no file upload.');
 			goto VPNCONF_ERROR;
 		}
 		# Move uploaded certificate to a temporary file
@@ -2052,12 +2052,12 @@ END
 			}
 		}
 		if (! $validca) {
-			$errormessage = $Lang::tr{'certificate does not have a valid ca associated with it'};
+			$errormessage = _('Certificate does not have a valid CA associated with it.');
 			unlink ($filename);
 			goto VPNCONF_ERROR;
 		} else {
 			unless (move($filename, "${General::swroot}/certs/$cgiparams{'NAME'}cert.pem")) {
-				$errormessage = "$Lang::tr{'certificate file move failed'} ($filename): $!";
+				$errormessage = "@{[ _('Certificate File Move Failed') ]} ($filename): $!";
 				unlink ($filename);
 				goto VPNCONF_ERROR;
 			}
@@ -2066,53 +2066,53 @@ END
 		$cgiparams{'CERT_NAME'} = getCNfromcert ("${General::swroot}/certs/$cgiparams{'NAME'}cert.pem");
 		if ($cgiparams{'CERT_NAME'} eq '') {
 			unlink ("${General::swroot}/certs/$cgiparams{'NAME'}cert.pem");
-			$errormessage = $Lang::tr{'could not retrieve common name from certificate'};
+			$errormessage = _('Could not retrieve common name from certificate.');
 			goto VPNCONF_ERROR;
 		}
 	} elsif ($cgiparams{'AUTH'} eq 'certgen') {
 		if ($cgiparams{'KEY'}) {
-			$errormessage = $Lang::tr{'cant change certificates'};
+			$errormessage = _('Can\'t change certificates.');
 			goto VPNCONF_ERROR;
 		}
 		# Validate input since the form was submitted
 		if (length($cgiparams{'CERT_NAME'}) >60) {
-			$errormessage = $Lang::tr{'name too long'};
+			$errormessage = _('User\'s full name or system hostname is too long');
 			goto VPNCONF_ERROR;
 		}
 		if ($cgiparams{'CERT_NAME'} !~ /^[a-zA-Z0-9 ,\.\-_]+$/) {
-			$errormessage = $Lang::tr{'invalid input for name'};
+			$errormessage = _('Invalid input for user\'s full name or system hostname');
 			goto VPNCONF_ERROR;
 		}
 		if ($cgiparams{'CERT_EMAIL'} ne '' && (! &General::validemail($cgiparams{'CERT_EMAIL'}))) {
-			$errormessage = $Lang::tr{'invalid input for e-mail address'};
+			$errormessage = _('Invalid input for email address.');
 			goto VPNCONF_ERROR;
 		}
 		if (length($cgiparams{'CERT_EMAIL'}) > 40) {
-			$errormessage = $Lang::tr{'e-mail address too long'};
+			$errormessage = _('Email address is too long; it should not be longer than 40 characters.');
 			goto VPNCONF_ERROR;
 		}
 		if ($cgiparams{'CERT_OU'} ne '' && $cgiparams{'CERT_OU'} !~ /^[a-zA-Z0-9 ,\.\-_]*$/) {
-			$errormessage = $Lang::tr{'invalid input for department'};
+			$errormessage = _('Invalid input for department.');
 			goto VPNCONF_ERROR;
 		}
 		if (length($cgiparams{'CERT_ORGANIZATION'}) >60) {
-			$errormessage = $Lang::tr{'organization too long'};
+			$errormessage = _('Organization is too long; it should not be longer than 60 characters.');
 			goto VPNCONF_ERROR;
 		}
 		if ($cgiparams{'CERT_ORGANIZATION'} !~ /^[a-zA-Z0-9 ,\.\-_]+$/) {
-			$errormessage = $Lang::tr{'invalid input for organization'};
+			$errormessage = _('Invalid Input for Organization');
 			goto VPNCONF_ERROR;
 		}
 		if ($cgiparams{'CERT_CITY'} ne '' && $cgiparams{'CERT_CITY'} !~ /^[a-zA-Z0-9 ,\.\-_]*$/) {
-			$errormessage = $Lang::tr{'invalid input for city'};
+			$errormessage = _('Invalid input for city.');
 			goto VPNCONF_ERROR;
 		}
 		if ($cgiparams{'CERT_STATE'} ne '' && $cgiparams{'CERT_STATE'} !~ /^[a-zA-Z0-9 ,\.\-_]*$/) {
-			$errormessage = $Lang::tr{'invalid input for state or province'};
+			$errormessage = _('Invalid input for state or province.');
 			goto VPNCONF_ERROR;
 		}
 		if ($cgiparams{'CERT_COUNTRY'} !~ /^[A-Z]*$/) {
-			$errormessage = $Lang::tr{'invalid input for country'};
+			$errormessage = _('Invalid input for country.');
 			goto VPNCONF_ERROR;
 		}
 		#the exact syntax is a list comma separated of
@@ -2124,20 +2124,20 @@ END
 		# example: email:franck@foo.com,IP:10.0.0.10,DNS:franck.foo.com
 
 		if ($cgiparams{'SUBJECTALTNAME'} ne '' && $cgiparams{'SUBJECTALTNAME'} !~ /^(email|URI|DNS|RID|IP):[a-zA-Z0-9 :\/,\.\-_@]*$/) {
-			$errormessage = $Lang::tr{'vpn altname syntax'};
+			$errormessage = _('SubjectAltName is a comma separated list of email, dns, uri, rid and ip objects.<br />email:an email address. Syntax email:copy takes the email field from the cert to be used.<br />DNS:a valid domain name.<br />URI:any valid uri.<br />RID:registered object identifier.<br />IP:an IP address.<br />Note:charset is limited and case is significant.<br />Example:<br /><b>email:</b>ipfire@foo.org<b>,email:</b>copy<b>,DNS:</b>www.ipfire.org<b>,IP:</b>127.0.0.1<b>,URI:</b>http://url/to/something');
 			goto VPNCONF_ERROR;
 		}
 
 		if (length($cgiparams{'CERT_PASS1'}) < 5) {
-			$errormessage = $Lang::tr{'password too short'};
+			$errormessage = _('Password is too short.');
 			goto VPNCONF_ERROR;
 		}
 		if ($cgiparams{'CERT_PASS1'} =~ /["]/) {
-			$errormessage = $Lang::tr{'password has quotation mark'};
+			$errormessage = _('Password contains an illegal double quotation mark.');
 			goto VPNCONF_ERROR;
 		}
 		if ($cgiparams{'CERT_PASS1'} ne $cgiparams{'CERT_PASS2'}) {
-			$errormessage = $Lang::tr{'passwords do not match'};
+			$errormessage = _('Passwords do not match.');
 			goto VPNCONF_ERROR;
 		}
 
@@ -2230,7 +2230,7 @@ END
 	} elsif ($cgiparams{'AUTH'} eq 'auth-dn') {
 		$cgiparams{'CERT_NAME'} = '%auth-dn'; # a special value saying 'no cert file'
 	} else {
-		$errormessage = $Lang::tr{'invalid input for authentication method'};
+		$errormessage = _('Invalid input for authentication method.');
 		goto VPNCONF_ERROR;
 	}
 
@@ -2241,7 +2241,7 @@ END
 	#if ((! $cgiparams{'KEY'}) && ($cgiparams{'AUTH'} ne 'psk') && ($cgiparams{'AUTH'} ne 'auth-dn')) {
 	#	foreach my $key (keys %confighash) {
 	#	if ($confighash{$key}[2] eq $cgiparams{'CERT_NAME'}) {
-	#		$errormessage = $Lang::tr{'a connection with this common name already exists'};
+	#		$errormessage = _('A connection with this common name already exists.');
 	#		goto VPNCONF_ERROR;
 	#	}
 	#	}
@@ -2318,7 +2318,7 @@ END
 	}
 	if ($cgiparams{'EDIT_ADVANCED'} eq 'on') {
 		$cgiparams{'KEY'} = $key;
-		$cgiparams{'ACTION'} = $Lang::tr{'advanced'};
+		$cgiparams{'ACTION'} = _('Advanced');
 	}
 	goto VPNCONF_END;
 } else { # add new connection
@@ -2426,17 +2426,17 @@ VPNCONF_ERROR:
 	$selected{'LOCAL'}{$cgiparams{'LOCAL'}} = "selected='selected'";
 
 	&Header::showhttpheaders();
-	&Header::openpage($Lang::tr{'ipsec'}, 1, '');
+	&Header::openpage(_('IPsec'), 1, '');
 	&Header::openbigbox('100%', 'left', '', $errormessage);
 	if ($errormessage) {
-		&Header::openbox('100%', 'left', $Lang::tr{'error messages'});
+		&Header::openbox('100%', 'left', _('Error Messages'));
 		print "<class name='base'>$errormessage";
 		print "&nbsp;</class>";
 		&Header::closebox();
 	}
 
 	if ($warnmessage) {
-		&Header::openbox('100%', 'left', "$Lang::tr{'warning messages'}:");
+		&Header::openbox('100%', 'left', "@{[ _('Warning Messages:') ]}");
 		print "<class name='base'>$warnmessage";
 		print "&nbsp;</class>";
 		&Header::closebox();
@@ -2471,12 +2471,12 @@ END
 		print "<input type='hidden' name='AUTH' value='$cgiparams{'AUTH'}' />";
 	}
 
-	&Header::openbox('100%', 'left', "$Lang::tr{'connection'}: $cgiparams{'NAME'}");
+	&Header::openbox('100%', 'left', "@{[ _('Connection:') ]} $cgiparams{'NAME'}");
 	print "<table width='100%'>";
 	if (!$cgiparams{'KEY'}) {
 		print <<EOF;
 			<tr>
-				<td width='20%'>$Lang::tr{'name'}:&nbsp;<img src='/blob.gif' alt='*' /></td>
+				<td width='20%'>@{[ _('Name:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
 				<td width='30%'>
 					<input type='text' name='NAME' value='$cgiparams{'NAME'}' size='25' />
 				</td>
@@ -2501,17 +2501,17 @@ EOF
 
 	print <<END;
 	<tr>
-		<td width='20%'>$Lang::tr{'enabled'}</td>
+		<td width='20%'>@{[ _('Enabled:') ]}</td>
 		<td width='30%'>
 			<input type='checkbox' name='ENABLED' $checked{'ENABLED'}{'on'} />
 		</td>
 		<td colspan="2"></td>
 	</tr>
 	<tr>
-		<td class='boldbase' width='20%'>$Lang::tr{'local ip address'}:</td>
+		<td class='boldbase' width='20%'>@{[ _('Local IP Address:') ]}</td>
 		<td width='30%'>
 			<select name="LOCAL">
-				<option value="" $selected{'LOCAL'}{''}>- $Lang::tr{'default IP address'} -</option>
+				<option value="" $selected{'LOCAL'}{''}>- @{[ _('Default IP Address') ]} -</option>
 END
 
 				foreach my $alias (sort keys %aliases) {
@@ -2524,13 +2524,13 @@ END
 	print <<END;
 			</select>
 		</td>
-		<td class='boldbase' width='20%'>$Lang::tr{'remote host/ip'}:&nbsp;$blob</td>
+		<td class='boldbase' width='20%'>@{[ _('Remote Host/IP:') ]}&nbsp;$blob</td>
 		<td width='30%'>
 			<input type='text' name='REMOTE' value='$cgiparams{'REMOTE'}' size="25" />
 		</td>
 	</tr>
 	<tr>
-		<td class='boldbase' nowrap='nowrap' width='20%'>$Lang::tr{'local subnet'}&nbsp;<img src='/blob.gif' alt='*' /></td>
+		<td class='boldbase' nowrap='nowrap' width='20%'>@{[ _('Local Subnet:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
 		<td width='30%'>
 			<input type='text' name='LOCAL_SUBNET' value='$local_subnets' size="25" />
 		</td>
@@ -2538,7 +2538,7 @@ END
 
 	if ($cgiparams{'TYPE'} eq "net") {
 		print <<END;
-		<td class='boldbase' nowrap='nowrap' width='20%'>$Lang::tr{'remote subnet'}&nbsp;<img src='/blob.gif' alt='*' /></td>
+		<td class='boldbase' nowrap='nowrap' width='20%'>@{[ _('Remote Subnet:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
 		<td width='30%'>
 			<input type='text' name='REMOTE_SUBNET' value='$remote_subnets' size="25" />
 		</td>
@@ -2546,7 +2546,7 @@ END
 
 	} elsif ($cgiparams{'TYPE'} eq "host") {
 		print <<END;
-		<td class='boldbase' nowrap='nowrap' width='20%'>$Lang::tr{'dns servers'}:</td>
+		<td class='boldbase' nowrap='nowrap' width='20%'>@{[ _('DNS Servers:') ]}</td>
 		<td width='30%'>
 			<input type='text' name='DNS_SERVERS' value='$dns_servers' size="25" />
 		</td>
@@ -2556,18 +2556,18 @@ END
 	print <<END;
 	</tr>
 	<tr>
-		<td class='boldbase' width='20%'>$Lang::tr{'vpn local id'}:</td>
+		<td class='boldbase' width='20%'>@{[ _('Local ID:') ]}</td>
 		<td width='30%'>
 			<input type='text' name='LOCAL_ID' value='$cgiparams{'LOCAL_ID'}' size="25" />
 		</td>
-		<td class='boldbase' width='20%'>$Lang::tr{'vpn remote id'}:</td>
+		<td class='boldbase' width='20%'>@{[ _('Remote ID:') ]}</td>
 		<td width='30%'>
 			<input type='text' name='REMOTE_ID' value='$cgiparams{'REMOTE_ID'}' size="25" />
 		</td>
 	</tr>
 	<tr><td colspan="4"><br /></td></tr>
 	<tr>
-		<td class='boldbase' width='20%'>$Lang::tr{'remark title'}</td>
+		<td class='boldbase' width='20%'>@{[ _('Remark:') ]}</td>
 		<td colspan='3'>
 			<input type='text' name='REMARK' value='$cgiparams{'REMARK'}' maxlength='50' size="73" />
 		</td>
@@ -2575,45 +2575,45 @@ END
 END
 ;
 	if (!$cgiparams{'KEY'}) {
-		print "<tr><td colspan='3'><input type='checkbox' name='EDIT_ADVANCED' $checked{'EDIT_ADVANCED'}{'on'} /> $Lang::tr{'edit advanced settings when done'}</td></tr>";
+		print "<tr><td colspan='3'><input type='checkbox' name='EDIT_ADVANCED' $checked{'EDIT_ADVANCED'}{'on'} /> @{[ _('Edit advanced settings when done.') ]}</td></tr>";
 	}
 	print "</table>";
 	&Header::closebox();
 
 	if ($cgiparams{'TYPE'} eq 'net') {
-		&Header::openbox('100%', 'left', $Lang::tr{'ipsec settings'});
+		&Header::openbox('100%', 'left', _('IPsec Settings'));
 		print <<EOF;
 		<table width='100%'>
 			<tbody>
 				<tr>
-					<td class='boldbase' width='20%'>$Lang::tr{'mode'}:</td>
+					<td class='boldbase' width='20%'>@{[ _('Mode:') ]}</td>
 					<td width='30%'>
 						<select name='MODE'>
-							<option value='tunnel' $selected{'MODE'}{'tunnel'}>$Lang::tr{'ipsec mode tunnel'}</option>
-							<option value='transport' $selected{'MODE'}{'transport'}>$Lang::tr{'ipsec mode transport'}</option>
+							<option value='tunnel' $selected{'MODE'}{'tunnel'}>@{[ _('Tunnel') ]}</option>
+							<option value='transport' $selected{'MODE'}{'transport'}>@{[ _('Transport') ]}</option>
 						</select>
 					</td>
 					<td colspan='2'></td>
 				</tr>
 
 				<tr>
-					<td class='boldbase' width='20%'>$Lang::tr{'interface mode'}:</td>
+					<td class='boldbase' width='20%'>@{[ _('Interface Mode:') ]}</td>
 					<td width='30%'>
 						<select name='INTERFACE_MODE'>
-							<option value='' $selected{'INTERFACE_MODE'}{''}>$Lang::tr{'ipsec interface mode none'}</option>
-							<option value='gre' $selected{'INTERFACE_MODE'}{'gre'}>$Lang::tr{'ipsec interface mode gre'}</option>
-							<option value='vti' $selected{'INTERFACE_MODE'}{'vti'}>$Lang::tr{'ipsec interface mode vti'}</option>
+							<option value='' $selected{'INTERFACE_MODE'}{''}>@{[ _('- None (Default) -') ]}</option>
+							<option value='gre' $selected{'INTERFACE_MODE'}{'gre'}>@{[ _('GRE') ]}</option>
+							<option value='vti' $selected{'INTERFACE_MODE'}{'vti'}>@{[ _('VTI') ]}</option>
 						</select>
 					</td>
 
-					<td class='boldbase' width='20%'>$Lang::tr{'ip address'}/$Lang::tr{'subnet mask'}:</td>
+					<td class='boldbase' width='20%'>@{[ _('IP Address') ]}/@{[ _('Subnet Mask:') ]}</td>
 					<td width='30%'>
 						<input type="text" name="INTERFACE_ADDRESS" value="$cgiparams{'INTERFACE_ADDRESS'}">
 					</td>
 				</tr>
 
 				<tr>
-					<td class='boldbase' width='20%'>$Lang::tr{'mtu'}:</td>
+					<td class='boldbase' width='20%'>@{[ _('MTU:') ]}</td>
 					<td width='30%'>
 						<input type="number" name="INTERFACE_MTU" value="$cgiparams{'INTERFACE_MTU'}" min="576" max="9000">
 					</td>
@@ -2626,10 +2626,10 @@ EOF
 	}
 
 	if ($cgiparams{'KEY'} && $cgiparams{'AUTH'} eq 'psk') {
-		&Header::openbox('100%', 'left', $Lang::tr{'authentication'});
+		&Header::openbox('100%', 'left', _('Authentication:'));
 		print <<END
 		<table width='100%' cellpadding='0' cellspacing='5' border='0'>
-		<tr><td class='base' width='50%'>$Lang::tr{'use a pre-shared key'}</td>
+		<tr><td class='base' width='50%'>@{[ _('Use a Pre-Shared Key:') ]}</td>
 			<td class='base' width='50%'><input type='password' name='PSK' size='30' value='$cgiparams{'PSK'}' /></td>
 		</tr>
 		</table>
@@ -2638,48 +2638,48 @@ END
 		&Header::closebox();
 	} elsif (! $cgiparams{'KEY'}) {
 		my $cakeydisabled = ( ! -f "${General::swroot}/private/cakey.pem" ) ? "disabled='disabled'" : '';
-		$cgiparams{'CERT_NAME'} = $Lang::tr{'vpn no full pki'} if ($cakeydisabled);
+		$cgiparams{'CERT_NAME'} = _('Missing private key to generate certificate') if ($cakeydisabled);
 		my $cacrtdisabled = ( ! -f "${General::swroot}/ca/cacert.pem" ) ? "disabled='disabled'" : '';
 
-		&Header::openbox('100%', 'left', $Lang::tr{'authentication'});
+		&Header::openbox('100%', 'left', _('Authentication:'));
 		print <<END
 		<table width='100%' cellpadding='0' cellspacing='5' border='0'>
 		<tr><td width='5%'><input type='radio' name='AUTH' value='psk' $checked{'AUTH'}{'psk'} /></td>
-			<td class='base' width='55%'>$Lang::tr{'use a pre-shared key'}</td>
+			<td class='base' width='55%'>@{[ _('Use a Pre-Shared Key:') ]}</td>
 			<td class='base' width='40%'><input type='password' name='PSK' size='30' value='$cgiparams{'PSK'}' /></td></tr>
 		<tr><td colspan='3' bgcolor='#000000'></td></tr>
 		<tr><td><input type='radio' name='AUTH' value='certreq' $checked{'AUTH'}{'certreq'} $cakeydisabled /></td>
-			<td class='base'><hr />$Lang::tr{'upload a certificate request'}</td>
+			<td class='base'><hr />@{[ _('Upload a Certificate Request:') ]}</td>
 			<td class='base' rowspan='3' valign='middle'><input type='file' name='FH' size='30' $cacrtdisabled /></td></tr>
 		<tr><td><input type='radio' name='AUTH' value='certfile' $checked{'AUTH'}{'certfile'} $cacrtdisabled /></td>
-			<td class='base'>$Lang::tr{'upload a certificate'}</td></tr>
+			<td class='base'>@{[ _('Upload a Certificate:') ]}</td></tr>
 		<tr><td><input type='radio' name='AUTH' value='pkcs12' $cacrtdisabled /></td>
-			<td class='base'>$Lang::tr{'upload p12 file'} $Lang::tr{'pkcs12 file password'}:<input type='password' name='P12_PASS'/></td></tr>
+			<td class='base'>@{[ _('Upload PKCS12 File') ]} @{[ _('PKCS12 File Password:') ]}<input type='password' name='P12_PASS'/></td></tr>
 		<tr><td><input type='radio' name='AUTH' value='auth-dn' $checked{'AUTH'}{'auth-dn'} $cacrtdisabled /></td>
-			<td class='base'><hr />$Lang::tr{'vpn auth-dn'}</td></tr>
+			<td class='base'><hr />@{[ _('Peer is identified by either IPV4_ADDR, FQDN, USER_FQDN or DER_ASN1_DN string in remote ID field') ]}</td></tr>
 		<tr><td colspan='3' bgcolor='#000000'></td></tr>
 		<tr><td><input type='radio' name='AUTH' value='certgen' $checked{'AUTH'}{'certgen'} $cakeydisabled /></td>
-			<td class='base'><hr />$Lang::tr{'generate a certificate'}</td><td>&nbsp;</td></tr>
+			<td class='base'><hr />@{[ _('Generate a Certificate:') ]}</td><td>&nbsp;</td></tr>
 		<tr><td>&nbsp;</td>
-			<td class='base'>$Lang::tr{'users fullname or system hostname'}:&nbsp;<img src='/blob.gif' alt='*' /></td>
+			<td class='base'>@{[ _('User\'s Full Name or System Hostname:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
 			<td class='base' nowrap='nowrap'><input type='text' name='CERT_NAME' value='$cgiparams{'CERT_NAME'}' size='32' $cakeydisabled /></td></tr>
 		<tr><td>&nbsp;</td>
-			<td class='base'>$Lang::tr{'users email'}:</td>
+			<td class='base'>@{[ _('User\'s Email Address:') ]}</td>
 			<td class='base' nowrap='nowrap'><input type='text' name='CERT_EMAIL' value='$cgiparams{'CERT_EMAIL'}' size='32' $cakeydisabled /></td></tr>
 		<tr><td>&nbsp;</td>
-			<td class='base'>$Lang::tr{'users department'}:</td>
+			<td class='base'>@{[ _('User\'s Department:') ]}</td>
 			<td class='base' nowrap='nowrap'><input type='text' name='CERT_OU' value='$cgiparams{'CERT_OU'}' size='32' $cakeydisabled /></td></tr>
 		<tr><td>&nbsp;</td>
-			<td class='base'>$Lang::tr{'organization name'}:&nbsp;<img src='/blob.gif' alt='*' /></td>
+			<td class='base'>@{[ _('Organization Name:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
 			<td class='base' nowrap='nowrap'><input type='text' name='CERT_ORGANIZATION' value='$cgiparams{'CERT_ORGANIZATION'}' size='32' $cakeydisabled /></td></tr>
 		<tr><td>&nbsp;</td>
-			<td class='base'>$Lang::tr{'city'}:</td>
+			<td class='base'>@{[ _('City:') ]}</td>
 			<td class='base' nowrap='nowrap'><input type='text' name='CERT_CITY' value='$cgiparams{'CERT_CITY'}' size='32' $cakeydisabled /></td></tr>
 		<tr><td>&nbsp;</td>
-			<td class='base'>$Lang::tr{'state or province'}:</td>
+			<td class='base'>@{[ _('State or Province:') ]}</td>
 			<td class='base' nowrap='nowrap'><input type='text' name='CERT_STATE' value='$cgiparams{'CERT_STATE'}' size='32' $cakeydisabled /></td></tr>
 		<tr><td>&nbsp;</td>
-			<td class='base'>$Lang::tr{'country'}:</td>
+			<td class='base'>@{[ _('Country:') ]}</td>
 			<td class='base'><select name='CERT_COUNTRY' $cakeydisabled>
 END
 ;
@@ -2693,12 +2693,12 @@ END
 		print <<END
 			</select></td></tr>
 
-		<tr><td>&nbsp;</td><td class='base'>$Lang::tr{'vpn subjectaltname'} (subjectAltName=email:*,URI:*,DNS:*,RID:*)</td>
+		<tr><td>&nbsp;</td><td class='base'>@{[ _('SubjectAlternativeName') ]} (subjectAltName=email:*,URI:*,DNS:*,RID:*)</td>
 			<td class='base' nowrap='nowrap'><input type='text' name='SUBJECTALTNAME' value='$cgiparams{'SUBJECTALTNAME'}' size='32' $cakeydisabled /></td></tr>
 		<tr><td>&nbsp;</td>
-			<td class='base'>$Lang::tr{'pkcs12 file password'}:&nbsp;<img src='/blob.gif' alt='*' /></td>
+			<td class='base'>@{[ _('PKCS12 File Password:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
 			<td class='base' nowrap='nowrap'><input type='password' name='CERT_PASS1' value='$cgiparams{'CERT_PASS1'}' size='32' $cakeydisabled /></td></tr>
-		<tr><td>&nbsp;</td><td class='base'>$Lang::tr{'pkcs12 file password'}&nbsp;($Lang::tr{'confirmation'}):&nbsp;<img src='/blob.gif' alt='*' /></td>
+		<tr><td>&nbsp;</td><td class='base'>@{[ _('PKCS12 File Password') ]}&nbsp;(@{[ _('Confirmation') ]}):&nbsp;<img src='/blob.gif' alt='*' /></td>
 			<td class='base' nowrap='nowrap'><input type='password' name='CERT_PASS2' value='$cgiparams{'CERT_PASS2'}' size='32' $cakeydisabled /></td></tr>
 		</table>
 END
@@ -2706,11 +2706,11 @@ END
 		&Header::closebox();
 	}
 
-	print "<div align='center'><input type='submit' name='ACTION' value='$Lang::tr{'save'}' />";
+	print "<div align='center'><input type='submit' name='ACTION' value='@{[ _('Save') ]}' />";
 	if ($cgiparams{'KEY'}) {
-		print "<input type='submit' name='ACTION' value='$Lang::tr{'advanced'}' />";
+		print "<input type='submit' name='ACTION' value='@{[ _('Advanced') ]}' />";
 	}
-	print "<input type='submit' name='ACTION' value='$Lang::tr{'cancel'}' /></div></form>";
+	print "<input type='submit' name='ACTION' value='@{[ _('Cancel') ]}' /></div></form>";
 	&Header::closebigbox();
 	&Header::closepage();
 	exit (0);
@@ -2721,96 +2721,96 @@ END
 ###
 ### Advanced settings
 ###
-if(($cgiparams{'ACTION'} eq $Lang::tr{'advanced'}) ||
-	($cgiparams{'ACTION'} eq $Lang::tr{'save'} && $cgiparams{'ADVANCED'} eq 'yes')) {
+if(($cgiparams{'ACTION'} eq _('Advanced')) ||
+	($cgiparams{'ACTION'} eq _('Save') && $cgiparams{'ADVANCED'} eq 'yes')) {
 	&General::readhash("${General::swroot}/vpn/settings", \%vpnsettings);
 	&General::readhasharray("${General::swroot}/vpn/config", \%confighash);
 	if (! $confighash{$cgiparams{'KEY'}}) {
-		$errormessage = $Lang::tr{'invalid key'};
+		$errormessage = _('Invalid key.');
 		goto ADVANCED_END;
 	}
 
-	if ($cgiparams{'ACTION'} eq $Lang::tr{'save'}) {
+	if ($cgiparams{'ACTION'} eq _('Save')) {
 		my @temp = split('\|', $cgiparams{'IKE_ENCRYPTION'});
 		if ($#temp < 0) {
-			$errormessage = $Lang::tr{'invalid input'};
+			$errormessage = _('Invalid Input');
 			goto ADVANCED_ERROR;
 		}
 		foreach my $val (@temp) {
 			if ($val !~ /^(aes(256|192|128)(gcm(128|96|64))?|3des|chacha20poly1305|camellia(256|192|128))$/) {
-				$errormessage = $Lang::tr{'invalid input'};
+				$errormessage = _('Invalid Input');
 				goto ADVANCED_ERROR;
 			}
 		}
 		@temp = split('\|', $cgiparams{'IKE_INTEGRITY'});
 		if ($#temp < 0) {
-			$errormessage = $Lang::tr{'invalid input'};
+			$errormessage = _('Invalid Input');
 			goto ADVANCED_ERROR;
 		}
 		foreach my $val (@temp) {
 			if ($val !~ /^(sha2_(512|384|256)|sha|md5|aesxcbc)$/) {
-				$errormessage = $Lang::tr{'invalid input'};
+				$errormessage = _('Invalid Input');
 				goto ADVANCED_ERROR;
 			}
 		}
 		@temp = split('\|', $cgiparams{'IKE_GROUPTYPE'});
 		if ($#temp < 0) {
-			$errormessage = $Lang::tr{'invalid input'};
+			$errormessage = _('Invalid Input');
 			goto ADVANCED_ERROR;
 		}
 		foreach my $val (@temp) {
 			if ($val !~ /^(x25519-ke1_mlkem(1024|768|512)|curve448|curve25519|e521|e384|e256|e224|e192|e512bp|e384bp|e256bp|e224bp|768|1024|1536|2048|3072|4096|6144|8192)$/) {
-				$errormessage = $Lang::tr{'invalid input'};
+				$errormessage = _('Invalid Input');
 				goto ADVANCED_ERROR;
 			}
 		}
 		if ($cgiparams{'IKE_LIFETIME'} !~ /^\d+$/) {
-			$errormessage = $Lang::tr{'invalid input for ike lifetime'};
+			$errormessage = _('Invalid Input for IKE Lifetime');
 			goto ADVANCED_ERROR;
 		}
 		if ($cgiparams{'IKE_LIFETIME'} < 1 || $cgiparams{'IKE_LIFETIME'} > 24) {
-			$errormessage = $Lang::tr{'ike lifetime should be between 1 and 24 hours'};
+			$errormessage = _('IKE lifetime should be between 1 and 24 hours.');
 			goto ADVANCED_ERROR;
 		}
 		@temp = split('\|', $cgiparams{'ESP_ENCRYPTION'});
 		if ($#temp < 0) {
-			$errormessage = $Lang::tr{'invalid input'};
+			$errormessage = _('Invalid Input');
 			goto ADVANCED_ERROR;
 		}
 		foreach my $val (@temp) {
 			if ($val !~ /^(aes(256|192|128)(gcm(128|96|64))?|3des|chacha20poly1305|camellia(256|192|128))$/) {
-				$errormessage = $Lang::tr{'invalid input'};
+				$errormessage = _('Invalid Input');
 				goto ADVANCED_ERROR;
 			}
 		}
 		@temp = split('\|', $cgiparams{'ESP_INTEGRITY'});
 		if ($#temp < 0) {
-			$errormessage = $Lang::tr{'invalid input'};
+			$errormessage = _('Invalid Input');
 			goto ADVANCED_ERROR;
 		}
 		foreach my $val (@temp) {
 			if ($val !~ /^(sha2_(512|384|256)|sha1|md5|aesxcbc)$/) {
-				$errormessage = $Lang::tr{'invalid input'};
+				$errormessage = _('Invalid Input');
 				goto ADVANCED_ERROR;
 			}
 		}
 		@temp = split('\|', $cgiparams{'ESP_GROUPTYPE'});
 		if ($#temp < 0) {
-			$errormessage = $Lang::tr{'invalid input'};
+			$errormessage = _('Invalid Input');
 			goto ADVANCED_ERROR;
 		}
 		foreach my $val (@temp) {
 			if ($val !~ /^(x25519-ke1_mlkem(1024|768|512)|curve448|curve25519|e521|e384|e256|e224|e192|e512bp|e384bp|e256bp|e224bp|768|1024|1536|2048|3072|4096|6144|8192|none)$/) {
-				$errormessage = $Lang::tr{'invalid input'};
+				$errormessage = _('Invalid Input');
 				goto ADVANCED_ERROR;
 			}
 		}
 		if ($cgiparams{'ESP_KEYLIFE'} !~ /^\d+$/) {
-			$errormessage = $Lang::tr{'invalid input for esp keylife'};
+			$errormessage = _('Invalid Input for ESP Keylife');
 			goto ADVANCED_ERROR;
 		}
 		if ($cgiparams{'ESP_KEYLIFE'} < 1 || $cgiparams{'ESP_KEYLIFE'} > 24) {
-			$errormessage = $Lang::tr{'esp keylife should be between 1 and 24 hours'};
+			$errormessage = _('ESP keylife should be between 1 and 24 hours.');
 			goto ADVANCED_ERROR;
 		}
 
@@ -2818,22 +2818,22 @@ if(($cgiparams{'ACTION'} eq $Lang::tr{'advanced'}) ||
 			($cgiparams{'FORCE_MOBIKE'} !~ /^(|on|off)$/) ||
 			($cgiparams{'ONLY_PROPOSED'} !~ /^(|on|off)$/) ||
 			($cgiparams{'PFS'} !~ /^(|on|off)$/)) {
-			$errormessage = $Lang::tr{'invalid input'};
+			$errormessage = _('Invalid Input');
 			goto ADVANCED_ERROR;
 		}
 
 		if ($cgiparams{'DPD_DELAY'} !~ /^\d+$/) {
-			$errormessage = $Lang::tr{'invalid input for dpd delay'};
+			$errormessage = _('Invalid Input for DPD Delay');
 			goto ADVANCED_ERROR;
 		}
 
 		if ($cgiparams{'DPD_TIMEOUT'} !~ /^\d+$/) {
-			$errormessage = $Lang::tr{'invalid input for dpd timeout'};
+			$errormessage = _('Invalid Input for DPD Timeout');
 			goto ADVANCED_ERROR;
 		}
 
 		if ($cgiparams{'INACTIVITY_TIMEOUT'} !~ /^\d+$/) {
-			$errormessage = $Lang::tr{'invalid input for inactivity timeout'};
+			$errormessage = _('Invalid Input for Inactivity Timeout');
 			goto ADVANCED_ERROR;
 		}
 
@@ -3027,24 +3027,24 @@ if(($cgiparams{'ACTION'} eq $Lang::tr{'advanced'}) ||
 	$selected{'INACTIVITY_TIMEOUT'}{$cgiparams{'INACTIVITY_TIMEOUT'}} = "selected";
 
 	&Header::showhttpheaders();
-	&Header::openpage($Lang::tr{'ipsec'}, 1, '');
+	&Header::openpage(_('IPsec'), 1, '');
 	&Header::openbigbox('100%', 'left', '', $errormessage);
 
 	if ($errormessage) {
-		&Header::openbox('100%', 'left', $Lang::tr{'error messages'});
+		&Header::openbox('100%', 'left', _('Error Messages'));
 		print "<class name='base'>$errormessage";
 		print "&nbsp;</class>";
 		&Header::closebox();
 	}
 
 	if ($warnmessage) {
-		&Header::openbox('100%', 'left', $Lang::tr{'warning messages'});
+		&Header::openbox('100%', 'left', _('Warning Messages'));
 		print "<class name='base'>$warnmessage";
 		print "&nbsp;</class>";
 		&Header::closebox();
 	}
 
-	&Header::openbox('100%', 'left', "$Lang::tr{'advanced'}:");
+	&Header::openbox('100%', 'left', "@{[ _('Advanced:') ]}");
 	print <<EOF;
 	<form method='post' enctype='multipart/form-data' action='$ENV{'SCRIPT_NAME'}'>
 	<input type='hidden' name='ADVANCED' value='yes' />
@@ -3060,7 +3060,7 @@ if(($cgiparams{'ACTION'} eq $Lang::tr{'advanced'}) ||
 	</thead>
 	<tbody>
 		<tr>
-			<td>$Lang::tr{'vpn keyexchange'}:</td>
+			<td>@{[ _('Key Exchange:') ]}</td>
 			<td>
 				<select name='IKE_VERSION'>
 					<option value='ikev2' $selected{'IKE_VERSION'}{'ikev2'}>IKEv2</option>
@@ -3070,7 +3070,7 @@ if(($cgiparams{'ACTION'} eq $Lang::tr{'advanced'}) ||
 			<td></td>
 		</tr>
 		<tr>
-			<td class='boldbase' width="15%">$Lang::tr{'encryption'}</td>
+			<td class='boldbase' width="15%">@{[ _('Encryption:') ]}</td>
 			<td class='boldbase'>
 				<select name='IKE_ENCRYPTION' multiple='multiple' size='6' style='width: 100%'>
 					<option value='chacha20poly1305' $checked{'IKE_ENCRYPTION'}{'chacha20poly1305'}>256 bit ChaCha20-Poly1305/128 bit ICV</option>
@@ -3089,7 +3089,7 @@ if(($cgiparams{'ACTION'} eq $Lang::tr{'advanced'}) ||
 					<option value='aes128gcm64' $checked{'IKE_ENCRYPTION'}{'aes128gcm64'}>128 bit AES-GCM/64 bit ICV</option>
 					<option value='aes128' $checked{'IKE_ENCRYPTION'}{'aes128'}>128 bit AES-CBC</option>
 					<option value='camellia128' $checked{'IKE_ENCRYPTION'}{'camellia128'}>128 bit Camellia-CBC</option>
-					<option value='3des' $checked{'IKE_ENCRYPTION'}{'3des'}>168 bit 3DES-EDE-CBC ($Lang::tr{'vpn weak'})</option>
+					<option value='3des' $checked{'IKE_ENCRYPTION'}{'3des'}>168 bit 3DES-EDE-CBC (@{[ _('Weak') ]})</option>
 				</select>
 			</td>
 			<td class='boldbase'>
@@ -3110,21 +3110,21 @@ if(($cgiparams{'ACTION'} eq $Lang::tr{'advanced'}) ||
 					<option value='aes128gcm64' $checked{'ESP_ENCRYPTION'}{'aes128gcm64'}>128 bit AES-GCM/64 bit ICV</option>
 					<option value='aes128' $checked{'ESP_ENCRYPTION'}{'aes128'}>128 bit AES-CBC</option>
 					<option value='camellia128' $checked{'ESP_ENCRYPTION'}{'camellia128'}>128 bit Camellia-CBC</option>
-					<option value='3des' $checked{'ESP_ENCRYPTION'}{'3des'}>168 bit 3DES-EDE-CBC ($Lang::tr{'vpn weak'})</option>
+					<option value='3des' $checked{'ESP_ENCRYPTION'}{'3des'}>168 bit 3DES-EDE-CBC (@{[ _('Weak') ]})</option>
 				</select>
 			</td>
 		</tr>
 
 		<tr>
-			<td class='boldbase' width="15%">$Lang::tr{'integrity'}</td>
+			<td class='boldbase' width="15%">@{[ _('Integrity:') ]}</td>
 			<td class='boldbase'>
 				<select name='IKE_INTEGRITY' multiple='multiple' size='6' style='width: 100%'>
 					<option value='sha2_512' $checked{'IKE_INTEGRITY'}{'sha2_512'}>SHA2 512 bit</option>
 					<option value='sha2_384' $checked{'IKE_INTEGRITY'}{'sha2_384'}>SHA2 384 bit</option>
 					<option value='sha2_256' $checked{'IKE_INTEGRITY'}{'sha2_256'}>SHA2 256 bit</option>
 					<option value='aesxcbc' $checked{'IKE_INTEGRITY'}{'aesxcbc'}>AES XCBC</option>
-					<option value='sha' $checked{'IKE_INTEGRITY'}{'sha'}>SHA1 ($Lang::tr{'vpn weak'})</option>
-					<option value='md5' $checked{'IKE_INTEGRITY'}{'md5'}>MD5 ($Lang::tr{'vpn broken'})</option>
+					<option value='sha' $checked{'IKE_INTEGRITY'}{'sha'}>SHA1 (@{[ _('Weak') ]})</option>
+					<option value='md5' $checked{'IKE_INTEGRITY'}{'md5'}>MD5 (@{[ _('Broken') ]})</option>
 				</select>
 			</td>
 			<td class='boldbase'>
@@ -3133,22 +3133,22 @@ if(($cgiparams{'ACTION'} eq $Lang::tr{'advanced'}) ||
 					<option value='sha2_384' $checked{'ESP_INTEGRITY'}{'sha2_384'}>SHA2 384 bit</option>
 					<option value='sha2_256' $checked{'ESP_INTEGRITY'}{'sha2_256'}>SHA2 256 bit</option>
 					<option value='aesxcbc' $checked{'ESP_INTEGRITY'}{'aesxcbc'}>AES XCBC</option>
-					<option value='sha1' $checked{'ESP_INTEGRITY'}{'sha1'}>SHA1 ($Lang::tr{'vpn weak'})</option>
-					<option value='md5' $checked{'ESP_INTEGRITY'}{'md5'}>MD5 ($Lang::tr{'vpn broken'})</option>
+					<option value='sha1' $checked{'ESP_INTEGRITY'}{'sha1'}>SHA1 (@{[ _('Weak') ]})</option>
+					<option value='md5' $checked{'ESP_INTEGRITY'}{'md5'}>MD5 (@{[ _('Broken') ]})</option>
 				</select>
 			</td>
 		</tr>
 		<tr>
-			<td class='boldbase' width="15%">$Lang::tr{'lifetime'}&nbsp;<img src='/blob.gif' alt='*' /></td>
+			<td class='boldbase' width="15%">@{[ _('Lifetime:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
 			<td class='boldbase'>
-				<input type='text' name='IKE_LIFETIME' value='$cgiparams{'IKE_LIFETIME'}' size='5' /> $Lang::tr{'hours'}
+				<input type='text' name='IKE_LIFETIME' value='$cgiparams{'IKE_LIFETIME'}' size='5' /> @{[ _('Hours') ]}
 			</td>
 			<td class='boldbase'>
-				<input type='text' name='ESP_KEYLIFE' value='$cgiparams{'ESP_KEYLIFE'}' size='5' /> $Lang::tr{'hours'}
+				<input type='text' name='ESP_KEYLIFE' value='$cgiparams{'ESP_KEYLIFE'}' size='5' /> @{[ _('Hours') ]}
 			</td>
 		</tr>
 		<tr>
-			<td class='boldbase' width="15%">$Lang::tr{'grouptype'}</td>
+			<td class='boldbase' width="15%">@{[ _('Group Type:') ]}</td>
 			<td class='boldbase'>
 				<select name='IKE_GROUPTYPE' multiple='multiple' size='6' style='width: 100%'>
 					<option value='x25519-ke1_mlkem1024' $checked{'IKE_GROUPTYPE'}{'x25519-ke1_mlkem1024'}>Curve 25519 x ML-KEM 1024 (256 bit)</option>
@@ -3169,10 +3169,10 @@ if(($cgiparams{'ACTION'} eq $Lang::tr{'advanced'}) ||
 					<option value='6144' $checked{'IKE_GROUPTYPE'}{'6144'}>MODP-6144</option>
 					<option value='4096' $checked{'IKE_GROUPTYPE'}{'4096'}>MODP-4096</option>
 					<option value='3072' $checked{'IKE_GROUPTYPE'}{'3072'}>MODP-3072</option>
-					<option value='2048' $checked{'IKE_GROUPTYPE'}{'2048'}>MODP-2048 ($Lang::tr{'vpn weak'})</option>
-					<option value='1536' $checked{'IKE_GROUPTYPE'}{'1536'}>MODP-1536 ($Lang::tr{'vpn broken'})</option>
-					<option value='1024' $checked{'IKE_GROUPTYPE'}{'1024'}>MODP-1024 ($Lang::tr{'vpn broken'})</option>
-					<option value='768' $checked{'IKE_GROUPTYPE'}{'768'}>MODP-768 ($Lang::tr{'vpn broken'})</option>
+					<option value='2048' $checked{'IKE_GROUPTYPE'}{'2048'}>MODP-2048 (@{[ _('Weak') ]})</option>
+					<option value='1536' $checked{'IKE_GROUPTYPE'}{'1536'}>MODP-1536 (@{[ _('Broken') ]})</option>
+					<option value='1024' $checked{'IKE_GROUPTYPE'}{'1024'}>MODP-1024 (@{[ _('Broken') ]})</option>
+					<option value='768' $checked{'IKE_GROUPTYPE'}{'768'}>MODP-768 (@{[ _('Broken') ]})</option>
 				</select>
 			</td>
 			<td class='boldbase'>
@@ -3195,11 +3195,11 @@ if(($cgiparams{'ACTION'} eq $Lang::tr{'advanced'}) ||
 					<option value='6144' $checked{'ESP_GROUPTYPE'}{'6144'}>MODP-6144</option>
 					<option value='4096' $checked{'ESP_GROUPTYPE'}{'4096'}>MODP-4096</option>
 					<option value='3072' $checked{'ESP_GROUPTYPE'}{'3072'}>MODP-3072</option>
-					<option value='2048' $checked{'ESP_GROUPTYPE'}{'2048'}>MODP-2048 ($Lang::tr{'vpn weak'})</option>
-					<option value='1536' $checked{'ESP_GROUPTYPE'}{'1536'}>MODP-1536 ($Lang::tr{'vpn broken'})</option>
-					<option value='1024' $checked{'ESP_GROUPTYPE'}{'1024'}>MODP-1024 ($Lang::tr{'vpn broken'})</option>
-					<option value='768' $checked{'ESP_GROUPTYPE'}{'768'}>MODP-768 ($Lang::tr{'vpn broken'})</option>
-					<option value='none' $checked{'ESP_GROUPTYPE'}{'none'}>- $Lang::tr{'none'} -</option>
+					<option value='2048' $checked{'ESP_GROUPTYPE'}{'2048'}>MODP-2048 (@{[ _('Weak') ]})</option>
+					<option value='1536' $checked{'ESP_GROUPTYPE'}{'1536'}>MODP-1536 (@{[ _('Broken') ]})</option>
+					<option value='1024' $checked{'ESP_GROUPTYPE'}{'1024'}>MODP-1024 (@{[ _('Broken') ]})</option>
+					<option value='768' $checked{'ESP_GROUPTYPE'}{'768'}>MODP-768 (@{[ _('Broken') ]})</option>
+					<option value='none' $checked{'ESP_GROUPTYPE'}{'none'}>- @{[ _('None', 'group type') ]} -</option>
 				</select>
 			</td>
 		</tr>
@@ -3208,14 +3208,14 @@ if(($cgiparams{'ACTION'} eq $Lang::tr{'advanced'}) ||
 
 	<br><br>
 
-	<h2>$Lang::tr{'dead peer detection'}</h2>
+	<h2>@{[ _('Dead Peer Detection') ]}</h2>
 
 	<table width="100%">
 	<tr>
-		<td width="15%">$Lang::tr{'dpd action'}:</td>
+		<td width="15%">@{[ _('Dead Peer Detection Action:') ]}</td>
 		<td>
 			<select name='DPD_ACTION'>
-				<option value='none' $selected{'DPD_ACTION'}{'none'}>- $Lang::tr{'disabled'} -</option>
+				<option value='none' $selected{'DPD_ACTION'}{'none'}>- @{[ _('Disabled') ]} -</option>
 				<option value='clear' $selected{'DPD_ACTION'}{'clear'}>clear</option>
 				<option value='hold' $selected{'DPD_ACTION'}{'hold'}>hold</option>
 				<option value='restart' $selected{'DPD_ACTION'}{'restart'}>restart</option>
@@ -3223,13 +3223,13 @@ if(($cgiparams{'ACTION'} eq $Lang::tr{'advanced'}) ||
 		</td>
 	</tr>
 	<tr>
-		<td width="15%">$Lang::tr{'dpd timeout'}:&nbsp;<img src='/blob.gif' alt='*' /></td>
+		<td width="15%">@{[ _('Timeout:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
 		<td>
 			<input type='text' name='DPD_TIMEOUT' size='5' value='$cgiparams{'DPD_TIMEOUT'}' />
 		</td>
 	</tr>
 	<tr>
-		<td width="15%">$Lang::tr{'dpd delay'}:&nbsp;<img src='/blob.gif' alt='*' /></td>
+		<td width="15%">@{[ _('Delay:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
 		<td>
 			<input type='text' name='DPD_DELAY' size='5' value='$cgiparams{'DPD_DELAY'}' />
 		</td>
@@ -3243,15 +3243,15 @@ if(($cgiparams{'ACTION'} eq $Lang::tr{'advanced'}) ||
 		<td>
 			<label>
 				<input type='checkbox' name='ONLY_PROPOSED' $checked{'ONLY_PROPOSED'} />
-				IKE+ESP: $Lang::tr{'use only proposed settings'}
+				IKE+ESP: @{[ _('Use only proposed settings.') ]}
 			</label>
 		</td>
 		<td>
-			<label>$Lang::tr{'vpn start action'}</label>
+			<label>@{[ _('Start Action') ]}</label>
 			<select name="START_ACTION">
-				<option value="route" $selected{'START_ACTION'}{'route'}>$Lang::tr{'vpn start action route'}</option>
-				<option value="start" $selected{'START_ACTION'}{'start'}>$Lang::tr{'vpn start action start'}</option>
-				<option value="add"   $selected{'START_ACTION'}{'add'}  >$Lang::tr{'vpn start action add'}</option>
+				<option value="route" $selected{'START_ACTION'}{'route'}>@{[ _('On Demand') ]}</option>
+				<option value="start" $selected{'START_ACTION'}{'start'}>@{[ _('Always On') ]}</option>
+				<option value="add"   $selected{'START_ACTION'}{'add'}  >@{[ _('Wait for Connection Initiation') ]}</option>
 			</select>
 		</td>
 	</tr>
@@ -3259,11 +3259,11 @@ if(($cgiparams{'ACTION'} eq $Lang::tr{'advanced'}) ||
 		<td>
 			<label>
 				<input type='checkbox' name='PFS' $checked{'PFS'} />
-				$Lang::tr{'pfs yes no'}
+				@{[ _('Perfect Forward Secrecy (PFS)') ]}
 			</label>
 		</td>
 		<td>
-			<label>$Lang::tr{'vpn inactivity timeout'}</label>
+			<label>@{[ _('Inactivity Timeout') ]}</label>
 			<select name="INACTIVITY_TIMEOUT">
 EOF
 	foreach my $t (sort { $a <=> $b } keys %INACTIVITY_TIMEOUTS) {
@@ -3279,7 +3279,7 @@ EOF
 		<td colspan="2">
 			<label>
 				<input type='checkbox' name='COMPRESSION' $checked{'COMPRESSION'} />
-				$Lang::tr{'vpn payload compression'}
+				@{[ _('Negotiate Payload Compression') ]}
 			</label>
 		</td>
 	</tr>
@@ -3287,15 +3287,15 @@ EOF
 		<td colspan="2">
 			<label>
 				<input type='checkbox' name='FORCE_MOBIKE' $checked{'FORCE_MOBIKE'} />
-				$Lang::tr{'vpn force mobike'}
+				@{[ _('Force Using MOBIKE (only IKEv2)') ]}
 			</label>
 		</td>
 	</tr>
 	<tr>
-		<td align='left'><img src='/blob.gif' align='top' alt='*' />&nbsp;$Lang::tr{'required field'}</td>
+		<td align='left'><img src='/blob.gif' align='top' alt='*' />&nbsp;@{[ _('Required Field') ]}</td>
 		<td align='right'>
-			<input type='submit' name='ACTION' value='$Lang::tr{'save'}' />
-			<input type='submit' name='ACTION' value='$Lang::tr{'cancel'}' />
+			<input type='submit' name='ACTION' value='@{[ _('Save') ]}' />
+			<input type='submit' name='ACTION' value='@{[ _('Cancel') ]}' />
 		</td>
 	</tr>
 	</table></form>
@@ -3325,48 +3325,48 @@ EOF
 	$checked{'ENABLED'} = $cgiparams{'ENABLED'} eq 'on' ? "checked='checked'" : '';
 
 	&Header::showhttpheaders();
-	&Header::openpage($Lang::tr{'ipsec'}, 1, '');
+	&Header::openpage(_('IPsec'), 1, '');
 	&Header::openbigbox('100%', 'left', '', $errormessage);
 
 	if ($errormessage) {
-		&Header::openbox('100%', 'left', $Lang::tr{'error messages'});
+		&Header::openbox('100%', 'left', _('Error Messages'));
 		print "<class name='base'>$errormessage\n";
 		print "&nbsp;</class>\n";
 		&Header::closebox();
 	}
 
 	if ($warnmessage) {
-		&Header::openbox('100%', 'left', $Lang::tr{'warning messages'});
+		&Header::openbox('100%', 'left', _('Warning Messages'));
 		print "$warnmessage<br>";
-		print "$Lang::tr{'fwdfw warn1'}<br>";
+		print "@{[ _('This might lead to firewall rules which are applied to networks for which they are not intended to be.') ]}<br>";
 		&Header::closebox();
-		print"<center><form method='post'><input type='submit' name='ACTION' value='$Lang::tr{'ok'}' style='width: 5em;'></form>";
+		print"<center><form method='post'><input type='submit' name='ACTION' value='@{[ _('OK') ]}' style='width: 5em;'></form>";
 		&Header::closepage();
 		exit 0;
 	}
 
-	&Header::openbox('100%', 'left', $Lang::tr{'global settings'});
+	&Header::openbox('100%', 'left', _('Global Settings'));
 	print <<END
 	<form method='post' action='$ENV{'SCRIPT_NAME'}'>
 	<table width='100%'>
 		<tr>
 			<td width='60%' class='base'>
-				$Lang::tr{'enabled'}
+				@{[ _('Enabled:') ]}
 			</td>
 			<td width="40%">
 				<input type='checkbox' name='ENABLED' $checked{'ENABLED'} />
 			</td>
 		</tr>
 		<tr>
-			<td class='base' nowrap='nowrap' width="60%">$Lang::tr{'ipsec roadwarrior endpoint'}:</td>
+			<td class='base' nowrap='nowrap' width="60%">@{[ _('Host-to-Net Endpoint:') ]}</td>
 			<td width="40%"><input type='text' name='RW_ENDPOINT' value='$cgiparams{'RW_ENDPOINT'}' /></td>
 		</tr>
 		<tr>
-			<td class='base' nowrap='nowrap' width="60%">$Lang::tr{'host to net vpn'}:</td>
+			<td class='base' nowrap='nowrap' width="60%">@{[ _('Host-to-Net Virtual Private Network (RoadWarrior):') ]}</td>
 			<td width="40%"><input type='text' name='RW_NET' value='$cgiparams{'RW_NET'}' /></td>
 		</tr>
 		<tr>
-			<td width='100%' colspan="2" align='right' class='base'><input type='submit' name='ACTION' value='$Lang::tr{'save'}' /></td>
+			<td width='100%' colspan="2" align='right' class='base'><input type='submit' name='ACTION' value='@{[ _('Save') ]}' /></td>
 		</tr>
 </table>
 END
@@ -3374,21 +3374,29 @@ END
 	print "</form>";
 	&Header::closebox();
 
-	&Header::openbox('100%', 'left', $Lang::tr{'connection status and controlc'});
+	&Header::openbox('100%', 'left', _('Connection Status and -Control'));
 	print <<END
 	<table width='100%' cellspacing='1' cellpadding='0' class='tbl'>
 	<tr>
-	<th width='10%' class='boldbase' align='center'><b>$Lang::tr{'name'}</b></th>
-	<th width='22%' class='boldbase' align='center'><b>$Lang::tr{'type'}</b></th>
-	<th width='23%' class='boldbase' align='center'><b>$Lang::tr{'common name'}</b></th>
-	<th width='30%' class='boldbase' align='center'><b>$Lang::tr{'remark'}</b></th>
-	<th width='10%' class='boldbase' align='center'><b>$Lang::tr{'status'}</b></th>
-	<th class='boldbase' align='center' colspan='7'><b>$Lang::tr{'action'}</b></th>
+	<th width='10%' class='boldbase' align='center'><b>@{[ _('Name') ]}</b></th>
+	<th width='22%' class='boldbase' align='center'><b>@{[ _('Type') ]}</b></th>
+	<th width='23%' class='boldbase' align='center'><b>@{[ _('Common Name') ]}</b></th>
+	<th width='30%' class='boldbase' align='center'><b>@{[ _('Remark') ]}</b></th>
+	<th width='10%' class='boldbase' align='center'><b>@{[ _('Status') ]}</b></th>
+	<th class='boldbase' align='center' colspan='7'><b>@{[ _('Action') ]}</b></th>
 	</tr>
 END
 ;
 	my $id = 0;
 	my $gif;
+	my %types = (
+		'host' => _('Host'),
+		'net'  => _('Net'),
+	);
+	my %auths = (
+		'psk'  => _('PSK'),
+		'cert' => _('Certificate'),
+	);
 	foreach my $key (sort { ncmp ($confighash{$a}[1],$confighash{$b}[1]) } keys %confighash) {
 	if ($confighash{$key}[0] eq 'on') { $gif = 'on.gif'; } else { $gif = 'off.gif'; }
 
@@ -3400,7 +3408,7 @@ END
 		$col="bgcolor='$color{'color22'}'";
 	}
 	print "<td align='center' nowrap='nowrap' $col>$confighash{$key}[1]</td>";
-	print "<td align='center' nowrap='nowrap' $col>" . $Lang::tr{"$confighash{$key}[3]"} . " (" . $Lang::tr{"$confighash{$key}[4]"} . ") $confighash{$key}[29]</td>";
+	print "<td align='center' nowrap='nowrap' $col>$types{$confighash{$key}[3]} ($auths{$confighash{$key}[4]}) $confighash{$key}[29]</td>";
 	if ($confighash{$key}[2] eq '%auth-dn') {
 		print "<td align='left' nowrap='nowrap' $col>$confighash{$key}[9]</td>";
 	} elsif ($confighash{$key}[4] eq 'cert') {
@@ -3410,36 +3418,36 @@ END
 	}
 	print "<td align='center' $col>$confighash{$key}[25]</td>";
 	my $col1="class='status is-disconnected'";
-	my $active = "$Lang::tr{'capsclosed'}";
+	my $active = _('DISCONNECTED');
 	if ($confighash{$key}[33] eq "add") {
 		$col1="class='status is-connecting'";
-		$active = "$Lang::tr{'vpn wait'}";
+		$active = _('WAITING');
 	}
 	foreach my $line (@status) {
 		if (($line =~ /\"$confighash{$key}[1]\".*IPsec SA established/) ||
 		($line =~ /$confighash{$key}[1]\{.*INSTALLED/)) {
 			$col1="class='status is-connected'";
-			$active = "$Lang::tr{'capsopen'}";
+			$active = _('CONNECTED');
 			last;
 		} elsif ($line =~ /$confighash{$key}[1]\[.*CONNECTING/) {
 			$col1="class='status is-connecting'";
-			$active = "$Lang::tr{'vpn connecting'}";
+			$active = _('CONNECTING');
 		} elsif ($line =~ /$confighash{$key}[1]\{.*ROUTED/) {
 			$col1="class='status is-connecting'";
-			$active = "$Lang::tr{'vpn on-demand'}";
+			$active = _('ON-DEMAND');
 		}
 	}
 	# move to blue if really down
 	if ($confighash{$key}[0] eq 'off' && $col1 =~ /${Header::colourred}/ ) {
 		$col1="class='status is-disabled'";
-		$active = "$Lang::tr{'capsclosed'}";
+		$active = _('DISCONNECTED');
 	}
 	print <<END
 	<td align='center' $col1>$active</td>
 	<td align='center' $col>
 		<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-		<input type='image' name='$Lang::tr{'restart'}' src='/images/reload.gif' alt='$Lang::tr{'restart'}' title='$Lang::tr{'restart'}' />
-		<input type='hidden' name='ACTION' value='$Lang::tr{'restart'}' />
+		<input type='image' name='@{[ _('Restart') ]}' src='/images/reload.gif' alt='@{[ _('Restart') ]}' title='@{[ _('Restart') ]}' />
+		<input type='hidden' name='ACTION' value='@{[ _('Restart') ]}' />
 		<input type='hidden' name='KEY' value='$key' />
 		</form>
 	</td>
@@ -3449,8 +3457,8 @@ END
 		print <<END
 		<td align='center' $col>
 		<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-		<input type='image' name='$Lang::tr{'show certificate'}' src='/images/info.gif' alt='$Lang::tr{'show certificate'}' title='$Lang::tr{'show certificate'}' />
-		<input type='hidden' name='ACTION' value='$Lang::tr{'show certificate'}' />
+		<input type='image' name='@{[ _('Show File') ]}' src='/images/info.gif' alt='@{[ _('Show File') ]}' title='@{[ _('Show File') ]}' />
+		<input type='hidden' name='ACTION' value='@{[ _('Show File') ]}' />
 		<input type='hidden' name='KEY' value='$key' />
 		</form>
 		</td>
@@ -3463,8 +3471,8 @@ END
 		print <<END
 		<td align='center' $col>
 		<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-		<input type='image' name='$Lang::tr{'download pkcs12 file'}' src='/images/floppy.gif' alt='$Lang::tr{'download pkcs12 file'}' title='$Lang::tr{'download pkcs12 file'}' />
-		<input type='hidden' name='ACTION' value='$Lang::tr{'download pkcs12 file'}' />
+		<input type='image' name='@{[ _('Download PKCS12 File') ]}' src='/images/floppy.gif' alt='@{[ _('Download PKCS12 File') ]}' title='@{[ _('Download PKCS12 File') ]}' />
+		<input type='hidden' name='ACTION' value='@{[ _('Download PKCS12 File') ]}' />
 		<input type='hidden' name='KEY' value='$key' />
 		</form>
 	</td>
@@ -3474,8 +3482,8 @@ END
 		print <<END
 		<td align='center' $col>
 		<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-		<input type='image' name='$Lang::tr{'download certificate'}' src='/images/floppy.gif' alt='$Lang::tr{'download certificate'}' title='$Lang::tr{'download certificate'}' />
-		<input type='hidden' name='ACTION' value='$Lang::tr{'download certificate'}' />
+		<input type='image' name='@{[ _('Download File') ]}' src='/images/floppy.gif' alt='@{[ _('Download File') ]}' title='@{[ _('Download File') ]}' />
+		<input type='hidden' name='ACTION' value='@{[ _('Download File') ]}' />
 		<input type='hidden' name='KEY' value='$key' />
 		</form>
 	</td>
@@ -3490,8 +3498,8 @@ END
 		print <<END;
 		<td align='center' $col>
 			<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-			<input type='image' name='$Lang::tr{'download apple profile'}' src='/images/apple.png' alt='$Lang::tr{'download apple profile'}' title='$Lang::tr{'download apple profile'}' />
-			<input type='hidden' name='ACTION' value='$Lang::tr{'download apple profile'}' />
+			<input type='image' name='@{[ _('Download Apple Configuration Profile') ]}' src='/images/apple.png' alt='@{[ _('Download Apple Configuration Profile') ]}' title='@{[ _('Download Apple Configuration Profile') ]}' />
+			<input type='hidden' name='ACTION' value='@{[ _('Download Apple Configuration Profile') ]}' />
 			<input type='hidden' name='KEY' value='$key' />
 			</form>
 		</td>
@@ -3503,23 +3511,23 @@ END
 	print <<END
 	<td align='center' $col>
 		<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-		<input type='image' name='$Lang::tr{'toggle enable disable'}' src='/images/$gif' alt='$Lang::tr{'toggle enable disable'}' title='$Lang::tr{'toggle enable disable'}' />
-		<input type='hidden' name='ACTION' value='$Lang::tr{'toggle enable disable'}' />
+		<input type='image' name='@{[ _('Enable or Disable') ]}' src='/images/$gif' alt='@{[ _('Enable or Disable') ]}' title='@{[ _('Enable or Disable') ]}' />
+		<input type='hidden' name='ACTION' value='@{[ _('Enable or Disable') ]}' />
 		<input type='hidden' name='KEY' value='$key' />
 		</form>
 	</td>
 
 	<td align='center' $col>
 		<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-		<input type='hidden' name='ACTION' value='$Lang::tr{'edit'}' />
-		<input type='image' name='$Lang::tr{'edit'}' src='/images/edit.gif' alt='$Lang::tr{'edit'}' title='$Lang::tr{'edit'}' />
+		<input type='hidden' name='ACTION' value='@{[ _('Edit') ]}' />
+		<input type='image' name='@{[ _('Edit') ]}' src='/images/edit.gif' alt='@{[ _('Edit') ]}' title='@{[ _('Edit') ]}' />
 		<input type='hidden' name='KEY' value='$key' />
 		</form>
 	</td>
 	<td align='center' $col>
 		<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-		<input type='hidden' name='ACTION' value='$Lang::tr{'remove'}' />
-		<input type='image' name='$Lang::tr{'remove'}' src='/images/delete.gif' alt='$Lang::tr{'remove'}' title='$Lang::tr{'remove'}' />
+		<input type='hidden' name='ACTION' value='@{[ _('Remove') ]}' />
+		<input type='image' name='@{[ _('Remove') ]}' src='/images/delete.gif' alt='@{[ _('Remove') ]}' title='@{[ _('Remove') ]}' />
 		<input type='hidden' name='KEY' value='$key' />
 		</form>
 	</td>
@@ -3535,24 +3543,24 @@ END
 		print <<END
 		<table>
 		<tr>
-		<td class='boldbase'>&nbsp; <b>$Lang::tr{'legend'}:</b></td>
-		<td>&nbsp; <img src='/images/on.gif' alt='$Lang::tr{'click to disable'}' /></td>
-		<td class='base'>$Lang::tr{'click to disable'}</td>
-		<td>&nbsp; &nbsp; <img src='/images/info.gif' alt='$Lang::tr{'show certificate'}' /></td>
-		<td class='base'>$Lang::tr{'show certificate'}</td>
-		<td>&nbsp; &nbsp; <img src='/images/edit.gif' alt='$Lang::tr{'edit'}' /></td>
-		<td class='base'>$Lang::tr{'edit'}</td>
-		<td>&nbsp; &nbsp; <img src='/images/delete.gif' alt='$Lang::tr{'remove'}' /></td>
-		<td class='base'>$Lang::tr{'remove'}</td>
+		<td class='boldbase'>&nbsp; <b>@{[ _('Legend:') ]}</b></td>
+		<td>&nbsp; <img src='/images/on.gif' alt='@{[ _('Enabled (click to disable)') ]}' /></td>
+		<td class='base'>@{[ _('Enabled (click to disable)') ]}</td>
+		<td>&nbsp; &nbsp; <img src='/images/info.gif' alt='@{[ _('Show File') ]}' /></td>
+		<td class='base'>@{[ _('Show File') ]}</td>
+		<td>&nbsp; &nbsp; <img src='/images/edit.gif' alt='@{[ _('Edit') ]}' /></td>
+		<td class='base'>@{[ _('Edit') ]}</td>
+		<td>&nbsp; &nbsp; <img src='/images/delete.gif' alt='@{[ _('Remove') ]}' /></td>
+		<td class='base'>@{[ _('Remove') ]}</td>
 		</tr>
 		<tr>
 		<td>&nbsp; </td>
 		<td>&nbsp; <img src='/images/off.gif' alt='?OFF' /></td>
-		<td class='base'>$Lang::tr{'click to enable'}</td>
+		<td class='base'>@{[ _('Disabled (click to enable)') ]}</td>
 		<td>&nbsp; &nbsp; <img src='/images/floppy.gif' alt='?FLOPPY' /></td>
-		<td class='base'>$Lang::tr{'download certificate'}</td>
+		<td class='base'>@{[ _('Download File') ]}</td>
 		<td>&nbsp; &nbsp; <img src='/images/reload.gif' alt='?RELOAD'/></td>
-		<td class='base'>$Lang::tr{'restart'}</td>
+		<td class='base'>@{[ _('Restart') ]}</td>
 		</tr>
 		</table>
 END
@@ -3563,7 +3571,7 @@ END
 	<table width='100%'>
 	<tr><td align='right' colspan='9'>
 	<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-	<input type='submit' name='ACTION' value='$Lang::tr{'add'}' />
+	<input type='submit' name='ACTION' value='@{[ _('Add') ]}' />
 	</form>
 	</td></tr>
 	</table>
@@ -3571,13 +3579,13 @@ END
 ;
 	&Header::closebox();
 
-	&Header::openbox('100%', 'left', "$Lang::tr{'certificate authorities'}");
+	&Header::openbox('100%', 'left', _('Certificate Authorities and -Keys'));
 	print <<EOF
 	<table width='100%' cellspacing='1' cellpadding='0' class='tbl'>
 	<tr>
-	<th width='25%' class='boldbase' align='center'><b>$Lang::tr{'name'}</b></th>
-	<th width='65%' class='boldbase' align='center'><b>$Lang::tr{'subject'}</b></th>
-	<th width='10%' class='boldbase' colspan='3' align='center'><b>$Lang::tr{'action'}</b></th>
+	<th width='25%' class='boldbase' align='center'><b>@{[ _('Name') ]}</b></th>
+	<th width='65%' class='boldbase' align='center'><b>@{[ _('Subject') ]}</b></th>
+	<th width='10%' class='boldbase' colspan='3' align='center'><b>@{[ _('Action') ]}</b></th>
 	</tr>
 EOF
 ;
@@ -3587,18 +3595,18 @@ EOF
 		my $casubject = &Header::escape(getsubjectfromcert ("${General::swroot}/ca/cacert.pem"));
 		print <<END
 		<tr>
-		<td class='base' $col1>$Lang::tr{'root certificate'}</td>
+		<td class='base' $col1>@{[ _('Root Certificate') ]}</td>
 		<td class='base' $col1>$casubject</td>
 		<td width='3%' align='center' $col1>
 			<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-			<input type='hidden' name='ACTION' value='$Lang::tr{'show root certificate'}' />
-			<input type='image' name='$Lang::tr{'edit'}' src='/images/info.gif' alt='$Lang::tr{'show root certificate'}' title='$Lang::tr{'show root certificate'}' />
+			<input type='hidden' name='ACTION' value='@{[ _('Show Root Certificate') ]}' />
+			<input type='image' name='@{[ _('Edit') ]}' src='/images/info.gif' alt='@{[ _('Show Root Certificate') ]}' title='@{[ _('Show Root Certificate') ]}' />
 			</form>
 		</td>
 		<td width='3%' align='center' $col1>
 			<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-			<input type='image' name='$Lang::tr{'download root certificate'}' src='/images/floppy.gif' alt='$Lang::tr{'download root certificate'}' title='$Lang::tr{'download root certificate'}' />
-			<input type='hidden' name='ACTION' value='$Lang::tr{'download root certificate'}' />
+			<input type='image' name='@{[ _('Download Root Certificate') ]}' src='/images/floppy.gif' alt='@{[ _('Download Root Certificate') ]}' title='@{[ _('Download Root Certificate') ]}' />
+			<input type='hidden' name='ACTION' value='@{[ _('Download Root Certificate') ]}' />
 			</form>
 		</td>
 		<td width='4%' $col1>&nbsp;</td></tr>
@@ -3608,8 +3616,8 @@ END
 		# display rootcert generation buttons
 		print <<END
 		<tr>
-		<td class='base' $col1>$Lang::tr{'root certificate'}:</td>
-		<td class='base' $col1>$Lang::tr{'not present'}</td>
+		<td class='base' $col1>@{[ _('Root Certificate:') ]}</td>
+		<td class='base' $col1>@{[ _('<b>Not</b> present') ]}</td>
 		<td colspan='3' $col1>&nbsp;</td></tr>
 END
 ;
@@ -3620,24 +3628,24 @@ END
 
 		print <<END
 		<tr>
-		<td class='base' $col2>$Lang::tr{'host certificate'}</td>
+		<td class='base' $col2>@{[ _('Host Certificate') ]}</td>
 		<td class='base' $col2>$hostsubject</td>
 		<td width='3%' align='center' $col2>
 			<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-			<input type='hidden' name='ACTION' value='$Lang::tr{'show host certificate'}' />
-			<input type='image' name='$Lang::tr{'show host certificate'}' src='/images/info.gif' alt='$Lang::tr{'show host certificate'}' title='$Lang::tr{'show host certificate'}' />
+			<input type='hidden' name='ACTION' value='@{[ _('Show Host Certificate') ]}' />
+			<input type='image' name='@{[ _('Show Host Certificate') ]}' src='/images/info.gif' alt='@{[ _('Show Host Certificate') ]}' title='@{[ _('Show Host Certificate') ]}' />
 			</form>
 		</td>
 		<td width='3%' align='center' $col2>
 			<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-			<input type='image' name="$Lang::tr{'download host certificate'}" src='/images/floppy.gif' alt="$Lang::tr{'download host certificate'}" title="$Lang::tr{'download host certificate'}" />
-			<input type='hidden' name='ACTION' value="$Lang::tr{'download host certificate'}" />
+			<input type='image' name="@{[ _('Download Host Certificate') ]}" src='/images/floppy.gif' alt="@{[ _('Download Host Certificate') ]}" title="@{[ _('Download Host Certificate') ]}" />
+			<input type='hidden' name='ACTION' value="@{[ _('Download Host Certificate') ]}" />
 			</form>
 		</td>
 		<td width='4%' align='center' $col2>
 			<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-				<input type='image' name='$Lang::tr{'regenerate host certificate'}' src='/images/reload.gif' alt='$Lang::tr{'regenerate host certificate'}' title='$Lang::tr{'regenerate host certificate'}' />
-				<input type='hidden' name='ACTION' value='$Lang::tr{'regenerate host certificate'}' />
+				<input type='image' name='@{[ _('Renew Host Certificate') ]}' src='/images/reload.gif' alt='@{[ _('Renew Host Certificate') ]}' title='@{[ _('Renew Host Certificate') ]}' />
+				<input type='hidden' name='ACTION' value='@{[ _('Renew Host Certificate') ]}' />
 			</form>
 		</td></tr>
 END
@@ -3646,8 +3654,8 @@ END
 		# Nothing
 		print <<END
 		<tr>
-		<td width='25%' class='base' $col2>$Lang::tr{'host certificate'}:</td>
-		<td class='base' $col2>$Lang::tr{'not present'}</td>
+		<td width='25%' class='base' $col2>@{[ _('Host Certificate:') ]}</td>
+		<td class='base' $col2>@{[ _('<b>Not</b> present') ]}</td>
 		<td colspan='3' $col2>&nbsp;</td></tr>
 END
 ;
@@ -3668,22 +3676,22 @@ END
 			print <<END
 			<td align='center' $col>
 			<form method='post' name='cafrm${key}a' action='$ENV{'SCRIPT_NAME'}'>
-			<input type='image' name='$Lang::tr{'show ca certificate'}' src='/images/info.gif' alt='$Lang::tr{'show ca certificate'}' title='$Lang::tr{'show ca certificate'}' />
-			<input type='hidden' name='ACTION' value='$Lang::tr{'show ca certificate'}' />
+			<input type='image' name='@{[ _('Show CA Certificate') ]}' src='/images/info.gif' alt='@{[ _('Show CA Certificate') ]}' title='@{[ _('Show CA Certificate') ]}' />
+			<input type='hidden' name='ACTION' value='@{[ _('Show CA Certificate') ]}' />
 			<input type='hidden' name='KEY' value='$key' />
 			</form>
 			</td>
 			<td align='center' $col>
 			<form method='post' name='cafrm${key}b' action='$ENV{'SCRIPT_NAME'}'>
-			<input type='image' name='$Lang::tr{'download ca certificate'}' src='/images/floppy.gif' alt='$Lang::tr{'download ca certificate'}' title='$Lang::tr{'download ca certificate'}' />
-			<input type='hidden' name='ACTION' value='$Lang::tr{'download ca certificate'}' />
+			<input type='image' name='@{[ _('Download CA Certificate') ]}' src='/images/floppy.gif' alt='@{[ _('Download CA Certificate') ]}' title='@{[ _('Download CA Certificate') ]}' />
+			<input type='hidden' name='ACTION' value='@{[ _('Download CA Certificate') ]}' />
 			<input type='hidden' name='KEY' value='$key' />
 			</form>
 			</td>
 			<td align='center' $col>
 			<form method='post' name='cafrm${key}c' action='$ENV{'SCRIPT_NAME'}'>
-			<input type='hidden' name='ACTION' value='$Lang::tr{'remove ca certificate'}' />
-			<input type='image' name='$Lang::tr{'remove ca certificate'}' src='/images/delete.gif' alt='$Lang::tr{'remove ca certificate'}' title='$Lang::tr{'remove ca certificate'}' />
+			<input type='hidden' name='ACTION' value='@{[ _('Remove CA Certificate') ]}' />
+			<input type='image' name='@{[ _('Remove CA Certificate') ]}' src='/images/delete.gif' alt='@{[ _('Remove CA Certificate') ]}' title='@{[ _('Remove CA Certificate') ]}' />
 			<input type='hidden' name='KEY' value='$key' />
 			</form>
 			</td>
@@ -3698,16 +3706,16 @@ END
 	if ( -f "${General::swroot}/ca/cacert.pem") {
 		print <<END
 		<table><tr>
-		<td class='boldbase'>&nbsp; <b>$Lang::tr{'legend'}:</b></td>
-		<td>&nbsp; &nbsp; <img src='/images/info.gif' alt='$Lang::tr{'show certificate'}' /></td>
-		<td class='base'>$Lang::tr{'show certificate'}</td>
-		<td>&nbsp; &nbsp; <img src='/images/floppy.gif' alt='$Lang::tr{'download certificate'}' /></td>
-		<td class='base'>$Lang::tr{'download certificate'}</td>
+		<td class='boldbase'>&nbsp; <b>@{[ _('Legend:') ]}</b></td>
+		<td>&nbsp; &nbsp; <img src='/images/info.gif' alt='@{[ _('Show File') ]}' /></td>
+		<td class='base'>@{[ _('Show File') ]}</td>
+		<td>&nbsp; &nbsp; <img src='/images/floppy.gif' alt='@{[ _('Download File') ]}' /></td>
+		<td class='base'>@{[ _('Download File') ]}</td>
 		</tr></table>
 END
 ;
 	}
-	my $createCA = -f "${General::swroot}/ca/cacert.pem" ? '' : "<tr><td colspan='3'></td><td><input type='submit' name='ACTION' value='$Lang::tr{'generate root/host certificates'}' /></td></tr>";
+	my $createCA = -f "${General::swroot}/ca/cacert.pem" ? '' : "<tr><td colspan='3'></td><td><input type='submit' name='ACTION' value='@{[ _('Generate Root/Host Certificates') ]}' /></td></tr>";
 	print <<END
 	<br>
 	<hr />
@@ -3715,14 +3723,14 @@ END
 	<table width='100%' border='0' cellspacing='1' cellpadding='0'>
 	$createCA
 	<tr>
-	<td class='base' nowrap='nowrap'>$Lang::tr{'ca name'}:&nbsp;<img src='/blob.gif' alt='*' /></td>
+	<td class='base' nowrap='nowrap'>@{[ _('CA Name:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
 	<td nowrap='nowrap'><input type='text' name='CA_NAME' value='$cgiparams{'CA_NAME'}' size='15' /> </td>
 	<td nowrap='nowrap'><input type='file' name='FH' size='30' /></td>
-	<td nowrap='nowrap'><input type='submit' name='ACTION' value='$Lang::tr{'upload ca certificate'}' /></td>
+	<td nowrap='nowrap'><input type='submit' name='ACTION' value='@{[ _('Upload CA Certificate') ]}' /></td>
 	</tr>
 	<tr>
-	<td colspan='3'>$Lang::tr{'resetting the vpn configuration will remove the root ca, the host certificate and all certificate based connections'}:</td>
-	<td align='right'><input type='submit' name='ACTION' value='$Lang::tr{'remove x509'}' /></td>
+	<td colspan='3'>@{[ _('Resetting the X509 remove the root CA, the host certificate and all certificate based connections.') ]}:</td>
+	<td align='right'><input type='submit' name='ACTION' value='@{[ _('Remove x509') ]}' /></td>
 	</tr>
 	</table>
 	</form>

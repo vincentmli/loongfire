@@ -41,41 +41,47 @@ undef (@dummy);
 
 my %cgiparams=();
 
-my @devices = `ls -1 /sys/block | grep -E '^sd|^mmcblk|^nvme|^xvd|^vd|^md' | sort | uniq`;
+my @devices = grep { m#/(sd|mmcblk|nvme|xvd|vd|md)[^/]*$# } glob("/sys/block/*");
 
 &Header::showhttpheaders();
-&Header::openpage($Lang::tr{'media information'}, 1, '');
+&Header::openpage(_('Media Information'), 1, '');
 &Header::openbigbox('100%', 'left');
 
 foreach (@devices) {
 	my $device = $_;
 	chomp($device);
 	my @array = split(/\//,$device);
-	&Header::openbox('100%', 'center', "$array[$#array] $Lang::tr{'graph'}");
+	&Header::openbox('100%', 'center', "$array[$#array] @{[ _('Graph') ]}");
 	diskbox($array[$#array]);
 	&Graphs::makegraphbox("media.cgi",$array[$#array],"day");
 	&Header::closebox();
 }
 
 
-&Header::openbox('100%', 'center', $Lang::tr{'disk usage'});
+&Header::openbox('100%', 'center', _('Disk Usage'));
 print "<table width='95%' cellspacing='5'>\n";
-open(DF,'/bin/df -P -B M -x rootfs|');
+open(DF,'/bin/df -P -B 1 -x rootfs|');
 while(<DF>){
 	if ($_ =~ m/^Filesystem/ ){
 		print <<END
 <tr>
-	<td align='center' class='boldbase'><b>$Lang::tr{'device'}</b></td>
-	<td align='center' class='boldbase'><b>$Lang::tr{'mounted on'}</b></td>
-	<td align='center' class='boldbase'><b>$Lang::tr{'size'}</b></td>
-	<td align='center' class='boldbase'><b>$Lang::tr{'used'}</b></td>
-	<td align='center' class='boldbase'><b>$Lang::tr{'free'}</b></td>
-	<td align='left' class='boldbase' colspan='2'><b>$Lang::tr{'percentage'}</b></td>
+	<td align='center' class='boldbase'><b>@{[ _('Device') ]}</b></td>
+	<td align='center' class='boldbase'><b>@{[ _('Mounted On') ]}</b></td>
+	<td align='center' class='boldbase'><b>@{[ _('Size') ]}</b></td>
+	<td align='center' class='boldbase'><b>@{[ _('Used') ]}</b></td>
+	<td align='center' class='boldbase'><b>@{[ _('Free') ]}</b></td>
+	<td align='left' class='boldbase' colspan='2'><b>@{[ _('Percentage') ]}</b></td>
 </tr>
 END
 ;
 	}else{
 		my ($device,$size,$used,$free,$percent,$mount) = split;
+
+		# Format the sizes
+		$size = &General::format_bytes($size);
+		$used = &General::format_bytes($used);
+		$free = &General::format_bytes($free);
+
 		print <<END
 <tr>
 	<td align='center'>$device</td>
@@ -96,19 +102,19 @@ END
 	}
 }
 close DF;
-print "<tr><td colspan='7'>&nbsp;\n<tr><td colspan='7'><h3>$Lang::tr{'inodes'}</h3>\n";
+print "<tr><td colspan='7'>&nbsp;\n<tr><td colspan='7'><h3>@{[ _('Index-Nodes') ]}</h3>\n";
 
 open(DF,'/bin/df -P -i -x rootfs|');
 while(<DF>){
 	if ($_ =~ m/^Filesystem/ ){
 		print <<END
 <tr>
-	<td align='center' class='boldbase'><b>$Lang::tr{'device'}</b></td>
-	<td align='center' class='boldbase'><b>$Lang::tr{'mounted on'}</b></td>
-	<td align='center' class='boldbase'><b>$Lang::tr{'size'}</b></td>
-	<td align='center' class='boldbase'><b>$Lang::tr{'used'}</b></td>
-	<td align='center' class='boldbase'><b>$Lang::tr{'free'}</b></td>
-	<td align='left' class='boldbase' colspan='2'><b>$Lang::tr{'percentage'}</b></td>
+	<td align='center' class='boldbase'><b>@{[ _('Device') ]}</b></td>
+	<td align='center' class='boldbase'><b>@{[ _('Mounted On') ]}</b></td>
+	<td align='center' class='boldbase'><b>@{[ _('Size') ]}</b></td>
+	<td align='center' class='boldbase'><b>@{[ _('Used') ]}</b></td>
+	<td align='center' class='boldbase'><b>@{[ _('Free') ]}</b></td>
+	<td align='left' class='boldbase' colspan='2'><b>@{[ _('Percentage') ]}</b></td>
 </tr>
 END
 ;
@@ -134,18 +140,22 @@ END
 	}
 }
 close DF;
-my @iostat1 = qx(/usr/bin/iostat -dm -p | grep -v "Linux" | awk '{print \$1}');
-my @iostat2 = qx(/usr/bin/iostat -dm -p | grep -v "Linux" | awk '{print \$6}');
-my @iostat3 = qx(/usr/bin/iostat -dm -p | grep -v "Linux" | awk '{print \$7}');
-print "<tr><td colspan='3'>&nbsp;\n<tr><td colspan='3'><h3>$Lang::tr{'transfers'}</h3></td></tr>";
-my $i=0;
+my @iostat = &General::system_output("/usr/bin/iostat", "-dk", "-p");
+print "<tr><td colspan='3'>&nbsp;\n<tr><td colspan='3'><h3>@{[ _('Transfers') ]}</h3></td></tr>";
+print "<tr><td align='center' class='boldbase'><b>@{[ _('Device') ]}</b></td><td align='center' class='boldbase'><b>@{[ _('Read') ]}</b></td><td align='center' class='boldbase'><b>@{[ _('Written') ]}</b></td></tr>";
 
-for(my $i = 1; $i <= $#iostat1; $i++){
-	if ( $i eq '1' ){
-		print "<tr><td align='center' class='boldbase'><b>$Lang::tr{'device'}</b></td><td align='center' class='boldbase'><b>$Lang::tr{'MB read'}</b></td><td align='center' class='boldbase'><b>$Lang::tr{'MB written'}</b></td></tr>";
-	}else{
-		print "<tr><td align='center'>$iostat1[$i]</td><td align='center'>$iostat2[$i]</td><td align='center'>$iostat3[$i]</td></tr>";
-	}
+foreach my $line (@iostat) {
+	my ($device, $tps, $read_rate, $written_rate, $discarded_rate, $read, $written) = split(' ', $line);
+
+	# Skip the headers and any empty lines
+	next if ($line =~ m/Linux/);
+	next unless ($read =~ m/^\d+/);
+
+	# iostat reports kilobytes
+	$read    = &General::format_bytes($read * 1024);
+	$written = &General::format_bytes($written * 1024);
+
+	print "<tr><td align='center'>$device</td><td align='center'>$read</td><td align='center'>$written</td></tr>";
 }
 print "</table>\n";
 &Header::closebox();
@@ -195,7 +205,7 @@ sub diskbox {
 
 		if ( $status[1]=~/standby/){
 			my $ftime = localtime((stat("/var/run/hddshutdown-$disk"))[9]);
-			print"<b>Disk $disk status:<span style='color:#FF0000'>".$status[1]."</b> ($Lang::tr{'since'} $ftime)";
+			print"<b>Disk $disk status:<span style='color:#FF0000'>".$status[1]."</b> (@{[ _('Since') ]} $ftime)";
 		}else{
 			print"<b>Disk $disk status:<span style='color:#00FF00'>".$status[1]."</b>";
 		}
@@ -204,7 +214,7 @@ sub diskbox {
 	my $smart = `/usr/local/bin/smartctrl $disk`;
 	$smart = &Header::escape($smart);
 	print <<END
-<br /><input type="button" onClick="swapVisibility('smart_$disk')" value="$Lang::tr{'smart information'}" />
+<br /><input type="button" onClick="swapVisibility('smart_$disk')" value="@{[ _('S.M.A.R.T. Information') ]}" />
 <div id='smart_$disk' style='display: none'>
 	<hr /><table border='0'><tr><td align='left'><pre>$smart</pre></table>
 </div>

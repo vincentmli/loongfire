@@ -48,47 +48,47 @@ $timesettings{'ENABLECLNTP'} = 'off';
 
 &Header::getcgihash(\%timesettings);
 
-if ($timesettings{'ACTION'} eq $Lang::tr{'save'})
+if ($timesettings{'ACTION'} eq _('Save'))
 {
 	if ($timesettings{'ENABLENTP'} eq 'on')
 	{
-		if ( ! ( &General::validfqdn($timesettings{'NTP_ADDR_1'}) ||
-			 &General::validip  ($timesettings{'NTP_ADDR_1'})))
+		if ( ! ( &Network::check_fqdn($timesettings{'NTP_ADDR_1'}) ||
+			 &Network::check_ip_address  ($timesettings{'NTP_ADDR_1'})))
 		{
-			$errormessage = $Lang::tr{'invalid primary ntp'};
+			$errormessage = _('Invalid Primary NTP Server Address');
 			goto ERROR;
 		}
 	}
 	if ($timesettings{'NTP_ADDR_2'})
 	{
-		if ( ! ( &General::validfqdn($timesettings{'NTP_ADDR_2'}) ||
-			 &General::validip  ($timesettings{'NTP_ADDR_2'})))
+		if ( ! ( &Network::check_fqdn($timesettings{'NTP_ADDR_2'}) ||
+			 &Network::check_ip_address  ($timesettings{'NTP_ADDR_2'})))
 		{
-			$errormessage = $Lang::tr{'invalid secondary ntp'};
+			$errormessage = _('Invalid Secondary NTP Server Address');
 			goto ERROR;
 		}
 	}
 	if (!($timesettings{'NTP_ADDR_1'}) && $timesettings{'NTP_ADDR_2'})
 	{
-		$errormessage = $Lang::tr{'cannot specify secondary ntp without specifying primary'};
+		$errormessage = _('Cannot specify Secondary NTP server without specifying Primary');
 		goto ERROR;
 	}
 
 	if (!($timesettings{'UPDATE_VALUE'} =~ /^\d+$/) || $timesettings{'UPDATE_VALUE'} <= 0)
 	{
-		$errormessage = $Lang::tr{'invalid time period'};
+		$errormessage = _('Invalid Time Period');
 		$timesettings{'UPDATE_VALUE'} = 0;
 		goto ERROR;
 	}
 
 	if ($timesettings{'ENABLENTP'} ne "on" && $timesettings{'ENABLECLNTP'} eq "on")
 	{
-		$errormessage = $Lang::tr{'ntp must be enabled to have clients'};
+		$errormessage = _('NTP must be enabled to have clients.');
 		goto ERROR;
 	}
 	if ($timesettings{'ENABLENTP'} eq "on" && !($timesettings{'NTP_ADDR_1'}) && !($timesettings{'NTP_ADDR_2'}))
 	{
-		$errormessage = $Lang::tr{'cannot enable ntp without specifying primary'};
+		$errormessage = _('Cannot enable NTP without specifying primary.');
 		goto ERROR;
 	}
 ERROR:
@@ -128,7 +128,7 @@ ERROR:
 	{
 		&General::system('/usr/bin/touch', "${General::swroot}/time/enable");
 		&General::system('/usr/local/bin/timectrl', 'enable');
-		&General::log($Lang::tr{'ntp syncro enabled'});
+		&General::log(_('NTP Synchronization Enabled'));
 		unlink "/var/lock/time/counter";
 		if ($timesettings{'UPDATE_METHOD'} eq 'periodically')
 		{
@@ -140,7 +140,7 @@ ERROR:
 		if ($timesettings{'ENABLECLNTP'} eq 'on') # DPC added to 1.3.1
 		{
 			&General::system('/usr/bin/touch', "${General::swroot}/time/allowclients"); # DPC added to 1.3.1
-			&General::log($Lang::tr{'ntpd restarted'}); # DPC added to 1.3.1
+			&General::log(_('ntpd restarted')); # DPC added to 1.3.1
 		} else {
 			unlink "${General::swroot}/time/allowclients";
 		}
@@ -152,7 +152,7 @@ ERROR:
 		unlink "/var/lock/time/settimenow";
 		unlink "${General::swroot}/time/allowclients"; # DPC added to 1.3.1
 		&General::system('/usr/local/bin/timectrl', 'disable');
-		&General::log($Lang::tr{'ntp syncro disabled'})
+		&General::log(_('NTP Synchronization Disabled'))
 	}
 	if (! $errormessage) {
 		&General::system('/usr/local/bin/timectrl', 'restart'); # DPC added to 1.3.1
@@ -162,7 +162,7 @@ ERROR:
 # To enter an ' into a pushbutton solution is to use &#039; in it's definition
 # but returned value when pressed is ' not the code. Cleanhtml recode the ' to enable comparison.
 $timesettings{'ACTION'} = &Header::escape ($timesettings{'ACTION'});
-if ($timesettings{'ACTION'} eq $Lang::tr{'set time now'} && $timesettings{'ENABLENTP'} eq 'on')
+if ($timesettings{'ACTION'} eq _('Set Time Now') && $timesettings{'ENABLENTP'} eq 'on')
 {
 	&General::system('/usr/bin/touch', "/var/lock/time/settimenow");
 }
@@ -223,25 +223,25 @@ if ( -e "/var/lock/time/settimenow") {
 	$refresh = "<meta http-equiv='refresh' content='60;' />";
 }
 
-&Header::openpage($Lang::tr{'ntp configuration'}, 1, $refresh);
+&Header::openpage(_('NTP Configuration'), 1, $refresh);
 
 &Header::openbigbox('100%', 'left', '', $errormessage);
 
 # DPC move error message to top so it is seen!
 if ($errormessage) {
-	&Header::openbox('100%', 'left', $Lang::tr{'error messages'});
+	&Header::openbox('100%', 'left', _('Error Messages'));
 	print "<font class='base'>$errormessage&nbsp;</font>\n";
 	&Header::closebox();
 	}
 
 print "<form method='post' action='$ENV{'SCRIPT_NAME'}'>\n";
 
-&Header::openbox('100%', 'left', $Lang::tr{'ntp common settings'});
+&Header::openbox('100%', 'left', _('Common Settings'));
 print <<END
 <table width='100%'>
 <tr>
 	<td><input type='checkbox' name='ENABLENTP' $checked{'ENABLENTP'}{'on'} /></td>
-	<td width='100%' colspan='4' class='base'>$Lang::tr{'network time from'}</td>
+	<td width='100%' colspan='4' class='base'>@{[ _('Obtain time from a network time server') ]}</td>
 </tr>
 <tr>
 	<td>&nbsp;</td>
@@ -251,70 +251,69 @@ END
 
 if ( -e "/var/lock/time/lastset")
 {
-	print "$Lang::tr{'clock last synchronized at'}\n";
 	open(FILE, "</var/lock/time/lastset") or die "Unable to read lastset";
 	my $output = <FILE>;
 	close FILE;
-	print $output;
+	print sprintf(_('Clock was last synchronized at %s'), $output);
 }
 else
 {
-	print "$Lang::tr{'clock has not been synchronized'}\n";
+	print "@{[ _('Clock has not been synchronized') ]}\n";
 }
 
 print <<END
 </td></tr>
 <tr>
 	<td>&nbsp;</td>
-	<td width='25%' class='base'>$Lang::tr{'primary ntp server'}:&nbsp;<img src='/blob.gif' alt='*' /></td>
+	<td width='25%' class='base'>@{[ _('Primary NTP Server:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
 	<td width='25%'><input type='text' name='NTP_ADDR_1' value='$timesettings{'NTP_ADDR_1'}' /></td>
-	<td width='25%' class='base'>$Lang::tr{'secondary ntp server'}:</td>
+	<td width='25%' class='base'>@{[ _('Secondary NTP Server:') ]}</td>
 	<td width='25%'><input type='text' name='NTP_ADDR_2' value='$timesettings{'NTP_ADDR_2'}' /></td>
 </tr>
 <tr>
 	<td>&nbsp;</td>
-	<td class='base' colspan='4'><input type='checkbox' name='ENABLECLNTP' $checked{'ENABLECLNTP'}{'on'} /> $Lang::tr{'clenabled'}</td>
+	<td class='base' colspan='4'><input type='checkbox' name='ENABLECLNTP' $checked{'ENABLECLNTP'}{'on'} /> @{[ _('Provide Time to Local Network') ]}</td>
 </tr>
 </table>
 END
 ;
 
-my $now = strftime($Lang::tr{'timeformat'}, localtime);
-print "<hr>$Lang::tr{'system time'}: $now";
+my $now = strftime(_('%Y-%M-%D at %H:%M:%S %Z'), localtime);
+print "<hr>@{[ _('System Time (as of last page load):') ]} $now";
 
 &Header::closebox();
-&Header::openbox('100%',1,$Lang::tr{'ntp sync'});
+&Header::openbox('100%',1,_('Synchronization'));
 print <<END
 <table width='100%'>
 <tr>
 	<td class='base'><input type='radio' name='UPDATE_METHOD' value='periodically' $checked{'UPDATE_METHOD'}{'periodically'} /></td>
-	<td width='10%'>$Lang::tr{'every'}</td>
+	<td width='10%'>@{[ _('Every') ]}</td>
 	<td width='45%'><input type='text' name='UPDATE_VALUE' size='3' maxlength='3' value='$timesettings{'UPDATE_VALUE'}' />
 	<select name='UPDATE_PERIOD'>
-		<option value='hourly' $selected{'UPDATE_PERIOD'}{'hourly'}>$Lang::tr{'hours'}</option>
-		<option value='daily' $selected{'UPDATE_PERIOD'}{'daily'}>$Lang::tr{'days'}</option>
-		<option value='weekly' $selected{'UPDATE_PERIOD'}{'weekly'}>$Lang::tr{'weeks'}</option>
-		<option value='monthly' $selected{'UPDATE_PERIOD'}{'monthly'}>$Lang::tr{'months'}</option>
+		<option value='hourly' $selected{'UPDATE_PERIOD'}{'hourly'}>@{[ _('Hours') ]}</option>
+		<option value='daily' $selected{'UPDATE_PERIOD'}{'daily'}>@{[ _('Days') ]}</option>
+		<option value='weekly' $selected{'UPDATE_PERIOD'}{'weekly'}>@{[ _('Weeks') ]}</option>
+		<option value='monthly' $selected{'UPDATE_PERIOD'}{'monthly'}>@{[ _('Months') ]}</option>
 	</select></td>
 	<td width='50%'>&nbsp;</td>
 </tr>
 <tr>
 	<td class='base'><input type='radio' name='UPDATE_METHOD' value='manually' $checked{'UPDATE_METHOD'}{'manually'} /></td>
-	<td colspan='2'>$Lang::tr{'manually'}</td>
+	<td colspan='2'>@{[ _('Manually') ]}</td>
 </tr>
 <tr>
-	<td colspan='4'><br><br><strong>$Lang::tr{'update time'}</strong></td>
+	<td colspan='4'><br><br><strong>@{[ _('Update the Time:') ]}</strong></td>
 </tr>
 <tr>
 	<td>&nbsp;</td>
-	<td class='base' colspan='3'>$Lang::tr{'set time now help'}</td>
+	<td class='base' colspan='3'>@{[ _('To queue a synchronization event at any time (even while using a repeating schedule), press the <i>Set time now</i> button. Please note that you may have to wait for five minutes, or more, before a sync event occurs.') ]}</td>
 </tr>
 END
 ;
 
 if ( -e "/var/lock/time/settimenow") {
 	print "<tr>\n<td align='center'><img src='/images/clock.gif' alt='' /></td>\n";
-	print "<td colspan='2'><font color='red'>$Lang::tr{'waiting to synchronize clock'}...</font></td></tr>\n";
+	print "<td colspan='2'><font color='red'>@{[ _('Waiting to Synchronize Clock') ]}...</font></td></tr>\n";
 }
 print <<END
 </table>
@@ -322,9 +321,9 @@ print <<END
 <hr />
 <table width='100%'>
 <tr>
-	<td width='30%'><img src='/blob.gif' alt='*' /> $Lang::tr{'required field'}</td>
-	<td width='65%' align='right'><input type='submit' name='ACTION' value='$Lang::tr{'set time now'}' /></td>
-	<td width='5%' align='right'><input type='submit' name='ACTION' value='$Lang::tr{'save'}' /></td>
+	<td width='30%'><img src='/blob.gif' alt='*' /> @{[ _('Required Field') ]}</td>
+	<td width='65%' align='right'><input type='submit' name='ACTION' value='@{[ _('Set Time Now') ]}' /></td>
+	<td width='5%' align='right'><input type='submit' name='ACTION' value='@{[ _('Save') ]}' /></td>
 </tr>
 </table>
 END

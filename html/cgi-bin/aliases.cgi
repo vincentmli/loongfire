@@ -54,7 +54,7 @@ my $setting = "${General::swroot}/ethernet/settings";
 our $datafile = "${General::swroot}/ethernet/aliases";
 
 # Fetch the name of the main RED interface
-my $RED_INTERFACE = &General::get_red_interface();
+my $RED_INTERFACE = &Network::get_red_interface();
 
 # Fetch all RED interfaces
 my @RED_INTERFACES = &Network::get_red_interfaces();
@@ -100,7 +100,7 @@ if (open(FILE, "$datafile")) {
 #
 # Remove if no Setting1 needed
 #
-if ($settings{'ACTION'} eq $Lang::tr{'save'}) {
+if ($settings{'ACTION'} eq _('Save')) {
 
     #
     #Validate static Settings1 here
@@ -108,7 +108,7 @@ if ($settings{'ACTION'} eq $Lang::tr{'save'}) {
     unless ($errormessage) {					# Everything is ok, save settings
 	#map (delete ($settings{$_}) ,(@nosaved,'ACTION','KEY1'));# Must never be saved
 	#&General::writehash($setting, \%settings);		# Save good settings
-	#$settings{'ACTION'} = $Lang::tr{'save'};		# Recreate  'ACTION'
+	#$settings{'ACTION'} = _('Save');		# Recreate  'ACTION'
 	#map ($settings{$_}= '',(@nosaved,'KEY1'));		# and reinit var to empty
 
 	# Rebuild configuration file if needed
@@ -132,7 +132,7 @@ if ($settings{'ACTION'} eq $Lang::tr{'save'}) {
 
 
 # Toggle enable/disable field.  Field is in second position
-if ($settings{'ACTION'} eq $Lang::tr{'toggle enable disable'}) {
+if ($settings{'ACTION'} eq _('Enable or Disable')) {
     #move out new line
     chomp(@current[$settings{'KEY1'}]);
     my @temp = split(/\,/,@current[$settings{'KEY1'}]);
@@ -141,7 +141,7 @@ if ($settings{'ACTION'} eq $Lang::tr{'toggle enable disable'}) {
     @current[$settings{'KEY1'}] = join (',',@temp)."\n";
     $settings{'KEY1'} = ''; 				# End edit mode
 
-    &General::log($Lang::tr{'ip alias changed'});
+    &General::log(_('External IP Alias Changed'));
 
     #Save current
     open(FILE, ">$datafile") or die 'Unable to open aliases file.';
@@ -155,22 +155,22 @@ if ($settings{'ACTION'} eq $Lang::tr{'toggle enable disable'}) {
     &HandleSuricata();
 }
 
-if ($settings{'ACTION'} eq $Lang::tr{'add'}) {
+if ($settings{'ACTION'} eq _('Add')) {
     # Validate inputs
-    if (! &General::validip($settings{'IP'})) {$errormessage = "invalid ip"};
+    if (! &Network::check_ip_address($settings{'IP'})) {$errormessage = "invalid ip"};
     $settings{'NAME'} = &Header::escape($settings{'NAME'});
 
     # Make sure we haven't duplicated an alias or RED
     my $spacer='';
     if ($settings{'IP'} eq $netsettings{'RED_ADDRESS'}) {
-	$errormessage = $Lang::tr{'duplicate ip'} . ' (RED)';
+	$errormessage = _('Duplicate IP Address Entered') . ' (RED)';
         $spacer=" & ";
     }
     #Check if we have an emtpy name
     if (!$settings{'NAME'}){
-		$errormessage=$Lang::tr{'fwhost err name1'};
-	}elsif(! &General::validfqdn($settings{'NAME'}) && ! &General::validhostname($settings{'NAME'})){
-		$errormessage=$Lang::tr{'invalid hostname'};
+		$errormessage=_('Empty name.');
+	}elsif(! &Network::check_fqdn($settings{'NAME'}) && ! &Network::check_hostname($settings{'NAME'})){
+		$errormessage=_('Invalid hostname.');
 	}
     my $idx=0;
     foreach my $line (@current) {
@@ -178,11 +178,11 @@ if ($settings{'ACTION'} eq $Lang::tr{'add'}) {
         my @temp = split (/\,/, $line);
         if ( ($settings{'KEY1'} eq '')||(($settings{'KEY1'} ne '') && ($settings{'KEY1'} != $idx))) { # update
 	    if ($temp[0] eq $settings{'IP'}) {
-	        $errormessage .= $spacer.$Lang::tr{'duplicate ip'};
+	        $errormessage .= $spacer._('Duplicate IP Address Entered');
 	        $spacer=" & ";
 	    }
 	    if ($temp[2] eq $settings{'NAME'} && $temp[2] ne '') {
-		$errormessage .= $spacer.$Lang::tr{'duplicate name'};
+		$errormessage .= $spacer._('That name is already being used, please choose another.');
 		$spacer=" & ";
 		}
 	}
@@ -223,11 +223,11 @@ if ($settings{'ACTION'} eq $Lang::tr{'add'}) {
     unless ($errormessage) {
 	if ($settings{'KEY1'} eq '') { #add or edit ?
 	    unshift (@current, "$settings{'IP'},$settings{'ENABLED'},$settings{'NAME'},$settings{'INTERFACE'}\n");
-	    &General::log($Lang::tr{'ip alias added'});
+	    &General::log(_('External IP Alias Added'));
 	} else {
 	    @current[$settings{'KEY1'}] = "$settings{'IP'},$settings{'ENABLED'},$settings{'NAME'},$settings{'INTERFACE'}\n";
 	    $settings{'KEY1'} = '';       # End edit mode
-	    &General::log($Lang::tr{'ip alias changed'});
+	    &General::log(_('External IP Alias Changed'));
 	}
 
 	# Write changes to config file.
@@ -245,7 +245,7 @@ if ($settings{'ACTION'} eq $Lang::tr{'add'}) {
     }
 }
 
-if ($settings{'ACTION'} eq $Lang::tr{'edit'}) {
+if ($settings{'ACTION'} eq _('Edit')) {
     #move out new line
     my $line = @current[$settings{'KEY1'}];	# KEY1 is the index in current
     chomp($line);
@@ -260,13 +260,13 @@ if ($settings{'ACTION'} eq $Lang::tr{'edit'}) {
     $settings{'INTERFACE'}=$temp[3];
 }
 
-if ($settings{'ACTION'} eq $Lang::tr{'remove'}) {
+if ($settings{'ACTION'} eq _('Remove')) {
     splice (@current,$settings{'KEY1'},1);		# Delete line
     open(FILE, ">$datafile") or die 'Unable to open aliases file.';
     print FILE @current;
     close(FILE);
     $settings{'KEY1'} = '';				# End remove mode
-    &General::log($Lang::tr{'ip alias removed'});
+    &General::log(_('External IP Alias Removed'));
 
     &BuildConfiguration;				# then re-build conf which use new data
 
@@ -300,23 +300,23 @@ if ($settings{'ACTION'} eq '' ) { # First launch from GUI
     $settings{'ENABLED'} ='on';
 }
 
-&Header::openpage($Lang::tr{'external aliases configuration'}, 1, '');
+&Header::openpage(_('External Aliases Configuration'), 1, '');
 &Header::openbigbox('100%', 'left', '', $errormessage);
 my %checked =();     # Checkbox manipulations
 my %selected = ();
 
 if ($errormessage) {
-    &Header::openbox('100%', 'left', $Lang::tr{'error messages'});
+    &Header::openbox('100%', 'left', _('Error Messages'));
     print "$errormessage&nbsp;";
     &Header::closebox();
 }
 unless (( $netsettings{'CONFIG_TYPE'} =~ /^(1|2|3|4)$/ ) && ($netsettings{'RED_TYPE'} eq 'STATIC'))
 {
-    &Header::openbox('100%', 'left', $Lang::tr{'capswarning'});
+    &Header::openbox('100%', 'left', _('WARNING'));
     print <<END
     <table style='width:100%;'>
     <tr>
-    <td class='boldbase' style='color:${Header::colourred};'><b>$Lang::tr{'aliases not active'}</b></td>
+    <td class='boldbase' style='color:${Header::colourred};'><b>@{[ _('Aliases will not be active unless your RED interface is STATIC') ]}</b></td>
     </tr>
     </table>
 END
@@ -334,12 +334,12 @@ foreach my $intf (@RED_INTERFACES) {
 	$selected{'INTERFACE'}{$intf} = ($settings{'INTERFACE'} eq $intf) ? "selected" : "";
 }
 
-my $buttontext = $Lang::tr{'add'};
+my $buttontext = _('Add');
 if ($settings{'KEY1'} ne '') {
-    $buttontext = $Lang::tr{'update'};
-    &Header::openbox('100%', 'left', $Lang::tr{'edit an existing alias'});
+    $buttontext = _('Update');
+    &Header::openbox('100%', 'left', _('Edit an Existing Alias'));
 } else {
-    &Header::openbox('100%', 'left', $Lang::tr{'add new alias'});
+    &Header::openbox('100%', 'left', _('Add a New Alias'));
 }
 
 #Edited line number (KEY1) passed until cleared by 'save' or 'remove' or 'new sort order'
@@ -350,18 +350,18 @@ print <<END;
 <input type='hidden' name='OLDIP' value='$settings{'IP'}' />
 <table style='width:100%;'>
 <tr>
-<td class='base' style='color:${Header::colourred};'>$Lang::tr{'name'}:</td>
+<td class='base' style='color:${Header::colourred};'>@{[ _('Name:') ]}</td>
 <td><input type='text' name='NAME' value='$settings{'NAME'}' size='32' /></td>
-<td class='base' style='text-align:right; color:${Header::colourred};'>$Lang::tr{'alias ip'}:&nbsp;</td>
+<td class='base' style='text-align:right; color:${Header::colourred};'>@{[ _('Alias IP:') ]}&nbsp;</td>
 <td><input type='text' name='IP' value='$settings{'IP'}' size='16' /></td>
 END
 
 if (scalar @RED_INTERFACES >= 2) {
 	print <<END;
-		<td class='base' style='color:${Header::colourred};'>$Lang::tr{'interface'}:</td>
+		<td class='base' style='color:${Header::colourred};'>@{[ _('Interface:') ]}</td>
 		<td>
 			<select name="INTERFACE">
-				<option value="">$Lang::tr{'aliases default interface'}</option>
+				<option value="">@{[ _('- Default Interface -') ]}</option>
 END
 
 	# Print an option for each RED interface
@@ -381,7 +381,7 @@ END
 }
 
 print <<END;
-<td class='base' style='text-align:right;'>$Lang::tr{'enabled'}&nbsp;</td>
+<td class='base' style='text-align:right;'>@{[ _('Enabled:') ]}&nbsp;</td>
 <td><input type='checkbox' name='ENABLED' $checked{'ENABLED'}{'on'} /></td>
 </tr>
 </table>
@@ -389,7 +389,7 @@ print <<END;
 <hr />
 <table style='width:100%;'>
 <tr>
-    <td style='text-align:right;'><input type='hidden' name='ACTION' value='$Lang::tr{'add'}' /><input type='submit' name='SUBMIT' value='$buttontext' /></td>
+    <td style='text-align:right;'><input type='hidden' name='ACTION' value='@{[ _('Add') ]}' /><input type='submit' name='SUBMIT' value='$buttontext' /></td>
 </tr>
 </table>
 </form>
@@ -416,13 +416,13 @@ if ($netsettings{'SORT_ALIASES'} eq 'NAMERev') {
 #
 # Columns headers may content a link. In this case it must be named in $sortstring
 #
-&Header::openbox('100%', 'left', $Lang::tr{'current aliases'});
+&Header::openbox('100%', 'left', _('Current Aliases'));
 print <<END
 <table class='tbl' style='width:100%;'>
 <tr>
-    <th style='width:55%; text-align:center;'><a href='$ENV{'SCRIPT_NAME'}?NAME'><b>$Lang::tr{'name'}</b></a> $sortarrow1</th>
-    <th style='width:45%; text-align:center;'><a href='$ENV{'SCRIPT_NAME'}?IP'><b>$Lang::tr{'alias ip'}</b></a> $sortarrow2</th>
-    <th colspan='3' class='boldbase' style='width:5%; text-align:center;'><b>$Lang::tr{'action'}</b></th>
+    <th style='width:55%; text-align:center;'><a href='$ENV{'SCRIPT_NAME'}?NAME'><b>@{[ _('Name') ]}</b></a> $sortarrow1</th>
+    <th style='width:45%; text-align:center;'><a href='$ENV{'SCRIPT_NAME'}?IP'><b>@{[ _('Alias IP') ]}</b></a> $sortarrow2</th>
+    <th colspan='3' class='boldbase' style='width:5%; text-align:center;'><b>@{[ _('Action') ]}</b></th>
 </tr>
 END
 ;
@@ -444,10 +444,10 @@ foreach my $line (@current) {
     my $gdesc = '';
     if ($temp[1] eq "on") {
 	$gif = 'on.gif';
-	$gdesc = $Lang::tr{'click to disable'};
+	$gdesc = _('Enabled (click to disable)');
     } else {
 	$gif = 'off.gif';
-	$gdesc = $Lang::tr{'click to enable'};
+	$gdesc = _('Disabled (click to enable)');
     }
 
     #Colorize each line
@@ -472,24 +472,24 @@ foreach my $line (@current) {
 
 <td style='text-align:center; $col'>
 <form method='post' action='$ENV{'SCRIPT_NAME'}'>
-<input type='hidden' name='ACTION' value='$Lang::tr{'toggle enable disable'}' />
-<input type='image' name='$Lang::tr{'toggle enable disable'}' src='/images/$gif' alt='$gdesc' title='$gdesc' />
+<input type='hidden' name='ACTION' value='@{[ _('Enable or Disable') ]}' />
+<input type='image' name='@{[ _('Enable or Disable') ]}' src='/images/$gif' alt='$gdesc' title='$gdesc' />
 <input type='hidden' name='KEY1' value='$key' />
 </form>
 </td>
 
 <td style='text-align:center; $col'>
 <form method='post' action='$ENV{'SCRIPT_NAME'}'>
-<input type='hidden' name='ACTION' value='$Lang::tr{'edit'}' />
-<input type='image' name='$Lang::tr{'edit'}' src='/images/edit.gif' alt='$Lang::tr{'edit'}' title='$Lang::tr{'edit'}' />
+<input type='hidden' name='ACTION' value='@{[ _('Edit') ]}' />
+<input type='image' name='@{[ _('Edit') ]}' src='/images/edit.gif' alt='@{[ _('Edit') ]}' title='@{[ _('Edit') ]}' />
 <input type='hidden' name='KEY1' value='$key' />
 </form>
 </td>
 
 <td style='text-align:center; $col'>
 <form method='post' action='$ENV{'SCRIPT_NAME'}'>
-<input type='hidden' name='ACTION' value='$Lang::tr{'remove'}' />
-<input type='image' name='$Lang::tr{'remove'}' src='/images/delete.gif' alt='$Lang::tr{'remove'}' title='$Lang::tr{'remove'}' />
+<input type='hidden' name='ACTION' value='@{[ _('Remove') ]}' />
+<input type='image' name='@{[ _('Remove') ]}' src='/images/delete.gif' alt='@{[ _('Remove') ]}' title='@{[ _('Remove') ]}' />
 <input type='hidden' name='KEY1' value='$key' />
 </form>
 </td>
@@ -505,18 +505,18 @@ if ($key) {
 print <<END
 <table>
 <tr>
-    <td class='boldbase'>&nbsp;<b>$Lang::tr{'legend'}:&nbsp;</b></td>
-    <td><img src='/images/on.gif' alt='$Lang::tr{'click to disable'}' /></td>
-    <td class='base'>$Lang::tr{'click to disable'}</td>
+    <td class='boldbase'>&nbsp;<b>@{[ _('Legend:') ]}&nbsp;</b></td>
+    <td><img src='/images/on.gif' alt='@{[ _('Enabled (click to disable)') ]}' /></td>
+    <td class='base'>@{[ _('Enabled (click to disable)') ]}</td>
     <td>&nbsp;&nbsp;</td>
-    <td><img src='/images/off.gif' alt='$Lang::tr{'click to enable'}' /></td>
-    <td class='base'>$Lang::tr{'click to enable'}</td>
+    <td><img src='/images/off.gif' alt='@{[ _('Disabled (click to enable)') ]}' /></td>
+    <td class='base'>@{[ _('Disabled (click to enable)') ]}</td>
     <td>&nbsp;&nbsp;</td>
-    <td><img src='/images/edit.gif' alt='$Lang::tr{'edit'}' /></td>
-    <td class='base'>$Lang::tr{'edit'}</td>
+    <td><img src='/images/edit.gif' alt='@{[ _('Edit') ]}' /></td>
+    <td class='base'>@{[ _('Edit') ]}</td>
     <td>&nbsp;&nbsp;</td>
-    <td><img src='/images/delete.gif' alt='$Lang::tr{'remove'}' /></td>
-    <td class='base'>$Lang::tr{'remove'}</td>
+    <td><img src='/images/delete.gif' alt='@{[ _('Remove') ]}' /></td>
+    <td class='base'>@{[ _('Remove') ]}</td>
 </tr>
 </table>
 END

@@ -20,6 +20,7 @@
 ###############################################################################
 
 use strict;
+use File::ReadBackwards;
 use List::Util qw(any);
 use URI;
 
@@ -78,7 +79,20 @@ if($cgiparams{'ACTION'} eq 'json-getstatus') {
 
 	# Read /var/log/messages backwards until a "Pakfire started" header is found,
 	# to capture all messages of the last (i.e. current) Pakfire run
-	my @messages = `tac /var/log/messages 2>/dev/null | sed -n '/pakfire:/{p;/Pakfire.*started/q}'`;
+	my @messages = ();
+
+	my $log = File::ReadBackwards->new("/var/log/messages");
+	if ($log) {
+		while (defined(my $line = $log->readline())) {
+			next unless ($line =~ /pakfire:/);
+
+			push(@messages, $line);
+
+			last if ($line =~ /Pakfire.*started/);
+		}
+
+		$log->close();
+	}
 
 	# Test if the log contains an error message (fastest implementation, stops at first match)
 	my $failure = any{ index($_, 'ERROR') != -1 } @messages;
@@ -99,7 +113,7 @@ if($cgiparams{'ACTION'} eq 'json-getstatus') {
 		print qq{\t"$key": "$value",\n};
 	}
 
-	# Print sanitized messages in reverse order to undo previous "tac"
+	# Print sanitized messages in reverse order as the log has been read backwards
 	print qq{\t"messages": [\n};
 	for my $index (reverse (0 .. $#messages)) {
 		my $line = $messages[$index];
@@ -118,28 +132,28 @@ if($cgiparams{'ACTION'} eq 'json-getstatus') {
 ### Process Pakfire install/update commands ###
 if(($cgiparams{'ACTION'} ne '') && ($pagemode eq $PM_DEFAULT)) {
 	if(&_is_pakfire_busy()) {
-		$errormessage = $Lang::tr{'pakfire already busy'};
+		$errormessage = _('Pakfire is already performing a task. Please try again later.');
 		$pagemode = $PM_LOGREAD; # Running Pakfire instance found, switch to log viewer mode
-	} elsif(($cgiparams{'ACTION'} eq 'install') && ($cgiparams{'FORCE'} eq 'on')) {
+	} elsif(($cgiparams{'ACTION'} eq _('Install')) && ($cgiparams{'FORCE'} eq 'on')) {
 		my @pkgs = split(/\|/, $cgiparams{'INSPAKS'});
 		&General::system_background("/usr/local/bin/pakfire", "install", "--non-interactive", "--no-colors", @pkgs);
 		&_http_pagemode_redirect($PM_LOGREAD, 1);
-	} elsif(($cgiparams{'ACTION'} eq 'remove') && ($cgiparams{'FORCE'} eq 'on')) {
+	} elsif(($cgiparams{'ACTION'} eq _('Remove')) && ($cgiparams{'FORCE'} eq 'on')) {
 		my @pkgs = split(/\|/, $cgiparams{'DELPAKS'});
 		&General::system_background("/usr/local/bin/pakfire", "remove", "--non-interactive", "--no-colors", @pkgs);
 		&_http_pagemode_redirect($PM_LOGREAD, 1);
-	} elsif($cgiparams{'ACTION'} eq 'update') {
+	} elsif($cgiparams{'ACTION'} eq _('Refresh List')) {
 		&General::system_background("/usr/local/bin/pakfire", "update", "--force", "--no-colors");
 		&_http_pagemode_redirect($PM_LOGREAD, 1);
-	} elsif($cgiparams{'ACTION'} eq 'upgrade') {
+	} elsif(($cgiparams{'ACTION'} eq _('Upgrade')) && ($cgiparams{'FORCE'} eq 'on')) {
 		&General::system_background("/usr/local/bin/pakfire", "upgrade", "-y", "--no-colors");
 		&_http_pagemode_redirect($PM_LOGREAD, 1);
-	} elsif($cgiparams{'ACTION'} eq $Lang::tr{'save'}) {
+	} elsif($cgiparams{'ACTION'} eq _('Save')) {
 		$pakfiresettings{"TREE"} = $cgiparams{"TREE"};
 
 		# Check for valid input
 		if ($pakfiresettings{"TREE"} !~ m/^(stable|testing|unstable)$/) {
-			$errormessage .= $Lang::tr{'pakfire invalid tree'};
+			$errormessage .= _('Invalid Repository Selected');
 		}
 
 		unless ($errormessage) {
@@ -161,16 +175,11 @@ my $extraHead = <<END
 	/* Main screen */
 	table#pfmain {
 		width: 100%;
-		border-style: hidden;
 		table-layout: fixed;
-	}
-
-	#pfmain td {
-		padding: 5px 20px 0;
 		text-align: center;
 	}
-	#pfmain tr:not(:last-child) > td {
-		padding-bottom: 1.5em;
+	#pfmain td {
+		padding: 0px 20px;
 	}
 	#pfmain tr > td.heading {
 		padding: 0;
@@ -207,7 +216,6 @@ my $extraHead = <<END
 		margin-top: 0.7em;
 		padding-top: 0.7em;
 		border-top: 0.5px solid $Header::bordercolour;
-
 		text-align: left;
 		min-height: 15em;
 		overflow-x: auto;
@@ -218,13 +226,13 @@ my $extraHead = <<END
 <script>
 	// Translations
 	pakfire.i18n.load({
-		'working': '$Lang::tr{'pakfire working'}',
-		'finished': '$Lang::tr{'pakfire finished'}',
-		'finished error': '$Lang::tr{'pakfire finished error'}',
-		'since': '$Lang::tr{'since'}',
+		'working': '@{[ _('Pakfire is working ... Please wait until all operations have completed successfully.') ]}',
+		'finished': '@{[ _('Pakfire has finished! Returning...') ]}',
+		'finished error': '@{[ _('Pakfire has finished! Errors occurred, please check the log output before proceeding.') ]}',
+		'since': '@{[ _('Since') ]}',
 
-		'link_return': '<a href="$ENV{'SCRIPT_NAME'}">$Lang::tr{'pakfire return'}</a>',
-		'link_reboot': '<a href="/cgi-bin/shutdown.cgi">$Lang::tr{'needreboot'}</a>'
+		'link_return': '<a href="$ENV{'SCRIPT_NAME'}">@{[ _('Return to Pakfire') ]}</a>',
+		'link_reboot': '<a href="/cgi-bin/shutdown.cgi">@{[ _('An Update Requires a Restart') ]}</a>'
 	});
 
 	// AJAX auto refresh interval (in ms, default: 1000)
@@ -237,12 +245,12 @@ END
 ;
 ###--- END HTML HEAD ---###
 
-&Header::openpage($Lang::tr{'pakfire configuration'}, 1, $extraHead);
+&Header::openpage(_('Pakfire Configuration'), 1, $extraHead);
 &Header::openbigbox('100%', 'left', '', $errormessage);
 
 # Show error message
 if ($errormessage) {
-	&Header::openbox('100%', 'left', $Lang::tr{'error messages'});
+	&Header::openbox('100%', 'left', _('Error Messages'));
 	print "<font class='base'>$errormessage&nbsp;</font>\n";
 	&Header::closebox();
 }
@@ -253,13 +261,13 @@ if(($pagemode eq $PM_LOGREAD) || (&_is_pakfire_busy())) {
 
 	print <<END
 <section id="pflog-header">
-	<div><img src="/images/indicator.gif" alt="$Lang::tr{'active'}" title="$Lang::tr{'pagerefresh'}"></div>
+	<div><img src="/images/indicator.gif" alt="@{[ _('Active') ]}" title="@{[ _('Page is beeing refreshed, please wait.') ]}"></div>
 	<div>
-		<span id="pflog-status">$Lang::tr{'pakfire working'}</span><br>
+		<span id="pflog-status">@{[ _('Pakfire is working ... Please wait until all operations have completed successfully.') ]}</span><br>
 		<span id="pflog-time"></span><br>
 		<span id="pflog-action"></span>
 	</div>
-	<div><a href="$ENV{'SCRIPT_NAME'}"><img src="/images/view-refresh.png" alt="$Lang::tr{'refresh'}" title="$Lang::tr{'refresh'}"></a></div>
+	<div><a href="$ENV{'SCRIPT_NAME'}"><img src="/images/view-refresh.png" alt="@{[ _('Refresh') ]}" title="@{[ _('Refresh') ]}"></a></div>
 </section>
 
 <!-- Pakfire log messages -->
@@ -280,36 +288,144 @@ END
 
 # Show Pakfire install/remove dependencies and confirm form
 # (_is_pakfire_busy status was checked before and can be omitted)
-if (($cgiparams{'ACTION'} eq 'install') && ($pagemode eq $PM_DEFAULT)) {
-	&Header::openbox("100%", "center", $Lang::tr{'request'});
+if (($cgiparams{'ACTION'} eq _('Install')) && ($pagemode eq $PM_DEFAULT)) {
+	&Header::openbox("100%", "center", _('Install'));
 
 	my @pkgs = split(/\|/, $cgiparams{'INSPAKS'});
-	my @output = &General::system_output("/usr/local/bin/pakfire", "resolvedeps", "--no-colors", @pkgs);
+
 	print <<END;
-	<table style="width: 100%"><tr><td colspan='2'><p>$Lang::tr{'pakfire install package'} <strong>@{pkgs}</strong><br>
-		$Lang::tr{'pakfire possible dependency'}</p>
-		<pre>
+        <table style="width: 100%">
+		<tr>
+			<td>
+			@{[ _('Packages to Install:') ]}  <strong>
 END
-	foreach (@output) {
-		$_ =~ s/\\[[0-1]\;[0-9]+m//g;
-		print "$_\n";
+
+	foreach (my $i = 0; $i < $#pkgs; $i++)
+	{
+		print "$pkgs[$i], ";
 	}
+	print "$pkgs[$#pkgs]";
+
 	print <<END;
-		</pre></td></tr>
-		<tr><td colspan='2'>$Lang::tr{'pakfire accept all'}</td></tr>
-		<tr><td colspan='2'>&nbsp;</td></tr>
-		<tr><td align='right'><form method='post' action='$ENV{'SCRIPT_NAME'}'>
-					<input type='hidden' name='INSPAKS' value='$cgiparams{'INSPAKS'}' />
-					<input type='hidden' name='FORCE' value='on' />
-					<input type='hidden' name='ACTION' value='install' />
-					<input type='image' alt='$Lang::tr{'install'}' title='$Lang::tr{'install'}' src='/images/go-next.png' />
-				</form>
+			</strong>
+			<br><br>@{[ _('Checking Dependencies...') ]}
+			<pre>
+END
+
+	# get dependencies from pakfire resolvedeps output
+	my @pkgs_deps;
+	my @errors;
+	my @output = &General::system_output("/usr/local/bin/pakfire", "resolvedeps", "--no-colors", @pkgs);
+	foreach (@output)
+	{
+		if ($_ =~ /install/)
+		{
+			(my $package) = $_ =~ /.+:\s(.+):\s.+:\s.+/;
+			(my $dependency) = $_ =~ /.+:\s.+:\s.+:\s(.+)/;
+			push @pkgs_deps, "$package:$dependency";
+		}
+		if ($_ =~ /ERROR/)
+		{
+			push @errors, $_;
+		}
+	}
+
+	if (@errors)
+	{
+		chomp @errors;
+		print "\n@{[ _('Errors Occurred:') ]}\n";
+		foreach (@errors)
+		{
+			print "$_\n";
+		}
+	}
+
+	# get dependencies from metafiles
+	my $instdir = "/opt/pakfire/db/installed";
+	my @inst_deps = deps_from_metafiles($instdir);
+	my $metadir = "/opt/pakfire/db/meta";
+	my @meta_deps = deps_from_metafiles($metadir);
+
+	my @all_deps = @inst_deps;
+	push @all_deps, @meta_deps;
+
+	my %dedupe;
+	@all_deps = grep { ! $dedupe{ $_ }++ } @all_deps;
+
+	# build dependencies tree
+	my @pkgs_deps_tree = build_tree(\@pkgs_deps, \@all_deps);
+	push @pkgs_deps, @pkgs_deps_tree;
+	@pkgs_deps = sort @pkgs_deps;
+
+	my @installed = get_package_names($instdir);
+
+	# display summary
+	print "\n@{[ _('Package Dependencies:') ]}\n";
+	my $package_display;
+	if ($mainsettings{'LANGUAGE'} eq "ru")
+	{
+		$package_display = _('Package:') . " ";
+	} else {
+		$package_display = sprintf("%-10s", _('Package:'));
+	}
+	foreach my $i (@pkgs)
+	{
+		print "\n  $package_display  $i\n";
+		if (grep (/^$i/, @pkgs_deps))
+		{
+			foreach my $j (@pkgs_deps)
+			{
+				if (grep (/$i/, $j))
+				{
+					(my $child) = $j =~ /.+:(.+)/;
+					if (grep (/$child/, @installed))
+					{
+						print "              " . (arrow_format($j)) . "<span style='font-size:80%'> (@{[ _('Already Installed') ]})</span>\n";
+					} else {
+						print "              " . (arrow_format($j)) . "\n";
+					}
+				}
+			}
+		} else {
+			print "              @{[ _('No dependencies found.') ]}\n";
+		}
+	}
+
+	my @pkgs_install = @pkgs;
+	foreach my $i (@pkgs_deps)
+	{
+		(my $child) = $i =~ /.+:(.+)/;
+		push @pkgs_install, $child;
+	}
+	my %dedupe;
+	@pkgs_install = grep { ! $dedupe{ $_ }++ } @pkgs_install;
+	foreach my $i (@installed)
+	{
+		if (grep (/$i/, @pkgs_install))
+		{
+			@pkgs_install = grep { $_ ne $i } @pkgs_install;
+		}
+	}
+	@pkgs_install = sort @pkgs_install;
+
+	print "\n@{[ _('Packages to Install:') ]}\n\n";
+	foreach (@pkgs_install)
+	{
+		print "              $_\n";
+	}
+
+	print <<END;
+			</pre>
 			</td>
-			<td align='left'>
-				<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-					<input type='hidden' name='ACTION' value='' />
-					<input type='image' alt='$Lang::tr{'abort'}' title='$Lang::tr{'abort'}' src='/images/dialog-error.png' />
-				</form>
+		</tr>
+		<tr>
+			<td align='center' style='padding-top:8px;padding-bottom:4px'>
+			<form method='post' action='$ENV{'SCRIPT_NAME'}'>
+			<input type='hidden' name='INSPAKS' value='$cgiparams{'INSPAKS'}' />
+			<input type='hidden' name='FORCE' value='on' />
+			<input type='submit' name='ACTION' value='@{[ _('Install') ]}'/>
+			<input type='submit' name='ACTION' value='@{[ _('Cancel') ]}'/>
+			</form>
 			</td>
 		</tr>
 	</table>
@@ -319,39 +435,264 @@ END
 	&Header::closepage();
 	exit;
 
-} elsif (($cgiparams{'ACTION'} eq 'remove') && ($pagemode eq $PM_DEFAULT)) {
-	&Header::openbox("100%", "center", $Lang::tr{'request'});
+} elsif (($cgiparams{'ACTION'} eq _('Remove')) && ($pagemode eq $PM_DEFAULT)) {
+	&Header::openbox("100%", "center", _('Remove'));
 
 	my @pkgs = split(/\|/, $cgiparams{'DELPAKS'});
-	my @output = &General::system_output("/usr/local/bin/pakfire", "resolvedeps", "--no-colors", @pkgs);
+
 	print <<END;
-	<table style="width: 100%"><tr><td colspan='2'><p>$Lang::tr{'pakfire uninstall package'} <strong>@{pkgs}</strong><br>
-		$Lang::tr{'pakfire possible dependency'}</p>
-		<pre>
+	<table style="width: 100%">
+		<tr>
+			<td>
+			@{[ _('Packages to Remove:') ]}  <strong>
 END
-	foreach (@output) {
-		$_ =~ s/\\[[0-1]\;[0-9]+m//g;
-		print "$_\n";
+        foreach (my $i = 0; $i < $#pkgs; $i++)
+        {
+                print "$pkgs[$i], ";
+        }
+        print "$pkgs[$#pkgs]";
+
+        print <<END;
+                        </strong>
+                        <br><br>@{[ _('Checking Dependencies...') ]}
+                        <pre>
+END
+
+ 	# get dependencies from metafiles
+	my $instdir = "/opt/pakfire/db/installed";
+	my @inst_deps = deps_from_metafiles($instdir);
+
+	# get package dependencies
+	my @pkgs_deps;
+	foreach my $i (@pkgs)
+	{
+		foreach my $j (@inst_deps)
+		{
+			(my $child) = $j =~ /.+:(.+)/;
+			if (grep(/^$i/, $j))
+			{
+				push @pkgs_deps, "$i:$child";
+			}
+		}
 	}
-	print <<END;
-		</pre></td></tr>
-		<tr><td colspan='2'>$Lang::tr{'pakfire uninstall all'}</td></tr>
-		<tr><td colspan='2'>&nbsp;</td></tr>
-		<tr><td align='right'><form method='post' action='$ENV{'SCRIPT_NAME'}'>
-					<input type='hidden' name='DELPAKS' value='$cgiparams{'DELPAKS'}' />
-					<input type='hidden' name='FORCE' value='on' />
-					<input type='hidden' name='ACTION' value='remove' />
-					<input type='image' alt='$Lang::tr{'uninstall'}' title='$Lang::tr{'uninstall'}' src='/images/go-next.png' />
-				</form>
+
+	# build dependencies tree
+	my @pkgs_deps_tree = build_tree(\@pkgs_deps, \@inst_deps);
+	push @pkgs_deps, @pkgs_deps_tree;
+	@pkgs_deps = sort @pkgs_deps;
+
+	# add dependencies to list of packages to remove
+	my @pkgs_list = @pkgs;
+	foreach (@pkgs_deps)
+	{
+		(my $child) = $_ =~ /.+:(.+)/;
+		push @pkgs_list, $child,
+	}
+
+	my %dedupe;
+	@pkgs_list = grep { ! $dedupe{ $_ }++ } @pkgs_list;
+	@pkgs_list = sort @pkgs_list;
+
+	# find packages in use elsewhere
+	# omit the package if it's in the list to be removed
+	my @pkgs_inuse;
+	foreach my $i (@pkgs_list)
+	{
+		foreach my $j (@inst_deps)
+		{
+			(my $parent) = $j =~ /(.+):.+/;
+			(my $child) = $j =~ /.+:(.+)/;
+			if (( $i eq $child ) && ( ! grep(/$parent/, @pkgs_list)))
+			{
+				push @pkgs_inuse, "$j";
+			}
+		}
+	}
+
+	# build dependencies tree
+	my @pkgs_inuse_tree = build_tree(\@pkgs_inuse, \@inst_deps);
+	push @pkgs_inuse, @pkgs_inuse_tree;
+	@pkgs_inuse = sort @pkgs_inuse;
+
+	# create list of packages to keep
+	my @pkgs_keep;
+	foreach (@pkgs_inuse)
+	{
+		(my $child) = $_ =~ /.+:(.+)/;
+		push @pkgs_keep, $child;
+	}
+
+	my %dedupe;
+	@pkgs_keep = grep { ! $dedupe{ $_ }++ } @pkgs_keep;
+	@pkgs_keep = sort @pkgs_keep;
+
+	# delete packages that are in use from list of packages to remove
+	my @pkgs_remove = @pkgs_list;
+	foreach my $i (@pkgs_keep)
+	{
+		@pkgs_remove = grep { $_ ne $i } @pkgs_remove;
+	}
+
+	# create list for pakfire remove command
+	my $remove_list = join('|', @pkgs_remove);
+
+	# display summary
+	print "\n@{[ _('Package Dependencies:') ]}\n";
+	my $package_display;
+	if ($mainsettings{'LANGUAGE'} eq "ru")
+	{
+		$package_display = _('Package:') . " ";
+	} else {
+		$package_display = sprintf("%-10s", _('Package:'));
+	}
+	foreach my $i (@pkgs)
+	{
+		print "\n  $package_display  $i\n";
+		if (grep (/^$i/, @pkgs_deps))
+		{
+			foreach my $j (@pkgs_deps)
+			{
+				if (grep (/^$i/, $j))
+				{
+					(my $child) = $j =~ /.+:(.+)/;
+					print "              " . (arrow_format($j)) . "\n";
+				}
+			}
+		} else {
+			print "              @{[ _('No dependencies found.') ]}\n";
+		}
+	}
+
+	if (@pkgs_inuse)
+	{
+		print "\n@{[ _('Packages in Use:') ]}\n\n";
+		foreach (@pkgs_inuse)
+		{
+			print "              " . (arrow_format($_)) . "\n";
+		}
+	}
+
+	if (@pkgs_keep)
+	{
+		print "\n@{[ _('Packages to Keep Due to Dependencies:') ]}\n\n";
+		foreach (@pkgs_keep)
+		{
+			print "              $_\n";
+		}
+
+	}
+
+	if (@pkgs_remove)
+	{
+	        print "\n@{[ _('Packages to Remove:') ]}\n\n";
+		foreach (@pkgs_remove)
+		{
+			print "              $_\n";
+		}
+		print <<END;
+			</pre>
 			</td>
-			<td align='left'>
-				<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-					<input type='hidden' name='ACTION' value='' />
-					<input type='image' alt='$Lang::tr{'abort'}' title='$Lang::tr{'abort'}' src='/images/dialog-error.png' />
-				</form>
+		</tr>
+END
+	} else {
+		print <<END;
+			</pre>
+			</td>
+		</tr>
+		<tr>
+			<td align='center' style='padding-top:0px;padding-bottom:8px;color:red'>
+			@{[ _('Due to dependencies, no packages can be removed.') ]}
+			</td>
+		</tr>
+END
+	}
+
+	print <<END;
+		<tr>
+			<td align='center' style='padding-top:8px;padding-bottom:4px'>
+			<form method='post' action='$ENV{'SCRIPT_NAME'}'>
+			<input type='hidden' name='DELPAKS' value='$remove_list' />
+			<input type='hidden' name='FORCE' value='on' />
+END
+
+	if (@pkgs_remove)
+	{
+		print "<input type='submit' name='ACTION' value='@{[ _('Remove') ]}'/>";
+	} else {
+		print "<input disabled type='submit' name='ACTION' value='@{[ _('Remove') ]}'/>";
+	}
+
+	print <<END;
+			<input type='submit' name='ACTION' value='@{[ _('Cancel') ]}'/>
+			</form>
 			</td>
 		</tr>
 	</table>
+END
+	&Header::closebox();
+	&Header::closebigbox();
+	&Header::closepage();
+	exit;
+}
+
+# Show Pakfire upgrades to be done and confirm
+# (_is_pakfire_busy status was checked before and can be omitted)
+if (($cgiparams{'ACTION'} eq _('Upgrade')) && ($pagemode eq $PM_DEFAULT))
+{
+	&Header::openbox("100%", "center", _('Upgrade'));
+
+	print _('Updating pakfire database, please wait...');
+	my @output = &General::system_output("/usr/local/bin/pakfire", "update", "--force", "--no-colors");
+	%pakfire_status = &Pakfire::status();
+	print "<br><br>";
+
+	if (grep(/ERROR/, @output))
+	{
+		print "<pre>";
+		foreach (@output)
+		{
+			if ($_ =~ /ERROR/)
+			{
+				print "$_";
+			}
+		}
+		print "</pre>";
+		print "<br>";
+	}
+
+	if ($pakfire_status{'CoreUpdateAvailable'} eq "yes")
+	{
+		print "@{[ _('Core-Update') ]} -- $pakfire_status{'CoreVersion'} -- @{[ _('Release:') ]} $pakfire_status{'Release'} -> $pakfire_status{'AvailableRelease'}<br>";
+	}
+
+	if ($pakfire_status{'PakUpdatesAvailable'} > 0)
+	{
+		my %upgradelist = &Pakfire::dblist("upgrade");
+		foreach my $pak (sort keys %upgradelist)
+		{
+			print "@{[ sprintf(_('Update: %s -- Version: %s -> %s -- Release: %s -> %s'), $pak, $upgradelist{$pak}{'ProgVersion'}, $upgradelist{$pak}{'AvailableProgVersion'}, $upgradelist{$pak}{'Release'}, $upgradelist{$pak}{'AvailableRelease'}) ]}<br>";
+		}
+	}
+
+	print <<END;
+		<br>
+		<table style='width:100%'>
+			<tr>
+				<td>@{[ _('Do you want to install all upgrades?') ]}</td>
+			</tr>
+			<tr>
+				<td><br></td>
+			</tr>
+			<tr>
+				<td align='center'>
+				<form method='post' action='$ENV{'SCRIPT_NAME'}'>
+				<input type='hidden' name='FORCE' value='on' />
+				<input type='submit' name='ACTION' value='@{[ _('Upgrade') ]}'/>
+				<input type='submit' name='ACTION' value='@{[ _('Cancel') ]}'/>
+				</form>
+				</td>
+			</tr>
+		</table>
 END
 	&Header::closebox();
 	&Header::closebigbox();
@@ -374,56 +715,88 @@ $selected{"TREE"}{$pakfiresettings{"TREE"}} = "selected";
 print <<END;
 	<table id="pfmain">
 END
-if ("$pakfire_status{'RebootRequired'}" eq "yes") {
-	print "\t\t<tr><td colspan='2'><a href='/cgi-bin/shutdown.cgi'>$Lang::tr{'needreboot'}!</a></td></tr>\n";
+if ($pakfire_status{'RebootRequired'} eq "yes")
+{
+	print <<END;
+		<tr>
+			<td colspan='2' style='padding-bottom:20px'>
+			<a href='/cgi-bin/shutdown.cgi'>@{[ _('An Update Requires a Restart') ]}!</a>
+			</td>
+		</tr>
+END
 }
 
 print <<END;
-		<tr><td class="heading">$Lang::tr{'pakfire system state'}:</td>
-			<td class="heading">$Lang::tr{'available updates'}:</td></tr>
+		<tr>
+			<td class="heading">@{[ _('System Status:') ]}</td>
+			<td class="heading">@{[ _('Available Upgrades:') ]}</td>
+		</tr>
 
-		<tr><td><strong>$Lang::tr{'pakfire core update level'}: $pakfire_status{'Release'}</strong>
-				<hr>
-				<div class="pflist">
-					$Lang::tr{'pakfire last update'} $pakfire_status{'LastUpdate'} $Lang::tr{'pakfire ago'}<br>
-					$Lang::tr{'pakfire last serverlist update'} $pakfire_status{'LastServerListUpdate'} $Lang::tr{'pakfire ago'}<br>
-					$Lang::tr{'pakfire last core list update'} $pakfire_status{'LastCoreListUpdate'} $Lang::tr{'pakfire ago'}<br>
-					$Lang::tr{'pakfire last package update'} $pakfire_status{'LastPakListUpdate'} $Lang::tr{'pakfire ago'}
-				</div>
-				<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-					<input type='hidden' name='ACTION' value='update' />
-					<input type='submit' value='$Lang::tr{'calamaris refresh list'}' />
-				</form>
+		<tr>
+			<td style='padding-top: 15px'>
+			<strong>@{[ _('Core-Update-Level:') ]} $pakfire_status{'Release'}</strong>
+			<hr>
+			<div class="pflist">
+				@{[ sprintf(_('Last update made %s ago.'), $pakfire_status{'LastUpdate'}) ]}<br>
+				@{[ sprintf(_('Last server list update made %s ago.'), $pakfire_status{'LastServerListUpdate'}) ]}<br>
+				@{[ sprintf(_('Last core list update made %s ago.'), $pakfire_status{'LastCoreListUpdate'}) ]}<br>
+				@{[ sprintf(_('Last packages list update made %s ago.'), $pakfire_status{'LastPakListUpdate'}) ]}
+			</div>
 			</td>
-			<td>
-				<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-					<select name="UPDPAKS" class="pflist" size="5" disabled>
+			<td style='padding-top: 15px'>
+			<select class="pflist" style="height: 103px" size="5" disabled>
 END
 
 	if ("$pakfire_status{'CoreUpdateAvailable'}" eq "yes") {
-		print "<option value=\"core\">$Lang::tr{'core update'} -- $pakfire_status{'CoreVersion'} -- $Lang::tr{'release'}: $pakfire_status{'Release'} -> $pakfire_status{'AvailableRelease'}</option>\n";
+		print "<option value=\"core\">@{[ _('Core-Update') ]} -- $pakfire_status{'CoreVersion'} -- @{[ _('Release:') ]} $pakfire_status{'Release'} -> $pakfire_status{'AvailableRelease'}</option>\n";
 	}
 
 	if ($pakfire_status{'PakUpdatesAvailable'} > 0) {
 		my %upgradelist = &Pakfire::dblist("upgrade");
 		foreach my $pak (sort keys %upgradelist) {
-			print "<option value=\"$pak\">$Lang::tr{'pak update'}: $pak -- $Lang::tr{'version'}: $upgradelist{$pak}{'ProgVersion'} -> $upgradelist{$pak}{'AvailableProgVersion'} -- $Lang::tr{'release'}: $upgradelist{$pak}{'Release'} -> $upgradelist{$pak}{'AvailableRelease'}</option>\n";
+			print "<option value=\"$pak\">@{[ sprintf(_('Update: %s -- Version: %s -> %s -- Release: %s -> %s'), $pak, $upgradelist{$pak}{'ProgVersion'}, $upgradelist{$pak}{'AvailableProgVersion'}, $upgradelist{$pak}{'Release'}, $upgradelist{$pak}{'AvailableRelease'}) ]}</option>\n";
 		}
 	}
 
 	print <<END;
-					</select>
-					<input type='hidden' name='ACTION' value='upgrade' />
-					<input type='image' alt='$Lang::tr{'upgrade'}' title='$Lang::tr{'upgrade'}' src='/images/document-save.png' />
-				 </form>
+			</select>
 			</td>
 		</tr>
-		<tr><td class="heading">$Lang::tr{'pakfire available addons'}</td>
-			<td class="heading">$Lang::tr{'pakfire installed addons'}</td></tr>
+		<tr>
+			<form method='post' action='$ENV{'SCRIPT_NAME'}'>
+			<td style='padding-bottom: 15px'>
+			<input type='submit' name='ACTION' value='@{[ _('Refresh List') ]}' />
+			</td>
+			<td style='padding-bottom: 15px'>
+END
 
-		<tr><td style="padding:5px 10px 20px 20px" align="center"><p>$Lang::tr{'pakfire install description'}</p>
-				<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-					<select name="INSPAKS" class="pflist" size="10" multiple>
+        if (($pakfire_status{'CoreUpdateAvailable'} eq "yes") || ($pakfire_status{'PakUpdatesAvailable'} > 0))
+        {
+                print "<input type='submit' name='ACTION' value='@{[ _('Upgrade') ]}'/>\n";
+        } else {
+                print "<input disabled type='submit' name='ACTION' value='@{[ _('Upgrade') ]}'/>\n";
+        }
+
+	print <<END;
+			</td>
+			</form>
+		</tr>
+		<tr>
+			<td class="heading">@{[ _('Available Add-ons:') ]}</td>
+			<td class="heading">@{[ _('Installed Add-ons:') ]}</td>
+		</tr>
+		<form method='post' action='$ENV{'SCRIPT_NAME'}'>
+		<tr>
+			<td style='padding-top: 15px; padding-bottom: 5px'>
+			@{[ _('Please select one or more add-ons to install.') ]}
+			</td>
+			<td style='padding-top: 15px; padding-bottom: 5px'>
+			@{[ _('Please select one or more add-ons to remove.') ]}
+			</td>
+		</tr>
+		<tr>
+			<td>
+			<select name="INSPAKS" class="pflist" style="height:206px" size="10" multiple onchange="document.getElementById('installbutton').disabled=false">
 END
 
 	my %notinstalledlist = &Pakfire::dblist("notinstalled");
@@ -432,14 +805,10 @@ END
 	}
 
 	print <<END;
-					</select>
-					<input type='hidden' name='ACTION' value='install' />
-					<input type='image' alt='$Lang::tr{'install'}' title='$Lang::tr{'install'}' src='/images/list-add.png' />
-				</form>
+			</select>
 			</td>
-			<td style="padding:5px 10px 20px 20px" align="center"><p>$Lang::tr{'pakfire uninstall description'}</p>
-				<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-					<select name="DELPAKS" class="pflist" size="10" multiple>
+			<td>
+			<select name="DELPAKS" class="pflist" style="height:206px" size="10" multiple onchange="document.getElementById('removebutton').disabled=false">
 END
 
 	my %installedlist = &Pakfire::dblist("installed");
@@ -448,28 +817,34 @@ END
 	}
 
 	print <<END;
-					</select>
-					<input type='hidden' name='ACTION' value='remove' />
-					<input type='image' alt='$Lang::tr{'remove'}' title='$Lang::tr{'remove'}' src='/images/list-remove.png' />
-				</form>
+			</select>
 			</td>
 		</tr>
+		<tr>
+			<td style='padding-bottom: 5px'>
+			<input disabled type='submit' id='installbutton' name='ACTION' value='@{[ _('Install') ]}'/>
+			</td>
+			<td style='padding-bottom: 5px'>
+			<input disabled type='submit' id='removebutton' name='ACTION' value='@{[ _('Remove') ]}'/>
+			</td>
+		</tr>
+		</form>
 	</table>
 END
 
 &Header::closebox();
-&Header::openbox("100%", "center", "$Lang::tr{'settings'}");
+&Header::openbox("100%", "center", _('Settings'));
 
 print <<END;
 	<form method='POST' action='$ENV{'SCRIPT_NAME'}'>
 		<table width='95%'>
 			<tr>
-				<td align='left' width='45%'>$Lang::tr{'pakfire tree'}</td>
+				<td align='left' width='45%'>@{[ _('Repository') ]}</td>
 				<td width="55%" align="left">
 					<select name="TREE">
-						<option value="stable" $selected{"TREE"}{"stable"}>$Lang::tr{'pakfire tree stable'}</option>
-						<option value="testing" $selected{"TREE"}{"testing"}>$Lang::tr{'pakfire tree testing'}</option>
-						<option value="unstable" $selected{"TREE"}{"unstable"}>$Lang::tr{'pakfire tree unstable'}</option>
+						<option value="stable" $selected{"TREE"}{"stable"}>@{[ _('Stable') ]}</option>
+						<option value="testing" $selected{"TREE"}{"testing"}>@{[ _('Testing') ]}</option>
+						<option value="unstable" $selected{"TREE"}{"unstable"}>@{[ _('Unstable') ]}</option>
 					</select>
 				</td>
 			</tr>
@@ -478,7 +853,7 @@ print <<END;
 			</tr>
 			<tr>
 				<td colspan="2" align="center">
-					<input type="submit" name="ACTION" value="$Lang::tr{'save'}" />
+					<input type="submit" name="ACTION" value="@{[ _('Save') ]}" />
 				</td>
 			</tr>
 		</table>
@@ -499,11 +874,7 @@ sub _is_pakfire_busy {
 	}
 
 	# Check if a PID of a running pakfire instance is found
-	# (The system backpipe command is safe, because no user input is computed.)
-	my $pakfire_pid = `pidof -s /usr/local/bin/pakfire`;
-	chomp($pakfire_pid);
-
-	if($pakfire_pid) {
+	if(&General::find_pids("pakfire")) {
 		return 1;
 	}
 
@@ -536,4 +907,106 @@ sub _http_pagemode_redirect {
 	if($switch_mode) {
 		$pagemode = $mode;
 	}
+}
+
+# search package metafiles in $dir and return array of
+# dependencies in parent:child format
+sub deps_from_metafiles
+{
+        my $dir = $_[0];
+        my @packages = ();
+        my @temp = ();
+        my @found_deps = ();
+        my @files = glob("$dir/meta-*");
+
+        foreach (@files)
+        {
+                (my $pak) = $_ =~ /.+\/meta\-([\w\-]+)$/;
+                push @packages, $pak;
+        }
+
+        foreach my $i (@packages)
+        {
+                open(META, "<", "$dir/meta-$i") or die "Cannot open file meta-$i:  $!";
+                my @data = <META>;
+                close(META);
+
+                my $line = '';
+                foreach (@data)
+                {
+                        $line = $_;
+                        last if (grep(/Dependencies:/, $line));
+                }
+
+                chomp $line;
+                @temp = split(' ', $line);
+                @temp = grep {$_ ne 'Dependencies:'} @temp;
+                foreach (@temp)
+                {
+                        push @found_deps, "$i:$_";
+                }
+        }
+        return @found_deps;
+}
+
+# return package names from a metafile directory
+sub get_package_names
+{
+        my $dir = $_[0];
+        my @files = ();
+        my @temp = glob("$dir/meta-*");
+        foreach (@temp)
+        {
+                (my $name) = $_ =~ /.+\/meta\-([\w\-]+)$/;
+                push @files, $name;
+        }
+        return @files;
+}
+
+# convert a string in 'parent:child:child...' format to
+# 'parent -> child -> child -> ...' format
+sub arrow_format
+{
+        my $line = '';
+        my @items = split(/:/, $_[0]);
+        foreach my $i (@items)
+        {
+                $line = $line . "$i -> ";
+        }
+        $line = substr($line, 0, -4);
+        return $line;
+}
+
+# build dependencies tree from array of package
+# dependencies
+sub build_tree
+{
+	my $pref = $_[0];
+	my $dref = $_[1];
+	my @packages = @$pref;
+	my @deps = @$dref;
+	my @tree;
+	my @temp;
+
+	do
+	{
+		@temp = ();
+		foreach my $i (@packages)
+		{
+			(my $child) = $i =~ /.+:(.+)/;
+			foreach my $j (@deps)
+			{
+				(my $deps_parent) = $j =~ /(.+):.+/;
+				(my $deps_child) = $j =~ /.+:(.+)/;
+				if ( $child eq $deps_parent )
+				{
+					push @temp, "$i:$deps_child";
+				}
+			}
+		}
+		push @tree, @temp;
+		@packages = @temp;
+	} until ( ! (@packages));
+
+	return @tree;
 }

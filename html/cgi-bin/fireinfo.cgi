@@ -2,7 +2,7 @@
 ###############################################################################
 #                                                                             #
 # IPFire.org - A linux based firewall                                         #
-# Copyright (C) 2011  IPFire Team  <info@ipfire.org>                          #
+# Copyright (C) 2011-2025  IPFire Team  <info@ipfire.org>                     #
 #                                                                             #
 # This program is free software: you can redistribute it and/or modify        #
 # it under the terms of the GNU General Public License as published by        #
@@ -21,7 +21,7 @@
 
 use strict;
 
-# enable only the following on debugging purpose
+# only enable the following for debugging purposes
 #use warnings;
 #use CGI::Carp 'fatalsToBrowser';
 
@@ -48,7 +48,7 @@ if ( -e "$configfile" ) {
 
 if ("$fireinfosettings{'ACTION'}" eq "trigger") {
 	if ($fireinfosettings{'ENABLE_FIREINFO'} eq 'off') 	{
-		&General::log($Lang::tr{'fireinfo is enabled'});
+		&General::log(_('Fireinfo is enabled'));
 
 		# Write empty configfile.
 		open(FILE, ">$configfile");
@@ -56,7 +56,7 @@ if ("$fireinfosettings{'ACTION'}" eq "trigger") {
 
 		$fireinfosettings{'ENABLE_FIREINFO'} = 'on';
 	} else {
-		&General::log($Lang::tr{'fireinfo is disabled'});
+		&General::log(_('Fireinfo is disabled'));
 		unlink "$configfile";
 		$fireinfosettings{'ENABLE_FIREINFO'} = 'off';
 	}
@@ -66,13 +66,13 @@ if ("$fireinfosettings{'ACTION'}" eq "trigger") {
 &Header::openpage('Fireinfo', 1, '');
 
 if ($fireinfosettings{'ENABLE_FIREINFO'} ne "on") {
-	&Header::openbox("100%", "left", "$Lang::tr{'fireinfo why enable'}");
+	&Header::openbox("100%", "left", _('Why should I enable fireinfo?'));
 
 	print <<END;
 <font color="$Header::colourred">
 	<p>
-		$Lang::tr{'fireinfo why descr1'}
-		$Lang::tr{'fireinfo why descr2'}<a href="https://fireinfo.ipfire.org" target="_blank">$Lang::tr{'fireinfo why read more'}</a>
+		@{[ _('It is very important for the development of IPFire that you enable this service.') ]}
+		<a href="https://fireinfo.ipfire.org" target="_blank">@{[ _('Read more about the reasons.') ]}</a>
 	</p>
 </font>
 END
@@ -83,7 +83,7 @@ END
 &Header::openbigbox('100%', 'left', '', $errormessage);
 
 if ($errormessage) {
-	&Header::openbox('100%', 'left', "$Lang::tr{'error messages'}");
+	&Header::openbox('100%', 'left', _('Error Messages'));
 	print "<font class='base'>$errormessage&nbsp;</font>\n";
 	&Header::closebox();
 }
@@ -96,19 +96,19 @@ close(FILE);
 my $pakfire_version = &Pakfire::make_version();
 my @kernel_version = &General::system_output("uname", "-a");
 
-&Header::openbox('100%', 'left', $Lang::tr{'fireinfo system version'});
+&Header::openbox('100%', 'left', _('System Versions'));
 print <<END;
 	<table cellspacing='1' cellpadding='0' class='tbl'>
 		<tr>
-			<td align='center' bgcolor='#F0F0F0' width='15%'>$Lang::tr{'fireinfo ipfire version'}</td>
+			<td align='center' bgcolor='#F0F0F0' width='15%'>@{[ _('IPFire Version') ]}</td>
 			<td bgcolor='#F0F0F0'><code>$ipfire_version</code></td>
 		</tr>
 		<tr>
-			<td align='center' bgcolor='#D6D6D6' width='15%'>$Lang::tr{'fireinfo pakfire version'}</td>
+			<td align='center' bgcolor='#D6D6D6' width='15%'>@{[ _('Pakfire Version') ]}</td>
 			<td bgcolor='#D6D6D6'><code>$pakfire_version</code></td>
 		</tr>
 		<tr>
-			<td align='center' bgcolor='#F0F0F0' width='15%'>$Lang::tr{'fireinfo kernel version'}</td>
+			<td align='center' bgcolor='#F0F0F0' width='15%'>@{[ _('Kernel Version') ]}</td>
 			<td bgcolor='#F0F0F0'><code>@kernel_version</code></td>
 		</tr>
 	</table>
@@ -128,12 +128,12 @@ my $profile_id = <FILE>;
 close(FILE);
 chomp($profile_id);
 
-&Header::openbox('100%', 'left', $Lang::tr{'fireinfo settings'});
+&Header::openbox('100%', 'left', _('Fireinfo Settings'));
 print <<END;
 <input type='hidden' name='ACTION' value='trigger' />
 <table width='100%'>
 	<tr>
-		<td>$Lang::tr{'fireinfo your profile id'}:</td>
+		<td>@{[ _('Your profile ID:') ]}</td>
 		<td>
 			<a href="https://fireinfo.ipfire.org/profile/$profile_id" target="_blank">$profile_id</a>
 		</td>
@@ -147,17 +147,17 @@ print <<END;
 END
 
 if ($fireinfosettings{'ENABLE_FIREINFO'} eq "on") {
-	print "<font color='$Header::colourgreen'>$Lang::tr{'fireinfo is submitted'}</font>";
+	print "<font color='$Header::colourgreen'>@{[ _('Your profile is submitted to the fireinfo service.') ]}</font>";
 } else {
-	print "<font color='$Header::colourred'>$Lang::tr{'fireinfo not submitted'}</font>";
+	print "<font color='$Header::colourred'>@{[ _('Your profile is not submitted to the fireinfo service.') ]}</font>";
 }
 
 print "</td><td>";
 
 if ($fireinfosettings{'ENABLE_FIREINFO'} eq "on") {
-	print "<input type='submit' name='submit' value=\"$Lang::tr{'fireinfo is submitted button'}\" />";
+	print "<input type='submit' name='submit' value=\"@{[ _('No, I do not want to send my profile anymore') ]}\" />";
 } else {
-	print "<input type='submit' name='submit' value=\"$Lang::tr{'fireinfo not submitted button'}\" />";
+	print "<input type='submit' name='submit' value=\"@{[ _('Yes, I want to send my profile') ]}\" />";
 }
 
 print <<END;

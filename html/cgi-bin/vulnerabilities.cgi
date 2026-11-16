@@ -30,22 +30,22 @@ require "${General::swroot}/lang.pl";
 require "${General::swroot}/header.pl";
 
 my %VULNERABILITIES = (
-	"gather_data_sampling" => "$Lang::tr{'downfall gather data sampling'} (CVE-2022-40982)",
-	"indirect_target_selection" => "$Lang::tr{'indirect target selection'} (CVE-2024-28956)",
-	"itlb_multihit" => "$Lang::tr{'itlb multihit'} (CVE-2018-12207)",
-	"l1tf" => "$Lang::tr{'foreshadow'} (CVE-2018-3620)",
-	"mds" => "$Lang::tr{'fallout zombieload ridl'} (CVE-2018-12126, CVE-2018-12130, CVE-2018-12127, CVE-2019-11091)",
-	"meltdown" => "$Lang::tr{'meltdown'} (CVE-2017-5754)",
-	"mmio_stale_data" => "$Lang::tr{'mmio stale data'} (CVE-2022-21123, CVE-2022-21125, CVE-2022-21127, CVE-2022-21166)",
-	"reg_file_data_sampling" => "$Lang::tr{'reg_file_data_sampling'} (CVE-2023-28746)",
-	"retbleed" => "$Lang::tr{'retbleed'} (CVE-2022-29900, CVE-2022-29901)",
-	"spec_rstack_overflow" => "$Lang::tr{'spec rstack overflow'} (CVE-2023-20569)",
-	"spec_store_bypass" => "$Lang::tr{'spectre variant 4'} (CVE-2018-3639)",
-	"spectre_v1" => "$Lang::tr{'spectre variant 1'} (CVE-2017-5753)",
-	"spectre_v2" => "$Lang::tr{'spectre variant 2'} (CVE-2017-5715)",
-	"srbds" => "$Lang::tr{'srbds'} (CVE-2020-0543)",
-	"tsa" => "$Lang::tr{'transient sheduler attacks'} (CVE-2024-36350,36357,36348,36349)",
-	"tsx_async_abort" => "$Lang::tr{'taa zombieload2'} (CVE-2019-11135)",
+	"gather_data_sampling" => "@{[ _('Downfall/Gather Data Sampling') ]} (CVE-2022-40982)",
+	"indirect_target_selection" => "@{[ _('Indirect Target Selection') ]} (CVE-2024-28956)",
+	"itlb_multihit" => "@{[ _('iTLB MultiHit') ]} (CVE-2018-12207)",
+	"l1tf" => "@{[ _('Foreshadow') ]} (CVE-2018-3620)",
+	"mds" => "@{[ _('Fallout/ZombieLoad/RIDL') ]} (CVE-2018-12126, CVE-2018-12130, CVE-2018-12127, CVE-2019-11091)",
+	"meltdown" => "@{[ _('Meltdown') ]} (CVE-2017-5754)",
+	"mmio_stale_data" => "@{[ _('MMIO Stale Data') ]} (CVE-2022-21123, CVE-2022-21125, CVE-2022-21127, CVE-2022-21166)",
+	"reg_file_data_sampling" => "@{[ _('Register File Data Sampling (RFDS)') ]} (CVE-2023-28746)",
+	"retbleed" => "@{[ _('Retbleed') ]} (CVE-2022-29900, CVE-2022-29901)",
+	"spec_rstack_overflow" => "@{[ _('Speculative Return Stack Overflow') ]} (CVE-2023-20569)",
+	"spec_store_bypass" => "@{[ _('Spectre Variant 4') ]} (CVE-2018-3639)",
+	"spectre_v1" => "@{[ _('Spectre Variant 1') ]} (CVE-2017-5753)",
+	"spectre_v2" => "@{[ _('Spectre Variant 2') ]} (CVE-2017-5715)",
+	"srbds" => "@{[ _('Special Register Buffer Data Sampling') ]} (CVE-2020-0543)",
+	"tsa" => "@{[ _('Transient Scheduler Attacks') ]} (CVE-2024-36350,36357,36348,36349)",
+	"tsx_async_abort" => "@{[ _('TSX Async Abort/ZombieLoad v2') ]} (CVE-2019-11135)",
 );
 
 my $errormessage = "";
@@ -65,14 +65,14 @@ my %settings = (
 
 &Header::getcgihash(\%settings);
 
-if ($settings{'ACTION'} eq $Lang::tr{'save'}) {
+if ($settings{'ACTION'} eq _('Save')) {
 	if ($settings{'ENABLE_SMT'} !~ /^(auto|on)$/) {
-		$errormessage = $Lang::tr{'invalid input'};
+		$errormessage = _('Invalid Input');
 	}
 
 	unless ($errormessage) {
 		&General::writehash("${General::swroot}/main/security", \%settings);
-		$notice = $Lang::tr{'please reboot to apply your changes'};
+		$notice = _('Please reboot to apply your changes');
 	}
 }
 
@@ -81,18 +81,18 @@ $checked{'ENABLE_SMT'}{'auto'} = '';
 $checked{'ENABLE_SMT'}{'on'} = '';
 $checked{'ENABLE_SMT'}{$settings{'ENABLE_SMT'}} = "checked";
 
-&Header::openpage($Lang::tr{'processor vulnerability mitigations'}, 1, '');
+&Header::openpage(_('Processor Vulnerability Mitigations'), 1, '');
 
 &Header::openbigbox("100%", "left", "", $errormessage);
 
 if ($errormessage) {
-	&Header::openbox('100%', 'left', $Lang::tr{'error messages'});
+	&Header::openbox('100%', 'left', _('Error Messages'));
 	print "<font color='red'>$errormessage</font>";
 	&Header::closebox();
 }
 
 if ($notice) {
-	&Header::openbox('100%', 'left', $Lang::tr{'notice'});
+	&Header::openbox('100%', 'left', _('Notice'));
 	print "<font color='red'>$notice</font>";
 	&Header::closebox();
 }
@@ -104,11 +104,11 @@ print <<END;
 		<thead>
 			<tr>
 				<th class="text-center">
-					$Lang::tr{'vulnerability'}
+					@{[ _('Vulnerability') ]}
 				</th>
 
 				<th class="text-center">
-					$Lang::tr{'status'}
+					@{[ _('Status') ]}
 				</th>
 			</tr>
 		</thead>
@@ -124,15 +124,15 @@ for my $vuln (sort keys %VULNERABILITIES) {
 
 	# Not affected
 	if ($status eq "not-affected") {
-		$status_message = $Lang::tr{'not affected'};
+		$status_message = _('Not Affected');
 
 	# Vulnerable
 	} elsif ($status eq "vulnerable") {
-		$status_message = $Lang::tr{'vulnerable'};
+		$status_message = _('Vulnerable');
 
 	# Mitigated
 	} elsif ($status eq "mitigation") {
-		$status_message = $Lang::tr{'mitigated'};
+		$status_message = _('Mitigated');
 	}
 
 	print <<END;
@@ -164,7 +164,7 @@ END
 
 print "<form method='post' action='$ENV{'SCRIPT_NAME'}'>\n";
 
-&Header::openbox('100%', 'center', $Lang::tr{'settings'});
+&Header::openbox('100%', 'center', _('Settings'));
 
 my $smt_status = &smt_status();
 
@@ -179,26 +179,26 @@ print <<END;
 
 			<tr>
 				<td width="50%" align="left">
-					$Lang::tr{'enable smt'}
+					@{[ _('Enable Simultaneous Multi-Threading (SMT)') ]}
 				</td>
 
 				<td width="50%" align="center">
 					<label>
 						<input type="radio" name="ENABLE_SMT"
 							value="auto" $checked{'ENABLE_SMT'}{'auto'}>
-						$Lang::tr{'automatic'}
+						@{[ _('Automatic') ]}
 					</label> /
 					<label>
 						<input type="radio" name="ENABLE_SMT"
 							value="on" $checked{'ENABLE_SMT'}{'on'}>
-						$Lang::tr{'force enable'} ($Lang::tr{'dangerous'})
+						@{[ _('Forced') ]} (@{[ _('Dangerous') ]})
 					</label>
 				</td>
 			</tr>
 
 			<tr>
 				<td colspan="2" align="right">
-					<input type="submit" name="ACTION" value="$Lang::tr{'save'}">
+					<input type="submit" name="ACTION" value="@{[ _('Save') ]}">
 				</td>
 			</tr>
 		</tbody>
@@ -244,13 +244,13 @@ sub smt_status() {
 	chomp($status);
 
 	if ($status eq "on") {
-		return $Lang::tr{'smt enabled'};
+		return _('Simultaneous Multi-Threading (SMT) is enabled');
 	} elsif (($status eq "off") || ($status eq "forceoff")) {
-		return $Lang::tr{'smt disabled'};
+		return _('Simultaneous Multi-Threading (SMT) is disabled');
 	} elsif ($status eq "notsupported") {
-		return $Lang::tr{'smt not supported'};
+		return _('Simultaneous Multi-Threading (SMT) is not supported');
 	} elsif ($status eq "notimplemented") {
-		return $Lang::tr{'smt not implemented'};
+		return _('Not Implemented');
 	}
 
 	return $status;

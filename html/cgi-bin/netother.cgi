@@ -38,32 +38,32 @@ my %mainsettings = ();
 my @pings=();
 
 &Header::showhttpheaders();
-&Header::openpage($Lang::tr{'network traffic graphs others'}, 1, '');
+&Header::openpage(_('Network (others)'), 1, '');
 &Header::openbigbox('100%', 'left');
 
-my @pinggraphs = `ls -dA /var/log/rrd/collectd/localhost/ping/ping-*`;
-foreach (@pinggraphs){
-	$_ =~ /(.*)\/ping\/ping-(.*)\.rrd/;
-	push(@pings,$2);
+foreach (glob("/var/log/rrd/collectd/localhost/ping/ping-*.rrd")) {
+	if ($_ =~ /\/ping\/ping-(.*)\.rrd/) {
+		push(@pings, $1);
+	}
 }
 
 foreach (@pings) {
-	&Header::openbox('100%', 'center', "$_ $Lang::tr{'graph'}");
+	&Header::openbox('100%', 'center', "$_ @{[ _('Graph') ]}");
 	&Graphs::makegraphbox("netother.cgi",$_,"day");
 	&Header::closebox();
 }
 
-&Header::openbox('100%', 'center', "$Lang::tr{'connection tracking'}");
+&Header::openbox('100%', 'center', _('Connection Tracking'));
 &Graphs::makegraphbox("netother.cgi", "conntrack", "day");
 &Header::closebox();
 
-&Header::openbox('100%', 'center', "$Lang::tr{'firewallhits'} $Lang::tr{'graph'}");
+&Header::openbox('100%', 'center', "@{[ _('Firewall Hits') ]} @{[ _('Graph') ]}");
 &Graphs::makegraphbox("netother.cgi","fwhits","day");
 &Header::closebox();
 
 my $output = '';
 
-&Header::openbox('100%', 'left', $Lang::tr{'routing table entries'});
+&Header::openbox('100%', 'left', _('Routing Table Entries'));
 $output = `/sbin/ip route show`;
 $output = &Header::escape($output);
 print "<pre>$output</pre>\n";
@@ -71,13 +71,13 @@ print "<pre>$output</pre>\n";
 
 $output = `/sbin/ip route list table 220`;
 if ( $output ) {
-	&Header::openbox('100%', 'left', $Lang::tr{'ipsec routing table entries'});
+	&Header::openbox('100%', 'left', _('IPsec Routing Table Entries'));
 	$output = &Header::escape($output);
 	print "<pre>$output</pre>\n";
 	&Header::closebox()
 }
 
-&Header::openbox('100%', 'left', $Lang::tr{'arp table entries'});
+&Header::openbox('100%', 'left', _('ARP Table Entries'));
 $output = `/sbin/ip neigh show`;
 $output = &Header::escape($output);
 print "<pre>$output</pre>\n";

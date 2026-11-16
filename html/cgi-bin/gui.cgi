@@ -44,26 +44,20 @@ $cgiparams{'ACTION'} = '';
 
 &Header::showhttpheaders();
 &General::readhash("${General::swroot}/main/settings",\%mainsettings);
-if ($cgiparams{'ACTION'} eq "$Lang::tr{'save'}")
+if ($cgiparams{'ACTION'} eq _('Save'))
 {
-	open(FILE,"${General::swroot}/langs/list");
 	my $found=0;
-	while (<FILE>)
+	foreach (@Lang::languages)
 	{
-		my $lang='';
-		my $engname='';
-		my $natname='';
-		chomp;
-		($lang,$engname,$natname) = split (/:/, $_,3);
+		my ($lang, $natname, $engname) = @$_;
 		if ($cgiparams{'lang'} eq $lang)
 		{
 			$found=1;
 		}
 	}
-	close (FILE);
 	if ( $found == 0 )
 	{
-		$errormessage="$errormessage<p>$Lang::tr{'invalid input'}</p>";
+		$errormessage="$errormessage<p>@{[ _('Invalid Input') ]}</p>";
 		goto SAVE_ERROR;
 	}
 
@@ -121,7 +115,7 @@ if ($cgiparams{'ACTION'} eq "$Lang::tr{'save'}")
 }
 
 # Default settings
-if ($cgiparams{'ACTION'} eq "$Lang::tr{'restore defaults'}")
+if ($cgiparams{'ACTION'} eq _('Restore Defaults'))
 {
 	$cgiparams{'WINDOWWITHHOSTNAME'} = 'on';
 	$cgiparams{'PPPUPDOWNBEEP'} = 'on';
@@ -145,35 +139,35 @@ $checked{'SPEED'}{'off'} = '';
 $checked{'SPEED'}{'on'} = '';
 $checked{'SPEED'}{$cgiparams{'SPEED'}} = "checked='checked'";
 
-&Header::openpage($Lang::tr{'gui settings'}, 1, '');
+&Header::openpage(_('GUI Settings'), 1, '');
 &Header::openbigbox('100%', 'left', '', $errormessage);
 
 if ($errormessage) {
-	&Header::openbox('100%','left',$Lang::tr{'error messages'});
+	&Header::openbox('100%','left',_('Error Messages'));
 	print "<font class='base'>${errormessage}&nbsp;</font>\n";
 	&Header::closebox();
 }
 
-&Header::openbox('100%','left',$Lang::tr{'display'});
+&Header::openbox('100%','left',_('Display'));
 
 print <<END
 <form method='post' action='$ENV{'SCRIPT_NAME'}'>
 <table width='100%'>
 <tr>
     <td><input type='checkbox' name='WINDOWWITHHOSTNAME' $checked{'WINDOWWITHHOSTNAME'}{'on'} /></td>
-    <td>$Lang::tr{'display hostname in window title'}</td>
+    <td>@{[ _('Display Hostname in Window Title') ]}</td>
 </tr>
 <tr>
     <td><input type='checkbox' name='REFRESHINDEX' $checked{'REFRESHINDEX'}{'on'} /></td>
-    <td>$Lang::tr{'refresh index page while connected'}</td>
+    <td>@{[ _('Refresh index.cgi Page While Connected') ]}</td>
 </tr>
 <tr>
     <td><input type='checkbox' name='SPEED' $checked{'SPEED'}{'on'} /></td>
-    <td>$Lang::tr{'show ajax speedmeter in footer'}</td>
+    <td>@{[ _('Show Ajax Speed Meter') ]}</td>
 </tr>
 <tr>
     <td>&nbsp;</td>
-    <td>$Lang::tr{'languagepurpose'}</td>
+    <td>@{[ _('Select the language you wish IPFire to display in:') ]}</td>
 </tr>
 <tr>
     <td>&nbsp;</td>
@@ -181,23 +175,22 @@ print <<END
 END
 ;
 
-my $id=0;
-open(FILE,"${General::swroot}/langs/list");
-while (<FILE>)
+# The installer stores the whole locale (e.g. de_DE.utf8)
+my $language = &Lang::FindWebLanguage($mainsettings{'LANGUAGE'});
+unless (grep { $_->[0] eq $language } @Lang::languages) {
+	($language) = split(/_/, $language);
+}
+
+foreach (@Lang::languages)
 {
-	my $lang='';
-	my $engname='';
-	my $natname='';
-        $id++;
-        chomp;
-        ($lang,$engname,$natname) = split (/:/, $_, 3);
+	my ($lang, $natname, $engname) = @$_;
 	print "<option value='$lang' ";
-	if ($lang =~ /$mainsettings{'LANGUAGE'}/)
+	if ($lang eq $language)
 	{
 		print " selected='selected'";
 	}
 	print <<END
->$engname ($natname)</option>
+>$natname ($engname)</option>
 END
 	;
 }
@@ -208,11 +201,11 @@ print <<END
 END
 ;
 &Header::closebox();
-&Header::openbox('100%','left',$Lang::tr{'sound'});
+&Header::openbox('100%','left',_('Sound'));
 print <<END
 <tr>
     <td><input type ='checkbox' name='PPPUPDOWNBEEP' $checked{'PPPUPDOWNBEEP'}{'on'} /></td>
-    <td>$Lang::tr{'beep when ppp connects or disconnects'}</td>
+    <td>@{[ _('Beep When IPFire Connects or Disconnects') ]}</td>
 </tr>
 <tr>
     <td colspan='2'></td>
@@ -222,8 +215,8 @@ print <<END
 <br>
 <table width='100%'>
 <tr>
-    <td width='90%' align='right'><input type='submit' name='ACTION' value='$Lang::tr{'restore defaults'}' /></td>
-    <td width='10%' align='right'><input type='submit' name='ACTION' value='$Lang::tr{'save'}' /></td>
+    <td width='90%' align='right'><input type='submit' name='ACTION' value='@{[ _('Restore Defaults') ]}' /></td>
+    <td width='10%' align='right'><input type='submit' name='ACTION' value='@{[ _('Save') ]}' /></td>
 </tr>
 </table>
 </div>

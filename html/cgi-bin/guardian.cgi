@@ -95,20 +95,20 @@ my $errormessage = '';
 
 ## Perform input checks and save settings.
 #
-if ($settings{'ACTION'} eq $Lang::tr{'save'}) {
+if ($settings{'ACTION'} eq _('Save')) {
 	# Check for valid blocktime.
 	unless(($settings{'GUARDIAN_BLOCKTIME'} =~ /^\d+$/) && ($settings{'GUARDIAN_BLOCKTIME'} ne "0")) {
-			$errormessage = "$Lang::tr{'guardian invalid blocktime'}";
+			$errormessage = _('Invalid BlockTime: Please provide a natural number higher than zero.');
 	}
 
 	# Check if the blockcount is valid.
 	unless(($settings{'GUARDIAN_BLOCKCOUNT'} =~ /^\d+$/) && ($settings{'GUARDIAN_BLOCKCOUNT'} ne "0")) {
-			$errormessage = "$Lang::tr{'guardian invalid blockcount'}";
+			$errormessage = _('Invalid BlockCount: Please provide a natural number higher than zero.');
 	}
 
 	# Check Logfile.
 	unless($settings{'GUARDIAN_LOGFILE'} =~ /^[a-zA-Z0-9\.\/]+$/) {
-		$errormessage = "$Lang::tr{'guardian invalid logfile'}";
+		$errormessage = _('The provided path for the log file is not valid.');
 	}
 
 	# Only continue if no error message has been set.
@@ -122,17 +122,17 @@ if ($settings{'ACTION'} eq $Lang::tr{'save'}) {
 
 ## Add/edit an entry to the ignore file.
 #
-} elsif (($settings{'ACTION'} eq $Lang::tr{'add'}) || ($settings{'ACTION'} eq $Lang::tr{'update'})) {
+} elsif (($settings{'ACTION'} eq _('Add')) || ($settings{'ACTION'} eq _('Update'))) {
 
 	# Check if any input has been performed.
 	if ($settings{'IGNORE_ENTRY_ADDRESS'} ne '') {
 
 		# Check if the given input is no valid IP-address or IP-address with subnet, display an error message.
-		if ((!&General::validip($settings{'IGNORE_ENTRY_ADDRESS'})) && (!&General::validipandmask($settings{'IGNORE_ENTRY_ADDRESS'}))) {
-			$errormessage = "$Lang::tr{'guardian invalid address or subnet'}";
+		if ((!&Network::check_ip_address($settings{'IGNORE_ENTRY_ADDRESS'})) && (!&Network::check_subnet($settings{'IGNORE_ENTRY_ADDRESS'}))) {
+			$errormessage = _('Invalid host address or subnet.');
 		}
 	} else {
-		$errormessage = "$Lang::tr{'guardian empty input'}";
+		$errormessage = _('Empty input: Please enter a valid host address or subnet.');
 	}
 
 	# Go further if there was no error.
@@ -149,7 +149,7 @@ if ($settings{'ACTION'} eq $Lang::tr{'save'}) {
 		&General::readhasharray($ignoredfile, \%ignored);
 
 		# Check if we should edit an existing entry and got an ID.
-		if (($settings{'ACTION'} eq $Lang::tr{'update'}) && ($settings{'ID'})) {
+		if (($settings{'ACTION'} eq _('Update')) && ($settings{'ID'})) {
 			# Assin the provided id.
 			$id = $settings{'ID'};
 
@@ -193,7 +193,7 @@ if ($settings{'ACTION'} eq $Lang::tr{'save'}) {
 ## Toggle Enabled/Disabled for an existing entry on the ignore list.
 #
 
-} elsif ($settings{'ACTION'} eq $Lang::tr{'toggle enable disable'}) {
+} elsif ($settings{'ACTION'} eq _('Enable or Disable')) {
 	my %ignored = ();
 
 	# Only go further, if an ID has been passed.
@@ -232,7 +232,7 @@ if ($settings{'ACTION'} eq $Lang::tr{'save'}) {
 
 ## Remove entry from ignore list.
 #
-} elsif ($settings{'ACTION'} eq $Lang::tr{'remove'}) {
+} elsif ($settings{'ACTION'} eq _('Remove')) {
 	my %ignored = ();
 
 	# Read-in ignoredfile.
@@ -255,7 +255,7 @@ if ($settings{'ACTION'} eq $Lang::tr{'save'}) {
 
 ## Block a user given address or subnet.
 #
-} elsif ($settings{'ACTION'} eq $Lang::tr{'block'}) {
+} elsif ($settings{'ACTION'} eq _('Block')) {
 
 	# Assign some temporary variables used for input validation.
 	my $input = $settings{'ADDRESS_BLOCK'};
@@ -268,31 +268,31 @@ if ($settings{'ACTION'} eq $Lang::tr{'save'}) {
 	my $gatewayfile = "${General::swroot}/red/remote-ipaddress";
 
 	# Get gateway address.
-	my $gateway = &General::grab_address_from_file($gatewayfile);
+	my $gateway = &Network::grab_address_from_file($gatewayfile);
 
 	# Check if any input has been performed.
 	if ($input eq '') {
-		$errormessage = "$Lang::tr{'guardian empty input'}";
+		$errormessage = _('Empty input: Please enter a valid host address or subnet.');
 	}
 
 	# Check if the given input is localhost (127.0.0.1).
 	elsif ($input eq "127.0.0.1") {
-		$errormessage = "$Lang::tr{'guardian blocking of this address is not allowed'}";
+		$errormessage = _('Blocking of the given address is not allowed.');
 	}
 
 	# Check if the given input is anywhere (0.0.0.0).
 	elsif ($input eq "0.0.0.0") {
-		$errormessage = "$Lang::tr{'guardian blocking of this address is not allowed'}";
+		$errormessage = _('Blocking of the given address is not allowed.');
 	}
 
 	# Check if the given input is one of the interface addresses or our gateway.
 	elsif ($input eq "$green" || $input eq "$blue" || $input eq "$orange" || $input eq "$red" || $input eq "$gateway") {
-		$errormessage = "$Lang::tr{'guardian blocking of this address is not allowed'}";
+		$errormessage = _('Blocking of the given address is not allowed.');
 	}
 
 	# Check if the given input is a valid IP address.
-        elsif (!&General::validip($input)) {
-                        $errormessage = "$Lang::tr{'guardian invalid address or subnet'}";
+        elsif (!&Network::check_ip_address($input)) {
+                        $errormessage = _('Invalid host address or subnet.');
 	}
 
         # Go further if there was no error.
@@ -305,18 +305,18 @@ if ($settings{'ACTION'} eq $Lang::tr{'save'}) {
 
 ## Unblock address or subnet.
 #
-} elsif ($settings{'ACTION'} eq $Lang::tr{'unblock'}) {
+} elsif ($settings{'ACTION'} eq _('Unblock')) {
 
 	# Check if no empty input has been performed.
 	if ($settings{'ADDRESS_UNBLOCK'} ne '') {
 
 		# Check if the given input is no valid IP-address or IP-address with subnet, display an error message.
-		if ((!&General::validip($settings{'ADDRESS_UNBLOCK'})) && (!&General::validipandmask($settings{'ADDRESS_UNBLOCK'}))) {
-			$errormessage = "$Lang::tr{'guardian invalid address or subnet'}";
+		if ((!&Network::check_ip_address($settings{'ADDRESS_UNBLOCK'})) && (!&Network::check_subnet($settings{'ADDRESS_UNBLOCK'}))) {
+			$errormessage = _('Invalid host address or subnet.');
 		}
 
 	} else {
-		$errormessage = "$Lang::tr{'guardian empty input'}";
+		$errormessage = _('Empty input: Please enter a valid host address or subnet.');
 	}
 
 	# Go further if there was no error.
@@ -329,7 +329,7 @@ if ($settings{'ACTION'} eq $Lang::tr{'save'}) {
 
 ## Unblock all.
 #
-} elsif ($settings{'ACTION'} eq $Lang::tr{'unblock all'}) {
+} elsif ($settings{'ACTION'} eq _('Unblock All')) {
 
 	# Send flush command through socket connection.
 	&Guardian::Socket::Client("flush");
@@ -366,12 +366,12 @@ sub showMainBox() {
 	$selected{'GUARDIAN_LOGLEVEL'}{$settings{'GUARDIAN_LOGLEVEL'}} = 'selected';
 	$selected{'GUARDIAN_FIREWALL_ACTION'}{$settings{'GUARDIAN_FIREWALL_ACTION'}} = 'selected';
 
-	&Header::openpage($Lang::tr{'guardian configuration'}, 1, '');
+	&Header::openpage(_('Guardian Configuration'), 1, '');
 	&Header::openbigbox('100%', 'left', '', $errormessage);
 
 	# Print errormessage if there is one.
 	if ($errormessage) {
-		&Header::openbox('100%', 'left', $Lang::tr{'error messages'});
+		&Header::openbox('100%', 'left', _('Error Messages'));
 		print "<font class='base'>$errormessage&nbsp;</font>\n";
 		&Header::closebox();
 	}
@@ -423,7 +423,7 @@ END
 	&Header::opensection();
 
 	&Header::ServiceStatus({
-		$Lang::tr{'guardian service'} => {
+		_('Guardian Service') => {
 			"process" => "guardian",
 		}
 	});
@@ -431,18 +431,18 @@ END
 	&Header::closesection();
 
 	# Draw elements for guardian configuration.
-	&Header::openbox('100%', 'center', $Lang::tr{'guardian configuration'});
+	&Header::openbox('100%', 'center', _('Guardian Configuration'));
 
 	print <<END;
 		<form method='post' action='$ENV{'SCRIPT_NAME'}'>
 
 		<table width='95%'>
 			<tr>
-				<td colspan='2' class='base' bgcolor='$color{'color20'}'><b>$Lang::tr{'guardian common settings'}</b></td>
+				<td colspan='2' class='base' bgcolor='$color{'color20'}'><b>@{[ _('Common Settings') ]}</b></td>
 			</tr>
 
 			<tr>
-				<td width='25%' class='base'>$Lang::tr{'guardian enabled'}:</td>
+				<td width='25%' class='base'>@{[ _('Enable Guardian:') ]}</td>
 				<td><input type='checkbox' name='GUARDIAN_ENABLED' $checked{'GUARDIAN_ENABLED'}{'on'} /></td>
 			</tr>
 
@@ -451,13 +451,13 @@ END
 			</tr>
 
 			<tr>
-				<td width='25%' class='base'>$Lang::tr{'guardian block ssh brute-force'}</td>
+				<td width='25%' class='base'>@{[ _('SSH Brute Force Detection') ]}</td>
 				<td align='left'>on <input type='radio' name='GUARDIAN_MONITOR_SSH' value='on' $checked{'GUARDIAN_MONITOR_SSH'}{'on'} /> /
 				<input type='radio' name='GUARDIAN_MONITOR_SSH' value='off' $checked{'GUARDIAN_MONITOR_SSH'}{'off'} /> off</td>
 			</tr>
 
 			<tr>
-				<td width='25%' class='base'>$Lang::tr{'guardian block httpd brute-force'}</td>
+				<td width='25%' class='base'>@{[ _('httpd Brute Force Detection') ]}</td>
 				<td align='left'>on <input type='radio' name='GUARDIAN_MONITOR_HTTPD' value='on' $checked{'GUARDIAN_MONITOR_HTTPD'}{'on'} /> /
 				<input type='radio' name='GUARDIAN_MONITOR_HTTPD' value='off' $checked{'GUARDIAN_MONITOR_HTTPD'}{'off'} /> off</td>
 			</tr>
@@ -467,18 +467,18 @@ END
 			</tr>
 
 			<tr>
-				<td align='left' width='20%'>$Lang::tr{'guardian logfacility'}:</td>
+				<td align='left' width='20%'>@{[ _('Log Facility:') ]}</td>
 				<td width='25%'><select id='GUARDIAN_LOG_FACILITY' name='GUARDIAN_LOG_FACILITY'>
-					<option id='logfacility_syslog' value='syslog' $selected{'GUARDIAN_LOG_FACILITY'}{'syslog'}>$Lang::tr{'guardian logtarget_syslog'}</option>
-					<option id='logfacility_file' value='file' $selected{'GUARDIAN_LOG_FACILITY'}{'file'}>$Lang::tr{'guardian logtarget_file'}</option>
-					<option id='logfacility_console' value='console' $selected{'GUARDIAN_LOG_FACILITY'}{'console'}>$Lang::tr{'guardian logtarget_console'}</option>
+					<option id='logfacility_syslog' value='syslog' $selected{'GUARDIAN_LOG_FACILITY'}{'syslog'}>@{[ _('System Log') ]}</option>
+					<option id='logfacility_file' value='file' $selected{'GUARDIAN_LOG_FACILITY'}{'file'}>@{[ _('File') ]}</option>
+					<option id='logfacility_console' value='console' $selected{'GUARDIAN_LOG_FACILITY'}{'console'}>@{[ _('Console') ]}</option>
 				</select></td>
 
-				<td align='left' width='20%'>$Lang::tr{'guardian loglevel'}:</td>
+				<td align='left' width='20%'>@{[ _('Log Level:') ]}</td>
 				<td width='25%'><select id='GUARDIAN_LOGLEVEL' name='GUARDIAN_LOGLEVEL'>
-					<option id='loglevel_off' value='off' $selected{'GUARDIAN_LOGLEVEL'}{'off'}>$Lang::tr{'guardian loglevel_off'}</option>
-					<option id='loglevel_info' value='info' $selected{'GUARDIAN_LOGLEVEL'}{'info'}>$Lang::tr{'guardian loglevel_info'}</option>
-					<option id='loglevel_debug' value='debug' $selected{'GUARDIAN_LOGLEVEL'}{'debug'}>$Lang::tr{'guardian loglevel_debug'}</option>
+					<option id='loglevel_off' value='off' $selected{'GUARDIAN_LOGLEVEL'}{'off'}>@{[ _('Off') ]}</option>
+					<option id='loglevel_info' value='info' $selected{'GUARDIAN_LOGLEVEL'}{'info'}>@{[ _('Info') ]}</option>
+					<option id='loglevel_debug' value='debug' $selected{'GUARDIAN_LOGLEVEL'}{'debug'}>@{[ _('Debug') ]}</option>
 				</select></td>
 			</tr>
 
@@ -487,7 +487,7 @@ END
 			</tr>
 
 			<tr class="GUARDIAN_LOGFILE">
-				<td width='25%' class='base'>$Lang::tr{'guardian logfile'}:</td>
+				<td width='25%' class='base'>@{[ _('Log File:') ]}</td>
 				<td><input type='text' name='GUARDIAN_LOGFILE' value='$settings{'GUARDIAN_LOGFILE'}' size='30' /></td>
 			</tr>
 
@@ -496,13 +496,13 @@ END
 			</tr>
 
 			<tr>
-				<td width='25%' class='base'>$Lang::tr{'guardian firewallaction'}:</td>
+				<td width='25%' class='base'>@{[ _('Firewall Action:') ]}</td>
 				<td><select name='GUARDIAN_FIREWALL_ACTION'>
 					<option value='DROP' $selected{'GUARDIAN_FIREWALL_ACTION'}{'DROP'}>Drop</option>
 					<option value='REJECT' $selected{'GUARDIAN_FIREWALL_ACTION'}{'REJECT'}>Reject</option>
 				</select></td>
 
-				<td width='25%' class='base'>$Lang::tr{'guardian blockcount'}:</td>
+				<td width='25%' class='base'>@{[ _('Strike Threshold:') ]}</td>
 				<td><input type='text' name='GUARDIAN_BLOCKCOUNT' value='$settings{'GUARDIAN_BLOCKCOUNT'}' size='5' /></td>
 			</tr>
 
@@ -511,7 +511,7 @@ END
 			</tr>
 
 			<tr>
-				<td width='25%' class='base'>$Lang::tr{'guardian blocktime'}:</td>
+				<td width='25%' class='base'>@{[ _('Block Time (seconds):') ]}</td>
 				<td><input type='text' name='GUARDIAN_BLOCKTIME' value='$settings{'GUARDIAN_BLOCKTIME'}' size='10' /></td>
 			</tr>
 
@@ -524,7 +524,7 @@ END
 		<table width='95%'>
 			<tr>
 				<td>&nbsp;</td>
-				<td align='center'><input type='submit' name='ACTION' value='$Lang::tr{'save'}' /></td>
+				<td align='center'><input type='submit' name='ACTION' value='@{[ _('Save') ]}' /></td>
 				<td>&nbsp;</td>
 			</tr>
 		</table>
@@ -536,13 +536,13 @@ END
 
 # Function to show elements of the guardian ignorefile and allow to add or remove single members of it.
 sub showIgnoreBox() {
-        &Header::openbox('100%', 'center', $Lang::tr{'guardian ignored hosts'});
+        &Header::openbox('100%', 'center', _('Ignored Hosts'));
 
 	print <<END;
 		<table width='80%'>
 			<tr>
-				<td class='base' bgcolor='$color{'color20'}'><b>$Lang::tr{'ip address'}</b></td>
-				<td class='base' bgcolor='$color{'color20'}'><b>$Lang::tr{'remark'}</b></td>
+				<td class='base' bgcolor='$color{'color20'}'><b>@{[ _('IP Address') ]}</b></td>
+				<td class='base' bgcolor='$color{'color20'}'><b>@{[ _('Remark') ]}</b></td>
 				<td class='base' colspan='3' bgcolor='$color{'color20'}'></td>
 			</tr>
 END
@@ -573,10 +573,10 @@ END
 					# Check if the status is enabled and select the correct image and description.
 					if ($status eq 'enabled' ) {
 						$gif = 'on.gif';
-						$gdesc = $Lang::tr{'click to disable'};
+						$gdesc = _('Enabled (click to disable)');
 					} else {
 						$gif = 'off.gif';
-						$gdesc = $Lang::tr{'click to enable'};
+						$gdesc = _('Disabled (click to enable)');
 					}
 
 					print <<END;
@@ -586,25 +586,25 @@ END
 
 						<td align='center' $col>
 							<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-								<input type='hidden' name='ACTION' value='$Lang::tr{'toggle enable disable'}' />
-								<input type='image' name='$Lang::tr{'toggle enable disable'}' src='/images/$gif' alt='$gdesc' title='$gdesc' />
+								<input type='hidden' name='ACTION' value='@{[ _('Enable or Disable') ]}' />
+								<input type='image' name='@{[ _('Enable or Disable') ]}' src='/images/$gif' alt='$gdesc' title='$gdesc' />
 								<input type='hidden' name='ID' value='$key' />
 							</form>
 						</td>
 
 						<td align='center' $col>
 							<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-								<input type='hidden' name='ACTION' value='$Lang::tr{'edit'}' />
-								<input type='image' name='$Lang::tr{'edit'}' src='/images/edit.gif' alt='$Lang::tr{'edit'}' title='$Lang::tr{'edit'}' />
+								<input type='hidden' name='ACTION' value='@{[ _('Edit') ]}' />
+								<input type='image' name='@{[ _('Edit') ]}' src='/images/edit.gif' alt='@{[ _('Edit') ]}' title='@{[ _('Edit') ]}' />
 								<input type='hidden' name='ID' value='$key' />
 							</form>
 						</td>
 
 						<td align='center' $col>
 							<form method='post' name='$key' action='$ENV{'SCRIPT_NAME'}'>
-								<input type='image' name='$Lang::tr{'remove'}' src='/images/delete.gif' title='$Lang::tr{'remove'}' alt='$Lang::tr{'remove'}'>
+								<input type='image' name='@{[ _('Remove') ]}' src='/images/delete.gif' title='@{[ _('Remove') ]}' alt='@{[ _('Remove') ]}'>
 								<input type='hidden' name='ID' value='$key'>
-								<input type='hidden' name='ACTION' value='$Lang::tr{'remove'}'>
+								<input type='hidden' name='ACTION' value='@{[ _('Remove') ]}'>
 							</form>
 						</td>
 					</tr>
@@ -613,7 +613,7 @@ END
 			} else {
 				# Print notice that currently no hosts are ignored.
 				print "<tr>\n";
-				print "<td class='base' colspan='2'>$Lang::tr{'guardian no entries'}</td>\n";
+				print "<td class='base' colspan='2'>@{[ _('No entries at the moment.') ]}</td>\n";
 				print "</tr>\n";
 			}
 
@@ -636,25 +636,25 @@ END
 
 	# Check if an ID (key) has been given, in this case an existing entry should be edited.
 	if ($settings{'ID'} ne '') {
-		$buttontext = $Lang::tr{'update'};
-		print "<tr><td class='boldbase' colspan='3'><b>$Lang::tr{'update'}</b></td></tr>\n";
+		$buttontext = _('Update');
+		print "<tr><td class='boldbase' colspan='3'><b>@{[ _('Update') ]}</b></td></tr>\n";
 
 		# Grab address and remark for the given key.
 		$entry_address = $ignored{$settings{'ID'}}[0];
 		$entry_remark = $ignored{$settings{'ID'}}[1];
 	} else {
-		$buttontext = $Lang::tr{'add'};
-		print "<tr><td class='boldbase' colspan='3'><b>$Lang::tr{'dnsforward add a new entry'}</b></td></tr>\n";
+		$buttontext = _('Add');
+		print "<tr><td class='boldbase' colspan='3'><b>@{[ _('Add a New Entry') ]}</b></td></tr>\n";
 	}
 
 	print <<END;
 			<form method='post' action='$ENV{'SCRIPT_NAME'}'>
 			<input type='hidden' name='ID' value='$settings{'ID'}'>
 			<tr>
-				<td width='30%'>$Lang::tr{'ip address'}: </td>
+				<td width='30%'>@{[ _('IP Address:') ]} </td>
 				<td width='50%'><input type='text' name='IGNORE_ENTRY_ADDRESS' value='$entry_address' size='24' /></td>
 
-				<td width='30%'>$Lang::tr{'remark'}: </td>
+				<td width='30%'>@{[ _('Remark:') ]} </td>
 				<td wicth='50%'><input type='text' name=IGNORE_ENTRY_REMARK value='$entry_remark' size='24' /></td>
 				<td align='center' width='20%'><input type='submit' name='ACTION' value='$buttontext' /></td>
 			</tr>
@@ -668,12 +668,12 @@ END
 
 # Function to list currently blocked addresses from guardian and unblock them or add custom entries to block.
 sub showBlockedBox() {
-	&Header::openbox('100%', 'center', $Lang::tr{'guardian blocked hosts'});
+	&Header::openbox('100%', 'center', _('Currently Blocked Hosts'));
 
 	print <<END;
 	<table width='60%'>
 		<tr>
-			<td colspan='2' class='base' bgcolor='$color{'color20'}'><b>$Lang::tr{'guardian blocked hosts'}</b></td>
+			<td colspan='2' class='base' bgcolor='$color{'color20'}'><b>@{[ _('Currently Blocked Hosts') ]}</b></td>
 		</tr>
 END
 
@@ -701,9 +701,9 @@ END
 				<td width='80%' class='base' $col><a href='/cgi-bin/ipinfo.cgi?ip=$blocked_host'>$blocked_host</a></td>
 				<td width='20%' align='center' $col>
 					<form method='post' name='frmb$id' action='$ENV{'SCRIPT_NAME'}'>
-						<input type='image' name='$Lang::tr{'unblock'}' src='/images/delete.gif' title='$Lang::tr{'unblock'}' alt='$Lang::tr{'unblock'}'>
+						<input type='image' name='@{[ _('Unblock') ]}' src='/images/delete.gif' title='@{[ _('Unblock') ]}' alt='@{[ _('Unblock') ]}'>
 						<input type='hidden' name='ADDRESS_UNBLOCK' value='$blocked_host'>
-						<input type='hidden' name='ACTION' value='$Lang::tr{'unblock'}'>
+						<input type='hidden' name='ACTION' value='@{[ _('Unblock') ]}'>
 					</form>
 				</td>
 			</tr>
@@ -716,7 +716,7 @@ END
 
 		# Print notice that currently no hosts are blocked.
 		print "<tr>\n";
-		print "<td class='base' colspan='2'>$Lang::tr{'guardian no entries'}</td>\n";
+		print "<td class='base' colspan='2'>@{[ _('No entries at the moment.') ]}</td>\n";
 		print "</tr>\n";
 	}
 
@@ -729,10 +729,10 @@ END
 		<table width='60%' border='0'>
 			<form method='post' action='$ENV{'SCRIPT_NAME'}'>
 			<tr>
-				<td width='30%'>$Lang::tr{'guardian block a host'}: </td>
+				<td width='30%'>@{[ _('Block Host:') ]} </td>
 				<td width='40%'><input type='text' name='ADDRESS_BLOCK' value='' size='24' /></td>
-				<td align='center' width='15%'><input type='submit' name='ACTION' value='$Lang::tr{'block'}'></td>
-				<td align='center' width='15%'><input type='submit' name='ACTION' value='$Lang::tr{'unblock all'}'></td>
+				<td align='center' width='15%'><input type='submit' name='ACTION' value='@{[ _('Block') ]}'></td>
+				<td align='center' width='15%'><input type='submit' name='ACTION' value='@{[ _('Unblock All') ]}'></td>
 			</tr>
 			</form>
 		</table>
@@ -928,7 +928,7 @@ sub GenerateIgnoreFile() {
 			# Check if the status of the entry is "enabled".
 			if ($status eq "enabled") {
 				# Check if the address/network is valid.
-				if ((&General::validip($address)) || (&General::validipandmask($address))) {
+				if ((&Network::check_ip_address($address)) || (&Network::check_subnet($address))) {
 					# Write the remark to the file.
 					print FILE "# $remark\n";
 

@@ -41,10 +41,10 @@ my $commandline='';
 
 my %monthidx = (qw(Jan 0 Feb 1 Mar 2 Apr 3 May 4 Jun 5 Jul 6 Aug 7 Sep 8 Oct 9 Nov 10 Dec 11));
 
-my @longmonths = ( $Lang::tr{'january'}, $Lang::tr{'february'}, $Lang::tr{'march'},
-	$Lang::tr{'april'}, $Lang::tr{'may'}, $Lang::tr{'june'}, $Lang::tr{'july'},
-	$Lang::tr{'august'}, $Lang::tr{'september'}, $Lang::tr{'october'},
-	$Lang::tr{'november'}, $Lang::tr{'december'} );
+my @longmonths = ( _('January'), _('February'), _('March'),
+	_('April'), _('May'), _('June'), _('July'),
+	_('August'), _('September'), _('October'),
+	_('November'), _('December') );
 
 my @now = localtime(time);
 my $year = $now[5]+1900;
@@ -84,7 +84,7 @@ $reportsettings{'RUN_BACKGROUND'} = 'off';
 
 &Header::getcgihash(\%reportsettings);
 
-if ($reportsettings{'ACTION'} eq $Lang::tr{'calamaris create report'})
+if ($reportsettings{'ACTION'} eq _('Create Report'))
 {
 	$cgiparams{'DAY_BEGIN'}   = $reportsettings{'DAY_BEGIN'};
 	$cgiparams{'MONTH_BEGIN'} = $reportsettings{'MONTH_BEGIN'};
@@ -178,7 +178,7 @@ if ($reportsettings{'ACTION'} eq $Lang::tr{'calamaris create report'})
 	system("${General::swroot}/proxy/calamaris/bin/mkreport $commandline")
 }
 
-if ($reportsettings{'ACTION'} eq $Lang::tr{'export'})
+if ($reportsettings{'ACTION'} eq _('Export'))
 {
 	print "Content-type: application/octet-stream\n";
 	print "Content-length: ";
@@ -193,7 +193,7 @@ if ($reportsettings{'ACTION'} eq $Lang::tr{'export'})
 	exit;
 }
 
-if ($reportsettings{'ACTION'} eq $Lang::tr{'delete'}) {	unlink("$reportdir/$reportsettings{'REPORT'}"); }
+if ($reportsettings{'ACTION'} eq _('Delete')) {	unlink("$reportdir/$reportsettings{'REPORT'}"); }
 
 if (-e "${General::swroot}/proxy/calamaris/settings")
 {
@@ -237,19 +237,19 @@ $checked{'RUN_BACKGROUND'}{'off'} = '';
 $checked{'RUN_BACKGROUND'}{'on'} = '';
 $checked{'RUN_BACKGROUND'}{$reportsettings{'RUN_BACKGROUND'}} = "checked='checked'";
 
-&Header::openpage($Lang::tr{'calamaris proxy reports'}, 1, '');
+&Header::openpage(_('Proxy Reports'), 1, '');
 
 &Header::openbigbox('100%', 'left', '', $errormessage);
 
 if ($errormessage) {
-	&Header::openbox('100%', 'left', $Lang::tr{'error messages'});
+	&Header::openbox('100%', 'left', _('Error Messages'));
 	print "<font class='base'>$errormessage&nbsp;</font>\n";
 	&Header::closebox();
 }
 
 # Link sarg reports.
 if (-e $sargdir) {
-	&Header::openbox('100%', 'left', "$Lang::tr{'proxy reports'}:");
+	&Header::openbox('100%', 'left', "@{[ _('Proxy Reports:') ]}");
 
 	print <<END;
 		<table width="100%">
@@ -260,13 +260,13 @@ END
 	if (-e "$sargdir/today") {
 		print <<END;
 			<td width="25%" align="center">
-				<a href="/proxy-reports/today" target="_blank">$Lang::tr{'proxy reports today'}</a>
+				<a href="/proxy-reports/today" target="_blank">@{[ _('Today') ]}</a>
 			</td>
 END
 	} else {
 		print <<END;
 			<td width="25%" align="center">
-				$Lang::tr{'proxy reports today'}
+				@{[ _('Today') ]}
 			</td>
 END
 	}
@@ -275,13 +275,13 @@ END
 	if (-e "$sargdir/daily") {
 		print <<END;
 			<td width="25%" align="center">
-				<a href="/proxy-reports/daily" target="_blank">$Lang::tr{'proxy reports daily'}</a>
+				<a href="/proxy-reports/daily" target="_blank">@{[ _('Daily Reports') ]}</a>
 			</td>
 END
 	} else {
 		print <<END;
 			<td width="25%" align="center">
-				$Lang::tr{'proxy reports daily'}
+				@{[ _('Daily Reports') ]}
 			</td>
 END
 	}
@@ -290,13 +290,13 @@ END
 	if (-e "$sargdir/weekly") {
 		print <<END;
 			<td width="25%" align="center">
-				<a href="/proxy-reports/weekly" target="_blank">$Lang::tr{'proxy reports weekly'}</a>
+				<a href="/proxy-reports/weekly" target="_blank">@{[ _('Weekly Reports') ]}</a>
 			</td>
 END
 	} else {
 		print <<END;
 			<td width="25%" align="center">
-				$Lang::tr{'proxy reports weekly'}
+				@{[ _('Weekly Reports') ]}
 			</td>
 END
 	}
@@ -305,13 +305,13 @@ END
 	if (-e "$sargdir/monthly") {
 		print <<END;
 			<td width="25%" align="center">
-				<a href="/proxy-reports/monthly" target="_blank">$Lang::tr{'proxy reports monthly'}</a>
+				<a href="/proxy-reports/monthly" target="_blank">@{[ _('Monthly Reports') ]}</a>
 			</td>
 END
 	} else {
 		print <<END;
 			<td width="25%" align="center">
-				$Lang::tr{'proxy reports monthly'}
+				@{[ _('Monthly Reports') ]}
 			</td>
 END
 	}
@@ -327,16 +327,16 @@ END
 }
 
 
-&Header::openbox('100%', 'left', "$Lang::tr{'settings'}:");
+&Header::openbox('100%', 'left', "@{[ _('Settings:') ]}");
 
 print <<END
 <form method='post' action='$ENV{'SCRIPT_NAME'}'>
 <table width='100%' border='0'>
 <tr>
-	<td colspan='8' class='base'><b>$Lang::tr{'calamaris report period'}</b></td>
+	<td colspan='8' class='base'><b>@{[ _('Report Period') ]}</b></td>
 </tr>
 <tr>
-	<td width='9%' class='base'>$Lang::tr{'from'}:</td>
+	<td width='9%' class='base'>@{[ _('From:') ]}</td>
 	<td width='15%'>
 	<select name='MONTH_BEGIN'>
 END
@@ -379,7 +379,7 @@ for ($year_begin = $year-2; $year_begin <= $year+1; $year_begin++)
 print <<END
 	</select>
 	</td>
-	<td width='9%' class='base'>$Lang::tr{'to'}:</td>
+	<td width='9%' class='base'>@{[ _('To:') ]}</td>
 	<td width='15%'>
 	<select name='MONTH_END'>
 END
@@ -429,23 +429,23 @@ print <<END
 
 <table width='100%' border='0'>
 <tr>
-	<td colspan='4' class='base'><b>$Lang::tr{'calamaris report options'}</b></td>
+	<td colspan='4' class='base'><b>@{[ _('Report Options') ]}</b></td>
 </tr>
 <tr>
-	<td width='30%' class='base'>$Lang::tr{'calamaris enable domain report'}:</td>
+	<td width='30%' class='base'>@{[ _('Enable Domain Report:') ]}</td>
 	<td width='15%'><input type='checkbox' name='ENABLE_DOMAIN' $checked{'ENABLE_DOMAIN'}{'on'} /> [-d]</td>
-	<td width='30%' class='base'>$Lang::tr{'calamaris number of domains'}:</td>
+	<td width='30%' class='base'>@{[ _('Number of Domains:') ]}</td>
 	<td width='25%'><select name='NUM_DOMAINS'>
 		<option value='10'  $selected{'NUM_DOMAINS'}{'10'}>10</option>
 		<option value='25'  $selected{'NUM_DOMAINS'}{'25'}>25</option>
 		<option value='100' $selected{'NUM_DOMAINS'}{'100'}>100</option>
-		<option value='-1'  $selected{'NUM_DOMAINS'}{'-1'}>$Lang::tr{'calamaris unlimited'}</option>
+		<option value='-1'  $selected{'NUM_DOMAINS'}{'-1'}>@{[ _('Unlimited') ]}</option>
 	</select></td>
 </tr>
 <tr>
-	<td class='base'>$Lang::tr{'calamaris enable performance report'}:</td>
+	<td class='base'>@{[ _('Enable Performance Report:') ]}</td>
 	<td><input type='checkbox' name='ENABLE_PERFORMANCE' $checked{'ENABLE_PERFORMANCE'}{'on'} /> [-P]</td>
-	<td class='base'>$Lang::tr{'calamaris report interval (in minutes)'}:</td>
+	<td class='base'>@{[ _('Report Interval (in minutes):') ]}</td>
 	<td><select name='PERF_INTERVAL'>
 		<option value='30'   $selected{'PERF_INTERVAL'}{'30'}>30</option>
 		<option value='60'   $selected{'PERF_INTERVAL'}{'60'}>60</option>
@@ -457,51 +457,51 @@ print <<END
 	</select></td>
 </tr>
 <tr>
-	<td class='base'>$Lang::tr{'calamaris enable content report'}:</td>
+	<td class='base'>@{[ _('Enable Content Report:') ]}</td>
 	<td><input type='checkbox' name='ENABLE_CONTENT' $checked{'ENABLE_CONTENT'}{'on'} /> [-t]</td>
-	<td class='base'>$Lang::tr{'calamaris number of content types'}:</td>
+	<td class='base'>@{[ _('Number of Content Types:') ]}</td>
 	<td><select name='NUM_CONTENT'>
 		<option value='10'  $selected{'NUM_CONTENT'}{'10'}>10</option>
 		<option value='25'  $selected{'NUM_CONTENT'}{'25'}>25</option>
 		<option value='100' $selected{'NUM_CONTENT'}{'100'}>100</option>
-		<option value='-1'  $selected{'NUM_CONTENT'}{'-1'}>$Lang::tr{'calamaris unlimited'}</option>
+		<option value='-1'  $selected{'NUM_CONTENT'}{'-1'}>@{[ _('Unlimited') ]}</option>
 	</select></td>
 </tr>
 <tr>
-	<td class='base'>$Lang::tr{'calamaris enable requester report'}:</td>
+	<td class='base'>@{[ _('Enable Requester Report:') ]}</td>
 	<td><input type='checkbox' name='ENABLE_REQUESTER' $checked{'ENABLE_REQUESTER'}{'on'} /> [-r/-R]</td>
-	<td class='base'>$Lang::tr{'calamaris number of requesting hosts'}:</td>
+	<td class='base'>@{[ _('Number of Requesting Hosts:') ]}</td>
 	<td><select name='NUM_HOSTS'>
 		<option value='10'  $selected{'NUM_HOSTS'}{'10'}>10</option>
 		<option value='25'  $selected{'NUM_HOSTS'}{'25'}>25</option>
 		<option value='100' $selected{'NUM_HOSTS'}{'100'}>100</option>
-		<option value='-1'  $selected{'NUM_HOSTS'}{'-1'}>$Lang::tr{'calamaris unlimited'}</option>
+		<option value='-1'  $selected{'NUM_HOSTS'}{'-1'}>@{[ _('Unlimited') ]}</option>
 </tr>
 <tr>
-	<td class='base'>$Lang::tr{'calamaris show usernames'}:</td>
+	<td class='base'>@{[ _('Show Usernames:') ]}</td>
 	<td><input type='checkbox' name='ENABLE_USERNAME' $checked{'ENABLE_USERNAME'}{'on'} /> [-u]</td>
-	<td class='base'>$Lang::tr{'calamaris number of requested urls'}:</td>
+	<td class='base'>@{[ _('Number of Requested URLs:') ]}</td>
 	<td><select name='NUM_URLS'>
-		<option value='0'   $selected{'NUM_URLS'}{'0'}>$Lang::tr{'calamaris none'}</option>
+		<option value='0'   $selected{'NUM_URLS'}{'0'}>@{[ _('None') ]}</option>
 		<option value='10'  $selected{'NUM_URLS'}{'10'}>10</option>
 		<option value='25'  $selected{'NUM_URLS'}{'25'}>25</option>
 		<option value='100' $selected{'NUM_URLS'}{'100'}>100</option>
-		<option value='-1'  $selected{'NUM_URLS'}{'-1'}>$Lang::tr{'calamaris unlimited'}</option>
+		<option value='-1'  $selected{'NUM_URLS'}{'-1'}>@{[ _('Unlimited') ]}</option>
 	</select></td>
 </tr>
 <tr>
-	<td class='base'>$Lang::tr{'calamaris enable distribution histogram'}:</td>
+	<td class='base'>@{[ _('Enable Distribution Histogram:') ]}</td>
 	<td><input type='checkbox' name='ENABLE_HISTOGRAM' $checked{'ENABLE_HISTOGRAM'}{'on'} /> [-D]</td>
-	<td class='base'>$Lang::tr{'calamaris histogram resolution'}:</td>
+	<td class='base'>@{[ _('Histogram Resolution:') ]}</td>
 	<td><select name='HIST_LEVEL'>
-		<option value='1000' $selected{'HIST_LEVEL'}{'1000'}>$Lang::tr{'calamaris low'}</option>
-		<option value='10'   $selected{'HIST_LEVEL'}{'10'}>$Lang::tr{'calamaris medium'}</option>
-		<option value='2'    $selected{'HIST_LEVEL'}{'2'}>$Lang::tr{'calamaris high'}</option>
+		<option value='1000' $selected{'HIST_LEVEL'}{'1000'}>@{[ _('Low') ]}</option>
+		<option value='10'   $selected{'HIST_LEVEL'}{'10'}>@{[ _('Medium') ]}</option>
+		<option value='2'    $selected{'HIST_LEVEL'}{'2'}>@{[ _('High') ]}</option>
 </tr>
 <tr>
-	<td class='base'>$Lang::tr{'calamaris enable verbose reporting'}:</td>
+	<td class='base'>@{[ _('Enable Verbose Reporting:') ]}</td>
 	<td><input type='checkbox' name='ENABLE_VERBOSE' $checked{'ENABLE_VERBOSE'}{'on'} /> [-s]</td>
-	<td class='base'>$Lang::tr{'calamaris byte unit'}:</td>
+	<td class='base'>@{[ _('Byte Unit:') ]}</td>
 	<td><select name='BYTE_UNIT'>
 		<option value='B' $selected{'BYTE_UNIT'}{'B'}>Byte</option>
 		<option value='K' $selected{'BYTE_UNIT'}{'K'}>KByte</option>
@@ -514,12 +514,12 @@ print <<END
 
 <table width='100%' border='0'>
 <tr>
-	<td colspan='4' class='base'><b>$Lang::tr{'calamaris performance options'}</b></td>
+	<td colspan='4' class='base'><b>@{[ _('Performance Options') ]}</b></td>
 </tr>
 <tr>
-	<td width='30%' class='base'>$Lang::tr{'calamaris skip archived logfiles'}:</td>
+	<td width='30%' class='base'>@{[ _('Skip Archived Log Files:') ]}</td>
 	<td width='15%'><input type='checkbox' name='SKIP_GZLOGS' $checked{'SKIP_GZLOGS'}{'on'} /></td>
-	<td width='30%'class='base'>$Lang::tr{'calamaris run as background task'}:</td>
+	<td width='30%'class='base'>@{[ _('Run as Background Task:') ]}</td>
 	<td width='25%'><input type='checkbox' name='RUN_BACKGROUND' $checked{'RUN_BACKGROUND'}{'on'} /></td>
 </tr>
 </table>
@@ -529,7 +529,7 @@ print <<END
 <table width='100%' border='0'>
 <tr>
 <td align='left'>&nbsp;</td>
-<td width='33%' align='center'><input type='submit' name='ACTION' value='$Lang::tr{'calamaris create report'}' /></td>
+<td width='33%' align='center'><input type='submit' name='ACTION' value='@{[ _('Create Report') ]}' /></td>
 <td width='33%' align='right'>&nbsp;</td>
 </tr>
 
@@ -540,7 +540,7 @@ END
 
 &Header::closebox();
 
-&Header::openbox('100%', 'left', "$Lang::tr{'calamaris available reports'}:");
+&Header::openbox('100%', 'left', "@{[ _('Available Reports:') ]}");
 
 my @content=();
 my @reports=();
@@ -588,7 +588,7 @@ if (@reports)
 		print "value='$reportdata[1]'>$reportdata[2] &nbsp;-&nbsp; $reportdata[3]</option>\n";
 	}
 	print "</select></td>\n";
-} else { print "<td><i>$Lang::tr{'calamaris no reports available'}</i></td>\n"; }
+} else { print "<td><i>@{[ _('No Reports Available') ]}</i></td>\n"; }
 
 print <<END
 </tr>
@@ -596,7 +596,7 @@ print <<END
 <hr size='1'>
 <table width='100%' cellpadding='5' border='0'>
 <tr>
-<td><input type='submit' name='ACTION' value='$Lang::tr{'calamaris refresh list'}' /></td>
+<td><input type='submit' name='ACTION' value='@{[ _('Refresh List') ]}' /></td>
 END
 ;
 
@@ -605,9 +605,9 @@ if (@reports)
 print <<END
 <td>&nbsp;</td>
 <td>&nbsp;</td>
-<td><input type='submit' name='ACTION' value='$Lang::tr{'calamaris view'}' /></td>
-<td><input type='submit' name='ACTION' value='$Lang::tr{'export'}' /></td>
-<td><input type='submit' name='ACTION' value='$Lang::tr{'delete'}' /></td>
+<td><input type='submit' name='ACTION' value='@{[ _('View') ]}' /></td>
+<td><input type='submit' name='ACTION' value='@{[ _('Export') ]}' /></td>
+<td><input type='submit' name='ACTION' value='@{[ _('Delete') ]}' /></td>
 <td width='95%'></td>
 END
 ;
@@ -620,10 +620,10 @@ print <<END
 END
 ;
 
-if (($reportsettings{'ACTION'} eq $Lang::tr{'calamaris view'}) && (!($reportsettings{'REPORT'} eq '')))
+if (($reportsettings{'ACTION'} eq _('View')) && (!($reportsettings{'REPORT'} eq '')))
 {
 	&Header::closebox();
-	&Header::openbox('100%', 'left', "$Lang::tr{'calamaris view report'}:");
+	&Header::openbox('100%', 'left', "@{[ _('View Report:') ]}");
 	print "<pre>\n";
 	open (FILE, "$reportdir/$reportsettings{'REPORT'}");
 	@content=<FILE>;

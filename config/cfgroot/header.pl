@@ -15,7 +15,6 @@ use CGI();
 use File::Basename;
 use HTML::Entities();
 use Socket;
-use Time::Local;
 use Encode;
 use Unicode::Normalize;
 
@@ -142,9 +141,9 @@ sub showmenu() {
 	if ($settings{'SPEED'} ne 'off') {
 		print <<EOF;
 			<div id='traffic'>
-				<strong>$Lang::tr{'traffic stat title'}:</strong>
-				$Lang::tr{'traffic stat in'} <span id='rx_kbs'>--.-- bit/s</span> &nbsp;
-				$Lang::tr{'traffic stat out'} <span id='tx_kbs'>--.-- bit/s</span>
+				<strong>@{[ _('RED Traffic:') ]}</strong>
+				@{[ _('In') ]} <span id='rx_kbs'>--.-- bit/s</span> &nbsp;
+				@{[ _('Out') ]} <span id='tx_kbs'>--.-- bit/s</span>
 			</div>
 EOF
 	}
@@ -216,7 +215,7 @@ print <<END
 		<div id="header" class="fixed">
 			<div id="logo">
 				<h1>
-					<a href="https://www.bpfire.net">
+					<a href="https://www.loongfire.cn">
 						LoongFire_
 					</a>
 END
@@ -249,7 +248,7 @@ END
 my $manual_url = &get_manualpage_url();
 if($manual_url) {
 	print <<END
-				<span><a href="$manual_url" title="$Lang::tr{'online help en'}" target="_blank"><img src="/images/help-browser.png" alt="$Lang::tr{'online help en'}"></a></span>
+				<span><a href="$manual_url" title="@{[ _('Online Help (in English)') ]}" target="_blank"><img src="/images/help-browser.png" alt="@{[ _('Online Help (in English)') ]}"></a></span>
 END
 ;
 }
@@ -267,7 +266,7 @@ END
 sub closepage () {
 	open(FILE, "</etc/system-release");
 	my $system_release = <FILE>;
-	$system_release =~ s/core/$Lang::tr{'core update'} /;
+	$system_release =~ s/core/@{[ _('Core-Update') ]} /;
 	close(FILE);
 
 print <<END;
@@ -276,8 +275,8 @@ print <<END;
 
 	<div id="footer" class='bigbox fixed'>
 		<span class="pull-right">
-			<a href="https://www.bpfire.net/" target="_blank"><strong>BPFire.net</strong></a> &bull;
-			<a href="https://www.bpfire.net/donate.html" target="_blank">$Lang::tr{'support donation'}</a>
+			<a href="https://www.loongfire.cn/" target="_blank"><strong>LoongFire.cn</strong></a> &bull;
+			<a href="https://www.loongfire.cn/donate" target="_blank">@{[ _('Support the LoongFire project with your donation') ]}</a>
 		</span>
 
 		<strong>$system_release</strong>
@@ -356,7 +355,7 @@ sub errorbox($) {
 	return unless (@errors);
 
 	# Open a new box
-	&openbox('100%', 'left', $Lang::tr{'oops something went wrong'}, "is-error");
+	&openbox('100%', 'left', _('Oops, something went wrong...'), "is-error");
 
 	# Print all error messages
 	print "<ul>\n";
@@ -376,7 +375,7 @@ sub warningbox($) {
 	return unless (@warnings);
 
 	# Open a new box
-	&openbox('100%', 'left', $Lang::tr{'warning'}, "is-warning");
+	&openbox('100%', 'left', _('Warning'), "is-warning");
 
 	# Print all warning messages
 	print "<ul>\n";
@@ -409,20 +408,6 @@ sub green_used() {
     return 0;
 }
 
-sub orange_used () {
-    if ($Network::ethernet{'CONFIG_TYPE'} =~ /^[24]$/) {
-	return 1;
-    }
-    return 0;
-}
-
-sub blue_used () {
-    if ($Network::ethernet{'CONFIG_TYPE'} =~ /^[34]$/) {
-	return 1;
-    }
-    return 0;
-}
-
 ### Initialize menu
 sub genmenu {
 
@@ -447,17 +432,25 @@ sub genmenu {
     my %sublogshash = ();
     my $sublogs = \%sublogshash;
 
-    eval `/bin/cat /var/ipfire/menu.d/*.menu`;
-    eval `/bin/cat /var/ipfire/menu.d/*.main`;
+	# Read all menu files. They are pieces of Perl code which fill the
+	# hashes from above and therefore have to be evaluated right here.
+	foreach my $file (glob("${swroot}/menu.d/*.menu"), glob("${swroot}/menu.d/*.main")) {
+		open(my $fh, "<", $file) or next;
+		my $code = do { local $/; <$fh> };
+		close($fh);
 
-    if (! blue_used()) {
+		eval $code;
+		warn "Could not load menu from $file: $@" if ($@);
+	}
+
+    if (! &Network::is_zone_available("blue")) {
 	$menu->{'05.firewall'}{'subMenu'}->{'70.wireless'}{'enabled'} = 0;
     }
     if ( $Network::ethernet{'CONFIG_TYPE'} =~ /^(1|2|3|4)$/ && $Network::ethernet{'RED_TYPE'} eq 'STATIC' ) {
 	$menu->{'03.network'}{'subMenu'}->{'70.aliases'}{'enabled'} = 1;
     }
 
-    if (&General::RedIsWireless()) {
+    if (&Network::is_red_wireless()) {
         $menu->{'01.system'}{'subMenu'}->{'21.wlan'}{'enabled'} = 1;
     }
 
@@ -657,196 +650,20 @@ sub connectionstatus
 
     my ($timestr, $connstate);
 
-		my $connstate = "<span>$Lang::tr{'idle'} $profileused</span>";
+		my $connstate = "<span>@{[ _('Idle') ]} $profileused</span>";
 
 		if (-e "${General::swroot}/red/active") {
 			$timestr = &General::age("${General::swroot}/red/active");
-			$connstate = "<span>$Lang::tr{'connected'} - (<span>$timestr</span>) $profileused</span>";
+			$connstate = "<span>@{[ _('Connected') ]} - (<span>$timestr</span>) $profileused</span>";
 		} else {
 		  if (open(KEEPCONNECTED, "</var/ipfire/red/keepconnected") == false) {
-				$connstate = "<span>$Lang::tr{'connection closed'} $profileused</span>";
+				$connstate = "<span>@{[ _('Not connected...') ]} $profileused</span>";
 			} else {
-				$connstate = "<span>$Lang::tr{'connecting'} $profileused</span>" if (system("ps -ef | grep -q '[p]ppd'"));
+				$connstate = "<span>@{[ _('Connecting...') ]} $profileused</span>" if (&General::find_pids("pppd"));
 			}
 		}
 
     return $connstate;
-}
-
-sub CheckSortOrder {
-#Sorting of allocated leases
-    if ($ENV{'QUERY_STRING'} =~ /^IPADDR|^ETHER|^HOSTNAME|^ENDTIME/ ) {
-        my $newsort=$ENV{'QUERY_STRING'};
-        &General::readhash("${swroot}/dhcp/settings", \%dhcpsettings);
-        $act=$dhcpsettings{'SORT_LEASELIST'};
-        #Reverse actual ?
-        if ($act =~ $newsort) {
-            if ($act !~ 'Rev') {$Rev='Rev'};
-            $newsort.=$Rev
-        };
-
-        $dhcpsettings{'SORT_LEASELIST'}=$newsort;
-        &General::writehash("${swroot}/dhcp/settings", \%dhcpsettings);
-        $dhcpsettings{'ACTION'} = 'SORT';  # avoid the next test "First lauch"
-    }
-
-}
-
-sub PrintActualLeases
-{
-    &openbox('100%', 'left', $Lang::tr{'current dynamic leases'});
-    print <<END
-<table width='100%' class='tbl'>
-<tr>
-<th width='25%' align='center'><a href='$ENV{'SCRIPT_NAME'}?IPADDR'><b>$Lang::tr{'ip address'}</b></a></th>
-<th width='25%' align='center'><a href='$ENV{'SCRIPT_NAME'}?ETHER'><b>$Lang::tr{'mac address'}</b></a></th>
-<th width='20%' align='center'><a href='$ENV{'SCRIPT_NAME'}?HOSTNAME'><b>$Lang::tr{'hostname'}</b></a></th>
-<th width='25%' align='center'><a href='$ENV{'SCRIPT_NAME'}?ENDTIME'><b>$Lang::tr{'lease expires'} (local time d/m/y)</b></a></th>
-<th width='5%' align='center'><b>$Lang::tr{'dhcp make fixed lease'}</b></th>
-</tr>
-END
-;
-
-    open(LEASES,"/var/state/dhcp/dhcpd.leases") or die "Can't open dhcpd.leases";
-	while (my $line = <LEASES>) {
-		next if( $line =~ /^\s*#/ );
-		chomp($line);
-		@temp = split (' ', $line);
-
-		if ($line =~ /^\s*lease/) {
-			$ip = $temp[1];
-			#All field are not necessarily read. Clear everything
-			$endtime = 0;
-			$endtime_print = "";
-			$expired = 0;
-			$ether = "";
-			$hostname = "";
-		}
-
-		if ($line =~ /^\s*ends \d (\d+)\/(\d+)\/(\d+) (\d+):(\d+):(\d+)/) {
-			$endtime = timegm($6, $5, $4, $3, $2 - 1, $1 - 1900);
-			($sec, $min, $hour, $mday, $mon, $year, $wday, $yday, $dst) = localtime($endtime);
-			$endtime_print = sprintf ("%02d/%02d/%d %02d:%02d:%02d",$mday,$mon+1,$year+1900,$hour,$min,$sec);
-			$expired = $endtime < time();
-
-		} elsif ($line =~ /^\s*ends never/) {
-			$endtime = 0;
-			$endtime_print = $Lang::tr{'never'};
-			$expired = 0;
-		}
-
-		if ($line =~ /^\s*hardware ethernet/) {
-			$ether = $temp[2];
-			$ether =~ s/;//g;
-		}
-
-		if ($line =~ /^\s*client-hostname/) {
-			$hostname = "$temp[1] $temp[2] $temp[3]";
-			$hostname =~ s/\"|[;\s]+?$//g; # remove quotes, trim semicolon and white space
-		}
-
-		if ($line eq "}") {
-			@record = ('IPADDR',$ip,'ENDTIME',$endtime,'ETHER',$ether,'HOSTNAME',$hostname,'endtime_print',$endtime_print,'expired',$expired);
-			$record = {};								# create a reference to empty hash
-			%{$record} = @record;						# populate that hash with @record
-			$entries{$record->{'IPADDR'}} = $record;	# add this to a hash of hashes
-		}
-    }
-    close(LEASES);
-
-    my $id = 0;
-    my $col = "";
-	my $divider_printed = 0;
-    foreach my $key (sort leasesort keys %entries) {
-		my $hostname = &escape($entries{$key}->{HOSTNAME});
-		my $hostname_print = $hostname;
-		if($hostname_print eq "") { #print blank space if no hostname is found
-			$hostname_print = "&nbsp;&nbsp;&nbsp;";
-		}
-
-		# separate active and expired leases with a horizontal line
-		if(($entries{$key}->{expired}) && ($divider_printed == 0)) {
-			$divider_printed = 1;
-			if ($id % 2) {
-				print "<tr><td colspan='5' bgcolor='$table1colour'><hr size='1'></td></tr>\n";
-			} else {
-				print "<tr><td colspan='5' bgcolor='$table2colour'><hr size='1'></td></tr>\n";
-			}
-			$id++;
-		}
-
-		print "<form method='post' action='/cgi-bin/dhcp.cgi'><tr>\n";
-		if ($id % 2) {
-			$col="bgcolor='$table1colour'";
-		} else {
-			$col="bgcolor='$table2colour'";
-		}
-
-		if($entries{$key}->{expired}) {
-			print <<END
-<td align='center' $col><input type='hidden' name='FIX_ADDR' value='$entries{$key}->{IPADDR}' /><strike><i>$entries{$key}->{IPADDR}</i></strike></td>
-<td align='center' $col><input type='hidden' name='FIX_MAC' value='$entries{$key}->{ETHER}' /><strike><i>$entries{$key}->{ETHER}</i></strike></td>
-<td align='center' $col><input type='hidden' name='FIX_REMARK' value='$hostname' /><strike><i>$hostname_print<i><strike></td>
-<td align='center' $col><input type='hidden' name='FIX_ENABLED' value='on' /><strike><i>$entries{$key}->{endtime_print}</i></strike></td>
-END
-;
-		} else {
-			print <<END
-<td align='center' $col><input type='hidden' name='FIX_ADDR' value='$entries{$key}->{IPADDR}' />$entries{$key}->{IPADDR}</td>
-<td align='center' $col><input type='hidden' name='FIX_MAC' value='$entries{$key}->{ETHER}' />$entries{$key}->{ETHER}</td>
-<td align='center' $col><input type='hidden' name='FIX_REMARK' value='$hostname' />$hostname_print</td>
-<td align='center' $col><input type='hidden' name='FIX_ENABLED' value='on' />$entries{$key}->{endtime_print}</td>
-END
-;
-		}
-
-		print <<END
-<td $col><input type='hidden' name='ACTION' value='$Lang::tr{'add'}2' /><input type='submit' name='SUBMIT' value='$Lang::tr{'add'}' /></td>
-</tr></form>
-END
-;
-		$id++;
-    }
-
-    print "</table>";
-    &closebox();
-}
-
-
-# This sub is used during display of actives leases
-sub leasesort {
-	if (rindex ($dhcpsettings{'SORT_LEASELIST'},'Rev') != -1)
-	{
-		$qs=substr ($dhcpsettings{'SORT_LEASELIST'},0,length($dhcpsettings{'SORT_LEASELIST'})-3);
-		if ($qs eq 'IPADDR') {
-			@a = split(/\./,$entries{$a}->{$qs});
-			@b = split(/\./,$entries{$b}->{$qs});
-			$entries{$a}->{'expired'} <=> $entries{$b}->{'expired'} || # always sort by expiration first
-			($b[0]<=>$a[0]) ||
-			($b[1]<=>$a[1]) ||
-			($b[2]<=>$a[2]) ||
-			($b[3]<=>$a[3]);
-		} else {
-			$entries{$a}->{'expired'} <=> $entries{$b}->{'expired'} ||
-			$entries{$b}->{$qs} cmp $entries{$a}->{$qs};
-		}
-	}
-	else #not reverse
-	{
-		$qs=$dhcpsettings{'SORT_LEASELIST'};
-		if ($qs eq 'IPADDR') {
-			@a = split(/\./,$entries{$a}->{$qs});
-			@b = split(/\./,$entries{$b}->{$qs});
-			$entries{$a}->{'expired'} <=> $entries{$b}->{'expired'} ||
-			($a[0]<=>$b[0]) ||
-			($a[1]<=>$b[1]) ||
-			($a[2]<=>$b[2]) ||
-			($a[3]<=>$b[3]);
-		} else {
-			$entries{$a}->{'expired'} <=> $entries{$b}->{'expired'} ||
-			$entries{$a}->{$qs} cmp $entries{$b}->{$qs};
-		}
-	}
 }
 
 sub colorize {
@@ -862,13 +679,13 @@ sub colorize {
 		return "<font color='".${Header::colourovpn}."'>".$string."</font>";
 	} elsif ( $string =~ "lo" or $string =~ "127.0.0.0" ){
 		return "<font color='".${Header::colourfw}."'>".$string."</font>";
-	} elsif ( $string =~ $Network::ethernet{'GREEN_DEV'} or &General::IpInSubnet($string2,$Network::ethernet{'GREEN_NETADDRESS'},$Network::ethernet{'GREEN_NETMASK'}) ){
+	} elsif ( $string =~ $Network::ethernet{'GREEN_DEV'} or &Network::ip_address_in_network($string2, "$Network::ethernet{'GREEN_NETADDRESS'}/$Network::ethernet{'GREEN_NETMASK'}") ){
 		return "<font color='".${Header::colourgreen}."'>".$string."</font>";
 	} elsif (  $string =~ "ppp0" or $string =~ $Network::ethernet{'RED_DEV'} or $string =~ "0.0.0.0" or $string =~ $Network::ethernet{'RED_ADDRESS'} ){
 		return "<font color='".${Header::colourred}."'>".$string."</font>";
-	} elsif ( $Network::ethernet{'CONFIG_TYPE'}>1 and ( $string =~ $Network::ethernet{'BLUE_DEV'} or &General::IpInSubnet($string2,$Network::ethernet{'BLUE_NETADDRESS'},$Network::ethernet{'BLUE_NETMASK'}) )){
+	} elsif ( $Network::ethernet{'CONFIG_TYPE'}>1 and ( $string =~ $Network::ethernet{'BLUE_DEV'} or &Network::ip_address_in_network($string2, "$Network::ethernet{'BLUE_NETADDRESS'}/$Network::ethernet{'BLUE_NETMASK'}") )){
 		return "<font color='".${Header::colourblue}."'>".$string."</font>";
-	} elsif ( $Network::ethernet{'CONFIG_TYPE'}>2 and ( $string =~ $Network::ethernet{'ORANGE_DEV'} or &General::IpInSubnet($string2,$Network::ethernet{'ORANGE_NETADDRESS'},$Network::ethernet{'ORANGE_NETMASK'}) )){
+	} elsif ( $Network::ethernet{'CONFIG_TYPE'}>2 and ( $string =~ $Network::ethernet{'ORANGE_DEV'} or &Network::ip_address_in_network($string2, "$Network::ethernet{'ORANGE_NETADDRESS'}/$Network::ethernet{'ORANGE_NETMASK'}") )){
 		return "<font color='".${Header::colourorange}."'>".$string."</font>";
 	} else {
 		return $string;
@@ -924,15 +741,15 @@ sub ServiceStatus() {
 			<!-- <thead>
 				<tr>
 					<th>
-						$Lang::tr{'service'}
+						@{[ _('Service') ]}
 					</th>
 
 					<th>
-						$Lang::tr{'status'}
+						@{[ _('Status') ]}
 					</th>
 
 					<th>
-						$Lang::tr{'memory'}
+						@{[ _('Memory') ]}
 					</th>
 				</tr>
 			</thead> -->
@@ -969,18 +786,18 @@ EOF
 			my $mem = &General::get_memory_consumption(@pids);
 
 			# Format memory
-			$mem = &General::formatBytes($mem);
+			$mem = &General::format_bytes($mem);
 
 			print <<EOF;
 					<td class="status is-running">
-						$Lang::tr{'running'}
+						@{[ _('RUNNING') ]}
 					</td>
 
 					<td class="text-right">
 						${mem}
 
-						<span title="$Lang::tr{'rss long'}">
-							$Lang::tr{'rss'}
+						<span title="@{[ _('Resident Set Size') ]}">
+							@{[ _('RSS') ]}
 						</span>
 					</td>
 EOF
@@ -989,7 +806,7 @@ EOF
 		} else {
 			print <<EOF;
 					<td class="status is-stopped" colspan="2">
-						$Lang::tr{'stopped'}
+						@{[ _('STOPPED') ]}
 					</td>
 EOF
 		}

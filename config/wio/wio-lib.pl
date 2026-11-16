@@ -61,11 +61,11 @@ sub getdyndnsip {
 
 		if ( defined($fetchip[0]) ) {
 			@fetchip = map ( &Socket::inet_ntoa($_), @fetchip[4..$#fetchip]);
-			return ($fetchip[0], $Lang::tr{'wio_dyndns_success'});
+			return ($fetchip[0], _('DynDNS IP identified and registered!'));
 		}
 	}
 	else {
-		return ($ipadr, $Lang::tr{'wio_dyndns_info'});
+		return ($ipadr, _('No IP registered, since apparently no connection exists in Internet. With the next connection in Internet is accomplished an actualization of the IP of the DynDNS Hostes.'));
 	}
 }
 
@@ -176,7 +176,7 @@ sub checkinto {
 	if ( $checkip ne '' ) {
 		foreach (@checkfile) {
 			chomp;
-			if ( (split (/\,/, $_))[2] eq $checkip ) { return $Lang::tr{'wio_ip_exists'}; last; }
+			if ( (split (/\,/, $_))[2] eq $checkip ) { return _('IP address is already used.'); last; }
 		}
 	}
 
@@ -197,9 +197,9 @@ sub checkinto {
 					$checkip =~ /^(\d+)\.(\d+)\.(\d+)\.(\d+)$/;
 
 					if ( $fileip1 == $1 && $fileip2 == $2 && $fileip3 == $3 ) {
-						return $Lang::tr{'wio_host_exists'}; last; }
+						return _('Hostname is already used.'); last; }
 				}
-				else { return $Lang::tr{'wio_host_exists'}; last; }
+				else { return _('Hostname is already used.'); last; }
 			}
 		}
 	}

@@ -1,5 +1,5 @@
-    $subipfire->{'35.apcupsd'} = {'caption' => $Lang::tr{'apcupsd'},
+    $subipfire->{'35.apcupsd'} = {'caption' => _('APC-UPS Status'),
 				  'uri' => '/cgi-bin/apcupsd.cgi',
-				  'title' => $Lang::tr{'apcupsd'},
+				  'title' => _('APC-UPS Status'),
 				  'enabled' => 1,
 				  };

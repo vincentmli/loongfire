@@ -47,18 +47,18 @@ my $errormessage='';
 
 # Hash wich contains the month numbers and the translated names for easy access.
 my %monthhash = (
-	"1" => "$Lang::tr{'january'}",
-	"2" => "$Lang::tr{'february'}",
-	"3" => "$Lang::tr{'march'}",
-	"4" => "$Lang::tr{'april'}",
-	"5" => "$Lang::tr{'may'}",
-	"6" => "$Lang::tr{'june'}",
-	"7" => "$Lang::tr{'july'}",
-	"8" => "$Lang::tr{'august'}",
-	"9" => "$Lang::tr{'september'}",
-	"10" => "$Lang::tr{'october'}",
-	"11" => "$Lang::tr{'november'}",
-	"12" => "$Lang::tr{'december'}"
+	"1" => _('January'),
+	"2" => _('February'),
+	"3" => _('March'),
+	"4" => _('April'),
+	"5" => _('May'),
+	"6" => _('June'),
+	"7" => _('July'),
+	"8" => _('August'),
+	"9" => _('September'),
+	"10" => _('October'),
+	"11" => _('November'),
+	"12" => _('December')
 );
 
 # Get current time.
@@ -92,7 +92,7 @@ my $to_datestring = sprintf '%04d-%02d-%02d', ($cgiparams{"TO_YEAR"}, $cgiparams
 
 # Check if the to datestring is later than the from datestring.
 unless ($to_datestring ge $from_datestring) {
-	$errormessage = "$Lang::tr{'error the to date has to be later than the from date'}";
+	$errormessage = _('The to date has to be later than the from date!');
 }
 
 # Initialise database
@@ -175,34 +175,34 @@ if($database_return_value < 0) {
 
 &Header::showhttpheaders();
 
-&Header::openpage($Lang::tr{'ovpn rw connection log'}, 1, '');
+&Header::openpage(_('OpenVPN Roadwarrior Connections Log'), 1, '');
 
 &Header::openbigbox('100%', 'left', '', $errormessage);
 
 if ($errormessage) {
-	&Header::openbox('100%', 'left', $Lang::tr{'error messages'});
+	&Header::openbox('100%', 'left', _('Error Messages'));
 	print "<font class='base'>$errormessage&nbsp;</font>\n";
 	&Header::closebox();
 }
 
-&Header::openbox('100%', 'left', "$Lang::tr{'settings'}:");
+&Header::openbox('100%', 'left', "@{[ _('Settings:') ]}");
 
 print "<form method='post' action=\"$ENV{'SCRIPT_NAME'}\">\n";
 print "<table width='100%'>\n";
 	print "<tr>\n";
-		print "<td class='base' colspan='2'><b>$Lang::tr{'from'}:</b></td>\n";
+		print "<td class='base' colspan='2'><b>@{[ _('From:') ]}</b></td>\n";
 	print "</tr>\n";
 
 	print "<tr>\n";
-		print "<td class='base'>$Lang::tr{'day'}:&nbsp\;\n";
+		print "<td class='base'>@{[ _('Day:') ]}&nbsp\;\n";
 			&generate_select("FROM_DAY", "days");
 		print "</td>\n";
 
-		print "<td class='base'>$Lang::tr{'month'}:&nbsp\;\n";
+		print "<td class='base'>@{[ _('Month:') ]}&nbsp\;\n";
 			&generate_select("FROM_MONTH", "months");
 		print "</td>\n";
 
-		print "<td class='base'>$Lang::tr{'year'}:&nbsp\;\n";
+		print "<td class='base'>@{[ _('Year:') ]}&nbsp\;\n";
 			&generate_select("FROM_YEAR", "years");
 		print "</td>\n";
 	print "</tr>\n";
@@ -210,19 +210,19 @@ print "<table width='100%'>\n";
 	print "<tr><td><br></td></tr>\n";
 
 	print "<tr>\n";
-		print "<td class='base' colspan='2'><b>$Lang::tr{'to'}:</b></td>\n";
+		print "<td class='base' colspan='2'><b>@{[ _('To:') ]}</b></td>\n";
 	print "</tr>\n";
 
 	print "<tr>\n";
-		print "<td class='base'>$Lang::tr{'day'}:&nbsp\;\n";
+		print "<td class='base'>@{[ _('Day:') ]}&nbsp\;\n";
 			&generate_select("TO_DAY", "days");
 		print "</td>\n";
 
-		print "<td class='base'>$Lang::tr{'month'}:&nbsp\;\n";
+		print "<td class='base'>@{[ _('Month:') ]}&nbsp\;\n";
 			&generate_select("TO_MONTH", "months");
 		print "</td>\n";
 
-		print "<td class='base'>$Lang::tr{'year'}:&nbsp\;\n";
+		print "<td class='base'>@{[ _('Year:') ]}&nbsp\;\n";
 			&generate_select("TO_YEAR", "years");
 		print "</td>\n";
 	print "</tr>\n";
@@ -230,11 +230,11 @@ print "<table width='100%'>\n";
 	print "<tr><td><br></td></tr>\n";
 
 	print "<tr>\n";
-		print "<td class='base'>$Lang::tr{'ovpn connection name'}:</td>\n";
+		print "<td class='base'>@{[ _('Connection Name:') ]}</td>\n";
 		print "<td class='base' colspan='2'>\n";
 
 			print "<select name='CONNECTION_NAME' size='1'>\n";
-				print "<option value=''>$Lang::tr{'all'}</option>\n";
+				print "<option value=''>@{[ _('All') ]}</option>\n";
 
 				# Loop through all configured OpenVPN connections and sort them by name.
 				foreach my $key (sort { $ovpnsettings{$a}[2] cmp $ovpnsettings{$b}[2] } keys %ovpnsettings) {
@@ -257,14 +257,14 @@ print "<table width='100%'>\n";
 	print "</tr>\n";
 
 	print "<tr>\n";
-		print "<td width='100%' align='right' colspan='3'><input type='submit' name='ACTION' value='$Lang::tr{'update'}'></td>\n";
+		print "<td width='100%' align='right' colspan='3'><input type='submit' name='ACTION' value='@{[ _('Update') ]}'></td>\n";
 	print "</tr>\n";
 print "</table>\n";
 print "</form>\n";
 
 &Header::closebox();
 
-&Header::openbox('100%', 'left', $Lang::tr{'log'});
+&Header::openbox('100%', 'left', _('Log'));
 
 my $lines = 0;
 
@@ -273,16 +273,16 @@ print "<table width='100%' class='tbl'>";
 my $col = "bgcolor='$color{'color20'}'";
 
 	print "<tr>\n";
-		print "<td width='40%' $col><b>$Lang::tr{'ovpn connection name'}</b></td>\n";
+		print "<td width='40%' $col><b>@{[ _('Connection Name') ]}</b></td>\n";
 
 	if ($cgiparams{'CONNECTION_NAME'}) {
-		print "<td width='15%' $col><b>$Lang::tr{'connected'}</b></td>\n";
-		print "<td width='15%' $col><b>$Lang::tr{'disconnected'}</b></td>\n";
-		print "<td width='10%' align='right' $col><b>$Lang::tr{'duration'}</b></td>\n";
-		print "<td width='10%' align='right' $col><b>$Lang::tr{'received'}</b></td>\n";
-		print "<td width='10%' align='right' $col><b>$Lang::tr{'sent'}</b></td>\n";
+		print "<td width='15%' $col><b>@{[ _('Connected') ]}</b></td>\n";
+		print "<td width='15%' $col><b>@{[ _('Disconnected') ]}</b></td>\n";
+		print "<td width='10%' align='right' $col><b>@{[ _('Duration') ]}</b></td>\n";
+		print "<td width='10%' align='right' $col><b>@{[ _('Received') ]}</b></td>\n";
+		print "<td width='10%' align='right' $col><b>@{[ _('Sent') ]}</b></td>\n";
 	} else {
-		print "<td $col><b>$Lang::tr{'total connection time'}</b>\n";
+		print "<td $col><b>@{[ _('Total Connection Time') ]}</b>\n";
 	}
 
 	print "</tr>\n";
@@ -294,8 +294,8 @@ unless ($errormessage) {
 		my $connection_name = $row[0];
 		my $connection_open_time = $row[1];
 		my $connection_close_time = $row[2];
-		my $connection_bytes_recieved = &General::formatBytes($row[3]);
-		my $connection_bytes_sent = &General::formatBytes($row[4]);
+		my $connection_bytes_recieved = &General::format_bytes($row[3]);
+		my $connection_bytes_sent = &General::format_bytes($row[4]);
 		my $duration = &General::format_time($row[5]);
 
 		# Colorize columns.
@@ -331,7 +331,7 @@ unless ($errormessage) {
 # If nothing has been fetched, the amount of lines is still zero.
 # In this case display a hint about no data.
 unless ($lines) {
-	print "<tr><td bgcolor='$color{'color22'}' colspan='6' align='center'>$Lang::tr{'no entries'}</td></tr>\n";
+	print "<tr><td bgcolor='$color{'color22'}' colspan='6' align='center'>@{[ _('No entries at the moment.') ]}</td></tr>\n";
 }
 
 print "</table><br>\n";

@@ -25,6 +25,7 @@ use strict;
 #use CGI::Carp 'fatalsToBrowser';
 use File::Copy;
 use File::Basename;
+use POSIX ();
 
 require '/var/ipfire/general-functions.pl';
 require "${General::swroot}/lang.pl";
@@ -104,9 +105,9 @@ elsif ( $cgiparams{'ACTION'} eq "restoreaddon" )
 
 &Header::showhttpheaders();
 
-sub refreshpage{&Header::openbox( 'Waiting', 1, "<meta http-equiv='refresh' content='1;'>" );print "<center><img src='/images/clock.gif' alt='' /><br/><font color='red'>$Lang::tr{'pagerefresh'}</font></center>";&Header::closebox();}
+sub refreshpage{&Header::openbox( 'Waiting', 1, "<meta http-equiv='refresh' content='1;'>" );print "<center><img src='/images/clock.gif' alt='' /><br/><font color='red'>@{[ _('Page is beeing refreshed, please wait.') ]}</font></center>";&Header::closebox();}
 
-&Header::openpage($Lang::tr{'backup'}, 1, "");
+&Header::openpage(_('Backup'), 1, "");
 &Header::openbigbox('100%', 'left', '', $errormessage);
 
 ############################################################################################################################
@@ -144,18 +145,13 @@ elsif ( $cgiparams{'ACTION'} eq "delete" )
 ############################################ Backups des Systems erstellen #################################################
 
 if ( $message ne "" ){
-	&Header::openbox('100%','left',$Lang::tr{'error messages'});
+	&Header::openbox('100%','left',_('Error Messages'));
 	print "<font color='red'>$message</font>\n";
 	&Header::closebox();
 }
 
-if ( -e "/var/ipfire/backup/" ){
-	@backups = `cd /var/ipfire/backup/ && ls *.ipf 2>/dev/null`;
-}
-
-if ( -e "/var/tmp/backupiso/" ){
-	@backupisos = `cd /var/tmp/backupiso/ && ls *.iso 2>/dev/null`;
-}
+@backups = map { basename($_) } glob("/var/ipfire/backup/*.ipf");
+@backupisos = map { basename($_) } glob("/var/tmp/backupiso/*.iso");
 
 &Header::openbox('100%', 'center', );
 
@@ -163,22 +159,22 @@ print <<END
 <form method='post' action='$ENV{'SCRIPT_NAME'}'>
 <table width='95%' cellspacing='0'>
 <tr>
-	<td align='left' width='40%'>$Lang::tr{'logs'}</td>
+	<td align='left' width='40%'>@{[ _('Logs') ]}</td>
 	<td align='left'>
-		<input type='radio' name='BACKUPLOGS' value='include'/> $Lang::tr{'include logfiles'}<br/>
-		<input type='radio' name='BACKUPLOGS' value='exclude' checked='checked'/> $Lang::tr{'exclude logfiles'}<br/>
+		<input type='radio' name='BACKUPLOGS' value='include'/> @{[ _('Include Log Files') ]}<br/>
+		<input type='radio' name='BACKUPLOGS' value='exclude' checked='checked'/> @{[ _('Exclude Log Files') ]}<br/>
 END
 ;
-my $MACHINE=`uname -m`;
+my $MACHINE=(POSIX::uname())[4];
 if (( $MACHINE =~ "x86_64" )) {
-	print"		<input type='radio' name='BACKUPLOGS' value='iso' /> $Lang::tr{'generate iso'}<br/>"
+	print"		<input type='radio' name='BACKUPLOGS' value='iso' /> @{[ _('Generate ISO') ]}<br/>"
 }
 print <<END
 	</td>
 </tr>
 <tr><td align='center' colspan='2'>
 	<input type='hidden' name='ACTION' value='backup' />
-	<input type='image' alt='$Lang::tr{'backup'}' title='$Lang::tr{'backup'}' src='/images/document-save.png' />
+	<input type='image' alt='@{[ _('Backup') ]}' title='@{[ _('Backup') ]}' src='/images/document-save.png' />
 </td></tr>
 </table>
 </form>
@@ -189,7 +185,7 @@ END
 ############################################################################################################################
 ############################################ Backups des Systems downloaden ################################################
 
-&Header::openbox('100%', 'center', $Lang::tr{'backups'});
+&Header::openbox('100%', 'center', _('Backups'));
 
 print <<END
 <table width='95%' cellspacing='0'>
@@ -200,20 +196,18 @@ if ( $_ !~ /ipf$/){next;}
 chomp($_);
 my $Datei = "/var/ipfire/backup/".$_;
 my @Info = stat($Datei);
-my $Size = $Info[7] / 1024 / 1024;
-$Size = sprintf("%0.2f", $Size);
-print "<tr><td align='center'>$Lang::tr{'backup from'} <b>$_</b> $Lang::tr{'size'} $Size MB</td><td width='5'><form method='post' action='$ENV{'SCRIPT_NAME'}'><input type='hidden' name='ACTION' value='download' /><input type='hidden' name='FILE' value='$_' /><input type='image' alt='$Lang::tr{'download'}' title='$Lang::tr{'download'}' src='/images/package-x-generic.png' /></form></td>";
-print "<td width='5'><form method='post' action='$ENV{'SCRIPT_NAME'}'><input type='hidden' name='ACTION' value='delete' /><input type='hidden' name='FILE' value='$_' /><input type='image' alt='$Lang::tr{'delete'}' title='$Lang::tr{'delete'}' src='/images/user-trash.png' /></form></td></tr>";
+my $Size = &General::format_bytes($Info[7]);
+print "<tr><td align='center'>@{[ sprintf(_('Backup from %s, size %s'), qq{<b>$_</b>}, $Size) ]}</td><td width='5'><form method='post' action='$ENV{'SCRIPT_NAME'}'><input type='hidden' name='ACTION' value='download' /><input type='hidden' name='FILE' value='$_' /><input type='image' alt='@{[ _('Download') ]}' title='@{[ _('Download') ]}' src='/images/package-x-generic.png' /></form></td>";
+print "<td width='5'><form method='post' action='$ENV{'SCRIPT_NAME'}'><input type='hidden' name='ACTION' value='delete' /><input type='hidden' name='FILE' value='$_' /><input type='image' alt='@{[ _('Delete') ]}' title='@{[ _('Delete') ]}' src='/images/user-trash.png' /></form></td></tr>";
 }
 foreach (@backupisos){
 if ( $_ !~ /iso$/){next;}
 chomp($_);
 my $Datei = "/var/tmp/backupiso/".$_;
 my @Info = stat($Datei);
-my $Size = $Info[7] / 1024 / 1024;
-$Size = sprintf("%0.2f", $Size);
-print "<tr><td align='center'>$Lang::tr{'backup from'} <b>$_</b> $Lang::tr{'size'} $Size MB</td><td width='5'><form method='post' action='$ENV{'SCRIPT_NAME'}'><input type='hidden' name='ACTION' value='downloadiso' /><input type='hidden' name='FILE' value='$_' /><input type='image' alt='$Lang::tr{'download'}' title='$Lang::tr{'download'}' src='/images/package-x-generic.png' /></form></td>";
-print "<td width='5'><form method='post' action='$ENV{'SCRIPT_NAME'}'><input type='hidden' name='ACTION' value='delete' /><input type='hidden' name='FILE' value='$_' /><input type='image' alt='$Lang::tr{'delete'}' title='$Lang::tr{'delete'}' src='/images/user-trash.png' /></form></td></tr>";
+my $Size = &General::format_bytes($Info[7]);
+print "<tr><td align='center'>@{[ sprintf(_('Backup from %s, size %s'), qq{<b>$_</b>}, $Size) ]}</td><td width='5'><form method='post' action='$ENV{'SCRIPT_NAME'}'><input type='hidden' name='ACTION' value='downloadiso' /><input type='hidden' name='FILE' value='$_' /><input type='image' alt='@{[ _('Download') ]}' title='@{[ _('Download') ]}' src='/images/package-x-generic.png' /></form></td>";
+print "<td width='5'><form method='post' action='$ENV{'SCRIPT_NAME'}'><input type='hidden' name='ACTION' value='delete' /><input type='hidden' name='FILE' value='$_' /><input type='image' alt='@{[ _('Delete') ]}' title='@{[ _('Delete') ]}' src='/images/user-trash.png' /></form></td></tr>";
 }
 print <<END
 </table>
@@ -224,16 +218,10 @@ END
 ############################################################################################################################
 ############################################# Backups von Addons erstellen #################################################
 
-&Header::openbox('100%', 'center', $Lang::tr{'addons'});
+&Header::openbox('100%', 'center', _('Add-ons'));
 
-my @addonincluds = `ls /var/ipfire/backup/addons/includes/ 2>/dev/null`;
-my @addons = `ls /var/ipfire/backup/addons/backup/ 2>/dev/null`;
-my %addons;
-
-foreach (@addons){
-	my $addon=substr($_,0,length($_)-5);
-	$addons{$addon}='';
-}
+my @addonincluds = map { basename($_) } glob("/var/ipfire/backup/addons/includes/*");
+my %addons = map { basename($_, ".ipf") => '' } glob("/var/ipfire/backup/addons/backup/*.ipf");
 
 print "<table width='95%' cellspacing='0'>";
 foreach (@addonincluds){
@@ -241,45 +229,38 @@ chomp($_);
 delete $addons{$_};
 my $Datei = "/var/ipfire/backup/addons/backup/".$_.".ipf";
 my @Info = stat($Datei);
-my $Size = $Info[7] / 1024;
+my $Size = &General::format_bytes($Info[7]);
 
 if ( -e $Datei ){
-	if ($Size < 1) {
-			$Size = sprintf("%.2f", $Size);
-			print "<tr><td align='center'>$Lang::tr{'backup from'} <b>$_</b> $Lang::tr{'size'} $Size KB $Lang::tr{'date'} ".localtime($Info[9])."</td>";
-	} else {
-			$Size = sprintf("%2d", $Size);
-			print "<tr><td align='center'>$Lang::tr{'backup from'} <b>$_</b> $Lang::tr{'size'} $Size KB $Lang::tr{'date'} ".localtime($Info[9])."</td>";
-
-	}
+	print "<tr><td align='center'>@{[ sprintf(_('Backup from %s, size %s, date %s'), qq{<b>$_</b>}, $Size, scalar(localtime($Info[9]))) ]}</td>";
 
 print <<END
 	<td align='right' width='5'>
 		<form method='post' action='$ENV{'SCRIPT_NAME'}'>
 		<input type='hidden' name='ACTION' value='downloadaddon' />
 		<input type='hidden' name='FILE' value='$_.ipf' />
-		<input type='image' alt='$Lang::tr{'download'}' title='$Lang::tr{'download'}' src='/images/package-x-generic.png' />
+		<input type='image' alt='@{[ _('Download') ]}' title='@{[ _('Download') ]}' src='/images/package-x-generic.png' />
 		</form>
 	</td>
 	<td align='right' width='5'>
 		<form method='post' action='$ENV{'SCRIPT_NAME'}'>
 		<input type='hidden' name='ACTION' value='delete' />
 		<input type='hidden' name='FILE' value='$_.ipf' />
-		<input type='image' alt='$Lang::tr{'delete'}' title='$Lang::tr{'delete'}' src='/images/user-trash.png' />
+		<input type='image' alt='@{[ _('Delete') ]}' title='@{[ _('Delete') ]}' src='/images/user-trash.png' />
 		</form>
 	</td>
 END
 ;
 }
 else{
-  print "<tr><td align='center'>$Lang::tr{'backup from'} <b>$_</b> </td><td width='5' align='right'></td><td width='5' align='right'></td>";
+  print "<tr><td align='center'>@{[ sprintf(_('Backup from %s'), qq{<b>$_</b>}) ]} </td><td width='5' align='right'></td><td width='5' align='right'></td>";
 }
 print <<END
 	<td align='right' width='5'>
 		<form method='post' action='$ENV{'SCRIPT_NAME'}'>
 		<input type='hidden' name='ACTION' value='addonbackup' />
 		<input type='hidden' name='ADDON' value='$_' />
-		<input type='image' alt='$Lang::tr{'backup'}' title='$Lang::tr{'backup'}' src='/images/document-save.png' />
+		<input type='image' alt='@{[ _('Backup') ]}' title='@{[ _('Backup') ]}' src='/images/document-save.png' />
 		</form>
 	</td></tr>
 END
@@ -289,22 +270,21 @@ foreach (keys(%addons)){
 chomp($_);
 my $Datei = "/var/ipfire/backup/addons/backup/".$_.".ipf";
 my @Info = stat($Datei);
-my $Size = $Info[7] / 1024;
-$Size = sprintf("%2d", $Size);
-print "<tr><td align='center'>$Lang::tr{'backup from'} <b>$_</b> $Lang::tr{'size'} $Size KB $Lang::tr{'date'} ".localtime($Info[9])."</td>";
+my $Size = &General::format_bytes($Info[7]);
+print "<tr><td align='center'>@{[ sprintf(_('Backup from %s, size %s, date %s'), qq{<b>$_</b>}, $Size, scalar(localtime($Info[9]))) ]}</td>";
 print <<END
 	<td align='right' width='5'>
 		<form method='post' action='$ENV{'SCRIPT_NAME'}'>
 		<input type='hidden' name='ACTION' value='downloadaddon' />
 		<input type='hidden' name='FILE' value='$_.ipf' />
-		<input type='image' alt='$Lang::tr{'download'}' title='$Lang::tr{'download'}' src='/images/package-x-generic.png' />
+		<input type='image' alt='@{[ _('Download') ]}' title='@{[ _('Download') ]}' src='/images/package-x-generic.png' />
 		</form>
 	</td>
 	<td align='right' width='5'>
 		<form method='post' action='$ENV{'SCRIPT_NAME'}'>
 		<input type='hidden' name='ACTION' value='delete' />
 		<input type='hidden' name='FILE' value='$_.ipf' />
-		<input type='image' alt='$Lang::tr{'delete'}' title='$Lang::tr{'delete'}' src='/images/user-trash.png' />
+		<input type='image' alt='@{[ _('Delete') ]}' title='@{[ _('Delete') ]}' src='/images/user-trash.png' />
 		</form>
 	</td>
 	<td align='right' width='5'></td></tr>
@@ -318,13 +298,13 @@ print "</table>";
 ############################################################################################################################
 ####################################### Backups des Systems wiederherstellen ###############################################
 
-&Header::openbox('100%', 'center', $Lang::tr{'restore'});
+&Header::openbox('100%', 'center', _('Restore'));
 
 print <<END
 <table width='95%' cellspacing='0'>
-<tr><td align='center' colspan='2'><font color='red'><br />$Lang::tr{'backupwarning'}</font><br /><br /></td></tr>
-<tr><td align='left'>$Lang::tr{'backup'}</td><td align='left'><form method='post' enctype='multipart/form-data' action='$ENV{'SCRIPT_NAME'}'><input type="file" size='50' name="UPLOAD" /><input type='hidden' name='ACTION' value='restore' /><input type='hidden' name='FILE' /><input type='image' alt='$Lang::tr{'restore'}' title='$Lang::tr{'restore'}' src='/images/media-floppy.png' /></form></td></tr>
-<tr><td align='left'>$Lang::tr{'backupaddon'}</td><td align='left'><form method='post' enctype='multipart/form-data' action='$ENV{'SCRIPT_NAME'}'><input type="file" size='50' name="UPLOAD" /><input type='hidden' name='ACTION' value='restoreaddon' /><input type='hidden' name='FILE' /><input type='image' alt='$Lang::tr{'restore'}' title='$Lang::tr{'restore'}' src='/images/media-floppy.png' /></form></td></tr>
+<tr><td align='center' colspan='2'><font color='red'><br />@{[ _('Import your main backup first and then the backup(s) of the add-on configuration(s).<br />Only the backed up add-on configuration file(s) will be restored, not the installed add-ons!<br />Also make sure that the backups keep their original file names.') ]}</font><br /><br /></td></tr>
+<tr><td align='left'>@{[ _('Backup') ]}</td><td align='left'><form method='post' enctype='multipart/form-data' action='$ENV{'SCRIPT_NAME'}'><input type="file" size='50' name="UPLOAD" /><input type='hidden' name='ACTION' value='restore' /><input type='hidden' name='FILE' /><input type='image' alt='@{[ _('Restore') ]}' title='@{[ _('Restore') ]}' src='/images/media-floppy.png' /></form></td></tr>
+<tr><td align='left'>@{[ _('Add-on Backup') ]}</td><td align='left'><form method='post' enctype='multipart/form-data' action='$ENV{'SCRIPT_NAME'}'><input type="file" size='50' name="UPLOAD" /><input type='hidden' name='ACTION' value='restoreaddon' /><input type='hidden' name='FILE' /><input type='image' alt='@{[ _('Restore') ]}' title='@{[ _('Restore') ]}' src='/images/media-floppy.png' /></form></td></tr>
 </table>
 END
 ;

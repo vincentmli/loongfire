@@ -1,5 +1,5 @@
-    $subipfire->{'30.samba'} = {'caption' => $Lang::tr{'samba'},
+    $subipfire->{'30.samba'} = {'caption' => _('Samba'),
 				  'uri' => '/cgi-bin/samba.cgi',
-				  'title' => $Lang::tr{'samba'},
+				  'title' => _('Samba'),
 				  'enabled' => 1,
 				  };

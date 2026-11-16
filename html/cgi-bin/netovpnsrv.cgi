@@ -50,29 +50,31 @@ foreach my $key (sort {$vpnsettings{$a}[1] <=> $vpnsettings{$b}[1]} keys %vpnset
 }
 
 &Header::showhttpheaders();
-&Header::openpage($Lang::tr{'vpn statistic n2n'}, 1, '');
+&Header::openpage(_('OpenVPN: Net-to-Net Statistics'), 1, '');
 &Header::openbigbox('100%', 'left');
 
-my @vpngraphs = `find /var/log/rrd/collectd/localhost/openvpn-*-n2n/ -not  -path *openvpn-UNDEF* -name *traffic.rrd 2>/dev/null|sort`;
-foreach (@vpngraphs){
-	if($_ =~ /(.*)\/openvpn-(.*)\/if_octets-traffic.rrd/){
-		push(@vpns,$2);
+foreach (glob("/var/log/rrd/collectd/localhost/openvpn-*-n2n/if_octets-traffic.rrd")) {
+	# Skip any undefined connections
+	next if ($_ =~ /openvpn-UNDEF/);
+
+	if ($_ =~ /\/openvpn-(.*)\/if_octets-traffic\.rrd/) {
+		push(@vpns, $1);
 	}
 }
 if (@vpns || %ipsecgraphs) {
 	foreach my $name (sort keys %ipsecgraphs) {
-		&Header::openbox('100%', 'center', "$Lang::tr{'ipsec connection'}: $name");
+		&Header::openbox('100%', 'center', "@{[ _('IPsec Connection:') ]} $name");
 		&Graphs::makegraphbox("netovpnsrv.cgi", "ipsec-$ipsecgraphs{$name}", "day");
 		&Header::closebox();
 	}
 
 	foreach (@vpns) {
-		&Header::openbox('100%', 'center', "$_ $Lang::tr{'graph'}");
+		&Header::openbox('100%', 'center', "$_ @{[ _('Graph') ]}");
 		&Graphs::makegraphbox("netovpnsrv.cgi",$_, "day");
 		&Header::closebox();
 	}
 }else{
-	print "<center>".$Lang::tr{'no data'}."</center>";
+	print "<center>"._('No Data')."</center>";
 }
 my $output = '';
 

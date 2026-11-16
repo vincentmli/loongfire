@@ -479,12 +479,12 @@ sub parse_configuration($$) {
 
 	# Check if the name is valid
 	unless (&Wireguard::name_is_valid($name)) {
-		push(@errormessages, $Lang::tr{'wg invalid name'});
+		push(@errormessages, _('Invalid name (Only letters, numbers, space and hyphen are allowed)'));
 	}
 
 	# Check if the name is already taken
 	unless (&Wireguard::name_is_free($name)) {
-		push(@errormessages, $Lang::tr{'wg name is already used'});
+		push(@errormessages, _('The name is already in use'));
 	}
 
 	while (<$fh>) {
@@ -522,13 +522,13 @@ sub parse_configuration($$) {
 
 				# There must be an address
 				unless ($address) {
-					push(@errormessages, $Lang::tr{'invalid ip address'});
+					push(@errormessages, _('Invalid IP Address'));
 				}
 
 				# If there was a prefix it must be /32
 				if (defined $prefix) {
 					unless ($prefix == 32) {
-						push(@errormessages, $Lang::tr{'invalid ip address'});
+						push(@errormessages, _('Invalid IP Address'));
 					}
 				}
 
@@ -537,10 +537,10 @@ sub parse_configuration($$) {
 
 			# ListenPort
 			} elsif ($key eq "ListenPort") {
-				if (&General::validport($val)) {
+				if (&Network::check_port($val)) {
 					$peer{'PORT'} = $val;
 				} else {
-					push(@errormessages, $Lang::tr{'wg invalid endpoint port'});
+					push(@errormessages, _('Invalid Endpoint Port'));
 				}
 
 			# PrivateKey
@@ -548,7 +548,7 @@ sub parse_configuration($$) {
 				if (&key_is_valid($val)) {
 					$peer{'PRIVATE_KEY'} = $val;
 				} else {
-					push(@errormessages, $Lang::tr{'malformed private key'});
+					push(@errormessages, _('Malformed Private Key'));
 				}
 			}
 
@@ -559,7 +559,7 @@ sub parse_configuration($$) {
 				if (&key_is_valid($val)) {
 					$peer{'PUBLIC_KEY'} = $val;
 				} else {
-					push(@errormessages, $Lang::tr{'malformed public key'});
+					push(@errormessages, _('Malformed Public Key'));
 				}
 
 			# PresharedKey
@@ -567,19 +567,20 @@ sub parse_configuration($$) {
 				if (&key_is_valid($val)) {
 					$peer{'PSK'} = $val;
 				} else {
-					push(@errormessages, $Lang::tr{'malformed preshared key'});
+					push(@errormessages, _('Malformed Pre-Shared Key'));
 				}
 
 			# AllowedIPs
 			} elsif ($key eq "AllowedIPs") {
 				my @networks = split(/\s*,\s*/, $val);
+
 				# Check if all networks are valid
 				foreach my $network (@networks) {
 					# Skip any IPv6 networks
 					next if ($network =~ m/:/);
 
 					unless (&Network::check_subnet($network)) {
-						push(@errormessages, $Lang::tr{'invalid network'} . " $network");
+						push(@errormessages, _('Invalid Network') . " $network");
 					}
 				}
 
@@ -600,12 +601,12 @@ sub parse_configuration($$) {
 					# nothing
 
 				# Check if we have a valid FQDN
-				} elsif (&General::validfqdn($address)) {
+				} elsif (&Network::check_fqdn($address)) {
 					# nothing
 
 				# Otherwise this fails
 				} else {
-					push(@errormessages, $Lang::tr{'invalid endpoint address'});
+					push(@errormessages, _('Invalid Endpoint Address'));
 					next;
 				}
 
@@ -619,7 +620,7 @@ sub parse_configuration($$) {
 				if ($val =~ m/^(\d+)$/) {
 					$peer{'KEEPALIVE'} = $1;
 				} else {
-					push(@errormessages, $Lang::tr{'invalid keepalive interval'});
+					push(@errormessages, _('Invalid Keepalive Interval'));
 				}
 			}
 		}
@@ -627,23 +628,23 @@ sub parse_configuration($$) {
 
 	# Check if we have all required properties
 	unless (exists $peer{"PRIVATE_KEY"}) {
-		push(@errormessages, $Lang::tr{'wg missing private key'});
+		push(@errormessages, _('Missing Private Key'));
 	}
 
 	unless (exists $peer{"PUBLIC_KEY"}) {
-		push(@errormessages, $Lang::tr{'wg missing public key'});
+		push(@errormessages, _('Missing Public Key'));
 	}
 
 	unless (exists $peer{"REMOTE_SUBNETS"}) {
-		push(@errormessages, $Lang::tr{'wg missing allowed ips'});
+		push(@errormessages, _('Missing AllowedIPs'));
 	}
 
 	unless (exists $peer{"ENDPOINT_ADDRESS"}) {
-		push(@errormessages, $Lang::tr{'wg missing endpoint address'});
+		push(@errormessages, _('Missing Endpoint Address'));
 	}
 
 	unless (exists $peer{"ENDPOINT_PORT"}) {
-		push(@errormessages, $Lang::tr{'wg missing endpoint port'});
+		push(@errormessages, _('Missing Endpoint Port'));
 	}
 
 	return \%peer, @errormessages;

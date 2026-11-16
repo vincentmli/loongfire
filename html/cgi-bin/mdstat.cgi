@@ -36,7 +36,7 @@ my %mainsettings = ();
 &General::readhash("/srv/web/ipfire/html/themes/ipfire/include/colors.txt", \%color);
 
 &Header::showhttpheaders();
-&Header::openpage($Lang::tr{'status information'}, 1, '');
+&Header::openpage(_('Status Information'), 1, '');
 &Header::openbigbox('100%', 'left');
 
 &Header::openbox('100%', 'left',"MD Raid State");

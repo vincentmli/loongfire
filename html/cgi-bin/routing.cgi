@@ -97,7 +97,7 @@ if (open(FILE, "$datafile")) {
 
 
 # Toggle enable/disable field.  Field is in second position
-if ($settings{'ACTION'} eq $Lang::tr{'toggle enable disable'}) {
+if ($settings{'ACTION'} eq _('Enable or Disable')) {
     #move out new line
     chomp(@current[$settings{'KEY1'}]);
     my @temp = split(/\,/,@current[$settings{'KEY1'}]);
@@ -106,7 +106,7 @@ if ($settings{'ACTION'} eq $Lang::tr{'toggle enable disable'}) {
     @current[$settings{'KEY1'}] = join (',',@temp)."\n";
     $settings{'KEY1'} = ''; 				# End edit mode
 
-    &General::log($Lang::tr{'routing config changed'});
+    &General::log(_('Routing Config Changed'));
 
     #Save current
     open(FILE, ">$datafile") or die 'routing datafile error';
@@ -117,24 +117,24 @@ if ($settings{'ACTION'} eq $Lang::tr{'toggle enable disable'}) {
     &BuildConfiguration;
 }
 
-if ($settings{'ACTION'} eq $Lang::tr{'add'}) {
+if ($settings{'ACTION'} eq _('Add')) {
 	# Validate inputs
-	if (!&General::validipandmask($settings{'IP'})){
-		$errormessage = $Lang::tr{'invalid ip'}." / ".$Lang::tr{'invalid netmask'};
+	if (!&Network::check_subnet($settings{'IP'})){
+		$errormessage = _('Invalid IP Address')." / "._('Invalid Netmask');
 	}else{
 		#set networkip if not already correctly defined
 		my($ip,$cidr) = split(/\//,$settings{'IP'});
-		$cidr = &General::iporsubtocidr($cidr);
-		my $netip=&General::getnetworkip($ip,$cidr);
+		$cidr = &Network::get_prefix($settings{'IP'});
+		my $netip=&Network::get_netaddress("$ip/$cidr");
 		$settings{'IP'} = "$netip/$cidr";
 	}
 
 	if ($settings{'IP'} =~ /^0\.0\.0\.0/){
-	$errormessage = $Lang::tr{'invalid ip'}." - 0.0.0.0";
+	$errormessage = _('Invalid IP Address')." - 0.0.0.0";
 	}
 
-	if( !&General::validip($settings{'GATEWAY'}) ) {
-	$errormessage = $Lang::tr{'invalid ip'}. " - ".$Lang::tr{'gateway ip'};
+	if( !&Network::check_ip_address($settings{'GATEWAY'}) ) {
+	$errormessage = _('Invalid IP Address'). " - "._('Gateway IP');
 	}
 
 	# Escape input in REMARK field
@@ -142,7 +142,7 @@ if ($settings{'ACTION'} eq $Lang::tr{'add'}) {
 
 	#set networkip if not already correctly defined
 	my($ip,$cidr) = split(/\//,$settings{'IP'});
-	my $netip=&General::getnetworkip($ip,$cidr);
+	my $netip=&Network::get_netaddress("$ip/$cidr");
 	$settings{'IP'} = "$netip/$cidr";
 
 	#Check for already existing routing entry
@@ -153,7 +153,7 @@ if ($settings{'ACTION'} eq $Lang::tr{'add'}) {
 		$temp[3] ='' unless defined $temp[2]; # not always populated
 		#Same ip already used?
 		if($temp[1] eq $settings{'IP'} && $settings{'KEY1'} eq ''){
-			$errormessage = $Lang::tr{'ccd err irouteexist'};
+			$errormessage = _('This route is already in use.');
 			last;
 		}
 		#Is the network part of an internal network?
@@ -164,11 +164,11 @@ if ($settings{'ACTION'} eq $Lang::tr{'add'}) {
     unless ($errormessage) {
 	if ($settings{'KEY1'} eq '') { #add or edit ?
 	    unshift (@current, "$settings{'EN'},$settings{'IP'},$settings{'GATEWAY'},$settings{'REMARK'}\n");
-	    &General::log($Lang::tr{'routing config added'});
+	    &General::log(_('Routing Config Added'));
 	} else {
 	    @current[$settings{'KEY1'}] = "$settings{'EN'},$settings{'IP'},$settings{'GATEWAY'},$settings{'REMARK'}\n";
 	    $settings{'KEY1'} = '';       # End edit mode
-	    &General::log($Lang::tr{'routing config changed'});
+	    &General::log(_('Routing Config Changed'));
 	}
 
         # Write changes to config file.
@@ -179,7 +179,7 @@ if ($settings{'ACTION'} eq $Lang::tr{'add'}) {
     }
 }
 
-if ($settings{'ACTION'} eq $Lang::tr{'edit'}) {
+if ($settings{'ACTION'} eq _('Edit')) {
     #move out new line
     my $line = @current[$settings{'KEY1'}];	# KEY1 is the index in current
     chomp($line);
@@ -191,13 +191,13 @@ if ($settings{'ACTION'} eq $Lang::tr{'edit'}) {
     &BuildConfiguration;
 }
 
-if ($settings{'ACTION'} eq $Lang::tr{'remove'}) {
+if ($settings{'ACTION'} eq _('Remove')) {
     splice (@current,$settings{'KEY1'},1);		# Delete line
     open(FILE, ">$datafile") or die 'route datafile error';
     print FILE @current;
     close(FILE);
     $settings{'KEY1'} = '';				# End remove mode
-    &General::log($Lang::tr{'route config changed'});
+    &General::log(_('Routing Config Changed'));
 
     &BuildConfiguration;				# then re-build conf which use new data
 }
@@ -230,12 +230,12 @@ if ($settings{'ACTION'} eq '' ) { # First launch from GUI
     $settings{'IP'} = '';
 }
 
-&Header::openpage($Lang::tr{'routing table entries'}, 1, '');
+&Header::openpage(_('Routing Table Entries'), 1, '');
 &Header::openbigbox('100%', 'left', '', $errormessage);
 my %checked=();     # Checkbox manipulations
 
 if ($errormessage) {
-    &Header::openbox('100%', 'left', $Lang::tr{'error messages'});
+    &Header::openbox('100%', 'left', _('Error Messages'));
     print "<font class='base'>$errormessage&nbsp;</font>";
     &Header::closebox();
 }
@@ -244,12 +244,12 @@ if ($errormessage) {
 
 $checked{'EN'}{'on'} = ($settings{'EN'} eq '' ) ? '' : "checked='checked'";
 
-my $buttontext = $Lang::tr{'add'};
+my $buttontext = _('Add');
 if ($settings{'KEY1'} ne '') {
-    $buttontext = $Lang::tr{'update'};
-    &Header::openbox('100%', 'left', $Lang::tr{'Edit an existing route'});
+    $buttontext = _('Update');
+    &Header::openbox('100%', 'left', _('Edit an Existing Route'));
 } else {
-    &Header::openbox('100%', 'left', $Lang::tr{'Add a route'});
+    &Header::openbox('100%', 'left', _('Add a Route'));
 }
 
 #Edited line number (KEY1) passed until cleared by 'save' or 'remove' or 'new sort order'
@@ -258,23 +258,23 @@ print <<END
 <input type='hidden' name='KEY1' value='$settings{'KEY1'}' />
 <table width='100%'>
 <tr>
-    <td class='base'>$Lang::tr{'host ip'} / $Lang::tr{'network'}:&nbsp;</td>
+    <td class='base'>@{[ _('Host IP Address') ]} / @{[ _('Network:') ]}&nbsp;</td>
     <td><input type='text' name='IP' value='$settings{'IP'}' size='25'/></td>
 </tr><tr>
-    <td class='base'>$Lang::tr{'gateway'}:&nbsp;</td>
+    <td class='base'>@{[ _('Gateway:') ]}&nbsp;</td>
     <td><input type='text' name='GATEWAY' value='$settings{'GATEWAY'}' size='25'/></td>
-    <td class='base'>$Lang::tr{'enabled'}</td>
+    <td class='base'>@{[ _('Enabled:') ]}</td>
     <td><input type='checkbox' name='EN' $checked{'EN'}{'on'} /></td>
 </tr>
 </tr>
-    <td class='base'>$Lang::tr{'remark'}:&nbsp;</td>
+    <td class='base'>@{[ _('Remark:') ]}&nbsp;</td>
     <td><input type='text' name='REMARK' value='$settings{'REMARK'}' size='25'/></td>
 </tr>
 </table>
 <br>
 <table width='100%'>
 <tr>
-    <td width='50%' align='right'><input type='hidden' name='ACTION' value='$Lang::tr{'add'}' /><input type='submit' name='SUBMIT' value='$buttontext' /></td>
+    <td width='50%' align='right'><input type='hidden' name='ACTION' value='@{[ _('Add') ]}' /><input type='submit' name='SUBMIT' value='$buttontext' /></td>
 </tr>
 </table>
 </form>
@@ -282,15 +282,15 @@ END
 ;
 &Header::closebox();
 
-&Header::openbox('100%', 'left', $Lang::tr{'routing table'});
+&Header::openbox('100%', 'left', _('Routing Table'));
 print <<END
 
 <table width='100%' class='tbl'>
 <tr>
-    <th width='30%' align='center'><a href='$ENV{'SCRIPT_NAME'}?IP'><b>$Lang::tr{'host ip'} / $Lang::tr{'network'}</b></a></th>
-    <th width='30%' align='center'><a href='$ENV{'SCRIPT_NAME'}?GATEWAY'><b>$Lang::tr{'gateway'}</b></a></th>
-    <th width='30%' align='center'><a href='$ENV{'SCRIPT_NAME'}?REMARK'><b>$Lang::tr{'remark'}</b></a></th>
-    <th width='10%' colspan='3' class='boldbase' align='center'><b>$Lang::tr{'action'}</b></th>
+    <th width='30%' align='center'><a href='$ENV{'SCRIPT_NAME'}?IP'><b>@{[ _('Host IP Address') ]} / @{[ _('Network') ]}</b></a></th>
+    <th width='30%' align='center'><a href='$ENV{'SCRIPT_NAME'}?GATEWAY'><b>@{[ _('Gateway') ]}</b></a></th>
+    <th width='30%' align='center'><a href='$ENV{'SCRIPT_NAME'}?REMARK'><b>@{[ _('Remark') ]}</b></a></th>
+    <th width='10%' colspan='3' class='boldbase' align='center'><b>@{[ _('Action') ]}</b></th>
 </tr>
 END
 ;
@@ -312,10 +312,10 @@ foreach my $line (@current) {
     my $gdesc = '';
     if ($temp[0] ne '' ) {
 	$gif = 'on.gif';
-	$gdesc = $Lang::tr{'click to disable'};
+	$gdesc = _('Enabled (click to disable)');
     } else {
 	$gif = 'off.gif';
-	$gdesc = $Lang::tr{'click to enable'};
+	$gdesc = _('Disabled (click to enable)');
     }
 
     #Colorize each line
@@ -334,24 +334,24 @@ foreach my $line (@current) {
 <td align='center' $col>$temp[3]</td>
 <td align='center' $col>
 <form method='post' action='$ENV{'SCRIPT_NAME'}'>
-<input type='hidden' name='ACTION' value='$Lang::tr{'toggle enable disable'}' />
-<input type='image' name='$Lang::tr{'toggle enable disable'}' src='/images/$gif' alt='$gdesc' title='$gdesc' />
+<input type='hidden' name='ACTION' value='@{[ _('Enable or Disable') ]}' />
+<input type='image' name='@{[ _('Enable or Disable') ]}' src='/images/$gif' alt='$gdesc' title='$gdesc' />
 <input type='hidden' name='KEY1' value='$key' />
 </form>
 </td>
 
 <td align='center' $col>
 <form method='post' action='$ENV{'SCRIPT_NAME'}'>
-<input type='hidden' name='ACTION' value='$Lang::tr{'edit'}' />
-<input type='image' name='$Lang::tr{'edit'}' src='/images/edit.gif' alt='$Lang::tr{'edit'}' title='$Lang::tr{'edit'}' />
+<input type='hidden' name='ACTION' value='@{[ _('Edit') ]}' />
+<input type='image' name='@{[ _('Edit') ]}' src='/images/edit.gif' alt='@{[ _('Edit') ]}' title='@{[ _('Edit') ]}' />
 <input type='hidden' name='KEY1' value='$key' />
 </form>
 </td>
 
 <td align='center' $col>
 <form method='post' action='$ENV{'SCRIPT_NAME'}'>
-<input type='hidden' name='ACTION' value='$Lang::tr{'remove'}' />
-<input type='image' name='$Lang::tr{'remove'}' src='/images/delete.gif' alt='$Lang::tr{'remove'}' title='$Lang::tr{'remove'}' />
+<input type='hidden' name='ACTION' value='@{[ _('Remove') ]}' />
+<input type='image' name='@{[ _('Remove') ]}' src='/images/delete.gif' alt='@{[ _('Remove') ]}' title='@{[ _('Remove') ]}' />
 <input type='hidden' name='KEY1' value='$key' />
 </form>
 </td>
@@ -367,18 +367,18 @@ if ($key) {
 print <<END
 <table>
 <tr>
-    <td class='boldbase'>&nbsp;<b>$Lang::tr{'legend'}:&nbsp;</b></td>
-    <td><img src='/images/on.gif' alt='$Lang::tr{'click to disable'}' /></td>
-    <td class='base'>$Lang::tr{'click to disable'}</td>
+    <td class='boldbase'>&nbsp;<b>@{[ _('Legend:') ]}&nbsp;</b></td>
+    <td><img src='/images/on.gif' alt='@{[ _('Enabled (click to disable)') ]}' /></td>
+    <td class='base'>@{[ _('Enabled (click to disable)') ]}</td>
     <td>&nbsp;&nbsp;</td>
-    <td><img src='/images/off.gif' alt='$Lang::tr{'click to enable'}' /></td>
-    <td class='base'>$Lang::tr{'click to enable'}</td>
+    <td><img src='/images/off.gif' alt='@{[ _('Disabled (click to enable)') ]}' /></td>
+    <td class='base'>@{[ _('Disabled (click to enable)') ]}</td>
     <td>&nbsp;&nbsp;</td>
-    <td><img src='/images/edit.gif' alt='$Lang::tr{'edit'}' /></td>
-    <td class='base'>$Lang::tr{'edit'}</td>
+    <td><img src='/images/edit.gif' alt='@{[ _('Edit') ]}' /></td>
+    <td class='base'>@{[ _('Edit') ]}</td>
     <td>&nbsp;&nbsp;</td>
-    <td><img src='/images/delete.gif' alt='$Lang::tr{'remove'}' /></td>
-    <td class='base'>$Lang::tr{'remove'}</td>
+    <td><img src='/images/delete.gif' alt='@{[ _('Remove') ]}' /></td>
+    <td class='base'>@{[ _('Remove') ]}</td>
 </tr>
 </table>
 END
@@ -391,7 +391,7 @@ my $output = `/sbin/ip route show table static`;
 $output = &Header::escape($output);
 
 if ( $output != "" ) {
-	&Header::openbox('100%', 'left', $Lang::tr{'routing table entries'});
+	&Header::openbox('100%', 'left', _('Routing Table Entries'));
 	print "<pre>$output</pre>\n";
 	&Header::closebox();
 }

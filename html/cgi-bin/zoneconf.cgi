@@ -189,12 +189,12 @@ foreach (@nics) {
 }
 
 ### START PAGE ###
-&Header::openpage($Lang::tr{"zoneconf title"}, 1, $extraHead);
+&Header::openpage(_('Zone Configuration'), 1, $extraHead);
 &Header::openbigbox('100%', 'center');
 
 ### Evaluate POST parameters ###
 
-if ($cgiparams{"ACTION"} eq $Lang::tr{"save"}) {
+if ($cgiparams{"ACTION"} eq _('Save')) {
 	my %VALIDATE_nic_check = (); # array of flags (assigned, restricted/pppoe, vlan, ...) per NIC
 	my $VALIDATE_error = ""; # contains an error message if the config validation failed
 
@@ -230,7 +230,7 @@ if ($cgiparams{"ACTION"} eq $Lang::tr{"save"}) {
 					# Check if this interface is already accessed by any other zone
 					# If this is the case, show an error message
 					if ($VALIDATE_nic_check{"ACC $mac"}) {
-						$VALIDATE_error = $Lang::tr{"zoneconf val ppp assignment error"};
+						$VALIDATE_error = _('The NIC used for RED in PPP mode cannot be accessed by any other zone.');
 					}
 
 					$VALIDATE_nic_check{"RESTRICT $mac"} = 1;
@@ -272,13 +272,13 @@ if ($cgiparams{"ACTION"} eq $Lang::tr{"save"}) {
 			# This NIC is to be assigned: check preconditions
 			if ($nic_access ne "NONE") {
 				if ($VALIDATE_nic_check{"RESTRICT $mac"}) { # If this interface is already assigned to RED in PPP mode, throw an error
-					$VALIDATE_error = $Lang::tr{"zoneconf val ppp assignment error"};
+					$VALIDATE_error = _('The NIC used for RED in PPP mode cannot be accessed by any other zone.');
 					last;
 				}
 
 				# Enforce bridge mode when you try to assign multiple NICs to a zone
 				if ($zone_mode ne "BRIDGE" && $VALIDATE_zoneslaves > 0 && $nic_access ne "") {
-					$VALIDATE_error = $Lang::tr{"zoneconf val zoneslave amount error"};
+					$VALIDATE_error = _('A zone that is not in bridge mode can\'t have more than one NIC assigned');
 					last;
 				}
 
@@ -289,7 +289,7 @@ if ($cgiparams{"ACTION"} eq $Lang::tr{"save"}) {
 
 			if ($nic_access eq "NATIVE") {
 				if ($VALIDATE_nic_check{"NATIVE $mac"}) {
-					$VALIDATE_error = $Lang::tr{"zoneconf val native assignment error"};
+					$VALIDATE_error = _('A NIC cannot be accessed natively by more than one zone.');
 					last;
 				}
 
@@ -305,7 +305,7 @@ if ($cgiparams{"ACTION"} eq $Lang::tr{"save"}) {
 				my $vlan_tag = $cgiparams{"TAG $uc $mac"};
 
 				if ($VALIDATE_nic_check{"VLAN $mac $vlan_tag"}) {
-					$VALIDATE_error = $Lang::tr{"zoneconf val vlan tag assignment error"};
+					$VALIDATE_error = _('You cannot use the same VLAN tag more than once per NIC.');
 					last;
 				}
 
@@ -313,7 +313,7 @@ if ($cgiparams{"ACTION"} eq $Lang::tr{"save"}) {
 
 				# check VLAN tag range: 1..4094 (0, 4095 are reserved)
 				unless (looks_like_number($vlan_tag) && ($vlan_tag >= 1) && ($vlan_tag <= 4094)) {
-					$VALIDATE_error = $Lang::tr{"zoneconf val vlan tag range error"};
+					$VALIDATE_error = _('VLAN tag must be in the range of 1-4094.');
 					last;
 				}
 
@@ -336,7 +336,7 @@ if ($cgiparams{"ACTION"} eq $Lang::tr{"save"}) {
 		}
 
 		if ($VALIDATE_vlancount > 1) {
-			$VALIDATE_error = $Lang::tr{"zoneconf val vlan amount assignment error"};
+			$VALIDATE_error = _('A zone cannot have more than one VLAN assigned.');
 			last;
 		}
 
@@ -355,11 +355,11 @@ if ($cgiparams{"ACTION"} eq $Lang::tr{"save"}) {
 
 		if($stp_enabled) {
 			unless($ethsettings{"${uc}_MODE"} eq "bridge") { # STP is only available in bridge mode
-				$VALIDATE_error = $Lang::tr{"zoneconf val stp zone mode error"};
+				$VALIDATE_error = _('STP can only be enabled if the zone is in bridge mode');
 				last;
 			}
 			unless (looks_like_number($stp_priority) && ($stp_priority >= 1) && ($stp_priority <= 65535)) { # STP bridge priority range: 1..65535
-				$VALIDATE_error = $Lang::tr{"zoneconf val stp priority range error"};
+				$VALIDATE_error = _('STP bridge priority must be in the range of 1-65535');
 				last;
 			}
 			$ethsettings{"${uc}_STP"} = "on"; # network-hotplug-bridges expects "on"
@@ -369,9 +369,9 @@ if ($cgiparams{"ACTION"} eq $Lang::tr{"save"}) {
 
 	# validation failed, show error message and exit
 	if ($VALIDATE_error) {
-		&Header::openbox('100%', 'left', $Lang::tr{"error"});
+		&Header::openbox('100%', 'left', _('Error'));
 
-		print "$VALIDATE_error<br><br><a href='$ENV{'SCRIPT_NAME'}'>$Lang::tr{'back'}</a>\n";
+		print "$VALIDATE_error<br><br><a href='$ENV{'SCRIPT_NAME'}'>@{[ _('Back') ]}</a>\n";
 
 		&Header::closebox();
 		&Header::closebigbox();
@@ -384,12 +384,12 @@ if ($cgiparams{"ACTION"} eq $Lang::tr{"save"}) {
 	&General::writehash("${General::swroot}/ethernet/settings",\%ethsettings);
 	&General::writehash("${General::swroot}/ethernet/vlans",\%vlansettings);
 
-	$restart_notice = $Lang::tr{'zoneconf notice reboot'};
+	$restart_notice = _('Please reboot to apply your changes.');
 }
 
 ### START OF TABLE ###
 
-&Header::openbox('100%', 'left', $Lang::tr{"zoneconf nic assignment"});
+&Header::openbox('100%', 'left', _('NIC Assignment'));
 
 print <<END
 <form method='post' enctype='multipart/form-data'>
@@ -426,8 +426,8 @@ foreach (@zones) {
 	print <<END
 		<td class='heading bold $_'>$uc<br>
 			<select name="MODE $uc" data-zone="$uc" onchange="changeZoneMode(this)">
-				<option value="DEFAULT" $mode_selected{"DEFAULT"}>$Lang::tr{"zoneconf nicmode default"}</option>
-				<option value="BRIDGE" $mode_selected{"BRIDGE"}>$Lang::tr{"zoneconf nicmode bridge"}</option>
+				<option value="DEFAULT" $mode_selected{"DEFAULT"}>@{[ _('Default') ]}</option>
+				<option value="BRIDGE" $mode_selected{"BRIDGE"}>@{[ _('Bridge', 'network interface') ]}</option>
 			</select>
 		</td>
 END
@@ -511,9 +511,9 @@ END
 		print <<END
 		<td class="$highlight">
 			<select name="ACCESS $uc $mac" data-zone="$uc" data-mac="$mac" onchange="highlightAccess(this)">
-				<option value="NONE" $access_selected{"NONE"}>- $Lang::tr{"zoneconf access none"} -</option>
-				<option value="NATIVE" $access_selected{"NATIVE"}>$Lang::tr{"zoneconf access native"}</option>
-				<option value="VLAN" $access_selected{"VLAN"} $vlan_disabled>$Lang::tr{"zoneconf access vlan"}</option>
+				<option value="NONE" $access_selected{"NONE"}>- @{[ _('None') ]} -</option>
+				<option value="NATIVE" $access_selected{"NATIVE"}>@{[ _('Native') ]}</option>
+				<option value="VLAN" $access_selected{"VLAN"} $vlan_disabled>@{[ _('VLAN') ]}</option>
 			</select>
 			<input type="number" class="vlanid" id="TAG-$uc-$mac" name="TAG $uc $mac" min="1" max="4094" value="$zone_vlan_id" required $field_disabled>
 		</td>
@@ -575,7 +575,7 @@ END
 # print two rows of prepared form elements
 print <<END
 	<tr class="half-height divider-top option-row">
-		<td class="heading bold">$Lang::tr{"zoneconf stp enable"}</td>
+		<td class="heading bold">@{[ _('STP Enable') ]}</td>
 END
 ;
 foreach (@stp_html) {
@@ -584,7 +584,7 @@ foreach (@stp_html) {
 print <<END
 	</tr>
 	<tr class="half-height option-row">
-		<td class="heading">$Lang::tr{"zoneconf stp priority"}</td>
+		<td class="heading">@{[ _('Bridge Priority') ]}</td>
 END
 ;
 foreach (@stp_html) {
@@ -598,7 +598,7 @@ print <<END
 
 	<div id="submit-container">
 		$restart_notice
-		<input type="submit" name="ACTION" value="$Lang::tr{"save"}">
+		<input type="submit" name="ACTION" value="@{[ _('Save') ]}">
 	</div>
 </form>
 END

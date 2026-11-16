@@ -33,17 +33,17 @@ my %mainsettings = ();
 
 &Header::showhttpheaders();
 
-&Header::openpage($Lang::tr{'status information'}, 1, '');
+&Header::openpage(_('Status Information'), 1, '');
 
 # Processor Graph
-&Header::graph("$Lang::tr{'processors'}", "system.cgi", "cpu", "day");
+&Header::graph(_('Processors'), "system.cgi", "cpu", "day");
 
 # CPU Frequency
 if ( -e "$mainsettings{'RRDLOG'}/collectd/localhost/cpufreq-0/cpufreq.rrd"){
-	&Header::graph("$Lang::tr{'cpu frequency'}", "system.cgi", "cpufreq", "day");
+	&Header::graph(_('CPU Frequency'), "system.cgi", "cpufreq", "day");
 }
 
 # Load Average
-&Header::graph("$Lang::tr{'load average'}", "system.cgi", "load", "day");
+&Header::graph(_('Load Average'), "system.cgi", "load", "day");
 
 &Header::closepage();

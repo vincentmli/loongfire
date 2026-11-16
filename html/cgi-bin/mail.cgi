@@ -80,7 +80,7 @@ if ( -f $mailfile){
 }
 
 #ACTIONS
-if ($cgiparams{'ACTION'} eq "$Lang::tr{'save'}"){ #SaveButton on configsite
+if ($cgiparams{'ACTION'} eq _('Save')){ #SaveButton on configsite
 	# Check fields
 	$errormessage = &checkmailsettings();
 
@@ -131,7 +131,7 @@ if ($cgiparams{'ACTION'} eq "$Lang::tr{'save'}"){ #SaveButton on configsite
 		&configsite;
 	}
 }
-if ($cgiparams{'ACTION'} eq "$Lang::tr{'email testmail'}"){ #Testmail button on configsite
+if ($cgiparams{'ACTION'} eq _('Send Test Mail')){ #Testmail button on configsite
 	&testmail;
 }
 
@@ -159,11 +159,11 @@ sub configsite{
 	$selected{'mail_tls'}{'disabled'} = 'selected' if (not exists $dma{'SECURETRANSFER'}) and (not exists $dma{'STARTTLS'});
 
 	#Open site
-	&Header::openpage($Lang::tr{'email settings'}, 1, '');
+	&Header::openpage(_('Mail Service'), 1, '');
 	&Header::openbigbox('100%', 'center');
 	&error;
 	&info;
-	&Header::openbox('100%', 'left', $Lang::tr{'email config'});
+	&Header::openbox('100%', 'left', _('Configuration'));
 
 	#### JAVA SCRIPT ####
 	print<<END;
@@ -192,7 +192,7 @@ END
 		<th colspan='3'></th>
 	</tr>
 	<tr>
-		<td style='width:24em'>$Lang::tr{'email usemail'}</td>
+		<td style='width:24em'>@{[ _('Activate Mail Service') ]}</td>
 		<td><label><input type='checkbox' name='USEMAIL' id='MAIL' $checked{'usemail'}{'on'}></label></td>
 		<td></td>
 	</tr>
@@ -201,38 +201,38 @@ END
 	<div class="MAILSRV">
 		<table style='width:100%;'>
 		<tr>
-			<td>$Lang::tr{'email mailsender'}<img src='/blob.gif' alt='*' /></td>
+			<td>@{[ _('Mail Sender') ]}<img src='/blob.gif' alt='*' /></td>
 			<td><input type='text' name='txt_mailsender' value='$mail{'SENDER'}' style='width:22em;'></td>
 		</tr>
 		<tr>
-			<td>$Lang::tr{'email mailrcpt'}<img src='/blob.gif' alt='*' /></td>
+			<td>@{[ _('Mail Recipient') ]}<img src='/blob.gif' alt='*' /></td>
 			<td><input type='text' name='txt_recipient' value='$mail{'RECIPIENT'}' style='width:22em;'></td>
 		</tr>
 		<tr>
-			<td style='width:24em'>$Lang::tr{'email mailaddr'}<img src='/blob.gif' alt='*' /></td>
+			<td style='width:24em'>@{[ _('Mail Server Address') ]}<img src='/blob.gif' alt='*' /></td>
 			<td><input type='text' name='txt_mailserver' value='$dma{'SMARTHOST'}' style='width:22em;'></td>
 		</tr>
 		<tr>
-			<td>$Lang::tr{'email mailport'}<img src='/blob.gif' alt='*' /></td>
+			<td>@{[ _('Mail Server Port') ]}<img src='/blob.gif' alt='*' /></td>
 			<td><input type='text' name='txt_mailport' value='$dma{'PORT'}' size='3'></td>
 		</tr>
 		<tr>
-			<td>$Lang::tr{'email mailuser'}</td>
+			<td>@{[ _('Username') ]}</td>
 			<td><input type='text' name='txt_mailuser'
 				value='@{[ &Header::escape($auth{'AUTHNAME'}) ]}' style='width:22em;'></td>
 		</tr>
 		<tr>
-			<td>$Lang::tr{'email mailpass'}</td>
+			<td>@{[ _('Password') ]}</td>
 			<td><input type='password' name='txt_mailpass'
 				value='@{[ &Header::escape($auth{'AUTHPASS'}) ]}' style='width:22em;' ></td>
 		</tr>
 		<tr>
-			<td>$Lang::tr{'email tls'}</td>
+			<td>@{[ _('TLS Mode') ]}</td>
 			<td>
 				<select name='mail_tls'>
-					<option value='implicit' $selected{'mail_tls'}{'implicit'}>$Lang::tr{'email tls implicit'}</option>
-					<option value='explicit' $selected{'mail_tls'}{'explicit'}>$Lang::tr{'email tls explicit'}</option>
-					<option value='disabled' $selected{'mail_tls'}{'disabled'}>$Lang::tr{'disabled'}</option>
+					<option value='implicit' $selected{'mail_tls'}{'implicit'}>@{[ _('implicit (TLS)') ]}</option>
+					<option value='explicit' $selected{'mail_tls'}{'explicit'}>@{[ _('explicit (STARTTLS)') ]}</option>
+					<option value='disabled' $selected{'mail_tls'}{'disabled'}>@{[ _('Disabled') ]}</option>
 				</select>
 			</td>
 		</tr>
@@ -240,7 +240,7 @@ END
 		if (! -z $dmafile && $mail{'USEMAIL'} eq 'on' && !$errormessage){
 			print "<tr>";
 			print "<td></td>";
-			print "<td><input type='submit' name='ACTION' value='$Lang::tr{'email testmail'}'></td>";
+			print "<td><input type='submit' name='ACTION' value='@{[ _('Send Test Mail') ]}'></td>";
 			print "</tr>";
 		}
 		print<<END;;
@@ -252,7 +252,7 @@ END
 
 	<table style='width:100%;'>
 	<tr>
-		<td colspan='3' display:inline align='right'><input type='submit' name='ACTION' value='$Lang::tr{'save'}'></td>
+		<td colspan='3' display:inline align='right'><input type='submit' name='ACTION' value='@{[ _('Save') ]}'></td>
 	</tr>
 	</table>
 	<br>
@@ -267,27 +267,27 @@ END
 sub checkmailsettings {
 	#Check if mailserver is an ip address or a domain
 	if ($cgiparams{'txt_mailserver'} =~ /^(\d+)\.(\d+)\.(\d+)\.(\d+)$/){
-		if (! &General::validip($cgiparams{'txt_mailserver'})){
-			$errormessage .= $Lang::tr{'email invalid mailip'} . "<br>";
+		if (! &Network::check_ip_address($cgiparams{'txt_mailserver'})){
+			$errormessage .= _('Invalid Mail Server IP Address') . "<br>";
 		}
-	}elsif(! &General::validfqdn($cgiparams{'txt_mailserver'})){
-			$errormessage .= $Lang::tr{'email invalid mailfqdn'} . "<br>";
+	}elsif(! &Network::check_fqdn($cgiparams{'txt_mailserver'})){
+			$errormessage .= _('Invalid Mail Server Fqdn') . "<br>";
 	}
 	#Check valid mailserverport
 	if($cgiparams{'txt_mailport'} < 1 || $cgiparams{'txt_mailport'} > 65535){
-		$errormessage .= $Lang::tr{'email invalid mailport'} . "<br>";
+		$errormessage .= _('Invalid Mail Server Port') . "<br>";
 	}
 	#Check valid sender
 	if(! $cgiparams{'txt_mailsender'}){
-		$errormessage .= $Lang::tr{'email empty field'} . "<br>";
+		$errormessage .= _('Empty Field') . "<br>";
 	}else{
 		if (! &General::validemail($cgiparams{'txt_mailsender'})){
-			$errormessage .= "$Lang::tr{'email invalid'} $Lang::tr{'email mailsender'}<br>";
+			$errormessage .= "@{[ _('Invalid Field') ]} @{[ _('Mail Sender') ]}<br>";
 		}
 	}
 	# Check for a valid recipient
 	if (!&General::validemail($cgiparams{'txt_recipient'})) {
-		$errormessage .= $Lang::tr{'email recipient invalid'} . "<br>";
+		$errormessage .= _('Invalid Email Recipient') . "<br>";
 	}
 	return $errormessage;
 }
@@ -313,7 +313,7 @@ sub testmail {
 
 sub info {
 	if ($infomessage) {
-		&Header::openbox('100%', 'left', $Lang::tr{'info messages'});
+		&Header::openbox('100%', 'left', _('Info Messages'));
 		print "<class name='base'>$infomessage\n";
 		print "&nbsp;</class>\n";
 		&Header::closebox();
@@ -322,7 +322,7 @@ sub info {
 
 sub error {
 	if ($errormessage) {
-		&Header::openbox('100%', 'left', $Lang::tr{'error messages'});
+		&Header::openbox('100%', 'left', _('Error Messages'));
 		print "<class name='base'>$errormessage\n";
 		print "&nbsp;</class>\n";
 		&Header::closebox();

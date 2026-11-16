@@ -44,7 +44,7 @@ my @graphs=();
 my %dhcpinfo=();
 
 &Header::showhttpheaders();
-&Header::openpage($Lang::tr{'network traffic graphs external'}, 1, '');
+&Header::openpage(_('Net-Traffic Graphs (external)'), 1, '');
 &Header::openbigbox('100%', 'left');
 
 if ($netsettings{'RED_TYPE'} ne 'PPPOE'){
@@ -64,14 +64,14 @@ if (-e "/var/log/rrd/collectd/localhost/interface-tun0/if_octets.rrd"){
 }
 
 foreach (@graphs) {
-	&Header::openbox('100%', 'center', "$_ $Lang::tr{'graph'}");
+	&Header::openbox('100%', 'center', "$_ @{[ _('Graph') ]}");
 	&Graphs::makegraphbox("netexternal.cgi",$_,"day");
 	&Header::closebox();
 }
 
 if ( $netsettings{'CONFIG_TYPE'} =~ /^(1|2|3|4)$/  && $netsettings{'RED_TYPE'} eq "DHCP"){
 
-	&Header::openbox('100%', 'left', "RED $Lang::tr{'dhcp configuration'}");
+	&Header::openbox('100%', 'left', "RED @{[ _('DHCP Configuration') ]}");
 	if (-s "${General::swroot}/dhcpc/dhcpcd-$netsettings{'RED_DEV'}.info") {
 
 		&General::readhash("${General::swroot}/dhcpc/dhcpcd-$netsettings{'RED_DEV'}.info", \%dhcpinfo);
@@ -134,19 +134,19 @@ if ( $netsettings{'CONFIG_TYPE'} =~ /^(1|2|3|4)$/  && $netsettings{'RED_TYPE'} e
 
 		print <<END
 <table width='100%'>
-	<tr><td width='30%'>$Lang::tr{'domain'}</td><td>$dhcpinfo{'domain_name'}</td></tr>
-	<tr><td>$Lang::tr{'gateway'}</td><td>$dhcpinfo{'routers'}</td></tr>
-	<tr><td>$Lang::tr{'primary dns'}</td><td>$DNS1</td></tr>
-	<tr><td>$Lang::tr{'secondary dns'}</td><td>$DNS2</td></tr>
-	<tr><td>$Lang::tr{'dhcp server'}</td><td>$dhcpinfo{'dhcp_server_identifier'}</td></tr>
-	<tr><td>$Lang::tr{'def lease time'}</td><td>$leasetime</td></tr>
-	<tr><td>$Lang::tr{'default renewal time'}</td><td>$rnwltime</td></tr>
-	<tr><td>$Lang::tr{'max renewal time'}</td><td>$maxtime</td></tr>
+	<tr><td width='30%'>@{[ _('Domain') ]}</td><td>$dhcpinfo{'domain_name'}</td></tr>
+	<tr><td>@{[ _('Gateway') ]}</td><td>$dhcpinfo{'routers'}</td></tr>
+	<tr><td>@{[ _('Primary DNS:') ]}</td><td>$DNS1</td></tr>
+	<tr><td>@{[ _('Secondary DNS:') ]}</td><td>$DNS2</td></tr>
+	<tr><td>@{[ _('DHCP Server') ]}</td><td>$dhcpinfo{'dhcp_server_identifier'}</td></tr>
+	<tr><td>@{[ _('Default Lease Time') ]}</td><td>$leasetime</td></tr>
+	<tr><td>@{[ _('Default Renewal Time') ]}</td><td>$rnwltime</td></tr>
+	<tr><td>@{[ _('Maximum Renewal Time') ]}</td><td>$maxtime</td></tr>
 </table>
 END
 ;
 	}else{
-		print "$Lang::tr{'no dhcp lease'}";
+		print _('No DHCP lease has been acquired');
 	}
 	&Header::closebox();
 }

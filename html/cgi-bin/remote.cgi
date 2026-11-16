@@ -49,7 +49,7 @@ $remotesettings{'ENABLE_SSH_PORTFW'} = 'off';
 $remotesettings{'ACTION'} = '';
 &Header::getcgihash(\%remotesettings);
 
-if ( (($remotesettings{'ACTION'} eq $Lang::tr{'save'}) || ($remotesettings{'ACTION'} eq $Lang::tr{'ssh tempstart15'}) || ($remotesettings{'ACTION'} eq $Lang::tr{'ssh tempstart30'})) && $remotesettings{'ACTION'} ne "" )
+if ( (($remotesettings{'ACTION'} eq _('Save')) || ($remotesettings{'ACTION'} eq _('Stop SSH Daemon in 15 Minutes')) || ($remotesettings{'ACTION'} eq _('Stop SSH Daemon in 30 Minutes'))) && $remotesettings{'ACTION'} ne "" )
 {
 	# not existing here indicates the box is unticked
 	$remotesettings{'ENABLE_SSH_PASSWORDS'} = 'off' unless exists $remotesettings{'ENABLE_SSH_PASSWORDS'};
@@ -59,17 +59,17 @@ if ( (($remotesettings{'ACTION'} eq $Lang::tr{'save'}) || ($remotesettings{'ACTI
 	&General::writehash("${General::swroot}/remote/settings", \%remotesettings);
 	if ($remotesettings{'ENABLE_SSH'} eq 'on')
 	{
-		&General::log($Lang::tr{'ssh is enabled'});
+		&General::log(_('SSH is enabled. Restarting.'));
 		if  ($remotesettings{'ENABLE_SSH_PASSWORDS'} eq 'off'
 		 and $remotesettings{'ENABLE_SSH_KEYS'}      eq 'off')
 		{
-			$errormessage = $Lang::tr{'ssh no auth'};
+			$errormessage = _('You have not allowed any authentication methods; this will stop you logging in');
 		}
 		&General::system('/usr/bin/touch', "${General::swroot}/remote/enablessh");
 	}
 	else
 	{
-		&General::log($Lang::tr{'ssh is disabled'});
+		&General::log(_('SSH is disabled. Stopping.'));
 		unlink "${General::swroot}/remote/enablessh";
 	}
 
@@ -82,20 +82,20 @@ if ( (($remotesettings{'ACTION'} eq $Lang::tr{'save'}) || ($remotesettings{'ACTI
 		&General::log("SSH Port 222");
 	}
 
-if ( $remotesettings{'ACTION'} eq $Lang::tr{'ssh tempstart15'} || $remotesettings{'ACTION'} eq $Lang::tr{'ssh tempstart30'} ){
+if ( $remotesettings{'ACTION'} eq _('Stop SSH Daemon in 15 Minutes') || $remotesettings{'ACTION'} eq _('Stop SSH Daemon in 30 Minutes') ){
 	if ($remotesettings{'ENABLE_SSH'} eq 'off')
 	{
 			&General::system('/usr/bin/touch', "${General::swroot}/remote/enablessh");
 			&General::system('/usr/local/bin/sshctrl');
 	}
-  if ( $remotesettings{'ACTION'} eq $Lang::tr{'ssh tempstart15'} ) { $counter = 900;}
-  elsif ( $remotesettings{'ACTION'} eq $Lang::tr{'ssh tempstart30'} ) { $counter = 1800;}
+  if ( $remotesettings{'ACTION'} eq _('Stop SSH Daemon in 15 Minutes') ) { $counter = 900;}
+  elsif ( $remotesettings{'ACTION'} eq _('Stop SSH Daemon in 30 Minutes') ) { $counter = 1800;}
 
-  system("/usr/local/bin/sshctrl tempstart $counter >/dev/null");
+  &General::system("/usr/local/bin/sshctrl", "tempstart", $counter);
  }
 else {
 	system('/usr/local/bin/sshctrl') == 0
-		or $errormessage = "$Lang::tr{'bad return code'} " . $?/256;
+		or $errormessage = "@{[ _('Helper Program Returned Error Code') ]} " . $?/256;
  }
 }
 
@@ -126,55 +126,55 @@ $checked{'SSH_AGENT_FORWARDING'}{'off'} = '';
 $checked{'SSH_AGENT_FORWARDING'}{'on'} = '';
 $checked{'SSH_AGENT_FORWARDING'}{$remotesettings{'SSH_AGENT_FORWARDING'}} = "checked='checked'";
 
-&Header::openpage($Lang::tr{'remote access'}, 1, '');
+&Header::openpage(_('Remote Access'), 1, '');
 
 &Header::openbigbox('100%', 'left', '', $errormessage);
 
 if ($errormessage) {
-	&Header::openbox('100%', 'left', $Lang::tr{'error messages'});
+	&Header::openbox('100%', 'left', _('Error Messages'));
 	print "<font class='base'>$errormessage&nbsp;</font>\n";
 	&Header::closebox();
 }
 
 print "<form method='post' action='$ENV{'SCRIPT_NAME'}'>\n";
 
-&Header::openbox('100%', 'left', $Lang::tr{'ssh'});
+&Header::openbox('100%', 'left', _('SSH'));
 print <<END
 <table width='100%'>
 <tr>
 	<td><input type='checkbox' name='ENABLE_SSH' $checked{'ENABLE_SSH'}{'on'} /></td>
-	<td class='base' colspan='2'>$Lang::tr{'ssh access'}</td>
+	<td class='base' colspan='2'>@{[ _('SSH Access') ]}</td>
 </tr>
 <tr>
 	<td>&nbsp;</td>
 	<td><input type='checkbox' name='SSH_AGENT_FORWARDING' $checked{'SSH_AGENT_FORWARDING'}{'on'} /></td>
-	<td width='100%' class='base'>$Lang::tr{'ssh agent forwarding'}</td>
+	<td width='100%' class='base'>@{[ _('Allow SSH Agent Forwarding') ]}</td>
 </tr>
 <tr>
 	<td>&nbsp;</td>
 	<td><input type='checkbox' name='ENABLE_SSH_PORTFW' $checked{'ENABLE_SSH_PORTFW'}{'on'} /></td>
-	<td width='100%' class='base'>$Lang::tr{'ssh portfw'}</td>
+	<td width='100%' class='base'>@{[ _('Allow TCP Forwarding') ]}</td>
 </tr>
 <tr>
 	<td>&nbsp;</td>
 	<td><input type='checkbox' name='ENABLE_SSH_PASSWORDS' $checked{'ENABLE_SSH_PASSWORDS'}{'on'} /></td>
-	<td width='100%' class='base'>$Lang::tr{'ssh passwords'}</td>
+	<td width='100%' class='base'>@{[ _('Allow Password Based Authentication') ]}</td>
 </tr>
 <tr>
 	<td>&nbsp;</td>
 	<td><input type='checkbox' name='ENABLE_SSH_KEYS' $checked{'ENABLE_SSH_KEYS'}{'on'} /></td>
-	<td width='100%' class='base'>$Lang::tr{'ssh keys'}</td>
+	<td width='100%' class='base'>@{[ _('Allow Public Key Based Authentication') ]}</td>
 </tr>
 <tr>
 	<td>&nbsp;</td>
 	<td><input type='checkbox' name='SSH_PORT' $checked{'SSH_PORT'}{'on'} /></td>
-	<td width='100%' class='base'>$Lang::tr{'ssh port'}</td>
+	<td width='100%' class='base'>@{[ _('Set SSH port to default 22 (222 is used otherwise)') ]}</td>
 </tr>
 <tr>
 	<td align='right' colspan='3'>
-	<input type='submit' name='ACTION' value='$Lang::tr{'ssh tempstart15'}' />
-	<input type='submit' name='ACTION' value='$Lang::tr{'ssh tempstart30'}' />
-	<input type='submit' name='ACTION' value='$Lang::tr{'save'}' /></td>
+	<input type='submit' name='ACTION' value='@{[ _('Stop SSH Daemon in 15 Minutes') ]}' />
+	<input type='submit' name='ACTION' value='@{[ _('Stop SSH Daemon in 30 Minutes') ]}' />
+	<input type='submit' name='ACTION' value='@{[ _('Save') ]}' /></td>
 </tr>
 </table>
 END
@@ -183,17 +183,17 @@ END
 
 print "</form>\n";
 
-&Header::openbox('100%', 'center', $Lang::tr{'ssh host keys'});
+&Header::openbox('100%', 'center', _('SSH Host Keys'));
 
 print "<table class='tbl' width='100%'>\n";
 
 print <<END
 <thead>
 	<tr>
-		<th align="center"><strong>$Lang::tr{'ssh key'}</strong></th>
-		<th align="center"><strong>$Lang::tr{'type'}</strong></th>
-		<th align="center"><strong>$Lang::tr{'ssh fingerprint'}</strong></th>
-		<th align="center"><strong>$Lang::tr{'ssh key size'}</strong></th>
+		<th align="center"><strong>@{[ _('Key') ]}</strong></th>
+		<th align="center"><strong>@{[ _('Type') ]}</strong></th>
+		<th align="center"><strong>@{[ _('Fingerprint') ]}</strong></th>
+		<th align="center"><strong>@{[ _('Size (bits)') ]}</strong></th>
 	</tr>
 </thead>
 <tbody>
@@ -210,26 +210,26 @@ print "</tbody>\n</table>\n";
 
 &Header::closebox();
 
-&Header::openbox('100%', 'center', $Lang::tr{'ssh active sessions'});
+&Header::openbox('100%', 'center', _('Active Logins'));
 
 print <<END;
 		<table class="tbl" width="100%">
 			<thead>
 				<tr>
 					<th align="center">
-						<strong>$Lang::tr{'ssh username'}</strong>
+						<strong>@{[ _('Username') ]}</strong>
 					</th>
 					<th align="center">
-						<strong>$Lang::tr{'ssh login time'}</strong>
+						<strong>@{[ _('Logged in Since') ]}</strong>
 					</th>
 					<th align="center">
-						<strong>$Lang::tr{'ip address'}</strong>
+						<strong>@{[ _('IP Address') ]}</strong>
 					</th>
 					<th align="center">
-						<strong>$Lang::tr{'country'}</strong>
+						<strong>@{[ _('Country') ]}</strong>
 					</th>
 					<th align="center">
-						<strong>$Lang::tr{'rdns'}</strong>
+						<strong>@{[ _('rDNS') ]}</strong>
 					</th>
 				</tr>
 			</thead>
@@ -276,7 +276,7 @@ sub printactivelogins()
 	{
 		# no logins appeared
 		my $table_colour = ($id++ % 2) ? $color{'color20'} : $color{'color22'};
-		print "<tr bgcolor='$table_colour'><td colspan='5'>$Lang::tr{'ssh no active logins'}</td></tr>\n";
+		print "<tr bgcolor='$table_colour'><td colspan='5'>@{[ _('No Active Logins') ]}</td></tr>\n";
 	} else {
 		# list active logins...
 		foreach my $line (@output)
@@ -295,7 +295,7 @@ sub printactivelogins()
 			# get rDNS...
 			my $iaddr = inet_aton($remoteip);
 			my $rdns = gethostbyaddr($iaddr, AF_INET);
-			if (!$rdns) { $rdns = $Lang::tr{'ptr lookup failed'}; };
+			if (!$rdns) { $rdns = _('Reverse Lookup Failed'); };
 
 			my $table_colour = ($id++ % 2) ? $color{'color20'} : $color{'color22'};
 

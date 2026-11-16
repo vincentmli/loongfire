@@ -1,5 +1,5 @@
-    $subipfire->{'54.wlanap'} = {'caption' => $Lang::tr{'wlanap'},
+    $subipfire->{'54.wlanap'} = {'caption' => _('Wireless Access Point'),
 				  'uri' => '/cgi-bin/wlanap.cgi',
-				  'title' => $Lang::tr{'wlanap'},
+				  'title' => _('Wireless Access Point'),
 				  'enabled' => 1,
 				  };

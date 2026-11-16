@@ -20,11 +20,11 @@
 ###############################################################################
 use strict;
 
-# enable only the following on debugging purpose
+# only enable the following for debugging purposes
 #use warnings;
+#use CGI::Carp 'fatalsToBrowser';
 
 use Sort::Naturally;
-#use CGI::Carp 'fatalsToBrowser';
 no warnings 'uninitialized';
 require '/var/ipfire/general-functions.pl';
 require '/var/ipfire/network-functions.pl';
@@ -93,7 +93,7 @@ unless (-e $configlocationgrp) { &General::system("touch $configlocationgrp"); }
 
 &Header::getcgihash(\%fwhostsettings);
 &Header::showhttpheaders();
-&Header::openpage($Lang::tr{'fwhost menu'}, 1, '');
+&Header::openpage(_('Firewall Groups'), 1, '');
 &Header::openbigbox('100%', 'center');
 
 #### JAVA SCRIPT ####
@@ -175,7 +175,7 @@ if ($fwhostsettings{'ACTION'} eq 'updatehost')
 	if($fwhostsettings{'orgip'}){
 	$fwhostsettings{'ACTION'} = 'savehost';
 	}else{
-		$fwhostsettings{'ACTION'} = $Lang::tr{'fwhost newhost'};
+		$fwhostsettings{'ACTION'} = _('Hosts');
 	}
 }
 if ($fwhostsettings{'ACTION'} eq 'updateservice')
@@ -184,7 +184,7 @@ if ($fwhostsettings{'ACTION'} eq 'updateservice')
 	my $needrules=0;
 	$errormessage=&checkports(\%customservice);
 	if ($fwhostsettings{'oldsrvname'} ne $fwhostsettings{'SRV_NAME'} && !&checkgroup($fwhostsettings{'SRV_NAME'})){
-		$errormessage=$Lang::tr{'fwhost err grpexist'};
+		$errormessage=_('A group with the same name already exists');
 	}
 	if (!$errormessage){
 		&General::readhasharray("$configsrv", \%customservice);
@@ -277,7 +277,7 @@ if ($fwhostsettings{'ACTION'} eq 'savenet' )
 	#check if all fields are set
 	if ($fwhostsettings{'HOSTNAME'} eq '' || $fwhostsettings{'IP'} eq '' || $fwhostsettings{'SUBNET'} eq '')
 	{
-		$errormessage=$errormessage.$Lang::tr{'fwhost err empty'};
+		$errormessage=$errormessage._('Please fill in all input fields');
 		&addnet;
 		&viewtablenet;
 	}else{
@@ -285,25 +285,25 @@ if ($fwhostsettings{'ACTION'} eq 'savenet' )
 		$fwhostsettings{'IP'} = &Network::ip_remove_zero($fwhostsettings{'IP'});
 
 		#check valid ip
-		if (!&General::validipandmask($fwhostsettings{'IP'}."/".$fwhostsettings{'SUBNET'}))
+		if (!&Network::check_subnet($fwhostsettings{'IP'}."/".$fwhostsettings{'SUBNET'}))
 		{
-			$errormessage=$errormessage.$Lang::tr{'fwhost err addr'};
+			$errormessage=$errormessage._('Invalid IP Address or Subnet');
 			$fwhostsettings{'BLK_HOST'}	='readonly';
 			$fwhostsettings{'NOCHECK'}	='false';
 			$fwhostsettings{'error'}	='on';
 		}
 		#check remark
 		if ($fwhostsettings{'NETREMARK'} ne '' && !&validremark($fwhostsettings{'NETREMARK'})){
-			$errormessage=$Lang::tr{'fwhost err remark'};
+			$errormessage=_('Invalid remark. Allowed characters: Upper- and lowercase letters, digits, space, dash, braces, semicolon, pipe and dot.');
 			$fwhostsettings{'error'}	='on';
 		}
 		#check if subnet is sigle host
-		if(&General::iporsubtocidr($fwhostsettings{'SUBNET'}) eq '32')
+		if(&Network::get_prefix("$fwhostsettings{'IP'}/$fwhostsettings{'SUBNET'}") eq '32')
 		{
-			$errormessage=$errormessage.$Lang::tr{'fwhost err sub32'};
+			$errormessage=$errormessage._('Please add a network, not a single host');
 		}
 		if($fwhostsettings{'error'} ne 'on'){
-				my $fullip="$fwhostsettings{'IP'}/".&General::iporsubtocidr($fwhostsettings{'SUBNET'});
+				my $fullip="$fwhostsettings{'IP'}/".&Network::get_prefix("$fwhostsettings{'IP'}/$fwhostsettings{'SUBNET'}");
 				$errormessage=$errormessage.&General::checksubnets($fwhostsettings{'HOSTNAME'},$fullip,"","exact");
 		}
 		#only check plausi when no error till now
@@ -377,13 +377,13 @@ if ($fwhostsettings{'ACTION'} eq 'savenet' )
 			}
 			my $key = &General::findhasharraykey (\%customnetwork);
 			foreach my $i (0 .. 3) { $customnetwork{$key}[$i] = "";}
-			$fwhostsettings{'SUBNET'}	= &General::iporsubtocidr($fwhostsettings{'SUBNET'});
+			$fwhostsettings{'SUBNET'}	= &Network::get_prefix("$fwhostsettings{'IP'}/$fwhostsettings{'SUBNET'}");
 			$customnetwork{$key}[0] 	= $fwhostsettings{'HOSTNAME'};
-			$customnetwork{$key}[1] 	= &General::getnetworkip($fwhostsettings{'IP'},$fwhostsettings{'SUBNET'}) ;
-			$customnetwork{$key}[2] 	= &General::iporsubtodec($fwhostsettings{'SUBNET'}) ;
+			$customnetwork{$key}[1] 	= &Network::get_netaddress("$fwhostsettings{'IP'}/$fwhostsettings{'SUBNET'}") ;
+			$customnetwork{$key}[2] 	= &Network::get_netmask("$fwhostsettings{'IP'}/$fwhostsettings{'SUBNET'}") ;
 			$customnetwork{$key}[3] 	= $fwhostsettings{'NETREMARK'};
 			&General::writehasharray("$confignet", \%customnetwork);
-			$fwhostsettings{'IP'}=$fwhostsettings{'IP'}."/".&General::iporsubtodec($fwhostsettings{'SUBNET'});
+			$fwhostsettings{'IP'}=$fwhostsettings{'IP'}."/".&Network::get_netmask("$fwhostsettings{'IP'}/$fwhostsettings{'SUBNET'}");
 			undef %customnetwork;
 			$fwhostsettings{'HOSTNAME'}='';
 			$fwhostsettings{'IP'}='';
@@ -410,7 +410,7 @@ if ($fwhostsettings{'ACTION'} eq 'savehost')
 	#check if all fields are set
 	if ($fwhostsettings{'HOSTNAME'} eq '' || $fwhostsettings{'IP'} eq '' || $fwhostsettings{'SUBNET'} eq '')
 	{
-		$errormessage=$errormessage.$Lang::tr{'fwhost err empty'};
+		$errormessage=$errormessage._('Please fill in all input fields');
 		$fwhostsettings{'ACTION'} = 'edithost';
 	}else{
 		if($fwhostsettings{'IP'}=~/^([0-9a-fA-F]{1,2}:){5}[0-9a-fA-F]{1,2}$/){
@@ -419,11 +419,11 @@ if ($fwhostsettings{'ACTION'} eq 'savehost')
 			$fwhostsettings{'type'} = 'ip';
 		}else{
 			$fwhostsettings{'type'} = '';
-			$errormessage=$Lang::tr{'fwhost err ipmac'};
+			$errormessage=_('IP/MAC Address Invalid');
 		}
 		#check remark
 		if ($fwhostsettings{'HOSTREMARK'} ne '' && !&validremark($fwhostsettings{'HOSTREMARK'})){
-			$errormessage=$Lang::tr{'fwhost err remark'};
+			$errormessage=_('Invalid remark. Allowed characters: Upper- and lowercase letters, digits, space, dash, braces, semicolon, pipe and dot.');
 		}
 		#CHECK IP-PART
 		if ($fwhostsettings{'type'} eq 'ip'){
@@ -432,19 +432,19 @@ if ($fwhostsettings{'ACTION'} eq 'savehost')
 
 			#check for subnet
 			if (rindex($fwhostsettings{'IP'},'/') eq '-1' ){
-				if($fwhostsettings{'type'} eq 'ip' && !&General::validipandmask($fwhostsettings{'IP'}."/32"))
+				if($fwhostsettings{'type'} eq 'ip' && !&Network::check_subnet($fwhostsettings{'IP'}."/32"))
 					{
-						$errormessage.=$errormessage.$Lang::tr{'fwhost err ip'};
+						$errormessage.=$errormessage._('IP Address Invalid');
 						$fwhostsettings{'error'}='on';
 					}
 			}elsif(rindex($fwhostsettings{'IP'},'/') ne '-1' ){
-				$errormessage=$errormessage.$Lang::tr{'fwhost err ipwithsub'};
+				$errormessage=$errormessage._('Please provide only an IP address (without subnet mask)');
 				$fwhostsettings{'error'}='on';
 			}
 			#check if net or broadcast
 			my @tmp= split (/\./,$fwhostsettings{'IP'});
 			if (($tmp[3] eq "0") || ($tmp[3] eq "255")){
-				$errormessage=$Lang::tr{'fwhost err hostip'};
+				$errormessage=_('IP Address Invalid');
 			}
 		}
 		#only check plausi when no error till now
@@ -458,7 +458,7 @@ if ($fwhostsettings{'ACTION'} eq 'savehost')
 			$customhost{$key}[0] = $fwhostsettings{'orgname'} ;
 			$customhost{$key}[1] = $fwhostsettings{'type'} ;
 			if($customhost{$key}[1] eq 'ip'){
-				$customhost{$key}[2] = $fwhostsettings{'orgip'}."/".&General::iporsubtodec($fwhostsettings{'SUBNET'});
+				$customhost{$key}[2] = $fwhostsettings{'orgip'}."/".&Network::get_netmask("$fwhostsettings{'orgip'}/$fwhostsettings{'SUBNET'}");
 			}else{
 				$customhost{$key}[2] = $fwhostsettings{'orgip'};
 			}
@@ -510,7 +510,7 @@ if ($fwhostsettings{'ACTION'} eq 'savehost')
 			$customhost{$key}[0] = $fwhostsettings{'HOSTNAME'} ;
 			$customhost{$key}[1] = $fwhostsettings{'type'} ;
 			if ($fwhostsettings{'type'} eq 'ip'){
-				$customhost{$key}[2] = $fwhostsettings{'IP'}."/".&General::iporsubtodec($fwhostsettings{'SUBNET'});
+				$customhost{$key}[2] = $fwhostsettings{'IP'}."/".&Network::get_netmask("$fwhostsettings{'IP'}/$fwhostsettings{'SUBNET'}");
 			}else{
 				$customhost{$key}[2] = $fwhostsettings{'IP'};
 			}
@@ -549,12 +549,12 @@ if ($fwhostsettings{'ACTION'} eq 'savegrp')
 	&General::readhasharray("$fwconfiginp", \%fwinp);
 	&General::readhasharray("$fwconfigout", \%fwout);
 	#check name
-	if (!&validhostname($grp)){$errormessage.=$Lang::tr{'fwhost err name'};}
+	if (!&validhostname($grp)){$errormessage.=_('Invalid name. Allowed characters: Upper- and lowercase letters, digits, space and dash.');}
 	#check existing name
-	if (!&checkgroup($grp) && $fwhostsettings{'update'} ne 'on'){$errormessage.=$Lang::tr{'fwhost err grpexist'};}
+	if (!&checkgroup($grp) && $fwhostsettings{'update'} ne 'on'){$errormessage.=_('A group with the same name already exists');}
 	#check remark
 	if ($rem ne '' && !&validremark($rem) && $fwhostsettings{'update'} ne 'on'){
-		$errormessage.=$Lang::tr{'fwhost err remark'};
+		$errormessage.=_('Invalid remark. Allowed characters: Upper- and lowercase letters, digits, space, dash, braces, semicolon, pipe and dot.');
 	}
 	if ($fwhostsettings{'update'} eq 'on'){
 		#check standard networks
@@ -568,7 +568,7 @@ if ($fwhostsettings{'ACTION'} eq 'savegrp')
 			$updcounter='net';
 			$type='Custom Network';
 		}elsif($fwhostsettings{'grp2'} eq 'cust_net' && $fwhostsettings{'CUST_SRC_NET'} eq ''){
-			$errormessage=$Lang::tr{'fwhost err groupempty'}."<br>";
+			$errormessage=_('The selected group is empty')."<br>";
 			$fwhostsettings{'grp_name'}='';
 			$fwhostsettings{'remark'}='';
 		}
@@ -578,7 +578,7 @@ if ($fwhostsettings{'ACTION'} eq 'savegrp')
 			$updcounter='host';
 			$type='Custom Host';
 		}elsif($fwhostsettings{'grp2'} eq 'cust_host' && $fwhostsettings{'CUST_SRC_HOST'} eq ''){
-			$errormessage=$Lang::tr{'fwhost err groupempty'}."<br>";
+			$errormessage=_('The selected group is empty')."<br>";
 			$fwhostsettings{'grp_name'}='';
 			$fwhostsettings{'remark'}='';
 		}
@@ -587,14 +587,14 @@ if ($fwhostsettings{'ACTION'} eq 'savegrp')
 			@target=$fwhostsettings{'WG_PEER'};
 			$type='wg_peer';
 		}elsif ($fwhostsettings{'grp2'} eq 'wg_peer' && $fwhostsettings{'WG_PEER'} eq ''){
-			$errormessage=$Lang::tr{'fwhost err groupempty'};
+			$errormessage=_('The selected group is empty');
 		}
 		#get address from  ovpn ccd static net
 		if ($fwhostsettings{'grp2'} eq 'ovpn_net' && $fwhostsettings{'OVPN_CCD_NET'} ne ''){
 			@target=$fwhostsettings{'OVPN_CCD_NET'};
 			$type='OpenVPN static network';
 		}elsif($fwhostsettings{'grp2'} eq 'ovpn_net' && $fwhostsettings{'OVPN_CCD_NET'} eq ''){
-			$errormessage=$Lang::tr{'fwhost err groupempty'};
+			$errormessage=_('The selected group is empty');
 			$fwhostsettings{'grp_name'}='';
 			$fwhostsettings{'remark'}='';
 		}
@@ -603,14 +603,14 @@ if ($fwhostsettings{'ACTION'} eq 'savegrp')
 			@target=$fwhostsettings{'OVPN_CCD_HOST'};
 			$type='OpenVPN static host';
 		}elsif ($fwhostsettings{'grp2'} eq 'ovpn_host' && $fwhostsettings{'OVPN_CCD_HOST'} eq ''){
-			$errormessage=$Lang::tr{'fwhost err groupempty'};
+			$errormessage=_('The selected group is empty');
 		}
 		#get address from ovpn ccd Net-2-Net
 		if ($fwhostsettings{'grp2'} eq 'ovpn_n2n' && $fwhostsettings{'OVPN_N2N'} ne ''){
 			@target=$fwhostsettings{'OVPN_N2N'};
 			$type='OpenVPN N-2-N';
 		}elsif ($fwhostsettings{'grp2'} eq 'ovpn_n2n' && $fwhostsettings{'OVPN_N2N'} eq ''){
-			$errormessage=$Lang::tr{'fwhost err groupempty'};
+			$errormessage=_('The selected group is empty');
 			$fwhostsettings{'grp_name'}='';
 			$fwhostsettings{'remark'}='';
 		}
@@ -619,7 +619,7 @@ if ($fwhostsettings{'ACTION'} eq 'savegrp')
 			@target=$fwhostsettings{'IPSEC_HOST'};
 			$type='IpSec Host';
 		}elsif ($fwhostsettings{'grp2'} eq 'ipsec_host' && $fwhostsettings{'IPSEC_HOST'} eq ''){
-			$errormessage=$Lang::tr{'fwhost err groupempty'};
+			$errormessage=_('The selected group is empty');
 			$fwhostsettings{'grp_name'}='';
 			$fwhostsettings{'remark'}='';
 		}
@@ -628,7 +628,7 @@ if ($fwhostsettings{'ACTION'} eq 'savegrp')
 			@target=$fwhostsettings{'IPSEC_NET'};
 			$type='IpSec Network';
 		}elsif ($fwhostsettings{'grp2'} eq 'ipsec_net' && $fwhostsettings{'IPSEC_NET'} eq ''){
-			$errormessage=$Lang::tr{'fwhost err groupempty'};
+			$errormessage=_('The selected group is empty');
 			$fwhostsettings{'grp_name'}='';
 			$fwhostsettings{'remark'}='';
 		}
@@ -638,7 +638,7 @@ if ($fwhostsettings{'ACTION'} eq 'savegrp')
 		foreach my $key (keys %customgrp) {
 			my $test1="$customgrp{$key}[0],$customgrp{$key}[1],$customgrp{$key}[2],$customgrp{$key}[3]";
 			if ($test1 eq $test){
-				$errormessage=$Lang::tr{'fwhost err isingrp'};
+				$errormessage=_('This entry already exists in the group');
 				$fwhostsettings{'update'} = 'on';
 			}
 		}
@@ -701,26 +701,26 @@ if ($fwhostsettings{'ACTION'} eq 'savelocationgrp')
 	&General::readhasharray("$fwconfigout", \%fwout);
 
 	# Check name
-	if (!&validhostname($grp)){$errormessage.=$Lang::tr{'fwhost err name'};}
+	if (!&validhostname($grp)){$errormessage.=_('Invalid name. Allowed characters: Upper- and lowercase letters, digits, space and dash.');}
 
-        if ($fwhostsettings{'COUNTRY_CODE'} ne ''){
-		unless (&General::validcc($fwhostsettings{'COUNTRY_CODE'})) {
-			$errormessage = $Lang::tr{'fwhost invalid country code'};
+	if ($fwhostsettings{'COUNTRY_CODE'} ne ''){
+		unless (&Location::Functions::validcc($fwhostsettings{'COUNTRY_CODE'})) {
+			$errormessage = _('Invalid Country Code');
 		}
 	}
 
 	# Check for existing group name.
 	if (!&checkgroup($grp) && $fwhostsettings{'update'} ne 'on'){
-		$errormessage = $Lang::tr{'fwhost err grpexist'};
+		$errormessage = _('A group with the same name already exists');
 	}
 
 	# Check remark.
 	if ($rem ne '' && !&validremark($rem) && $fwhostsettings{'update'} ne 'on'){
-		$errormessage = $Lang::tr{'fwhost err remark'};
+		$errormessage = _('Invalid remark. Allowed characters: Upper- and lowercase letters, digits, space, dash, braces, semicolon, pipe and dot.');
 	}
 
 	if ($fwhostsettings{'update'} eq 'on'){
-		@target=&Header::escape($fwhostsettings{'COUNTRY_CODE'});
+		@target = $fwhostsettings{'COUNTRY_CODE'};
 		$type='Location Group';
 
 		#check if host/net exists in grp
@@ -728,7 +728,7 @@ if ($fwhostsettings{'ACTION'} eq 'savelocationgrp')
 		foreach my $key (keys %customlocationgrp) {
 			my $test1="$customlocationgrp{$key}[0],$customlocationgrp{$key}[1],$customlocationgrp{$key}[2]";
 			if ($test1 eq $test){
-				$errormessage=$Lang::tr{'fwhost err isingrp'};
+				$errormessage=_('This entry already exists in the group');
 				$fwhostsettings{'update'} = 'on';
 			}
 		}
@@ -795,14 +795,14 @@ if ($fwhostsettings{'ACTION'} eq 'saveservice')
 	if ($fwhostsettings{'PROT'} ne 'ICMP'){$ICMP='BLANK';}
 	#Check if a group with the same name already exists
 	if (!&checkgroup($fwhostsettings{'SRV_NAME'})){
-		$errormessage = $Lang::tr{'fwhost err grpexist'};
+		$errormessage = _('A group with the same name already exists');
 	}
 	if (!$errormessage){
 		my $key = &General::findhasharraykey (\%customservice);
 		foreach my $i (0 .. 4) { $customservice{$key}[$i] = "";}
 		$customservice{$key}[0] = $fwhostsettings{'SRV_NAME'};
 		$customservice{$key}[1] = $fwhostsettings{'SRV_PORT'};
-		$customservice{$key}[2] = &Header::escape($fwhostsettings{'PROT'});
+		$customservice{$key}[2] = $fwhostsettings{'PROT'};
 		$customservice{$key}[3] = $ICMP;
 		&General::writehasharray("$configsrv", \%customservice );
 		#reset fields
@@ -853,20 +853,20 @@ if ($fwhostsettings{'ACTION'} eq 'saveservicegrp')
 	}
 
 	if ($tcpcounter > 15) {
-		$errormessage=$Lang::tr{'fwhost err maxservicetcp'};
+		$errormessage=_('The maximal number of 15 TCP services has been reached in this group (port ranges count twice)');
 	}
 	if ($udpcounter > 15) {
-		$errormessage=$Lang::tr{'fwhost err maxserviceudp'};
+		$errormessage=_('The maximal number of 15 UDP services has been reached in this group (port ranges count twice)');
 	}
 	$tcpcounter=0;
 	$udpcounter=0;
 	#check remark
 	if ($fwhostsettings{'SRVGRP_REMARK'} ne '' && !&validremark($fwhostsettings{'SRVGRP_REMARK'})){
-		$errormessage .= $Lang::tr{'fwhost err remark'};
+		$errormessage .= _('Invalid remark. Allowed characters: Upper- and lowercase letters, digits, space, dash, braces, semicolon, pipe and dot.');
 	}
 	#Check if there is already a service with the same name
 	if(!&checkservice($fwhostsettings{'SRVGRP_NAME'})){
-		$errormessage .= $Lang::tr{'fwhost err srv exists'};
+		$errormessage .= _('A service with the same name already exists');
 	}
 	if (!$errormessage){
 		#on first save, we have to enter a dummy value
@@ -1145,31 +1145,31 @@ if ($fwhostsettings{'ACTION'} eq 'delgrpservice')
 	&addservicegrp;
 	&viewtableservicegrp;
 }
-if ($fwhostsettings{'ACTION'} eq $Lang::tr{'fwhost newnet'})
+if ($fwhostsettings{'ACTION'} eq _('Networks'))
 {
 	&addnet;
 	&viewtablenet;
 }
-if ($fwhostsettings{'ACTION'} eq $Lang::tr{'fwhost newhost'})
+if ($fwhostsettings{'ACTION'} eq _('Hosts'))
 {
 	&addhost;
 	&viewtablehost;
 }
-if ($fwhostsettings{'ACTION'} eq $Lang::tr{'fwhost newgrp'})
+if ($fwhostsettings{'ACTION'} eq _('Network/Host Groups'))
 {
 	&addgrp;
 	&viewtablegrp;
 }
-if ($fwhostsettings{'ACTION'} eq $Lang::tr{'fwhost newlocationgrp'})
+if ($fwhostsettings{'ACTION'} eq _('Location Groups'))
 {
 	&addlocationgrp;
 	&viewtablelocationgrp;
 }
-if ($fwhostsettings{'ACTION'} eq $Lang::tr{'fwhost newservice'})
+if ($fwhostsettings{'ACTION'} eq _('Services', 'firewall'))
 {
 	&addservice;
 }
-if ($fwhostsettings{'ACTION'} eq $Lang::tr{'fwhost newservicegrp'})
+if ($fwhostsettings{'ACTION'} eq _('Service Groups'))
 {
 	&addservicegrp;
 	&viewtableservicegrp;
@@ -1190,7 +1190,7 @@ if ($fwhostsettings{'ACTION'} eq 'changegrpremark')
 			$fwhostsettings{'update'}='on';
 			$fwhostsettings{'remark'}=$fwhostsettings{'newrem'};
 	}else{
-		$errormessage=$Lang::tr{'fwhost err remark'};
+		$errormessage=_('Invalid remark. Allowed characters: Upper- and lowercase letters, digits, space, dash, braces, semicolon, pipe and dot.');
 		$fwhostsettings{'remark'}=$fwhostsettings{'oldrem'};
 		$fwhostsettings{'grp_name'}=$fwhostsettings{'grp'};
 		$fwhostsettings{'update'} = 'on';
@@ -1215,7 +1215,7 @@ if ($fwhostsettings{'ACTION'} eq 'changelocationgrpremark')
 			$fwhostsettings{'update'}='on';
 			$fwhostsettings{'remark'}=$fwhostsettings{'newrem'};
 	}else{
-		$errormessage=$Lang::tr{'fwhost err remark'};
+		$errormessage=_('Invalid remark. Allowed characters: Upper- and lowercase letters, digits, space, dash, braces, semicolon, pipe and dot.');
 		$fwhostsettings{'remark'}=$fwhostsettings{'oldrem'};
 		$fwhostsettings{'grp_name'}=$fwhostsettings{'grp'};
 		$fwhostsettings{'update'} = 'on';
@@ -1243,7 +1243,7 @@ if ($fwhostsettings{'ACTION'} eq 'changesrvgrpremark')
 		&addservicegrp;
 		&viewtableservicegrp;
 	}else{
-		$errormessage=$Lang::tr{'fwhost err remark'};
+		$errormessage=_('Invalid remark. Allowed characters: Upper- and lowercase letters, digits, space, dash, braces, semicolon, pipe and dot.');
 		$fwhostsettings{'SRVGRP_REMARK'}=$fwhostsettings{'oldsrvrem'};
 		$fwhostsettings{'SRVGRP_NAME'}=$fwhostsettings{'srvgrp'};
 		$fwhostsettings{'updatesrvgrp'} = 'on';
@@ -1258,7 +1258,7 @@ if ($fwhostsettings{'ACTION'} eq 'changesrvgrpname')
 	if ($fwhostsettings{'oldsrvgrpname'} ne $fwhostsettings{'srvgrp'}){
 		#Check new groupname
 		if (!&validhostname($fwhostsettings{'srvgrp'})){
-			$errormessage.=$Lang::tr{'fwhost err name'}."<br>";
+			$errormessage.=_('Invalid name. Allowed characters: Upper- and lowercase letters, digits, space and dash.')."<br>";
 		}
 		if (!$errormessage){
 			#Rename group in customservicegroup
@@ -1281,7 +1281,7 @@ if ($fwhostsettings{'ACTION'} eq 'changegrpname')
 	if ($fwhostsettings{'oldgrpname'} ne $fwhostsettings{'grp'}){
 		#Check new groupname
 		if (!&validhostname($fwhostsettings{'grp'})){
-			$errormessage.=$Lang::tr{'fwhost err name'}."<br>";
+			$errormessage.=_('Invalid name. Allowed characters: Upper- and lowercase letters, digits, space and dash.')."<br>";
 		}
 		if (!$errormessage){
 			#Rename group in customservicegroup
@@ -1305,7 +1305,7 @@ if ($fwhostsettings{'ACTION'} eq 'changelocationgrpname')
 	if ($fwhostsettings{'oldgrpname'} ne $fwhostsettings{'grp'}){
 		#Check new groupname
 		if (!&validhostname($fwhostsettings{'grp'})){
-			$errormessage.=$Lang::tr{'fwhost err name'}."<br>";
+			$errormessage.=_('Invalid name. Allowed characters: Upper- and lowercase letters, digits, space and dash.')."<br>";
 		}
 		if (!$errormessage){
 			# Rename group.
@@ -1331,23 +1331,23 @@ if($fwhostsettings{'ACTION'} eq '')
 ###  FUNCTIONS  ###
 sub showmenu {
 	&Header::openbox('100%', 'left',);
-	print "$Lang::tr{'fwhost welcome'}";
+	print _('Over here, you can group single hosts, networks and services together, which will creating new rules more easy and faster.');
 	print<<END;
 	<br><br>
 	<table border='0' width='100%'>
 		<tr>
 			<td>
 			<form method='post'>
-			<input type='submit' name='ACTION' value='$Lang::tr{'fwhost newnet'}'>
-			<input type='submit' name='ACTION' value='$Lang::tr{'fwhost newhost'}'>
-			<input type='submit' name='ACTION' value='$Lang::tr{'fwhost newgrp'}'>
-			<input type='submit' name='ACTION' value='$Lang::tr{'fwhost newlocationgrp'}'>
+			<input type='submit' name='ACTION' value='@{[ _('Networks') ]}'>
+			<input type='submit' name='ACTION' value='@{[ _('Hosts') ]}'>
+			<input type='submit' name='ACTION' value='@{[ _('Network/Host Groups') ]}'>
+			<input type='submit' name='ACTION' value='@{[ _('Location Groups') ]}'>
 			</form>
 			</td>
 			<td align='right'>
 			<form method='post'>
-			<input type='submit' name='ACTION' value='$Lang::tr{'fwhost newservice'}'>
-			<input type='submit' name='ACTION' value='$Lang::tr{'fwhost newservicegrp'}'>
+			<input type='submit' name='ACTION' value='@{[ _('Services', 'firewall') ]}'>
+			<input type='submit' name='ACTION' value='@{[ _('Service Groups') ]}'>
 			</form>
 			</td>
 		</tr>
@@ -1365,49 +1365,49 @@ sub addnet
 {
 	&error;
 	&showmenu;
-	&Header::openbox('100%', 'left', $Lang::tr{'fwhost addnet'});
+	&Header::openbox('100%', 'left', _('Add New Network'));
 	$fwhostsettings{'orgname'}=$fwhostsettings{'HOSTNAME'};
 	$fwhostsettings{'orgnetremark'}=$fwhostsettings{'NETREMARK'};
 	print<<END;
 	<table border='0' width='100%' >
-	<tr><td width='15%'>$Lang::tr{'name'}:</td><td><form method='post'><input type='TEXT' name='HOSTNAME' id='textbox1' value='$fwhostsettings{'HOSTNAME'}' $fwhostsettings{'BLK_HOST'} size='20'><script>document.getElementById('textbox1').focus()</script></td></tr>
-	<tr><td>$Lang::tr{'fwhost netaddress'}:</td><td><input type='TEXT' name='IP' value='$fwhostsettings{'IP'}' $fwhostsettings{'BLK_IP'} size='20' maxlength='15'></td></tr>
-	<tr><td>$Lang::tr{'netmask'}:</td><td><input type='TEXT' name='SUBNET' value='$fwhostsettings{'SUBNET'}' $fwhostsettings{'BLK_IP'} size='20' maxlength='15'></td></tr>
-	<tr><td>$Lang::tr{'remark'}:</td><td><input type='TEXT' name='NETREMARK' value='$fwhostsettings{'NETREMARK'}' style='width: 98.5%;'></td></tr>
+	<tr><td width='15%'>@{[ _('Name:') ]}</td><td><form method='post'><input type='TEXT' name='HOSTNAME' id='textbox1' value='$fwhostsettings{'HOSTNAME'}' $fwhostsettings{'BLK_HOST'} size='20'><script>document.getElementById('textbox1').focus()</script></td></tr>
+	<tr><td>@{[ _('Network Address:') ]}</td><td><input type='TEXT' name='IP' value='$fwhostsettings{'IP'}' $fwhostsettings{'BLK_IP'} size='20' maxlength='15'></td></tr>
+	<tr><td>@{[ _('Netmask:') ]}</td><td><input type='TEXT' name='SUBNET' value='$fwhostsettings{'SUBNET'}' $fwhostsettings{'BLK_IP'} size='20' maxlength='15'></td></tr>
+	<tr><td>@{[ _('Remark:') ]}</td><td><input type='TEXT' name='NETREMARK' value='$fwhostsettings{'NETREMARK'}' style='width: 98.5%;'></td></tr>
 	<tr><td colspan='6'><br></td></tr><tr>
 END
 	if ($fwhostsettings{'ACTION'} eq 'editnet' || $fwhostsettings{'error'} eq 'on')
 	{
-		print "<td colspan='6' align='right'><input type='submit' value='$Lang::tr{'update'}' style='min-width:100px;'><input type='hidden' name='ACTION' value='updatenet'><input type='hidden' name='orgnetremark' value='$fwhostsettings{'orgnetremark'}' ><input type='hidden' name='orgname' value='$fwhostsettings{'orgname'}' ><input type='hidden' name='update' value='on'><input type='hidden' name='newnet' value='$fwhostsettings{'newnet'}'>";
+		print "<td colspan='6' align='right'><input type='submit' value='@{[ _('Update') ]}' style='min-width:100px;'><input type='hidden' name='ACTION' value='updatenet'><input type='hidden' name='orgnetremark' value='$fwhostsettings{'orgnetremark'}' ><input type='hidden' name='orgname' value='$fwhostsettings{'orgname'}' ><input type='hidden' name='update' value='on'><input type='hidden' name='newnet' value='$fwhostsettings{'newnet'}'>";
 	}else{
-		print "<td colspan='6' align='right'><input type='submit' value='$Lang::tr{'save'}' style='min-width:100px;'><input type='hidden' name='ACTION' value='savenet'><input type='hidden' name='newnet' value='on'>";
+		print "<td colspan='6' align='right'><input type='submit' value='@{[ _('Save') ]}' style='min-width:100px;'><input type='hidden' name='ACTION' value='savenet'><input type='hidden' name='newnet' value='on'>";
 	}
-	print "</form><form method='post' style='display:inline'><input type='submit' value='$Lang::tr{'fwhost back'}' style='min-width:100px;' ><input type='hidden' name='ACTION' value='resetnet'></form></td></tr></table>";
+	print "</form><form method='post' style='display:inline'><input type='submit' value='@{[ _('Back') ]}' style='min-width:100px;' ><input type='hidden' name='ACTION' value='resetnet'></form></td></tr></table>";
 	&Header::closebox();
 }
 sub addhost
 {
 	&error;
 	&showmenu;
-	&Header::openbox('100%', 'left', $Lang::tr{'fwhost addhost'});
+	&Header::openbox('100%', 'left', _('Add New Host'));
 	$fwhostsettings{'orgname'}=$fwhostsettings{'HOSTNAME'};
 	$fwhostsettings{'orgremark'}=$fwhostsettings{'HOSTREMARK'};
 	print<<END;
 	<table width='100%'>
-	<tr><td>$Lang::tr{'name'}:</td><td><form method='post' style='display:inline;'><input type='TEXT' name='HOSTNAME' id='textbox1' value='$fwhostsettings{'HOSTNAME'}' $fwhostsettings{'BLK_HOST'} size='20'><script>document.getElementById('textbox1').focus()</script></td></tr>
+	<tr><td>@{[ _('Name:') ]}</td><td><form method='post' style='display:inline;'><input type='TEXT' name='HOSTNAME' id='textbox1' value='$fwhostsettings{'HOSTNAME'}' $fwhostsettings{'BLK_HOST'} size='20'><script>document.getElementById('textbox1').focus()</script></td></tr>
 	<tr><td>IP/MAC:</td><td><input type='TEXT' name='IP' value='$fwhostsettings{'IP'}' $fwhostsettings{'BLK_IP'} size='20' maxlength='17'></td></tr>
-	<tr><td width='10%'>$Lang::tr{'remark'}:</td><td><input type='TEXT' name='HOSTREMARK' value='$fwhostsettings{'HOSTREMARK'}' style='width:98%;'></td></tr>
+	<tr><td width='10%'>@{[ _('Remark:') ]}</td><td><input type='TEXT' name='HOSTREMARK' value='$fwhostsettings{'HOSTREMARK'}' style='width:98%;'></td></tr>
 	<tr><td colspan='5'><br></td></tr><tr>
 END
 
 	if ($fwhostsettings{'ACTION'} eq 'edithost' || $fwhostsettings{'error'} eq 'on')
 	{
 
-		print "	<td colspan='4' align='right'><input type='submit' value='$Lang::tr{'update'}' style='min-width:100px;'/><input type='hidden' name='ACTION' value='updatehost'><input type='hidden' name='orgremark' value='$fwhostsettings{'orgremark'}' ><input type='hidden' name='orgname' value='$fwhostsettings{'orgname'}' ><input type='hidden' name='update' value='on'><input type='hidden' name='newhost' value='$fwhostsettings{'newhost'}'></form>";
+		print "	<td colspan='4' align='right'><input type='submit' value='@{[ _('Update') ]}' style='min-width:100px;'/><input type='hidden' name='ACTION' value='updatehost'><input type='hidden' name='orgremark' value='$fwhostsettings{'orgremark'}' ><input type='hidden' name='orgname' value='$fwhostsettings{'orgname'}' ><input type='hidden' name='update' value='on'><input type='hidden' name='newhost' value='$fwhostsettings{'newhost'}'></form>";
 	}else{
-		print "	<td colspan='4' align='right'><input type='submit' name='savehost' value='$Lang::tr{'save'}' style='min-width:100px;' /><input type='hidden' name='ACTION' value='savehost' /><input type='hidden' name='newhost' value='on'>";
+		print "	<td colspan='4' align='right'><input type='submit' name='savehost' value='@{[ _('Save') ]}' style='min-width:100px;' /><input type='hidden' name='ACTION' value='savehost' /><input type='hidden' name='newhost' value='on'>";
 	}
-	print "	</form><form method='post' style='display:inline'><input type='submit' value='$Lang::tr{'fwhost back'}' style='min-width:100px;' ><input type='hidden' name='ACTION' value='resethost'></form></td></tr></table>";
+	print "	</form><form method='post' style='display:inline'><input type='submit' value='@{[ _('Back') ]}' style='min-width:100px;' ><input type='hidden' name='ACTION' value='resethost'></form></td></tr></table>";
 	&Header::closebox();
 }
 sub addgrp
@@ -1415,7 +1415,7 @@ sub addgrp
 	&hint;
 	&error;
 	&showmenu;
-	&Header::openbox('100%', 'left', $Lang::tr{'fwhost addgrp'});
+	&Header::openbox('100%', 'left', _('Add New Network/Host Group'));
 	&General::setup_default_networks(\%defaultNetworks);
 	&General::readhasharray("$configccdnet", \%ccdnet);
 	&General::readhasharray("$confignet", \%customnetwork);
@@ -1436,11 +1436,11 @@ sub addgrp
 			print<<END;
 		<table width='100%' border='0'>
 			<tr>
-				<td style='width:15%;'>$Lang::tr{'fwhost addgrpname'}</td>
+				<td style='width:15%;'>@{[ _('Group Name:') ]}</td>
 				<td><form method='post'><input type='TEXT' name='grp_name' value='$fwhostsettings{'grp_name'}' size='30'></td>
 			</tr>
 			<tr>
-				<td>$Lang::tr{'remark'}:</td>
+				<td>@{[ _('Remark:') ]}</td>
 				<td ><input type='TEXT' name='remark' value='$fwhostsettings{'remark'}' style='width: 99%;'></td>
 			</tr>
 			<tr>
@@ -1452,15 +1452,15 @@ END
 			print<<END;
 			<table width='100%' border='0'><form method='post'>
 				<tr>
-					<td style='width:15%;'>$Lang::tr{'fwhost addgrpname'}</td>
+					<td style='width:15%;'>@{[ _('Group Name:') ]}</td>
 					<td style='width:30%;'><input type='TEXT' name='grp'  value='$fwhostsettings{'grp_name'}' size='30'></td>
-					<td><input type='submit' value='$Lang::tr{'fwhost change'}'><input type='hidden' name='oldgrpname' value='$fwhostsettings{'oldgrpname'}'><input type='hidden' name='ACTION' value='changegrpname'></td>
+					<td><input type='submit' value='@{[ _('Modify') ]}'><input type='hidden' name='oldgrpname' value='$fwhostsettings{'oldgrpname'}'><input type='hidden' name='ACTION' value='changegrpname'></td>
 					<td></td></form>
 				</tr>
 				<tr><form method='post' style='display:inline'>
-					<td>$Lang::tr{'remark'}:</td>
+					<td>@{[ _('Remark:') ]}</td>
 					<td colspan='2' style='width:98%;'><input type='TEXT' name='newrem' value='$fwhostsettings{'remark'}' style='width:98%;'></td>
-					<td align='right'><input type='submit' value='$Lang::tr{'fwhost change'}'><input type='hidden' name='grp' value='$fwhostsettings{'grp_name'}'><input type='hidden' name='oldrem' value='$fwhostsettings{'oldremark'}'><input type='hidden' name='ACTION' value='changegrpremark' ></td>
+					<td align='right'><input type='submit' value='@{[ _('Modify') ]}'><input type='hidden' name='grp' value='$fwhostsettings{'grp_name'}'><input type='hidden' name='oldrem' value='$fwhostsettings{'oldremark'}'><input type='hidden' name='ACTION' value='changegrpremark' ></td>
 				</tr>
 			</table></form>
 			<br><br>
@@ -1476,7 +1476,7 @@ END
 				<td style='width:15em;'>
 					<label>
 						<input type='radio' name='grp2' value='std_net' id='DEFAULT_SRC_ADR' checked>
-						$Lang::tr{'fwhost stdnet'}
+						@{[ _('Standard Networks:') ]}
 					</label>
 				</td>
 				<td style='text-align:right;'>
@@ -1490,7 +1490,7 @@ END
 				print " selected='selected'" if ($fwhostsettings{'DEFAULT_SRC_ADR'} eq $defaultNetworks{$network}{'NAME'});
 				my $defnet="$defaultNetworks{$network}{'NAME'}_NETADDRESS";
 				my $defsub="$defaultNetworks{$network}{'NAME'}_NETMASK";
-				my $defsub1=&General::subtocidr($ownnet{$defsub});
+				my $defsub1=&Network::convert_netmask2prefix($ownnet{$defsub});
 				$ownnet{$defnet}='' if ($defaultNetworks{$network}{'NAME'} eq 'RED');
 				if ($ownnet{$defnet}){
 					print ">$network ($ownnet{$defnet}/$defsub1)</option>";
@@ -1505,7 +1505,7 @@ END
 					<td>
 						<label>
 							<input type='radio' name='grp2' id='CUST_SRC_NET' value='cust_net' $checked{'grp2'}{'cust_net'}>
-							$Lang::tr{'fwhost cust net'}:
+							@{[ _('Networks:') ]}
 						</label>
 					</td>
 					<td style='text-align:right;'>
@@ -1522,7 +1522,7 @@ END
 					<td valign='top'>
 						<label>
 							<input type='radio' name='grp2' id='CUST_SRC_HOST' value='cust_host' $checked{'grp2'}{'cust_host'}>
-							$Lang::tr{'fwhost cust addr'}:
+							@{[ _('Hosts:') ]}
 						</label>
 					</td>
 					<td style='text-align:right;'>
@@ -1543,7 +1543,7 @@ END
 						<td style='width:15em;'>
 							<label>
 								<input type='radio' name='grp2' value='wg_peer' $checked{'grp2'}{'wg_peer'}>
-								$Lang::tr{'fwhost wg peers'}
+								@{[ _('WireGuard Peers') ]}
 							</label>
 						</td>
 						<td style='text-align:right;'>
@@ -1570,7 +1570,7 @@ EOF
 				<td style='width:15em;'>
 					<label>
 						<input type='radio' name='grp2' id='OVPN_CCD_NET' value='ovpn_net'  $checked{'grp2'}{'ovpn_net'}>
-						$Lang::tr{'fwhost ccdnet'}
+						@{[ _('OpenVPN Networks:') ]}
 					</label>
 				</td>
 				<td style='text-align:right;'>
@@ -1597,7 +1597,7 @@ END
 					<td style='width:15em;'>
 						<label>
 							<input type='radio' name='grp2' value='ovpn_host' $checked{'grp2'}{'ovpn_host'}>
-							$Lang::tr{'fwhost ccdhost'}
+							@{[ _('OpenVPN Clients:') ]}
 						</label>
 					</td>
 					<td style='text-align:right;'>
@@ -1622,7 +1622,7 @@ END
 					<td style='width:15em;'>
 						<label>
 							<input type='radio' name='grp2' id='OVPN_N2N' value='ovpn_n2n' $checked{'grp2'}{'ovpn_n2n'}>
-							$Lang::tr{'fwhost ovpn_n2n'}:
+							@{[ _('OpenVPN Net-to-Net:') ]}
 						</label>
 					</td>
 					<td style='text-align:right;'>
@@ -1637,7 +1637,7 @@ END
 
 			foreach my $key (sort { ncmp($ipsecconf{$a}[0],$ipsecconf{$b}[0]) } keys %ipsecconf) {
 				if ($ipsecconf{$key}[3] eq 'net' || ($optionsfw{'SHOWDROPDOWN'} eq 'on' && $ipsecconf{$key}[3] ne 'host')){
-					print "<td style='width:15em;'><label><input type='radio' name='grp2' id='IPSEC_NET' value='ipsec_net' $checked{'grp2'}{'ipsec_net'}>$Lang::tr{'fwhost ipsec net'}</label></td><td style='text-align:right;'><select name='IPSEC_NET' style='width:16em;'>" if $show eq '';
+					print "<td style='width:15em;'><label><input type='radio' name='grp2' id='IPSEC_NET' value='ipsec_net' $checked{'grp2'}{'ipsec_net'}>@{[ _('IPsec Networks:') ]}</label></td><td style='text-align:right;'><select name='IPSEC_NET' style='width:16em;'>" if $show eq '';
 					$show=1;
 					#Check if we have more than one REMOTE subnet in config
 					my @arr1 = split /\|/, $ipsecconf{$key}[11];
@@ -1645,14 +1645,14 @@ END
 
 					print"<option value=$ipsecconf{$key}[1]>";
 					print"$ipsecconf{$key}[1]";
-					print" ($Lang::tr{'fwdfw all subnets'})" if $cnt1 > 1; #If this Conenction has more than one subnet, print one option for all subnets
+					print" (@{[ _('All Subnets') ]})" if $cnt1 > 1; #If this Conenction has more than one subnet, print one option for all subnets
 					print"</option>";
 
 					if ($cnt1 > 1){
 						foreach my $val (@arr1){
 							#normalize subnet to cidr notation
 							my ($val1,$val2) = split /\//, $val;
-							my $val3 = &General::iporsubtocidr($val2);
+							my $val3 = &Network::get_prefix($val);
 							print "<option ";
 							print "value='$ipsecconf{$key}[1]|$val1/$val3'";
 							print ">$ipsecconf{$key}[1] ($val1/$val3)</option>";
@@ -1666,7 +1666,7 @@ END
 			print"<br><br>";
 		}
 		print"<table width='100%'>";
-		print"<tr><td style='text-align:right;'><input type='submit' value='$Lang::tr{'add'}' style='min-width:100px;' /><input type='hidden' name='oldremark' value='$fwhostsettings{'oldremark'}'><input type='hidden' name='update' value=\"$fwhostsettings{'update'}\"><input type='hidden' name='ACTION' value='savegrp' ></form><form method='post' style='display:inline'><input type='submit' value='$Lang::tr{'fwhost back'}' style='min-width:100px;'><input type='hidden' name='ACTION' value='resetgrp'></form></td></table>";
+		print"<tr><td style='text-align:right;'><input type='submit' value='@{[ _('Add') ]}' style='min-width:100px;' /><input type='hidden' name='oldremark' value='$fwhostsettings{'oldremark'}'><input type='hidden' name='update' value=\"$fwhostsettings{'update'}\"><input type='hidden' name='ACTION' value='savegrp' ></form><form method='post' style='display:inline'><input type='submit' value='@{[ _('Back') ]}' style='min-width:100px;'><input type='hidden' name='ACTION' value='resetgrp'></form></td></table>";
 	&Header::closebox();
 }
 sub addlocationgrp
@@ -1674,7 +1674,7 @@ sub addlocationgrp
 	&hint;
 	&error;
 	&showmenu;
-	&Header::openbox('100%', 'left', $Lang::tr{'fwhost addlocationgrp'});
+	&Header::openbox('100%', 'left', _('Add New Location Group'));
 
 	my %checked=();
 	my $show='';
@@ -1689,11 +1689,11 @@ sub addlocationgrp
 			print<<END;
 		<table width='100%' border='0'>
 			<tr>
-				<td style='width:15%;'>$Lang::tr{'fwhost addgrpname'}</td>
+				<td style='width:15%;'>@{[ _('Group Name:') ]}</td>
 				<td><form method='post'><input type='TEXT' name='grp_name' value='$fwhostsettings{'grp_name'}' size='30'></td>
 			</tr>
 			<tr>
-				<td>$Lang::tr{'remark'}:</td>
+				<td>@{[ _('Remark:') ]}</td>
 				<td ><input type='TEXT' name='remark' value='$fwhostsettings{'remark'}' style='width: 99%;'></td>
 			</tr>
 			<tr>
@@ -1705,22 +1705,22 @@ END
 			print<<END;
 			<table width='100%' border='0'>
 				<form method='post'><tr>
-					<td style='width:15%;'>$Lang::tr{'fwhost addgrpname'}</td>
+					<td style='width:15%;'>@{[ _('Group Name:') ]}</td>
 					<td style='width:30%;'><input type='TEXT' name='grp'  value='$fwhostsettings{'grp_name'}' size='30'></td>
 					<td>
-						<input type='submit' value='$Lang::tr{'fwhost change'}'>
+						<input type='submit' value='@{[ _('Modify') ]}'>
 						<input type='hidden' name='oldgrpname' value='$fwhostsettings{'oldgrpname'}'>
 						<input type='hidden' name='ACTION' value='changelocationgrpname'>
 					</td>
 					<td></td>
 				</tr></form>
 				<tr><form method='post' style='display:inline'>
-					<td>$Lang::tr{'remark'}:</td>
+					<td>@{[ _('Remark:') ]}</td>
 					<td colspan='2' style='width:98%;'>
 						<input type='TEXT' name='newrem' value='$fwhostsettings{'remark'}' style='width:98%;'>
 					</td>
 					<td align='right'>
-						<input type='submit' value='$Lang::tr{'fwhost change'}'>
+						<input type='submit' value='@{[ _('Modify') ]}'>
 						<input type='hidden' name='grp' value='$fwhostsettings{'grp_name'}'>
 						<input type='hidden' name='oldrem' value='$fwhostsettings{'oldremark'}'>
 						<input type='hidden' name='ACTION' value='changelocationgrpremark'>
@@ -1760,7 +1760,7 @@ END
 	print <<END;
 		<table width='100%'>
 			<tr><td style='text-align:right;'>
-				<input type='submit' value='$Lang::tr{'add'}' style='min-width:100px;' />
+				<input type='submit' value='@{[ _('Add') ]}' style='min-width:100px;' />
 				<input type='hidden' name='oldremark' value='$fwhostsettings{'oldremark'}'>
 				<input type='hidden' name='update' value=\"$fwhostsettings{'update'}\">
 				<input type='hidden' name='ACTION' value='savelocationgrp' >
@@ -1768,7 +1768,7 @@ END
 
 			<form method='post' style='display:inline'>
 
-			<input type='submit' value='$Lang::tr{'fwhost back'}' style='min-width:100px;'>
+			<input type='submit' value='@{[ _('Back') ]}' style='min-width:100px;'>
 			<input type='hidden' name='ACTION' value='resetlocationgrp'>
 
 			</form>
@@ -1780,7 +1780,7 @@ sub addservice
 {
 	&error;
 	&showmenu;
-	&Header::openbox('100%', 'left', $Lang::tr{'fwhost addservice'});
+	&Header::openbox('100%', 'left', _('Add Service'));
 	if ($fwhostsettings{'updatesrv'} eq 'on')
 	{
 		$fwhostsettings{'oldsrvname'} = $fwhostsettings{'SRV_NAME'};
@@ -1790,8 +1790,8 @@ sub addservice
 	}
 	print<<END;
 	<table width='100%' border='0'><form method='post'>
-	<tr><td width='10%' nowrap='nowrap'>$Lang::tr{'fwhost srv_name'}:</td><td><input type='text' name='SRV_NAME' id='textbox1' value='$fwhostsettings{'SRV_NAME'}' size='24'><script>document.getElementById('textbox1').focus()</script></td></tr>
-	<tr><td width='10%' nowrap='nowrap'>$Lang::tr{'fwhost prot'}:</td><td><select name='PROT' id='protocol' >
+	<tr><td width='10%' nowrap='nowrap'>@{[ _('Service Name:') ]}</td><td><input type='text' name='SRV_NAME' id='textbox1' value='$fwhostsettings{'SRV_NAME'}' size='24'><script>document.getElementById('textbox1').focus()</script></td></tr>
+	<tr><td width='10%' nowrap='nowrap'>@{[ _('Protocol:') ]}</td><td><select name='PROT' id='protocol' >
 END
 	foreach ("TCP","UDP","ICMP")
 	{
@@ -1804,10 +1804,10 @@ END
 	}
 	print<<END;
 	</select></td></tr></table>
-	<div id='PROTOKOLL' class='noscript'><table width=100%' border='0'><tr><td width='10%' nowrap='nowrap'>$Lang::tr{'fwhost icmptype'}</td><td><select name='ICMP_TYPES'>
+	<div id='PROTOKOLL' class='noscript'><table width=100%' border='0'><tr><td width='10%' nowrap='nowrap'>@{[ _('ICMP Type:') ]}</td><td><select name='ICMP_TYPES'>
 END
 	&General::readhasharray("${General::swroot}/fwhosts/icmp-types", \%icmptypes);
-	print"<option value='All ICMP-Types'>$Lang::tr{'fwdfw all icmp'}</option>";
+	print"<option value='All ICMP-Types'>@{[ _('All ICMP Types') ]}</option>";
 	foreach my $key (sort { ncmp($icmptypes{$a}[0],$icmptypes{$b}[0]) }keys %icmptypes){
 		if ($icmptypes{$key}[0] eq $fwhostsettings{'oldsrvicmp'}){
 			print"<option selected>$icmptypes{$key}[0] ($icmptypes{$key}[1])</option>";
@@ -1817,14 +1817,14 @@ END
 	}
 	print<<END;
 	</select></td></tr></table></div>
-	<div id='PORT' class='noscript'><table width='100%' border='0'><tr><td width='10%'>$Lang::tr{'fwhost port'}:</td><td><input type='text' name='SRV_PORT' value='$fwhostsettings{'SRV_PORT'}' maxlength='11' size='24'></td></tr></table></div>
+	<div id='PORT' class='noscript'><table width='100%' border='0'><tr><td width='10%'>@{[ _('Port(s):') ]}</td><td><input type='text' name='SRV_PORT' value='$fwhostsettings{'SRV_PORT'}' maxlength='11' size='24'></td></tr></table></div>
 	<table width='100%' border='0'><tr><td colspan='6'><br></td></tr>
 	<tr><td colspan='6' align='right'>
 END
 	if ($fwhostsettings{'updatesrv'} eq 'on')
 	{
 		print<<END;
-		<input type='submit' value='$Lang::tr{'update'}'style='min-width:100px;' >
+		<input type='submit' value='@{[ _('Update') ]}'style='min-width:100px;' >
 		<input type='hidden' name='ACTION' value='updateservice'>
 		<input type='hidden' name='oldsrvname' value='$fwhostsettings{'oldsrvname'}'>
 		<input type='hidden' name='oldsrvport' value='$fwhostsettings{'oldsrvport'}'>
@@ -1833,10 +1833,10 @@ END
 		</form>
 END
 	}else{
-		print"<input type='submit' value='$Lang::tr{'save'}' style='min-width:100px;'><input type='hidden' name='ACTION' value='saveservice'></form>";
+		print"<input type='submit' value='@{[ _('Save') ]}' style='min-width:100px;'><input type='hidden' name='ACTION' value='saveservice'></form>";
 	}
 	print<<END;
-	<form style='display:inline;' method='post'><input type='submit' value='$Lang::tr{'fwhost back'}' style='min-width:100px;'></form></td></tr>
+	<form style='display:inline;' method='post'><input type='submit' value='@{[ _('Back') ]}' style='min-width:100px;'></form></td></tr>
 	</table></form>
 END
 	&Header::closebox();
@@ -1847,31 +1847,31 @@ sub addservicegrp
 	&hint;
 	&error;
 	&showmenu;
-	&Header::openbox('100%', 'left', $Lang::tr{'fwhost addservicegrp'});
+	&Header::openbox('100%', 'left', _('Add New Service Group'));
 	$fwhostsettings{'oldsrvgrpremark'}=$fwhostsettings{'SRVGRP_REMARK'};
 	$fwhostsettings{'oldsrvgrpname'}=$fwhostsettings{'SRVGRP_NAME'};
 	if ($fwhostsettings{'updatesrvgrp'} eq ''){
 		print<<END;
 		<table width='100%' border='0'><form method='post'>
-		<tr><td width='10%'>$Lang::tr{'fwhost addgrpname'}</td><td><input type='text' name='SRVGRP_NAME' value='$fwhostsettings{'SRVGRP_NAME'}' size='24'></td></tr>
-		<tr><td width='10%'>$Lang::tr{'remark'}:</td><td><input type='text' name='SRVGRP_REMARK' value='$fwhostsettings{'SRVGRP_REMARK'}' style='width: 98%;'></td></tr>
+		<tr><td width='10%'>@{[ _('Group Name:') ]}</td><td><input type='text' name='SRVGRP_NAME' value='$fwhostsettings{'SRVGRP_NAME'}' size='24'></td></tr>
+		<tr><td width='10%'>@{[ _('Remark:') ]}</td><td><input type='text' name='SRVGRP_REMARK' value='$fwhostsettings{'SRVGRP_REMARK'}' style='width: 98%;'></td></tr>
 		<tr><td colspan='2'><br></tr>
 		</table>
 END
 	}else{
 		print<<END;
 		<table width='100%'><form method='post' style='display:inline'>
-		<tr><td width='10%'>$Lang::tr{'fwhost addgrpname'}</td><td width='20%'><input type='text' name='srvgrp' value='$fwhostsettings{'SRVGRP_NAME'}' size='14'></td><td align='left'><input type='submit' value='$Lang::tr{'fwhost change'}'><input type='hidden' name='oldsrvgrpname' value='$fwhostsettings{'oldsrvgrpname'}'><input type='hidden' name='ACTION' value='changesrvgrpname'></td><td width='3%'></td></form></tr>
+		<tr><td width='10%'>@{[ _('Group Name:') ]}</td><td width='20%'><input type='text' name='srvgrp' value='$fwhostsettings{'SRVGRP_NAME'}' size='14'></td><td align='left'><input type='submit' value='@{[ _('Modify') ]}'><input type='hidden' name='oldsrvgrpname' value='$fwhostsettings{'oldsrvgrpname'}'><input type='hidden' name='ACTION' value='changesrvgrpname'></td><td width='3%'></td></form></tr>
 		<tr>
 			<form method='post'>
 				<td width='10%'>
-					$Lang::tr{'remark'}:
+					@{[ _('Remark:') ]}
 				</td>
 				<td colspan='2'>
 					<input type='text' name='newsrvrem'  value='$fwhostsettings{'SRVGRP_REMARK'}' style='width:98%;'>
 				</td>
 				<td align='right'>
-					<input type='submit' value='$Lang::tr{'fwhost change'}'>
+					<input type='submit' value='@{[ _('Modify') ]}'>
 					<input type='hidden' name='oldsrvrem' value='$fwhostsettings{'oldsrvgrpremark'}'>
 					<input type='hidden' name='srvgrp' value='$fwhostsettings{'SRVGRP_NAME'}'>
 					<input type='hidden' name='ACTION' value='changesrvgrpremark' >
@@ -1889,17 +1889,17 @@ END
 	if($fwhostsettings{'updatesrvgrp'} eq 'on'){
 	print<<END;
 	<form method='post'><input type='hidden' name='SRVGRP_REMARK' value='$fwhostsettings{'SRVGRP_REMARK'}'><input type='hidden' name='SRVGRP_NAME' value='$fwhostsettings{'SRVGRP_NAME'}'><table border='0' width='100%'>
-	<tr><td width='10%' nowrap='nowrap'>$Lang::tr{'add'}: </td><td><select name='CUST_SRV' style='min-width:185px;'>
+	<tr><td width='10%' nowrap='nowrap'>@{[ _('Add:') ]} </td><td><select name='CUST_SRV' style='min-width:185px;'>
 END
 	&General::readhasharray("$configsrv", \%customservice);
 	#Protocols for use in servicegroups
-	print "<optgroup label='$Lang::tr{'fwhost cust service'}'>";
+	print "<optgroup label='@{[ _('Services', 'firewall') ]}'>";
 	foreach my $key (sort { ncmp($customservice{$a}[0],$customservice{$b}[0]) } keys %customservice)
 	{
 		print "<option>$customservice{$key}[0]</option>";
 	}
 	print "</optgroup>";
-	print "<optgroup label='$Lang::tr{'protocol'}'>";
+	print "<optgroup label='@{[ _('Protocol') ]}'>";
 	print "<option>GRE</option>";
 	print "<option>AH</option>";
 	print "<option>ESP</option>";
@@ -1916,7 +1916,7 @@ END
 	}
 	print<<END;
 	<table width='100%'>
-	<tr><td align='right'><input type='submit' value='$Lang::tr{'add'}' style='min-width:100px;' /><input type='hidden' name='updatesrvgrp' value='$fwhostsettings{'updatesrvgrp'}'><input type='hidden' name='oldsrvgrpremark' value='$fwhostsettings{'oldsrvgrpremark'}'><input type='hidden' name='ACTION' value='saveservicegrp' ></form><form style='display:inline;' method='post'><input type='submit' value='$Lang::tr{'fwhost back'}' style='min-width:100px;'></td></tr>
+	<tr><td align='right'><input type='submit' value='@{[ _('Add') ]}' style='min-width:100px;' /><input type='hidden' name='updatesrvgrp' value='$fwhostsettings{'updatesrvgrp'}'><input type='hidden' name='oldsrvgrpremark' value='$fwhostsettings{'oldsrvgrpremark'}'><input type='hidden' name='ACTION' value='saveservicegrp' ></form><form style='display:inline;' method='post'><input type='submit' value='@{[ _('Back') ]}' style='min-width:100px;'></td></tr>
 	</table></form>
 END
 	&Header::closebox();
@@ -1925,7 +1925,7 @@ END
 sub viewtablenet
 {
 	if(! -z $confignet){
-		&Header::openbox('100%', 'left', $Lang::tr{'fwhost cust net'});
+		&Header::openbox('100%', 'left', _('Networks'));
 		&General::readhasharray("$confignet", \%customnetwork);
 		&General::readhasharray("$configgrp", \%customgrp);
 		&General::readhasharray("$fwconfigfwd", \%fwfwd);
@@ -1934,11 +1934,11 @@ sub viewtablenet
 
 		if (!keys %customnetwork)
 		{
-			print "<center><b>$Lang::tr{'fwhost empty'}</b>";
+			print "<center><b>@{[ _('No Rules Defined') ]}</b>";
 		}else{
 			print<<END;
 			<table width='100%' cellspacing='0' class='tbl'>
-			<tr><th align='center'><b>$Lang::tr{'name'}</b></th><th align='center'><b>$Lang::tr{'fwhost netaddress'}</b></th><th align='center'><b>$Lang::tr{'remark'}</b></th><th align='center'><b>$Lang::tr{'used'}</b></th><th></th><th width='3%'></th></tr>
+			<tr><th align='center'><b>@{[ _('Name') ]}</b></th><th align='center'><b>@{[ _('Network Address') ]}</b></th><th align='center'><b>@{[ _('Remark') ]}</b></th><th align='center'><b>@{[ _('Used') ]}</b></th><th></th><th width='3%'></th></tr>
 END
 		}
 		my $count=0;
@@ -1956,12 +1956,12 @@ END
 				$col="bgcolor='$color{'color22'}'";
 				print" <tr>";
 			}
-			my $colnet="$customnetwork{$key}[1]/".&General::subtocidr($customnetwork{$key}[2]);
+			my $colnet="$customnetwork{$key}[1]/".&Network::convert_netmask2prefix($customnetwork{$key}[2]);
 			my $netcount=&getnetcount($customnetwork{$key}[0]);
 			my $netusedin=&getusedin($customnetwork{$key}[0]);
 			print"<td width='20%' $col><form method='post'>$customnetwork{$key}[0]</td><td width='15%' align='center' $col>".&getcolor($colnet)."</td><td width='40%' $col>$customnetwork{$key}[3]</td><td align='center' $col><span title='$netusedin'>$netcount x</span></td>";
 			print<<END;
-			<td width='1%' $col><input type='image' src='/images/edit.gif' align='middle' alt='$Lang::tr{'edit'}' title='$Lang::tr{'edit'}' />
+			<td width='1%' $col><input type='image' src='/images/edit.gif' align='middle' alt='@{[ _('Edit') ]}' title='@{[ _('Edit') ]}' />
 			<input type='hidden' name='ACTION' value='editnet'>
 			<input type='hidden' name='HOSTNAME' value='$customnetwork{$key}[0]' />
 			<input type='hidden' name='IP' value='$customnetwork{$key}[1]' />
@@ -1971,7 +1971,7 @@ END
 END
 			if($netcount == '0')
 			{
-				print"<td width='1%' $col><form method='post'><input type='image' src='/images/delete.gif' align='middle' alt='$Lang::tr{'delete'}' title='$Lang::tr{'delete'}' /><input type='hidden' name='ACTION' value='delnet' /><input type='hidden' name='key' value='$customnetwork{$key}[0]' /></td></form></tr>";
+				print"<td width='1%' $col><form method='post'><input type='image' src='/images/delete.gif' align='middle' alt='@{[ _('Delete') ]}' title='@{[ _('Delete') ]}' /><input type='hidden' name='ACTION' value='delnet' /><input type='hidden' name='key' value='$customnetwork{$key}[0]' /></td></form></tr>";
 			}else{
 				print"<td $col></td></tr>";
 			}
@@ -1989,7 +1989,7 @@ sub getcolor
 		my $scidr;
 		my $tdcolor='';
 		#Check if MAC
-		if (&General::validmac($c)){ return $c;}
+		if (&Network::valid_mac($c)){ return $c;}
 
 		#Check if we got a full IP with subnet then split it
 		if($c =~ /^(.*?)\/(.*?)$/){
@@ -1999,15 +1999,15 @@ sub getcolor
 		}
 
 		#Now check if IP is part of ORANGE,BLUE or GREEN
-		if ( &Header::orange_used() && &General::IpInSubnet($sip,$netsettings{'ORANGE_ADDRESS'},$netsettings{'ORANGE_NETMASK'})){
+		if ( &Network::is_zone_available("orange") && &Network::ip_address_in_network($sip, "$netsettings{'ORANGE_ADDRESS'}/$netsettings{'ORANGE_NETMASK'}")){
 			$tdcolor="<font style='color: $Header::colourorange;'>$c</font>";
 			return $tdcolor;
 		}
-		if ( &General::IpInSubnet($sip,$netsettings{'GREEN_ADDRESS'},$netsettings{'GREEN_NETMASK'})){
+		if ( &Network::ip_address_in_network($sip, "$netsettings{'GREEN_ADDRESS'}/$netsettings{'GREEN_NETMASK'}")){
 			$tdcolor="<font style='color: $Header::colourgreen;'>$c</font>";
 			return $tdcolor;
 		}
-		if ( &Header::blue_used() && &General::IpInSubnet($sip,$netsettings{'BLUE_ADDRESS'},$netsettings{'BLUE_NETMASK'})){
+		if ( &Network::is_zone_available("blue") && &Network::ip_address_in_network($sip, "$netsettings{'BLUE_ADDRESS'}/$netsettings{'BLUE_NETMASK'}")){
 			$tdcolor="<font style='color: $Header::colourblue;'>$c</font>";
 			return $tdcolor;
 		}
@@ -2027,7 +2027,7 @@ sub getcolor
 		foreach my $key (sort keys %ccdhost){
 			if ($ccdhost{$key}[3] eq 'net'){
 				my ($a,$b) = split("/",$ccdhost{$key}[11]);
-				if (&General::IpInSubnet($sip,$a,$b)){
+				if (&Network::ip_address_in_network($sip, "$a/$b")){
 					$tdcolor="<font style='color:$Header::colourovpn ;'>$c</font>";
 					return $tdcolor;
 				}
@@ -2036,7 +2036,7 @@ sub getcolor
 
 		#Check if IP is part of OpenVPN dynamic subnet
 		my ($a,$b) = split("/",$ovpnsettings{'DOVPN_SUBNET'});
-		if (&General::IpInSubnet($sip,$a,$b)){
+		if (&Network::ip_address_in_network($sip, "$a/$b")){
 			$tdcolor="<font style='color: $Header::colourovpn;'>$c</font>";
 			return $tdcolor;
 		}
@@ -2044,8 +2044,7 @@ sub getcolor
 		#Check if IP is part of OpenVPN static subnet
 		foreach my $key (sort keys %ccdnet){
 			my ($a,$b) = split("/",$ccdnet{$key}[1]);
-			$b =&General::iporsubtodec($b);
-			if (&General::IpInSubnet($sip,$a,$b)){
+			if (&Network::ip_address_in_network($sip, "$a/$b")){
 				$tdcolor="<font style='color: $Header::colourovpn;'>$c</font>";
 				return $tdcolor;
 			}
@@ -2054,8 +2053,7 @@ sub getcolor
 		#Check if IP is part of IPsec RW network
 		if ($ipsecsettings{'RW_NET'} ne ''){
 			my ($a,$b) = split("/",$ipsecsettings{'RW_NET'});
-			$b=&General::iporsubtodec($b);
-			if (&General::IpInSubnet($sip,$a,$b)){
+			if (&Network::ip_address_in_network($sip, "$a/$b")){
 				$tdcolor="<font style='color: $Header::colourvpn;'>$c</font>";
 				return $tdcolor;
 			}
@@ -2066,8 +2064,7 @@ sub getcolor
 			if ($ipsecconf{$key}[11]){
 				foreach my $ipsecsubitem (split(/\|/, $ipsecconf{$key}[11])) {
 					my ($a,$b) = split("/",$ipsecsubitem);
-					$b=&General::iporsubtodec($b);
-					if (&General::IpInSubnet($sip,$a,$b)){
+					if (&Network::ip_address_in_network($sip, "$a/$b")){
 						$tdcolor="<font style='color: $Header::colourvpn;'>$c</font>";
 						return $tdcolor;
 					}
@@ -2079,7 +2076,7 @@ sub getcolor
 sub viewtablehost
 {
 	if (! -z $confighost){
-		&Header::openbox('100%', 'left', $Lang::tr{'fwhost cust addr'});
+		&Header::openbox('100%', 'left', _('Hosts'));
 		&General::readhasharray("$confighost", \%customhost);
 		&General::readhasharray("$configccdnet", \%ccdnet);
 		&General::readhasharray("$configccdhost", \%ccdhost);
@@ -2089,11 +2086,11 @@ sub viewtablehost
 		&General::readhasharray("$configgrp", \%customgrp);
 		if (!keys %customhost)
 		{
-			print "<center><b>$Lang::tr{'fwhost empty'}</b>";
+			print "<center><b>@{[ _('No Rules Defined') ]}</b>";
 		}else{
 		print<<END;
 		<table width='100%' cellspacing='0' class='tbl'>
-		<tr><th align='center'><b>$Lang::tr{'name'}</b></th><th align='center'><b>$Lang::tr{'fwhost ip_mac'}</b></th><th align='center'><b>$Lang::tr{'remark'}</b></th><th align='center'><b>$Lang::tr{'used'}</b></th><th></th><th width='3%'></th></tr>
+		<tr><th align='center'><b>@{[ _('Name') ]}</b></th><th align='center'><b>@{[ _('IP/MAC Address') ]}</b></th><th align='center'><b>@{[ _('Remark') ]}</b></th><th align='center'><b>@{[ _('Used') ]}</b></th><th></th><th width='3%'></th></tr>
 END
 	}
 		my $count=0;
@@ -2117,7 +2114,7 @@ END
 			my $color = &getcolor($ip);
 			print <<END;
 			<td width='20%' $col>$customhost{$key}[0]</td><td width='20%' align='center' $col >$color</td><td width='50%' align='left' $col>$customhost{$key}[3]</td><td align='center' $col><span title="$hostusedin">$hostcount x</span></td>
-			<td width='1%' $col><form method='post'><input type='image' src='/images/edit.gif' align='middle' alt='$Lang::tr{'edit'}' title='$Lang::tr{'edit'}' />
+			<td width='1%' $col><form method='post'><input type='image' src='/images/edit.gif' align='middle' alt='@{[ _('Edit') ]}' title='@{[ _('Edit') ]}' />
 			<input type='hidden' name='ACTION' value='edithost' />
 			<input type='hidden' name='HOSTNAME' value='$customhost{$key}[0]' />
 			<input type='hidden' name='IP' value='$ip' />
@@ -2127,7 +2124,7 @@ END
 END
 			if($hostcount == '0')
 			{
-				print"<td width='1%' $col><form method='post'><input type='image' src='/images/delete.gif' align='middle' alt='$Lang::tr{'delete'}' title='$Lang::tr{'delete'}' /><input type='hidden' name='ACTION' value='delhost' /><input type='hidden' name='key' value='$customhost{$key}[0]' /></td></form></tr>";
+				print"<td width='1%' $col><form method='post'><input type='image' src='/images/delete.gif' align='middle' alt='@{[ _('Delete') ]}' title='@{[ _('Delete') ]}' /><input type='hidden' name='ACTION' value='delhost' /><input type='hidden' name='key' value='$customhost{$key}[0]' /></td></form></tr>";
 			}else{
 				print"<td width='1%' $col></td></tr>";
 			}
@@ -2140,7 +2137,7 @@ END
 sub viewtablegrp
 {
 	if(! -z "$configgrp"){
-	&Header::openbox('100%', 'left', $Lang::tr{'fwhost cust grp'});
+	&Header::openbox('100%', 'left', _('Network/Host Groups'));
 	&General::readhasharray("$configgrp", \%customgrp);
 	&General::readhasharray("$configipsec", \%ipsecconf);
 	&General::readhasharray("$configccdhost", \%ccdhost);
@@ -2161,7 +2158,7 @@ sub viewtablegrp
 	my %hash;
 	if (!keys %customgrp)
 	{
-		print "<center><b>$Lang::tr{'fwhost err emptytable'}</b>";
+		print "<center><b>@{[ _('No entries in this group') ]}</b>";
 	}else{
 		#get all groups in a hash
 		foreach my $key (sort { ncmp($customgrp{$a}[0],$customgrp{$b}[0]) } sort { ncmp($customgrp{$a}[2],$customgrp{$b}[2]) } keys %customgrp){
@@ -2184,21 +2181,21 @@ sub viewtablegrp
 					}
 				}
 				$number=1;
-				if ($customgrp{$key}[2] eq "none"){$customgrp{$key}[2]=$Lang::tr{'fwhost err emptytable'};}
+				if ($customgrp{$key}[2] eq "none"){$customgrp{$key}[2]=_('No entries in this group');}
 				$grpname=$customgrp{$key}[0];
 				$remark="$customgrp{$key}[1]";
 				if($count gt 1){ print"</table>";$count=1;}
 				print "<br><b><u>$grpname</u></b>&nbsp; &nbsp;";
-				print " <b>$Lang::tr{'remark'}:</b>&nbsp $remark &nbsp " if ($remark ne '');
+				print " <b>@{[ _('Remark:') ]}</b>&nbsp $remark &nbsp " if ($remark ne '');
 				my $netgrpcount=&getnetcount($grpname);
 				my $groupusedin=&getusedin($grpname);
-				print "<b>$Lang::tr{'used'}:</b> <span title='$groupusedin'>$netgrpcount x</span>";
+				print "<b>@{[ _('Used:') ]}</b> <span title='$groupusedin'>$netgrpcount x</span>";
 				if($netgrpcount == '0')
 				{
-					print"<form method='post' style='display:inline'><input type='image' src='/images/delete.gif' alt='$Lang::tr{'delete'}' title='$Lang::tr{'delete'}' align='right' /><input type='hidden' name='grp_name' value='$grpname' ><input type='hidden' name='ACTION' value='delgrp'></form>";
+					print"<form method='post' style='display:inline'><input type='image' src='/images/delete.gif' alt='@{[ _('Delete') ]}' title='@{[ _('Delete') ]}' align='right' /><input type='hidden' name='grp_name' value='$grpname' ><input type='hidden' name='ACTION' value='delgrp'></form>";
 				}
-				print"<form method='post' style='display:inline'><input type='image' src='/images/edit.gif' alt='$Lang::tr{'edit'}' title='$Lang::tr{'edit'}' align='right' /><input type='hidden' name='grp_name' value='$grpname' ><input type='hidden' name='remark' value='$remark' ><input type='hidden' name='ACTION' value='editgrp'></form>";
-				print"<table width='100%' cellspacing='0' class='tbl'><tr><th align='center'><b>$Lang::tr{'name'}</b></th><th align='center'><b>$Lang::tr{'fwhost ip_mac'}</b></th><th align='center' width='25%'><b>$Lang::tr{'fwhost type'}</th><th></th></tr>";
+				print"<form method='post' style='display:inline'><input type='image' src='/images/edit.gif' alt='@{[ _('Edit') ]}' title='@{[ _('Edit') ]}' align='right' /><input type='hidden' name='grp_name' value='$grpname' ><input type='hidden' name='remark' value='$remark' ><input type='hidden' name='ACTION' value='editgrp'></form>";
+				print"<table width='100%' cellspacing='0' class='tbl'><tr><th align='center'><b>@{[ _('Name') ]}</b></th><th align='center'><b>@{[ _('IP/MAC Address') ]}</b></th><th align='center' width='25%'><b>@{[ _('Type') ]}</th><th></th></tr>";
 			}
 			my $col='';
 			if ( ($fwhostsettings{'ACTION'} eq 'editgrp' || $fwhostsettings{'update'} ne '') && $fwhostsettings{'grp_name'} eq $customgrp{$key}[0]) {
@@ -2216,6 +2213,16 @@ sub viewtablegrp
 				print"<tr>";
 				$col="bgcolor='${Header::colouryellow}'";
 			}
+			my %types = (
+				'Standard Network'              => _('Standard Network'),
+				'Custom Network'                => _('Network'),
+				'Custom Host'                   => _('Host'),
+				'OpenVPN static network'        => _('OpenVPN Static Network'),
+				'OpenVPN static host'           => _('OpenVPN Static Host'),
+				'OpenVPN N-2-N'                 => _('OpenVPN Net-to-Net'),
+				'IpSec Host'                    => _('IPsec Host'),
+				'IpSec Network'                 => _('IPsec Network'),
+			);
 			print "<td width='39%' align='left' $col>";
 			if($customgrp{$key}[3] eq 'Standard Network'){
 				print &get_name($customgrp{$key}[2])."</td>";
@@ -2225,13 +2232,13 @@ sub viewtablegrp
 			}else{
 				print "$customgrp{$key}[2]</td>";
 			}
-			if ($ip eq '' && $customgrp{$key}[2] ne $Lang::tr{'fwhost err emptytable'}){
-				print "<td align='center' $col>$Lang::tr{'fwhost deleted'}</td><td align='center' $col>$Lang::tr{'fwhost '.$customgrp{$key}[3]}</td><td width='1%' $col><form method='post'>";
+			if ($ip eq '' && $customgrp{$key}[2] ne _('No entries in this group')){
+				print "<td align='center' $col>@{[ _('Deleted') ]}</td><td align='center' $col>$types{$customgrp{$key}[3]}</td><td width='1%' $col><form method='post'>";
 			}else{
-				print"<td align='center' $col>".&getcolor($ip)."</td><td align='center' $col>$Lang::tr{'fwhost '.$customgrp{$key}[3]}</td><td width='1%' $col><form method='post'>";
+				print"<td align='center' $col>".&getcolor($ip)."</td><td align='center' $col>$types{$customgrp{$key}[3]}</td><td width='1%' $col><form method='post'>";
 			}
 			if ($delflag > 0 && $ip ne ''){
-				print"<input type='image' src='/images/delete.gif' align='middle' alt='$Lang::tr{'delete'}' title='$Lang::tr{'delete'}' />";
+				print"<input type='image' src='/images/delete.gif' align='middle' alt='@{[ _('Delete') ]}' title='@{[ _('Delete') ]}' />";
 				#check if this group has only one entry
 				foreach my $key2 (keys %hash) {
 					if ($hash{$key2}<2 && $key2 eq $customgrp{$key}[0]){
@@ -2256,7 +2263,7 @@ sub viewtablelocationgrp
 		return;
 	}
 
-	&Header::openbox('100%', 'left', $Lang::tr{'fwhost cust locationgrp'});
+	&Header::openbox('100%', 'left', _('Location Groups'));
 	&General::readhasharray("$configlocationgrp", \%customlocationgrp);
 	&General::readhasharray("$fwconfigfwd", \%fwfwd);
 	&General::readhasharray("$fwconfiginp", \%fwinp);
@@ -2274,7 +2281,7 @@ sub viewtablelocationgrp
 
 	# If there are no groups we are finished here.
 	if (!keys %customlocationgrp) {
-		print "<center><b>$Lang::tr{'fwhost err emptytable'}</b>";
+		print "<center><b>@{[ _('No entries in this group') ]}</b>";
 		return;
 	}
 
@@ -2326,16 +2333,16 @@ sub viewtablelocationgrp
 
 			# Display groups header.
 			print "<br><b><u>$grpname</u></b>&nbsp; &nbsp;\n";
-			print "<b>$Lang::tr{'remark'}:</b>&nbsp $remark &nbsp\n" if ($remark ne '');
+			print "<b>@{[ _('Remark:') ]}</b>&nbsp $remark &nbsp\n" if ($remark ne '');
 
 			# Get group count.
 			my $locationgrpcount=&getlocationcount($grpname);
 			my $locationusedin=&getlocusedin($grpname);
-			print "<b>$Lang::tr{'used'}:</b> <span title='$locationusedin'>$locationgrpcount x</span>";
+			print "<b>@{[ _('Used:') ]}</b> <span title='$locationusedin'>$locationgrpcount x</span>";
 			# Only display delete icon, if the group is not used by a firewall rule.
 			if($locationgrpcount == '0') {
 				print"<form method='post' style='display:inline'>\n";
-				print"<input type='image' src='/images/delete.gif' alt='$Lang::tr{'delete'}' title='$Lang::tr{'delete'}' align='right' />\n";
+				print"<input type='image' src='/images/delete.gif' alt='@{[ _('Delete') ]}' title='@{[ _('Delete') ]}' align='right' />\n";
 				print"<input type='hidden' name='grp_name' value='$grpname' >\n";
 				print"<input type='hidden' name='ACTION' value='dellocationgrp'>\n";
 				print"</form>";
@@ -2344,7 +2351,7 @@ sub viewtablelocationgrp
 			# Icon for group editing.
 print <<END;
 			<form method='post' style='display:inline'>
-				<input type='image' src='/images/edit.gif' alt='$Lang::tr{'edit'}' title='$Lang::tr{'edit'}' align='right'/>
+				<input type='image' src='/images/edit.gif' alt='@{[ _('Edit') ]}' title='@{[ _('Edit') ]}' align='right'/>
 				<input type='hidden' name='grp_name' value='$grpname' >
 				<input type='hidden' name='remark' value='$remark' >
 				<input type='hidden' name='ACTION' value='editlocationgrp'>
@@ -2357,15 +2364,15 @@ END
 print <<END;
 				<tr>
 					<td width='10%' align='center'>
-						<b>$Lang::tr{'flag'}</b>
+						<b>@{[ _('Flag') ]}</b>
 					</td>
 
 					<td width='10%'align='center'>
-						<b>$Lang::tr{'countrycode'}</b>
+						<b>@{[ _('Code') ]}</b>
 					</td>
 
 					<td width='70%'align='left'>
-						<b>$Lang::tr{'country'}</b>
+						<b>@{[ _('Country') ]}</b>
 					</td>
 
 					<td width='10%' align='right'></td>
@@ -2376,7 +2383,7 @@ END
 
 		# Check if our group contains any entries.
 		if ($country_code eq "none") {
-			print "<tr><td>$Lang::tr{'fwhost err emptytable'}</td></tr>\n";
+			print "<tr><td>@{[ _('No entries in this group') ]}</td></tr>\n";
 		} else {
 			# Check if we are currently editing a group and assign column backgound colors.
 			my $col='';
@@ -2413,7 +2420,7 @@ END
 			print "<td align='right' width='1%' $col><form method='post'>\n";
 
 			if ($delflag > 0){
-				print"<input type='image' src='/images/delete.gif' align='middle' alt='$Lang::tr{'delete'}' title='$Lang::tr{'delete'}'/>\n";
+				print"<input type='image' src='/images/delete.gif' align='middle' alt='@{[ _('Delete') ]}' title='@{[ _('Delete') ]}'/>\n";
 
 				# Check if this group only has a single entry.
 				foreach my $key2 (keys %hash) {
@@ -2444,7 +2451,7 @@ sub viewtableservice
 	my $srvcount;
 	if(! -z "$configsrv")
 	{
-		&Header::openbox('100%', 'left', $Lang::tr{'fwhost services'});
+		&Header::openbox('100%', 'left', _('Services:'));
 		&General::readhasharray("$configsrv", \%customservice);
 		&General::readhasharray("$configsrvgrp", \%customservicegrp);
 		&General::readhasharray("$fwconfigfwd", \%fwfwd);
@@ -2452,7 +2459,7 @@ sub viewtableservice
 		&General::readhasharray("$fwconfigout", \%fwout);
 		print<<END;
 			<table width='100%' cellspacing='0' class='tbl'>
-			<tr><th align='center'><b>$Lang::tr{'fwhost srv_name'}</b></th><th align='center'><b>$Lang::tr{'fwhost prot'}</b></th><th align='center'><b>$Lang::tr{'fwhost port'}</b></th><th align='center'><b>ICMP</b></th><th align='center'><b>$Lang::tr{'fwhost used'}</b></th><th></th><th width='3%'></th></tr>
+			<tr><th align='center'><b>@{[ _('Service Name') ]}</b></th><th align='center'><b>@{[ _('Protocol') ]}</b></th><th align='center'><b>@{[ _('Port(s)') ]}</b></th><th align='center'><b>ICMP</b></th><th align='center'><b>@{[ _('Used') ]}</b></th><th></th><th width='3%'></th></tr>
 END
 		my $col='';
 		foreach my $key (sort { ncmp($customservice{$a}[0],$customservice{$b}[0])} keys %customservice)
@@ -2474,11 +2481,11 @@ END
 			#Neuer count
 			$srvcount=&getsrvcount($customservice{$key}[0]);
 			my $serviceusedin=&getsrvusedin($customservice{$key}[0]);
-			if($customservice{$key}[3] eq 'All ICMP-Types'){print $Lang::tr{'fwdfw all icmp'};}
+			if($customservice{$key}[3] eq 'All ICMP-Types'){print _('All ICMP Types');}
 			elsif($customservice{$key}[3] ne 'BLANK'){print $customservice{$key}[3];}
 			print<<END;
 			</td><td align='center' $col><span title='$serviceusedin'>$srvcount x</span></td>
-			<td width='1%' $col><form method='post'><input type='image' src='/images/edit.gif' align='middle' alt='$Lang::tr{'edit'}' title='$Lang::tr{'edit'}' /><input type='hidden' name='ACTION' value='editservice' />
+			<td width='1%' $col><form method='post'><input type='image' src='/images/edit.gif' align='middle' alt='@{[ _('Edit') ]}' title='@{[ _('Edit') ]}' /><input type='hidden' name='ACTION' value='editservice' />
 			<input type='hidden' name='SRV_NAME' value='$customservice{$key}[0]' />
 			<input type='hidden' name='SRV_PORT' value='$customservice{$key}[1]' />
 			<input type='hidden' name='PROT' value='$customservice{$key}[2]' />
@@ -2486,7 +2493,7 @@ END
 END
 			if ($srvcount eq '0')
 			{
-				print"<td width='1%' $col><form method='post'><input type='image' src='/images/delete.gif' align='middle' alt='$Lang::tr{'delete'}' title='$Lang::tr{'delete'}' /><input type='hidden' name='ACTION' value='delservice' /><input type='hidden' name='SRV_NAME' value='$customservice{$key}[0]'></td></tr></form>";
+				print"<td width='1%' $col><form method='post'><input type='image' src='/images/delete.gif' align='middle' alt='@{[ _('Delete') ]}' title='@{[ _('Delete') ]}' /><input type='hidden' name='ACTION' value='delservice' /><input type='hidden' name='SRV_NAME' value='$customservice{$key}[0]'></td></tr></form>";
 			}else{
 				print"<td $col></td></tr>";
 			}
@@ -2511,7 +2518,7 @@ sub viewtableservicegrp
 	my @counter;
 	my %hash;
 	if (! -z $configsrvgrp){
-		&Header::openbox('100%', 'left', $Lang::tr{'fwhost cust srvgrp'});
+		&Header::openbox('100%', 'left', _('Service Groups'));
 		&General::readhasharray("$configsrvgrp", \%customservicegrp);
 		&General::readhasharray("$configsrv", \%customservice);
 		&General::readhasharray("$fwconfigfwd", \%fwfwd);
@@ -2541,22 +2548,22 @@ sub viewtableservicegrp
 				}
 				$grpname=$customservicegrp{$key}[0];
 				if ($customservicegrp{$key}[2] eq "none"){
-					$customservicegrp{$key}[2]=$Lang::tr{'fwhost err emptytable'};
+					$customservicegrp{$key}[2]=_('No entries in this group');
 					$port='';
 					$protocol='';
 				}
 				$remark="$customservicegrp{$key}[1]";
 				if($count >0){print"</table>";$count=1;}
 				print "<br><b><u>$grpname</u></b>&nbsp; &nbsp; ";
-				print "<b>$Lang::tr{'remark'}:</b>&nbsp; $remark " if ($remark ne '');
+				print "<b>@{[ _('Remark:') ]}</b>&nbsp; $remark " if ($remark ne '');
 				my $srvgrpusedin=&getsrvusedin($customservicegrp{$key}[0]);
-				print "&nbsp; <b>$Lang::tr{'used'}:</b> <span title='$srvgrpusedin'>$grpcount x</span>";
+				print "&nbsp; <b>@{[ _('Used:') ]}</b> <span title='$srvgrpusedin'>$grpcount x</span>";
 				if($grpcount == '0')
 				{
-					print"<form method='post' style='display:inline'><input type='image' src='/images/delete.gif' alt='$Lang::tr{'delete'}' title='$Lang::tr{'delete'}' align='right' /><input type='hidden' name='SRVGRP_NAME' value='$grpname' ><input type='hidden' name='ACTION' value='delservicegrp'></form>";
+					print"<form method='post' style='display:inline'><input type='image' src='/images/delete.gif' alt='@{[ _('Delete') ]}' title='@{[ _('Delete') ]}' align='right' /><input type='hidden' name='SRVGRP_NAME' value='$grpname' ><input type='hidden' name='ACTION' value='delservicegrp'></form>";
 				}
-				print"<form method='post' style='display:inline'><input type='image' src='/images/edit.gif' alt='$Lang::tr{'edit'}' title='$Lang::tr{'edit'}' align='right' /><input type='hidden' name='SRVGRP_NAME' value='$grpname' ><input type='hidden' name='SRVGRP_REMARK' value='$remark' ><input type='hidden' name='ACTION' value='editservicegrp'></form>";
-				print"<table width='100%' cellspacing='0' class='tbl'><tr><th align='center'><b>Name</b></th><th align='center'><b>$Lang::tr{'port'}</b></th><th align='center' width='25%'><b>$Lang::tr{'fwhost prot'}</th><th></th></tr>";
+				print"<form method='post' style='display:inline'><input type='image' src='/images/edit.gif' alt='@{[ _('Edit') ]}' title='@{[ _('Edit') ]}' align='right' /><input type='hidden' name='SRVGRP_NAME' value='$grpname' ><input type='hidden' name='SRVGRP_REMARK' value='$remark' ><input type='hidden' name='ACTION' value='editservicegrp'></form>";
+				print"<table width='100%' cellspacing='0' class='tbl'><tr><th align='center'><b>Name</b></th><th align='center'><b>@{[ _('Port') ]}</b></th><th align='center' width='25%'><b>@{[ _('Protocol') ]}</th><th></th></tr>";
 			}
 			if( $fwhostsettings{'SRVGRP_NAME'} eq $customservicegrp{$key}[0]) {
 				print"<tr>";
@@ -2569,7 +2576,7 @@ sub viewtableservicegrp
 				$col="bgcolor='$color{'color22'}'";
 			}
 			#make lines yellow if it is a dummy entry
-			if ($customservicegrp{$key}[2] eq $Lang::tr{'fwhost err emptytable'}){
+			if ($customservicegrp{$key}[2] eq _('No entries in this group')){
 				print"<tr>";
 				$col="bgcolor='${Header::colouryellow}'";
 			}
@@ -2577,12 +2584,12 @@ sub viewtableservicegrp
 			if ($customservicegrp{$key}[2] ne 'TCP' || $customservicegrp{$key}[2] ne 'UDP' || $customservicegrp{$key}[2] ne 'ICMP'){
 				$port='-';
 			}
-			if ($customservicegrp{$key}[2] eq 'GRE'){$protocol='GRE';$customservicegrp{$key}[2]="$Lang::tr{'protocol'} GRE";}
-			if ($customservicegrp{$key}[2] eq 'ESP'){$protocol='ESP';$customservicegrp{$key}[2]="$Lang::tr{'protocol'} ESP";}
-			if ($customservicegrp{$key}[2] eq 'AH'){$protocol='AH';$customservicegrp{$key}[2]="$Lang::tr{'protocol'} AH";}
-			if ($customservicegrp{$key}[2] eq 'IGMP'){$protocol='IGMP';$customservicegrp{$key}[2]="$Lang::tr{'protocol'} IGMP";}
-			if ($customservicegrp{$key}[2] eq 'IPIP'){$protocol='IPIP';$customservicegrp{$key}[2]="$Lang::tr{'protocol'} IPIP";}
-			if ($customservicegrp{$key}[2] eq 'IPV6'){$protocol='IPV6';$customservicegrp{$key}[2]="$Lang::tr{'protocol'} IPv6 encapsulation";}
+			if ($customservicegrp{$key}[2] eq 'GRE'){$protocol='GRE';$customservicegrp{$key}[2]="@{[ _('Protocol') ]} GRE";}
+			if ($customservicegrp{$key}[2] eq 'ESP'){$protocol='ESP';$customservicegrp{$key}[2]="@{[ _('Protocol') ]} ESP";}
+			if ($customservicegrp{$key}[2] eq 'AH'){$protocol='AH';$customservicegrp{$key}[2]="@{[ _('Protocol') ]} AH";}
+			if ($customservicegrp{$key}[2] eq 'IGMP'){$protocol='IGMP';$customservicegrp{$key}[2]="@{[ _('Protocol') ]} IGMP";}
+			if ($customservicegrp{$key}[2] eq 'IPIP'){$protocol='IPIP';$customservicegrp{$key}[2]="@{[ _('Protocol') ]} IPIP";}
+			if ($customservicegrp{$key}[2] eq 'IPV6'){$protocol='IPV6';$customservicegrp{$key}[2]="@{[ _('Protocol') ]} IPv6 encapsulation";}
 			print "<td width='39%' $col>$customservicegrp{$key}[2]</td>";
 			foreach my $srv (sort keys %customservice){
 				if ($customservicegrp{$key}[2] eq $customservice{$srv}[0]){
@@ -2593,8 +2600,8 @@ sub viewtableservicegrp
 			}
 			print"<td align='center' $col>$port</td><td align='center' $col>$protocol</td><td width='1%' $col><form method='post'>";
 			if ($delflag gt '0'){
-				if ($customservicegrp{$key}[2] ne $Lang::tr{'fwhost err emptytable'}){
-					print"<input type='image' src='/images/delete.gif' align='middle' alt='$Lang::tr{'delete'}' title=$Lang::tr{'delete'} />";
+				if ($customservicegrp{$key}[2] ne _('No entries in this group')){
+					print"<input type='image' src='/images/delete.gif' align='middle' alt='@{[ _('Delete') ]}' title=@{[ _('Delete') ]} />";
 				}
 				#check if this group has only one entry
 				foreach my $key2 (keys %hash) {
@@ -2655,7 +2662,7 @@ sub checkip
 	my %hash=%{(shift)};
 	my $a=shift;
 	foreach my $key (keys %hash) {
-		if($hash{$key}[$a] eq $fwhostsettings{'IP'}."/".&General::iporsubtodec($fwhostsettings{'SUBNET'})){
+		if($hash{$key}[$a] eq $fwhostsettings{'IP'}."/".&Network::get_netmask("$fwhostsettings{'IP'}/$fwhostsettings{'SUBNET'}")){
 			return 0;
 		}
 	}
@@ -2667,19 +2674,19 @@ sub checkservicegroup
 	#check name
 	if ( ! &validhostname($fwhostsettings{'SRVGRP_NAME'}))
 	{
-		$errormessage.=$Lang::tr{'fwhost err name'}."<br>";
+		$errormessage.=_('Invalid name. Allowed characters: Upper- and lowercase letters, digits, space and dash.')."<br>";
 		return $errormessage;
 	}
 	#check empty selectbox
 	if (keys %customservice lt 1)
 	{
-		$errormessage.=$Lang::tr{'fwhost err groupempty'}."<br>";
+		$errormessage.=_('The selected group is empty')."<br>";
 	}
 	#check if name already exists
 	if ($fwhostsettings{'updatesrvgrp'} ne 'on'){
 		foreach my $key (keys %customservicegrp) {
 			if( $customservicegrp{$key}[0] eq $fwhostsettings{'SRVGRP_NAME'} ){
-				$errormessage.=$Lang::tr{'fwhost err grpexist'}."<br>";
+				$errormessage.=_('A group with the same name already exists')."<br>";
 
 			}
 		}
@@ -2687,7 +2694,7 @@ sub checkservicegroup
 	#check if service already exists in group
 	foreach my $key (keys %customservicegrp) {
 		if($customservicegrp{$key}[0] eq $fwhostsettings{'SRVGRP_NAME'} && $customservicegrp{$key}[2] eq $fwhostsettings{'CUST_SRV'} ){
-			$errormessage.=$Lang::tr{'fwhost err srvexist'}."<br>";
+			$errormessage.=_('This service already exists in the group')."<br>";
 		}
 	}
 	return $errormessage;
@@ -2722,7 +2729,7 @@ sub checkrulereload
 sub error
 {
 	if ($errormessage) {
-		&Header::openbox('100%', 'left', $Lang::tr{'error messages'});
+		&Header::openbox('100%', 'left', _('Error Messages'));
 		print "<class name='base'>$errormessage\n";
 		print "&nbsp;</class>\n";
 		&Header::closebox();
@@ -2731,7 +2738,7 @@ sub error
 sub hint
 {
 	if ($hint) {
-		&Header::openbox('100%', 'left', $Lang::tr{'fwhost hint'});
+		&Header::openbox('100%', 'left', _('Note'));
 		print "<class name='base'>$hint\n";
 		print "&nbsp;</class>\n";
 		&Header::closebox();
@@ -2837,10 +2844,10 @@ sub getlocusedin
 	# first set title if found
 	foreach my $key1 (keys %fwfwd) {
 		if($fwfwd{$key1}[4] eq $searchstring){
-			$fwfwtext = "$Lang::tr{'firewall rules'}:";
+			$fwfwtext = "@{[ _('Firewall Rules:') ]}";
 		}
 		if($fwfwd{$key1}[6] eq $searchstring){
-			$fwfwtext = "$Lang::tr{'firewall rules'}:";
+			$fwfwtext = "@{[ _('Firewall Rules:') ]}";
 		}
 	}
 	# then add rule numbers
@@ -2862,10 +2869,10 @@ sub getlocusedin
 	my $fwintext="";
 	foreach my $key2 (keys %fwinp) {
 		if($fwinp{$key2}[4] eq $searchstring){
-			$fwintext = "$Lang::tr{'incoming firewall access'}:";
+			$fwintext = "@{[ _('Incoming Firewall Access:') ]}";
 		}
 		if($fwinp{$key2}[6] eq $searchstring){
-			$fwintext = "$Lang::tr{'incoming firewall access'}:";
+			$fwintext = "@{[ _('Incoming Firewall Access:') ]}";
 		}
 	}
 	my @fwinrules = ();
@@ -2886,10 +2893,10 @@ sub getlocusedin
 	my $fwouttext="";
 	foreach my $key3 (keys %fwout) {
 		if($fwout{$key3}[4] eq $searchstring){
-			$fwouttext = "$Lang::tr{'outgoing firewall access'}:";
+			$fwouttext = "@{[ _('Outgoing Firewall Access:') ]}";
 		}
 		if($fwout{$key3}[6] eq $searchstring){
-			$fwouttext = "$Lang::tr{'outgoing firewall access'}:";
+			$fwouttext = "@{[ _('Outgoing Firewall Access:') ]}";
 		}
 	}
 	my @fwoutrules = ();
@@ -2973,7 +2980,7 @@ sub getusedin
 	my $servicegrouptext="";
 	foreach my $key (keys %customgrp) {
 		if($customgrp{$key}[2] eq $searchstring){
-			$servicegrouptext = "$Lang::tr{'fwhost cust grp'}:";
+			$servicegrouptext = "@{[ _('Network/Host Groups:') ]}";
 		}
 	}
 	foreach my $key (keys %customgrp) {
@@ -2986,10 +2993,10 @@ sub getusedin
 	# first set title if found
 	foreach my $key1 (keys %fwfwd) {
 		if($fwfwd{$key1}[4] eq $searchstring){
-			$fwfwtext = "$Lang::tr{'firewall rules'}:";
+			$fwfwtext = "@{[ _('Firewall Rules:') ]}";
 		}
 		if($fwfwd{$key1}[6] eq $searchstring){
-			$fwfwtext = "$Lang::tr{'firewall rules'}:";
+			$fwfwtext = "@{[ _('Firewall Rules:') ]}";
 		}
 	}
 	# then add rule numbers
@@ -3011,10 +3018,10 @@ sub getusedin
 	my $fwintext="";
 	foreach my $key2 (keys %fwinp) {
 		if($fwinp{$key2}[4] eq $searchstring){
-			$fwintext = "$Lang::tr{'incoming firewall access'}:";
+			$fwintext = "@{[ _('Incoming Firewall Access:') ]}";
 		}
 		if($fwinp{$key2}[6] eq $searchstring){
-			$fwintext = "$Lang::tr{'incoming firewall access'}:";
+			$fwintext = "@{[ _('Incoming Firewall Access:') ]}";
 		}
 	}
 	my @fwinrules = ();
@@ -3035,10 +3042,10 @@ sub getusedin
 	my $fwouttext="";
 	foreach my $key3 (keys %fwout) {
 		if($fwout{$key3}[4] eq $searchstring){
-			$fwouttext = "$Lang::tr{'outgoing firewall access'}:";
+			$fwouttext = "@{[ _('Outgoing Firewall Access:') ]}";
 		}
 		if($fwout{$key3}[6] eq $searchstring){
-			$fwouttext = "$Lang::tr{'outgoing firewall access'}:";
+			$fwouttext = "@{[ _('Outgoing Firewall Access:') ]}";
 		}
 	}
 	my @fwoutrules = ();
@@ -3116,7 +3123,7 @@ sub getsrvusedin
 	my $servicegrouptext="";
 	foreach my $key (keys %customservicegrp) {
 		if($customservicegrp{$key}[2] eq $searchstring){
-			$servicegrouptext = "$Lang::tr{'outgoing firewall access'}:";
+			$servicegrouptext = "@{[ _('Outgoing Firewall Access:') ]}";
 		}
 	}
 	foreach my $key (keys %customservicegrp) {
@@ -3128,7 +3135,7 @@ sub getsrvusedin
 	# first set title if found
 	foreach my $key1 (keys %fwfwd) {
 		if($fwfwd{$key1}[15] eq $searchstring){
-			$fwfwtext = "$Lang::tr{'firewall rules'}:";
+			$fwfwtext = "@{[ _('Firewall Rules:') ]}";
 		}
 	}
 	# then add rule numbers
@@ -3147,7 +3154,7 @@ sub getsrvusedin
 	my $fwintext="";
 	foreach my $key2 (keys %fwinp) {
 		if($fwinp{$key2}[15] eq $searchstring){
-			$fwintext = "$Lang::tr{'incoming firewall access'}:";
+			$fwintext = "@{[ _('Incoming Firewall Access:') ]}";
 		}
 	}
 	my @fwinrules = ();
@@ -3165,7 +3172,7 @@ sub getsrvusedin
 	my $fwouttext="";
 	foreach my $key3 (keys %fwout) {
 		if($fwout{$key3}[15] eq $searchstring){
-			$fwouttext = "$Lang::tr{'outgoing firewall access'}:";
+			$fwouttext = "@{[ _('Outgoing Firewall Access:') ]}";
 		}
 	}
 	my @fwoutrules = ();
@@ -3222,7 +3229,7 @@ sub plausicheck
 	#check hostname
 	if (!&validhostname($fwhostsettings{'HOSTNAME'}))
 	{
-		$errormessage=$errormessage.$Lang::tr{'fwhost err name'};
+		$errormessage=$errormessage._('Invalid name. Allowed characters: Upper- and lowercase letters, digits, space and dash.');
 		$fwhostsettings{'BLK_IP'}='readonly';
 		$fwhostsettings{'HOSTNAME'} = $fwhostsettings{'orgname'};
 		if ($fwhostsettings{'update'} eq 'on'){$fwhostsettings{'ACTION'}=$edit;}
@@ -3231,7 +3238,7 @@ sub plausicheck
 	&General::readhasharray("$configccdnet", \%ccdnet);
 	foreach my $key (keys %ccdnet) {
 		if($ccdnet{$key}[0] eq $fwhostsettings{'HOSTNAME'}){
-			$errormessage=$errormessage.$Lang::tr{'fwhost err isccdnet'};;
+			$errormessage=$errormessage._('This name is already used by an OpenVPN network');;
 			$fwhostsettings{'HOSTNAME'} = $fwhostsettings{'orgname'};
 			if ($fwhostsettings{'update'} eq 'on'){$fwhostsettings{'ACTION'}=$edit;}
 			last;
@@ -3241,9 +3248,9 @@ sub plausicheck
 	if ($fwhostsettings{'type'} ne 'mac'){
 		&General::readhasharray("$configccdnet", \%ccdnet);
 		foreach my $key (keys %ccdnet) {
-			my $test=(&General::getnetworkip($fwhostsettings{'IP'},&General::iporsubtocidr($fwhostsettings{'SUBNET'})))."/".$fwhostsettings{'SUBNET'};
+			my $test=(&Network::get_netaddress("$fwhostsettings{'IP'}/$fwhostsettings{'SUBNET'}"))."/".$fwhostsettings{'SUBNET'};
 			if($ccdnet{$key}[1] eq $test){
-				$errormessage=$errormessage.$Lang::tr{'fwhost err isccdipnet'};
+				$errormessage=$errormessage._('This IP address is already used by an OpenVPN network connection');
 				$fwhostsettings{'IP'} = $fwhostsettings{'orgip'};
 				$fwhostsettings{'SUBNET'} = $fwhostsettings{'orgsubnet'};
 				if ($fwhostsettings{'update'} eq 'on'){$fwhostsettings{'ACTION'}=$edit;}
@@ -3256,7 +3263,7 @@ sub plausicheck
 	foreach my $key (keys %ccdhost) {
 		my ($ip,$sub)=split(/\//,$ccdhost{$key}[33]);
 		if($ip eq $fwhostsettings{'IP'}){
-			$errormessage=$Lang::tr{'fwhost err isccdiphost'};
+			$errormessage=_('This IP address is already used by an OpenVPN client connection');
 			if ($fwhostsettings{'update'} eq 'on'){$fwhostsettings{'ACTION'}=$edit;}
 			last;
 		}
@@ -3266,7 +3273,7 @@ sub plausicheck
 	{
 		foreach my $key (keys %ccdhost) {
 			if($ccdhost{$key}[1] eq $fwhostsettings{'HOSTNAME'}){
-				$errormessage=$Lang::tr{'fwhost err isccdhost'};
+				$errormessage=_('This name is already used by an OpenVPN client connection');
 				$fwhostsettings{'IP'} = $fwhostsettings{'orgname'};
 				if ($fwhostsettings{'update'} eq 'on'){$fwhostsettings{'ACTION'}=$edit;}
 				last;
@@ -3277,28 +3284,28 @@ sub plausicheck
 	&General::readhasharray("$confignet", \%customnetwork);
 	if (!&checkname(\%customnetwork))
 	{
-		$errormessage=$errormessage."<br>".$Lang::tr{'fwhost err netexist'};
+		$errormessage=$errormessage."<br>"._('A network with the same name already exists');
 		$fwhostsettings{'HOSTNAME'} = $fwhostsettings{'orgname'};
 		if ($fwhostsettings{'update'} eq 'on'){$fwhostsettings{'ACTION'}=$edit;}
 	}
 	#check if network ip already exists
 	if (!&checkip(\%customnetwork,1))
 	{
-		$errormessage=$errormessage."<br>".$Lang::tr{'fwhost err net'};
+		$errormessage=$errormessage."<br>"._('Network/IP address already exists');
 		if ($fwhostsettings{'update'} eq 'on'){$fwhostsettings{'ACTION'}=$edit;}
 	}
 	#check if host with this name already exists
 	&General::readhasharray("$confighost", \%customhost);
 	if (!&checkname(\%customhost))
 	{
-		$errormessage.="<br>".$Lang::tr{'fwhost err hostexist'};
+		$errormessage.="<br>"._('A host with the same name already exists');
 		$fwhostsettings{'HOSTNAME'} = $fwhostsettings{'orgname'};
 		if ($fwhostsettings{'update'} eq 'on'){$fwhostsettings{'ACTION'}=$edit;}
 	}
 	#check if host with this ip already exists
 	if (!&checkip(\%customhost,2))
 	{
-		$errormessage=$errormessage."<br>".$Lang::tr{'fwhost err ipcheck'};
+		$errormessage=$errormessage."<br>"._('This IP address is already in use');
 	}
 	return;
 }
@@ -3541,14 +3548,14 @@ sub checkports
 	my %hash=%{(shift)};
 	#check empty fields
 	if ($fwhostsettings{'SRV_NAME'} eq '' ){
-		$errormessage=$Lang::tr{'fwhost err name1'};
+		$errormessage=_('Empty name.');
 	}
 	if ($fwhostsettings{'SRV_PORT'} eq '' && $fwhostsettings{'PROT'} ne 'ICMP'){
-		$errormessage=$Lang::tr{'fwhost err port'};
+		$errormessage=_('Port is empty');
 	}
 	#check valid name
 	if (! &validhostname($fwhostsettings{'SRV_NAME'})){
-		$errormessage="<br>".$Lang::tr{'fwhost err name'};
+		$errormessage="<br>"._('Invalid name. Allowed characters: Upper- and lowercase letters, digits, space and dash.');
 	}
 	#change dashes with :
 	$fwhostsettings{'SRV_PORT'}=~ tr/-/:/;
@@ -3568,7 +3575,7 @@ sub checkports
 	# a new service has to have a different name
 	foreach my $key (keys %hash){
 		if ($hash{$key}[0] eq $fwhostsettings{'SRV_NAME'}){
-			$errormessage = "<br>".$Lang::tr{'fwhost err srv exists'};
+			$errormessage = "<br>"._('A service with the same name already exists');
 			last;
 		}
 	}

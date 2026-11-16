@@ -24,7 +24,7 @@ package CONNSCHED;
 $CONNSCHED::maxprofiles = 5;
 
 @CONNSCHED::weekdays = ( 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun' );
-@CONNSCHED::weekdays_pr = ( 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday' );
+@CONNSCHED::weekdays_pr = ( _('Monday'), _('Tuesday'), _('Wednesday'), _('Thursday'), _('Friday'), _('Saturday'), _('Sunday') );
 
 %CONNSCHED::config;
 $CONNSCHED::configfile = "/var/ipfire/connscheduler/connscheduler.conf";
@@ -61,7 +61,7 @@ sub ReadConfig
     {
       if ( index($temp[6], $CONNSCHED::weekdays[$i]) != -1 )
       {
-        $weekdays_pr .= "$Lang::tr{$CONNSCHED::weekdays_pr[$i]} ";
+        $weekdays_pr .= "$CONNSCHED::weekdays_pr[$i] ";
       }
     }
 

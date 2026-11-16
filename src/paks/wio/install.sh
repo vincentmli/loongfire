@@ -28,4 +28,3 @@ restore_backup ${NAME}
 chown -R nobody.nobody /var/ipfire/wio
 chown -R nobody.nobody /var/log/wio
 
-/usr/local/bin/update-lang-cache

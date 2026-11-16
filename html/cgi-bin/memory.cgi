@@ -36,20 +36,20 @@ my %mainsettings = ();
 &General::readhash("/srv/web/ipfire/html/themes/ipfire/include/colors.txt", \%color);
 
 &Header::showhttpheaders();
-&Header::openpage($Lang::tr{'memory information'}, 1, '');
+&Header::openpage(_('Memory Information'), 1, '');
 &Header::openbigbox('100%', 'left');
 
-&Header::openbox('100%', 'center', "Memory $Lang::tr{'graph'}");
+&Header::openbox('100%', 'center', "Memory @{[ _('Graph') ]}");
 &Graphs::makegraphbox("memory.cgi","memory","day");
 &Header::closebox();
 
 if (-f "$mainsettings{'RRDLOG'}/collectd/localhost/swap") {
-	&Header::openbox('100%', 'center', "Swap $Lang::tr{'graph'}");
+	&Header::openbox('100%', 'center', "Swap @{[ _('Graph') ]}");
 	&Graphs::makegraphbox("memory.cgi","swap","day");
 	&Header::closebox();
 }
 
-&Header::openbox('100%', 'center', $Lang::tr{'memory'});
+&Header::openbox('100%', 'center', _('Memory'));
 print "<table width='95%' cellspacing='5'>";
 my $size=0;
 my $used=0;
@@ -60,17 +60,17 @@ my $buffers=0;
 my $cached=0;
 my $available=0;
 
-# output format: kibibytes, wide mode (buffers and cache in two columns)
-open(my $cmd_fh, "-|", '/usr/bin/free -k -w') or die $!;
+# output format: bytes, wide mode (buffers and cache in two columns)
+open(my $cmd_fh, "-|", '/usr/bin/free -b -w') or die $!;
 while(<$cmd_fh>){
 	if ($_ =~ m/^\s+total\s+used\s+free\s+shared\s+buffers\s+cache\s+available$/ ){
 		print <<END
 <tr>
 	<td align='center'>&nbsp;</td>
-	<td align='center' class='boldbase'><b>$Lang::tr{'size'}</b></td>
-	<td align='center' class='boldbase'><b>$Lang::tr{'used'}</b></td>
-	<td align='center' class='boldbase'><b>$Lang::tr{'free'}</b></td>
-	<td align='left' class='boldbase' colspan='2'><b>$Lang::tr{'percentage'}</b></td>
+	<td align='center' class='boldbase'><b>@{[ _('Size') ]}</b></td>
+	<td align='center' class='boldbase'><b>@{[ _('Used') ]}</b></td>
+	<td align='center' class='boldbase'><b>@{[ _('Free') ]}</b></td>
+	<td align='left' class='boldbase' colspan='2'><b>@{[ _('Percentage') ]}</b></td>
 </tr>
 END
 ;
@@ -80,7 +80,7 @@ END
 			($percent = ($used/$size)*100) =~ s/^(\d+)(\.\d+)?$/$1%/;
 			print <<END
 <tr>
-	<td class='boldbase'><b>$Lang::tr{'ram'}</b></td>
+	<td class='boldbase'><b>@{[ _('RAM') ]}</b></td>
 END
 ;
 		}elsif($_ =~ m/^Swap:\s+(\d+)\s+(\d+)\s+(\d+)$/){
@@ -92,14 +92,14 @@ END
 			}
 			print <<END
 <tr>
-	<td class='boldbase'><b>$Lang::tr{'swap'}</b></td>
+	<td class='boldbase'><b>@{[ _('Swap') ]}</b></td>
 END
 ;
 		}
 		print <<END
-	<td align='center'>$size KiB</td>
-	<td align='center'>$used KiB</td>
-	<td align='center'>$free KiB</td>
+	<td align='center'>@{[ &General::format_bytes($size) ]}</td>
+	<td align='center'>@{[ &General::format_bytes($used) ]}</td>
+	<td align='center'>@{[ &General::format_bytes($free) ]}</td>
 	<td>
 END
 ;
@@ -115,10 +115,10 @@ END
 close($cmd_fh);
 print <<END
 <tr><td colspan='6'><br /></td></tr>
-<tr><td class='boldbase'><b>$Lang::tr{'shared'}</b></td><td align='center'>$shared KiB</td></tr>
-<tr><td class='boldbase'><b>$Lang::tr{'buffers'}</b></td><td align='center'>$buffers KiB</td></tr>
-<tr><td class='boldbase'><b>$Lang::tr{'cached'}</b></td><td align='center'>$cached KiB</td></tr>
-<tr><td class='boldbase'><b>$Lang::tr{'available'}</b></td><td align='center'>$available KiB</td></tr>
+<tr><td class='boldbase'><b>@{[ _('Shared') ]}</b></td><td align='center'>@{[ &General::format_bytes($shared) ]}</td></tr>
+<tr><td class='boldbase'><b>@{[ _('Buffers') ]}</b></td><td align='center'>@{[ &General::format_bytes($buffers) ]}</td></tr>
+<tr><td class='boldbase'><b>@{[ _('Cached') ]}</b></td><td align='center'>@{[ &General::format_bytes($cached) ]}</td></tr>
+<tr><td class='boldbase'><b>@{[ _('Available') ]}</b></td><td align='center'>@{[ &General::format_bytes($available) ]}</td></tr>
 </table>
 END
 ;

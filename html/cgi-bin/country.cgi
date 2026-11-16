@@ -34,21 +34,21 @@ require "${General::swroot}/location-functions.pl";
 
 &Header::showhttpheaders();
 
-&Header::openpage($Lang::tr{'countries'}, 1, '');
+&Header::openpage(_('Countries'), 1, '');
 &Header::openbigbox('100%', 'left');
 
-&Header::openbox('100%', 'left', $Lang::tr{'country codes and flags'});
+&Header::openbox('100%', 'left', _('Country Codes and Flags:'));
 
 print<<END;
 <table class='tbl'>
 	<tr>
-		<th style='width=5%'><b>$Lang::tr{'flag'}</b></th>
-		<th style='width=5%'><b>$Lang::tr{'countrycode'}</b></th>
-		<th style='width=40% text-align:left'><b>$Lang::tr{'country'}</b></th>
+		<th style='width=5%'><b>@{[ _('Flag') ]}</b></th>
+		<th style='width=5%'><b>@{[ _('Code') ]}</b></th>
+		<th style='width=40% text-align:left'><b>@{[ _('Country') ]}</b></th>
 		<th>&nbsp;</th>
-		<th style='width=5%'><b>$Lang::tr{'flag'}</b></th>
-		<th style='width=5%;'><b>$Lang::tr{'countrycode'}</b></th>
-		<th style='width=40% text-align:left;'><b>$Lang::tr{'country'}</b></th>
+		<th style='width=5%'><b>@{[ _('Flag') ]}</b></th>
+		<th style='width=5%;'><b>@{[ _('Code') ]}</b></th>
+		<th style='width=40% text-align:left;'><b>@{[ _('Country') ]}</b></th>
 	</tr>
 END
 
@@ -100,7 +100,7 @@ print <<END
 <div align='center'>
 <table width='80%'>
 <tr>
-	<td align='center'><a href='$ENV{'HTTP_REFERER'}'><img src='/images/back.png' alt='$Lang::tr{'back'}' title='$Lang::tr{'back'}' /></a></td>
+	<td align='center'><a href='$ENV{'HTTP_REFERER'}'><img src='/images/back.png' alt='@{[ _('Back') ]}' title='@{[ _('Back') ]}' /></a></td>
 </tr>
 </table>
 </div>

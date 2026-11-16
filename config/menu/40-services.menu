@@ -1,38 +1,38 @@
     $subservices->{'10.ipsec'} = {
-				'caption' => $Lang::tr{'ipsec'},
+				'caption' => _('IPsec'),
 			     	'uri' => '/cgi-bin/vpnmain.cgi',
-			     	'title' => "$Lang::tr{'virtual private networking'}",
+			     	'title' => _('Virtual Private Networking'),
 			     	'enabled' => 1,
 			 	};
     $subservices->{'15.wireguard'} = {
-				'caption' => $Lang::tr{'wireguard'},
+				'caption' => _('WireGuard'),
 				'uri' => '/cgi-bin/wireguard.cgi',
-				'title' => "$Lang::tr{'wireguard'}",
+				'title' => _('WireGuard'),
 				'enabled' => 1,
 				};
     $subservices->{'20.openvpn'} = {
 				'caption' => 'OpenVPN',
 			     	'uri' => '/cgi-bin/ovpnmain.cgi',
-			     	'title' => "$Lang::tr{'virtual private networking'}",
+			     	'title' => _('Virtual Private Networking'),
 			       'enabled' => 1,
 			   	};
-    $subservices->{'30.dyndns'} = {'caption' => $Lang::tr{'dynamic dns'},
+    $subservices->{'30.dyndns'} = {'caption' => _('Dynamic DNS'),
 				'uri' => '/cgi-bin/ddns.cgi',
-				'title' => "$Lang::tr{'dynamic dns'}",
+				'title' => _('Dynamic DNS'),
 				'enabled' => 1,
 				};
-    $subservices->{'40.time'} = {'caption' => $Lang::tr{'time server'},
+    $subservices->{'40.time'} = {'caption' => _('Time Server'),
 				'uri' => '/cgi-bin/time.cgi',
-				'title' => "$Lang::tr{'time server'}",
+				'title' => _('Time Server'),
 				'enabled' => 1,
 				};
-    $subservices->{'50.qos'} = {'caption' => $Lang::tr{'quality of service'},
+    $subservices->{'50.qos'} = {'caption' => _('Quality of Service'),
 				'uri' => '/cgi-bin/qos.cgi',
-				'title' => "$Lang::tr{'quality of service'}",
+				'title' => _('Quality of Service'),
 				'enabled' => 1,
 				};
-    $subservices->{'70.extrahd'} = {'caption' => $Lang::tr{'extrahd'},
+    $subservices->{'70.extrahd'} = {'caption' => _('ExtraHD'),
 				'uri' => '/cgi-bin/extrahd.cgi',
-				'title' => "$Lang::tr{'extrahd'}",
+				'title' => _('ExtraHD'),
 				'enabled' => 1,
 				};

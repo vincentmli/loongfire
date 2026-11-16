@@ -47,12 +47,20 @@ my ( %mainsettings, %color ) = ();
 &General::readhash('/var/ipfire/main/settings', \%mainsettings);
 &General::readhash('/srv/web/ipfire/html/themes/ipfire/include/colors.txt', \%color);
 
+my %time_range_names = (
+	'hour'  => _('Hour'),
+	'day'   => _('Day'),
+	'week'  => _('Week'),
+	'month' => _('Month'),
+	'year'  => _('Year'),
+);
+
 sub wiograph {
 	my $hostid = $_[0];
 	my $host   = $_[1];
 	my $period = $_[2];
 
-	my $title  = "$host ($Lang::tr{$period})\n";
+	my $title  = "$host ($time_range_names{$period})\n";
 
 	my @rrd = ();
 
@@ -71,8 +79,8 @@ sub wiograph {
 	push @rrd, "DEF:mode=/var/log/rrd/wio/$hostid.rrd:mode:AVERAGE";
 	push @rrd, "CDEF:online=mode,UN,0,mode,IF,50,GT,100,0,IF";
 	push @rrd, "CDEF:offline=mode,UN,100,mode,IF,50,LT,100,0,IF";
-	push @rrd, "AREA:online".$color{"color12"}.":$Lang::tr{'wio up'}\\j";
-	push @rrd, "AREA:offline".$color{"color13"}.":$Lang::tr{'wio down'}\\j";
+	push @rrd, "AREA:online".$color{"color12"}.":@{[ _('Active') ]}\\j";
+	push @rrd, "AREA:offline".$color{"color13"}.":@{[ _('Inactive') ]}\\j";
 	push @rrd, "-W www.ipfire.org";
 
 	RRDs::graph (@rrd);
@@ -83,11 +91,11 @@ sub wiograph {
 
 sub wiographbox {
 	print "<table width='100%' align='center' cellspacing='0' border='0'>";
-	print "<tr><td align='center' bgcolor='".$color{"color20"}."'><a href='".$_[0]."?".$_[1]."?hour?".$_[3]."' target='".$_[1]."box'><b>".$Lang::tr{'hour'}."</b></a></td>";
-	print "<td align='center' bgcolor='".$color{"color20"}."'><a href='".$_[0]."?".$_[1]."?day?".$_[3]."' target='".$_[1]."box'><b>".$Lang::tr{'day'}."</b></a></td>";
-	print "<td align='center' bgcolor='".$color{"color20"}."'><a href='".$_[0]."?".$_[1]."?week?".$_[3]."' target='".$_[1]."box'><b>".$Lang::tr{'week'}."</b></a></td>";
-	print "<td align='center' bgcolor='".$color{"color20"}."'><a href='".$_[0]."?".$_[1]."?month?".$_[3]."' target='".$_[1]."box'><b>".$Lang::tr{'month'}."</b></a></td>";
-	print "<td align='center' bgcolor='".$color{"color20"}."'><a href='".$_[0]."?".$_[1]."?year?".$_[3]."' target='".$_[1]."box'><b>".$Lang::tr{'year'}."</b></a></td></tr>";
+	print "<tr><td align='center' bgcolor='".$color{"color20"}."'><a href='".$_[0]."?".$_[1]."?hour?".$_[3]."' target='".$_[1]."box'><b>"._('Hour')."</b></a></td>";
+	print "<td align='center' bgcolor='".$color{"color20"}."'><a href='".$_[0]."?".$_[1]."?day?".$_[3]."' target='".$_[1]."box'><b>"._('Day')."</b></a></td>";
+	print "<td align='center' bgcolor='".$color{"color20"}."'><a href='".$_[0]."?".$_[1]."?week?".$_[3]."' target='".$_[1]."box'><b>"._('Week')."</b></a></td>";
+	print "<td align='center' bgcolor='".$color{"color20"}."'><a href='".$_[0]."?".$_[1]."?month?".$_[3]."' target='".$_[1]."box'><b>"._('Month')."</b></a></td>";
+	print "<td align='center' bgcolor='".$color{"color20"}."'><a href='".$_[0]."?".$_[1]."?year?".$_[3]."' target='".$_[1]."box'><b>"._('Year')."</b></a></td></tr>";
 	print "<tr><td colspan='5' align='center'>&nbsp;</td></tr>";
 	print "<tr><td colspan='5' align='center'><iframe height='300px' width='940px' src='".$_[0]."?".$_[1]."?".$_[2]."?".$_[3]."' scrolling='no' marginheight='0' frameborder='no' name='".$_[1]."box'></iframe></td></tr>";
 	print "</table>";

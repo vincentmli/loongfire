@@ -1,65 +1,65 @@
     $subsystem->{'10.home'} = {
-				'caption' => $Lang::tr{'alt home'},
+				'caption' => _('Home'),
 				'uri' => '/cgi-bin/index.cgi',
-				'title' => "$Lang::tr{'alt home'}",
+				'title' => _('Home'),
 				'enabled' => 1,
 				};
     $subsystem->{'20.dialup'} = {
-				'caption' => $Lang::tr{'alt dialup'},
+				'caption' => _('Dialup'),
 				'uri' => '/cgi-bin/pppsetup.cgi',
-				'title' => "$Lang::tr{'alt dialup'}",
+				'title' => _('Dialup'),
 				'enabled' => 1,
 				};
     $subsystem->{'21.wlan'} = {
-				'caption' => $Lang::tr{'wlan client'},
+				'caption' => _('Wireless Client'),
 				'uri' => '/cgi-bin/wirelessclient.cgi',
-				'title' => "$Lang::tr{'wlan client'}",
+				'title' => _('Wireless Client'),
 				'enabled' => 0,
 				};
-    $subsystem->{'22.dma'} = {'caption' => $Lang::tr{'email settings'},
+    $subsystem->{'22.dma'} = {'caption' => _('Mail Service'),
 				'uri' => '/cgi-bin/mail.cgi',
-				'title' => "$Lang::tr{'email settings'}",
+				'title' => _('Mail Service'),
 				'enabled' => 1,
 				};
     $subsystem->{'30.ssh'} = {
-				'caption' => $Lang::tr{'ssh access'},
+				'caption' => _('SSH Access'),
 				'uri' => '/cgi-bin/remote.cgi',
-				'title' => "$Lang::tr{'ssh access'}",
+				'title' => _('SSH Access'),
 				'enabled' => 1,
 				};
     $subsystem->{'40.gui'} = {
-				'caption' => $Lang::tr{'gui settings'},
+				'caption' => _('GUI Settings'),
 				'uri' => '/cgi-bin/gui.cgi',
-				'title' => "$Lang::tr{'gui settings'}",
+				'title' => _('GUI Settings'),
 				'enabled' => 1,
 				};
     $subsystem->{'40.backup'} = {
-				'caption' => $Lang::tr{'backup'},
+				'caption' => _('Backup'),
 				'uri' => '/cgi-bin/backup.cgi',
-				'title' => "$Lang::tr{'backup'}",
+				'title' => _('Backup'),
 				'enabled' => 1,
 				};
     $subsystem->{'41.fireinfo'} = {
-				'caption' => $Lang::tr{'system information'},
+				'caption' => _('System Information'),
 				'uri' => '/cgi-bin/fireinfo.cgi',
-				'title' => "$Lang::tr{'system information'}",
+				'title' => _('System Information'),
 				'enabled' => 1,
 				};
     $subsystem->{'42.hwvuln'} = {
-				'caption' => $Lang::tr{'hardware vulnerabilities'},
+				'caption' => _('Hardware Vulnerabilities'),
 				'uri' => '/cgi-bin/vulnerabilities.cgi',
-				'title' => "$Lang::tr{'hardware vulnerabilities'}",
+				'title' => _('Hardware Vulnerabilities'),
 				'enabled' => 1,
 				};
     $subsystem->{'43.shutdown'} = {
-				'caption' => $Lang::tr{'shutdown'},
+				'caption' => _('Shutdown'),
 				'uri' => '/cgi-bin/shutdown.cgi',
-				'title' => "$Lang::tr{'shutdown'}",
+				'title' => _('Shutdown'),
 				'enabled' => 1,
 				};
     $subsystem->{'99.credits'} = {
-				'caption' => $Lang::tr{'credits'},
+				'caption' => _('Credits'),
 				'uri' => '/cgi-bin/credits.cgi',
-				'title' => "$Lang::tr{'credits'}",
+				'title' => _('Credits'),
 				'enabled' => 1,
 				};

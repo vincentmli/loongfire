@@ -35,4 +35,3 @@ fi
 chown -R nobody.nobody /srv/web/ipfire/html/accounting
 chmod 755 -R /srv/web/ipfire/html/accounting
 rm -f /var/ipfire/accounting/dbinstall.pl
-/usr/local/bin/update-lang-cache

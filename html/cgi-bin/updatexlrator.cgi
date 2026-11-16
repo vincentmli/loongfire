@@ -122,17 +122,17 @@ $xlratorsettings{'REMOVE_OBSOLETE'} = 'off';
 
 $xlratorsettings{'EXTENDED_GUI'} = '';
 
-if ($xlratorsettings{'ACTION'} eq "$Lang::tr{'updxlrtr statistics'} >>")
+if ($xlratorsettings{'ACTION'} eq "@{[ _('Statistics') ]} >>")
 {
 	$xlratorsettings{'EXTENDED_GUI'} = 'statistics';
 }
 
-if ($xlratorsettings{'ACTION'} eq "$Lang::tr{'updxlrtr maintenance'} >>")
+if ($xlratorsettings{'ACTION'} eq "@{[ _('Maintenance') ]} >>")
 {
 	$xlratorsettings{'EXTENDED_GUI'} = 'maintenance';
 }
 
-if ($xlratorsettings{'ACTION'} eq $Lang::tr{'updxlrtr purge'})
+if ($xlratorsettings{'ACTION'} eq _('Purge'))
 {
 	$xlratorsettings{'EXTENDED_GUI'} = 'maintenance';
 
@@ -225,42 +225,42 @@ if ($xlratorsettings{'ACTION'} eq $Lang::tr{'updxlrtr purge'})
 	}
 }
 
-if ($xlratorsettings{'ACTION'} eq $Lang::tr{'save'})
+if ($xlratorsettings{'ACTION'} eq _('Save'))
 {
 	if (!($xlratorsettings{'MAX_DISK_USAGE'} =~ /^\d+$/) || ($xlratorsettings{'MAX_DISK_USAGE'} < 1) || ($xlratorsettings{'MAX_DISK_USAGE'} > 100))
 	{
-		$errormessage = $Lang::tr{'updxlrtr invalid disk usage'};
+		$errormessage = _('Invalid Value for Max. Disk Usage');
 		goto ERROR;
 	}
 	if (($xlratorsettings{'MAX_DOWNLOAD_RATE'} ne '') && ((!($xlratorsettings{'MAX_DOWNLOAD_RATE'} =~ /^\d+$/)) || ($xlratorsettings{'MAX_DOWNLOAD_RATE'} < 1)))
 	{
-		$errormessage = $Lang::tr{'updxlrtr invalid download rate'};
+		$errormessage = _('Invalid Value for Max. Download Rate');
 		goto ERROR;
 	}
 
 	&savesettings;
 }
 
-if ($xlratorsettings{'ACTION'} eq $Lang::tr{'updxlrtr save and restart'})
+if ($xlratorsettings{'ACTION'} eq _('Save and Restart'))
 {
 	if (!($xlratorsettings{'MAX_DISK_USAGE'} =~ /^\d+$/) || ($xlratorsettings{'MAX_DISK_USAGE'} < 1) || ($xlratorsettings{'MAX_DISK_USAGE'} > 100))
 	{
-		$errormessage = $Lang::tr{'updxlrtr invalid disk usage'};
+		$errormessage = _('Invalid Value for Max. Disk Usage');
 		goto ERROR;
 	}
 	if (($xlratorsettings{'MAX_DOWNLOAD_RATE'} ne '') && ((!($xlratorsettings{'MAX_DOWNLOAD_RATE'} =~ /^\d+$/)) || ($xlratorsettings{'MAX_DOWNLOAD_RATE'} < 1)))
 	{
-		$errormessage = $Lang::tr{'updxlrtr invalid download rate'};
+		$errormessage = _('Invalid Value for Max. Download Rate');
 		goto ERROR;
 	}
 	if ((!(-e "${General::swroot}/proxy/enable")) && (!(-e "${General::swroot}/proxy/enable_blue")))
 	{
-		$errormessage = $Lang::tr{'updxlrtr web proxy service required'};
+		$errormessage = _('Web proxy service must be enabled to use Update Accelerator');
 		goto ERROR;
 	}
 	if (!($proxysettings{'ENABLE_UPDXLRATOR'} eq 'on'))
 	{
-		$errormessage = $Lang::tr{'updxlrtr not enabled'};
+		$errormessage = _('Update Accelerator is not enabled on the web proxy page');
 		goto ERROR;
 	}
 
@@ -269,7 +269,7 @@ if ($xlratorsettings{'ACTION'} eq $Lang::tr{'updxlrtr save and restart'})
 	&General::system('/usr/local/bin/squidctrl', 'restart');
 }
 
-if ($xlratorsettings{'ACTION'} eq $Lang::tr{'updxlrtr remove file'})
+if ($xlratorsettings{'ACTION'} eq _('Remove From Cache'))
 {
 	$xlratorsettings{'EXTENDED_GUI'} = 'maintenance';
 
@@ -282,7 +282,7 @@ if ($xlratorsettings{'ACTION'} eq $Lang::tr{'updxlrtr remove file'})
 	}
 }
 
-if (($xlratorsettings{'ACTION'} eq $Lang::tr{'updxlrtr cancel download'}) || ($xlratorsettings{'ACTION'} eq $Lang::tr{'updxlrtr remove file'}))
+if (($xlratorsettings{'ACTION'} eq _('Cancel Download')) || ($xlratorsettings{'ACTION'} eq _('Remove From Cache')))
 {
 	$updatefile = $xlratorsettings{'ID'};
 
@@ -369,69 +369,69 @@ $selected{'NOT_ACCESSED_LAST'}{$xlratorsettings{'NOT_ACCESSED_LAST'}} = "selecte
 
 &Header::showhttpheaders();
 
-&Header::openpage($Lang::tr{'updxlrtr configuration'}, 1, $Header::extraHead);
+&Header::openpage(_('Update Accelerator Configuration'), 1, $Header::extraHead);
 
 &Header::openbigbox('100%', 'left', '', $errormessage);
 
 if ($errormessage) {
-	&Header::openbox('100%', 'left', $Lang::tr{'error messages'});
+	&Header::openbox('100%', 'left', _('Error Messages'));
 	print "<font class='base'>$errormessage&nbsp;</font>\n";
 	&Header::closebox();
 }
 
 print "<form method='post' action='$ENV{'SCRIPT_NAME'}' enctype='multipart/form-data'>\n";
 
-&Header::openbox('100%', 'left', "$Lang::tr{'updxlrtr update accelerator'}");
+&Header::openbox('100%', 'left', _('Update Accelerator'));
 
 print <<END
 <table width='100%'>
 <tr>
-        <td colspan='4'><b>$Lang::tr{'updxlrtr common settings'}</b></td>
+        <td colspan='4'><b>@{[ _('Common Settings') ]}</b></td>
 </tr>
 <tr>
-	<td class='base' width='25%'>$Lang::tr{'updxlrtr enable log'}:</td>
+	<td class='base' width='25%'>@{[ _('Enable Log:') ]}</td>
 	<td class='base' width='20%'><input type='checkbox' name='ENABLE_LOG' $checked{'ENABLE_LOG'}{'on'} /></td>
 	<td class='base' width='25%'></td>
 	<td class='base' width='30%'></td>
 </tr>
 <tr>
-	<td class='base'>$Lang::tr{'updxlrtr passive mode'}:</td>
+	<td class='base'>@{[ _('Delivery Only/No Download Mode:') ]}</td>
 	<td class='base'><input type='checkbox' name='PASSIVE_MODE' $checked{'PASSIVE_MODE'}{'on'} /></td>
-	<td class='base'>$Lang::tr{'updxlrtr max disk usage'}:&nbsp;<img src='/blob.gif' alt='*' /></td>
+	<td class='base'>@{[ _('Max. Disk Usage:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
 	<td class='base'><input type='text' name='MAX_DISK_USAGE' value='$xlratorsettings{'MAX_DISK_USAGE'}' size='3' /> %</td>
 </tr>
 </table>
 <hr size='1'>
 <table width='100%'>
 <tr>
-        <td colspan='4'><b>$Lang::tr{'updxlrtr performance options'}</b></td>
+        <td colspan='4'><b>@{[ _('Performance Options') ]}</b></td>
 </tr>
 <tr>
-	<td class='base' width='25%'>$Lang::tr{'updxlrtr low download priority'}:</td>
+	<td class='base' width='25%'>@{[ _('Lower CPU Priority for Downloads:') ]}</td>
 	<td class='base' width='20%'><input type='checkbox' name='LOW_DOWNLOAD_PRIORITY' $checked{'LOW_DOWNLOAD_PRIORITY'}{'on'} /></td>
-	<td class='base' width='25%'>$Lang::tr{'updxlrtr max download rate'}:</td>
+	<td class='base' width='25%'>@{[ _('Max. External Download Rate (kbit/s):') ]}</td>
 	<td class='base' width='30%'><input type='text' name='MAX_DOWNLOAD_RATE' value='$xlratorsettings{'MAX_DOWNLOAD_RATE'}' size='5' /></td>
 </tr>
 </table>
 <hr size='1'>
 <table width='100%'>
 <tr>
-        <td colspan='4'><b>$Lang::tr{'updxlrtr source checkup'}</b></td>
+        <td colspan='4'><b>@{[ _('Source Checkup') ]}</b></td>
 </tr>
 <tr>
-	<td class='base' width='25%'>$Lang::tr{'updxlrtr enable autocheck'}:</td>
+	<td class='base' width='25%'>@{[ _('Enable Automatic Source Checkup:') ]}</td>
 	<td class='base' width='20%'><input type='checkbox' name='ENABLE_AUTOCHECK' $checked{'ENABLE_AUTOCHECK'}{'on'} /></td>
-	<td class='base' width='25%'>$Lang::tr{'updxlrtr source checkup schedule'}:</td>
+	<td class='base' width='25%'>@{[ _('Source Checkup Schedule:') ]}</td>
 	<td class='base' width='30%'>
 	<select name='AUTOCHECK_SCHEDULE'>
-	<option value='daily' $selected{'AUTOCHECK_SCHEDULE'}{'daily'}>$Lang::tr{'updxlrtr daily'}</option>
-	<option value='weekly' $selected{'AUTOCHECK_SCHEDULE'}{'weekly'}>$Lang::tr{'updxlrtr weekly'}</option>
-	<option value='monthly' $selected{'AUTOCHECK_SCHEDULE'}{'monthly'}>$Lang::tr{'updxlrtr monthly'}</option>
+	<option value='daily' $selected{'AUTOCHECK_SCHEDULE'}{'daily'}>@{[ _('Daily') ]}</option>
+	<option value='weekly' $selected{'AUTOCHECK_SCHEDULE'}{'weekly'}>@{[ _('Weekly') ]}</option>
+	<option value='monthly' $selected{'AUTOCHECK_SCHEDULE'}{'monthly'}>@{[ _('Monthly') ]}</option>
 	</select>
 	</td>
 </tr>
 <tr>
-	<td class='base'>$Lang::tr{'updxlrtr full autosync'}:</td>
+	<td class='base'>@{[ _('Replace Outdated Files During Checkup:') ]}</td>
 	<td class='base'><input type='checkbox' name='FULL_AUTOSYNC' $checked{'FULL_AUTOSYNC'}{'on'} /></td>
 	<td>&nbsp;</td>
 	<td>&nbsp;</td>
@@ -440,17 +440,17 @@ print <<END
 <hr size='1'>
 <table width='100%'>
 <tr>
-	<td align='center' width='20%'><input type='submit' name='ACTION' value='$Lang::tr{'save'}' /></td>
-	<td align='center' width='20%'><input type='submit' name='ACTION' value='$Lang::tr{'updxlrtr save and restart'}' /></td>
+	<td align='center' width='20%'><input type='submit' name='ACTION' value='@{[ _('Save') ]}' /></td>
+	<td align='center' width='20%'><input type='submit' name='ACTION' value='@{[ _('Save and Restart') ]}' /></td>
 	<td>&nbsp;</td>
 END
 ;
 
-print"	<td align='center' width='20%'><input type='submit' name='ACTION' value='$Lang::tr{'updxlrtr statistics'}";
+print"	<td align='center' width='20%'><input type='submit' name='ACTION' value='@{[ _('Statistics') ]}";
 if ($xlratorsettings{'EXTENDED_GUI'} eq 'statistics') { print " <<' "; } else { print " >>' "; }
 print "/></td>\n";
 
-print" 	<td align='center' width='20%'><input type='submit' name='ACTION' value='$Lang::tr{'updxlrtr maintenance'}";
+print" 	<td align='center' width='20%'><input type='submit' name='ACTION' value='@{[ _('Maintenance') ]}";
 if ($xlratorsettings{'EXTENDED_GUI'} eq 'maintenance') { print " <<' "; } else { print " >>' "; }
 print "/></td>\n";
 
@@ -492,11 +492,11 @@ if (($xlratorsettings{'EXTENDED_GUI'} ne 'statistics') && ($xlratorsettings{'EXT
 
 	if (@downloadfiles)
 	{
-		&Header::openbox('100%', 'left', "$Lang::tr{'updxlrtr pending downloads'}");
+		&Header::openbox('100%', 'left', _('Pending Downloads'));
 
 		print <<END
 <table>
-	<tr><td class='boldbase'><b>$Lang::tr{'updxlrtr current downloads'}</b></td></tr>
+	<tr><td class='boldbase'><b>@{[ _('Files being downloaded into the local cache') ]}</b></td></tr>
 </table>
 <table width='100%'>
 <colgroup span='3' width='2%'></colgroup>
@@ -505,11 +505,11 @@ if (($xlratorsettings{'EXTENDED_GUI'} ne 'statistics') && ($xlratorsettings{'EXT
 <colgroup span='1' width='2%'></colgroup>
 <tr>
 	<td class='base' align='center'>&nbsp;</td>
-	<td class='base' align='left' colspan='2'><i>$Lang::tr{'updxlrtr source'}</i></td>
-	<td class='base' align='center'><i>$Lang::tr{'updxlrtr filename'}</i></td>
-	<td class='base' align='center'><i>$Lang::tr{'updxlrtr filesize'}</i></td>
-	<td class='base' align='center'><i>$Lang::tr{'date'}</i></td>
-	<td class='base' align='center'><i>$Lang::tr{'updxlrtr progress'}</i></td>
+	<td class='base' align='left' colspan='2'><i>@{[ _('Source') ]}</i></td>
+	<td class='base' align='center'><i>@{[ _('Name') ]}</i></td>
+	<td class='base' align='center'><i>@{[ _('Size') ]}</i></td>
+	<td class='base' align='center'><i>@{[ _('Date') ]}</i></td>
+	<td class='base' align='center'><i>@{[ _('Progress') ]}</i></td>
 	<td class='base' align='center'>&nbsp;</td>
 </tr>
 END
@@ -536,8 +536,7 @@ END
 			else {
 				print "<tr class='table2colour'>\n"; }
 
-			$filesize = $size_updatefile;
-			1 while $filesize =~ s/^(-?\d+)(\d{3})/$1.$2/;
+			$filesize = &General::format_bytes($size_updatefile);
 
 			my ($SECdt,$MINdt,$HOURdt,$DAYdt,$MONTHdt,$YEARdt) = localtime($mtime);
 			$DAYdt   = sprintf ("%.02d",$DAYdt);
@@ -550,9 +549,9 @@ END
 		print "\t\t<td align='center' nowrap='nowrap'>&nbsp;";
 		if (&getPID("\\s/usr/bin/wget\\s.*\\s".quotemeta($dlinfo{'SRCURL'})."\$"))
 		{
-			print "<img src='/images/updbooster/updxl-led-blue.gif' alt='$Lang::tr{'updxlrtr condition download'}' />&nbsp;</td>\n";
+			print "<img src='/images/updbooster/updxl-led-blue.gif' alt='@{[ _('Download') ]}' />&nbsp;</td>\n";
 		} else {
-			print "<img src='/images/updbooster/updxl-led-gray.gif' alt='$Lang::tr{'updxlrtr condition suspended'}' />&nbsp;</td>\n";
+			print "<img src='/images/updbooster/updxl-led-gray.gif' alt='@{[ _('Suspended') ]}' />&nbsp;</td>\n";
 		}
 
 		print "\t\t<td align='center' nowrap='nowrap'>&nbsp;";
@@ -567,8 +566,7 @@ END
 		$shortname = substr($updatefile,rindex($updatefile,"/")+1);
 		$shortname =~ s/(.*)_[\da-f]*(\.(exe|cab|psf)$)/$1_*$2/i;
 
-		$filesize = $dlinfo{'REMOTESIZE'};
-		1 while $filesize =~ s/^(-?\d+)(\d{3})/$1.$2/;
+		$filesize = &General::format_bytes($dlinfo{'REMOTESIZE'});
 		$dlinfo{'VENDORID'} = ucfirst $vendorid;
 
 		print <<END
@@ -589,9 +587,9 @@ END
 		</td>
 		<td align='center'>
 		<form method='post' name='frma$id' action='$ENV{'SCRIPT_NAME'}'>
-		<input type='image' name='$Lang::tr{'updxlrtr cancel download'}' src='/images/delete.gif' title='$Lang::tr{'updxlrtr cancel download'}' alt='$Lang::tr{'updxlrtr cancel download'}' />
+		<input type='image' name='@{[ _('Cancel Download') ]}' src='/images/delete.gif' title='@{[ _('Cancel Download') ]}' alt='@{[ _('Cancel Download') ]}' />
 		<input type='hidden' name='ID' value='$updatefile' />
-		<input type='hidden' name='ACTION' value='$Lang::tr{'updxlrtr cancel download'}' />
+		<input type='hidden' name='ACTION' value='@{[ _('Cancel Download') ]}' />
 		</form>
 		</td>
 	</tr>
@@ -625,6 +623,9 @@ foreach (<$repository/*>)
 		unless ((/^$repository\/download$/) || (/^$repository\/lost\+found$/)) { push(@sources,$_); }
 	}
 }
+
+# Reset as this has been used for the list of the pending downloads
+$filesize = 0;
 
 @vendors=();
 foreach (@sources)
@@ -709,36 +710,36 @@ foreach (@sources)
 
 if ($numfiles) { $efficiency = sprintf("%.1f", $cachehits / $numfiles); }
 
-1 while $filesize =~ s/^(-?\d+)(\d{3})/$1.$2/;
-1 while $cachedtraffic =~ s/^(-?\d+)(\d{3})/$1.$2/;
+$filesize = &General::format_bytes($filesize);
+$cachedtraffic = &General::format_bytes($cachedtraffic);
 
 # ----------------------------------------------------
 #    Show statistics
 # ----------------------------------------------------
 
-&Header::openbox('100%', 'left', "$Lang::tr{'updxlrtr cache statistics'}");
+&Header::openbox('100%', 'left', _('Cache Statistics'));
 
-unless ($numfiles) { print "<i>$Lang::tr{'updxlrtr empty repository'}</i>\n<hr size='1'>\n"; }
+unless ($numfiles) { print "<i>@{[ _('Local cache is empty') ]}</i>\n<hr size='1'>\n"; }
 
 print <<END
 <table>
 <tr>
-<td class='boldbase'><b>$Lang::tr{'updxlrtr disk usage'}</b></td>
+<td class='boldbase'><b>@{[ _('Disk Usage') ]}</b></td>
 </tr>
 </table>
 <table width='75%' cellspacing='5'>
 <tr>
-<td align='center' class='boldbase'><b>$Lang::tr{'updxlrtr cache dir'}</b></td>
-<td align='center' class='boldbase'><b>$Lang::tr{'size'}</b></td>
-<td align='center' class='boldbase'><b>$Lang::tr{'used'}</b></td>
-<td align='center' class='boldbase'><b>$Lang::tr{'free'}</b></td>
+<td align='center' class='boldbase'><b>@{[ _('Cache Directory') ]}</b></td>
+<td align='center' class='boldbase'><b>@{[ _('Size') ]}</b></td>
+<td align='center' class='boldbase'><b>@{[ _('Used') ]}</b></td>
+<td align='center' class='boldbase'><b>@{[ _('Free') ]}</b></td>
 <td></td>
-<td align='left' class='boldbase' colspan='2'><b>$Lang::tr{'percentage'}</b></td>
+<td align='left' class='boldbase' colspan='2'><b>@{[ _('Percentage') ]}</b></td>
 </tr>
 END
 ;
 
-open(DF,"/bin/df -h $repository|");
+open(DF, "-|", "/bin/df", "-h", $repository);
 @dfdata = <DF>;
 close DF;
 shift(@dfdata);
@@ -770,19 +771,19 @@ if ($numfiles)
 <hr size='1'>
 <table width='100%'>
 <tr>
-        <td colspan='5'><b>$Lang::tr{'updxlrtr summary'}</b></td>
+        <td colspan='5'><b>@{[ _('Summary') ]}</b></td>
 </tr>
 <tr>
-	<td class='base' width='25%'>$Lang::tr{'updxlrtr total files'}:</td>
+	<td class='base' width='25%'>@{[ _('Total Files in Cache:') ]}</td>
 	<td class='base' width='20%'><font color='$colourgray'>$numfiles</font></td>
-	<td class='base' width='25%'>$Lang::tr{'updxlrtr total cache size'}:</td>
+	<td class='base' width='25%'>@{[ _('Total Cache Size:') ]}</td>
 	<td class='base' width='15%' align='right'><font color='$colourgray'>$filesize</font></td>
 	<td class='base'></td>
 </tr>
 <tr>
-	<td class='base'>$Lang::tr{'updxlrtr efficiency index'}:</td>
+	<td class='base'>@{[ _('Cache Efficiency Index:') ]}</td>
 	<td class='base'><font color='$colourgray'>$efficiency</font></td>
-	<td class='base'>$Lang::tr{'updxlrtr total data from cache'}:</td>
+	<td class='base'>@{[ _('Total Data Delivered From Cache:') ]}</td>
 	<td class='base' align='right'><font color='$colourgray'>$cachedtraffic</font></td>
 	<td class='base'></td>
 </tr>
@@ -790,16 +791,16 @@ if ($numfiles)
 <hr size='1'>
 <table>
 <tr>
-        <td colspan='17'><b>$Lang::tr{'updxlrtr statistics by source'}</b></td>
+        <td colspan='17'><b>@{[ _('Statistics by Source') ]}</b></td>
 </tr>
 <tr>
-	<td class='base' colspan='2'><i>$Lang::tr{'updxlrtr source'}</i></td>
+	<td class='base' colspan='2'><i>@{[ _('Source') ]}</i></td>
 	<td class='base' width='7%'>&nbsp;</td>
-	<td class='base' align='right'><i>$Lang::tr{'updxlrtr files'}</i></td>
+	<td class='base' align='right'><i>@{[ _('Files') ]}</i></td>
 	<td class='base' width='7%'>&nbsp;</td>
-	<td class='base' align='right'><nobr><i>$Lang::tr{'updxlrtr cache size'}</i></nobr></td>
+	<td class='base' align='right'><nobr><i>@{[ _('Cache Size') ]}</i></nobr></td>
 	<td class='base' width='7%'>&nbsp;</td>
-	<td class='base' align='right'><nobr><i>$Lang::tr{'updxlrtr data from cache'}</i></nobr></td>
+	<td class='base' align='right'><nobr><i>@{[ _('Data From Cache') ]}</i></nobr></td>
 	<td class='base' width='15%'>&nbsp;</td>
 	<td class='base'><img src="/images/updbooster/updxl-led-green.gif" /></td>
 	<td class='base' width='15%'>&nbsp;</td>
@@ -884,16 +885,14 @@ foreach (@vendors)
 	printf "%5d", $vendorstats{$vendorid."_files"};
 	print "&nbsp;</td>\n";
 
-	unless ($vendorstats{$vendorid."_filesize"}) { $vendorstats{$vendorid."_filesize"} = '0'; }
-	1 while $vendorstats{$vendorid."_filesize"} =~ s/^(-?\d+)(\d{3})/$1.$2/;
-	print "<td class='base' colspan=2 align='right'>";
-	printf "%15s", $vendorstats{$vendorid."_filesize"};
+	print "<td class='base' colspan=2 align='right'><nobr>";
+	print &General::format_bytes($vendorstats{$vendorid."_filesize"} || 0);
+	print "</nobr>";
 	print "&nbsp;</td>\n";
 
-	unless ($vendorstats{$vendorid."_cachehits"}) { $vendorstats{$vendorid."_cachehits"} = '0'; }
-	1 while $vendorstats{$vendorid."_cachehits"} =~ s/^(-?\d+)(\d{3})/$1.$2/;
-	print "<td class='base' colspan=2 align='right'>";
-	printf "%15s", $vendorstats{$vendorid."_cachehits"};
+	print "<td class='base' colspan=2 align='right'><nobr>";
+	print &General::format_bytes($vendorstats{$vendorid."_cachehits"} || 0);
+	print "</nobr>";
 	print "&nbsp;</td>\n";
 
 	print "<td class='base' colspan=2 align='right'>";
@@ -922,19 +921,19 @@ print <<END
 <br>
 <table>
 	<tr>
-		<td class='boldbase'>&nbsp; <b>$Lang::tr{'legend'}:</b></td>
+		<td class='boldbase'>&nbsp; <b>@{[ _('Legend:') ]}</b></td>
 		<td class='base'>&nbsp;</td>
-		<td align='center'><img src='/images/updbooster/updxl-led-green.gif' alt='$Lang::tr{'updxlrtr condition ok'}' /></td>
-		<td class='base'>$Lang::tr{'updxlrtr condition ok'}</td>
+		<td align='center'><img src='/images/updbooster/updxl-led-green.gif' alt='@{[ _('Up to Date') ]}' /></td>
+		<td class='base'>@{[ _('Up to Date') ]}</td>
 		<td class='base'>&nbsp;&nbsp;&nbsp;</td>
-		<td align='center'><img src='/images/updbooster/updxl-led-yellow.gif' alt='$Lang::tr{'updxlrtr condition nosource'}' /></td>
-		<td class='base'>$Lang::tr{'updxlrtr condition nosource'}</td>
+		<td align='center'><img src='/images/updbooster/updxl-led-yellow.gif' alt='@{[ _('No Source') ]}' /></td>
+		<td class='base'>@{[ _('No Source') ]}</td>
 		<td class='base'>&nbsp;&nbsp;&nbsp;</td>
-		<td align='center'><img src='/images/updbooster/updxl-led-red.gif' alt='$Lang::tr{'updxlrtr condition outdated'}' /></td>
-		<td class='base'>$Lang::tr{'updxlrtr condition outdated'}</td>
+		<td align='center'><img src='/images/updbooster/updxl-led-red.gif' alt='@{[ _('Out of Date') ]}' /></td>
+		<td class='base'>@{[ _('Out of Date') ]}</td>
 		<td class='base'>&nbsp;&nbsp;&nbsp;</td>
-		<td align='center'><img src='/images/updbooster/updxl-led-gray.gif' alt='$Lang::tr{'updxlrtr condition unknown'}' /></td>
-		<td class='base'>$Lang::tr{'updxlrtr condition unknown'}</td>
+		<td align='center'><img src='/images/updbooster/updxl-led-gray.gif' alt='@{[ _('Unknown') ]}' /></td>
+		<td class='base'>@{[ _('Unknown') ]}</td>
 		<td class='base'>&nbsp;&nbsp;&nbsp;</td>
 	</tr>
 </table>
@@ -959,7 +958,7 @@ if ($xlratorsettings{'EXTENDED_GUI'} eq 'maintenance')
 #    File list dialog
 # ----------------------------------------------------
 
-&Header::openbox('100%', 'left', "$Lang::tr{'updxlrtr cache maintenance'}");
+&Header::openbox('100%', 'left', _('Cache Maintenance'));
 
 @sources= <$repository/download/*>;
 
@@ -1014,27 +1013,27 @@ foreach (@sources)
 
 @repositoryfiles = sort(@repositoryfiles);
 
-unless (@repositoryfiles) { print "<i>$Lang::tr{'updxlrtr empty repository'}</i>\n<hr size='1'>\n"; }
+unless (@repositoryfiles) { print "<i>@{[ _('Local cache is empty') ]}</i>\n<hr size='1'>\n"; }
 
 print <<END
 <table>
 <tr>
-<td class='boldbase'><b>$Lang::tr{'updxlrtr disk usage'}</b></td>
+<td class='boldbase'><b>@{[ _('Disk Usage') ]}</b></td>
 </tr>
 </table>
 <table width='75%' cellspacing='5'>
 <tr>
-<td align='center' class='boldbase'><b>$Lang::tr{'updxlrtr cache dir'}</b></td>
-<td align='center' class='boldbase'><b>$Lang::tr{'size'}</b></td>
-<td align='center' class='boldbase'><b>$Lang::tr{'used'}</b></td>
-<td align='center' class='boldbase'><b>$Lang::tr{'free'}</b></td>
+<td align='center' class='boldbase'><b>@{[ _('Cache Directory') ]}</b></td>
+<td align='center' class='boldbase'><b>@{[ _('Size') ]}</b></td>
+<td align='center' class='boldbase'><b>@{[ _('Used') ]}</b></td>
+<td align='center' class='boldbase'><b>@{[ _('Free') ]}</b></td>
 <td></td>
-<td align='left' class='boldbase' colspan='2'><b>$Lang::tr{'percentage'}</b></td>
+<td align='left' class='boldbase' colspan='2'><b>@{[ _('Percentage') ]}</b></td>
 </tr>
 END
 ;
 
-open(DF,"/bin/df -h $repository|");
+open(DF, "-|", "/bin/df", "-h", $repository);
 @dfdata = <DF>;
 close DF;
 shift(@dfdata);
@@ -1067,17 +1066,17 @@ if (@repositoryfiles)
 <form method='post' action='$ENV{'SCRIPT_NAME'}' enctype='multipart/form-data'>
 <table width='100%'>
 <tr>
-	<td class='base' colspan='3'><input type='submit' name='ACTION' value='$Lang::tr{'updxlrtr purge'}' /> &nbsp;$Lang::tr{'updxlrtr all files'}</td>
+	<td class='base' colspan='3'><input type='submit' name='ACTION' value='@{[ _('Purge') ]}' /> &nbsp;@{[ _('All Files ...') ]}</td>
 	<td class='base' width='25%'>
-		<input type='checkbox' name='REMOVE_OBSOLETE' $checked{'REMOVE_OBSOLETE'}{'on'} />&nbsp;$Lang::tr{'updxlrtr not accessed'}
+		<input type='checkbox' name='REMOVE_OBSOLETE' $checked{'REMOVE_OBSOLETE'}{'on'} />&nbsp;@{[ _('Not Accessed Since') ]}
 	</td>
 	<td class='base' colspan='3'>
 		<select name='NOT_ACCESSED_LAST'>
-			<option value='week'   $selected{'NOT_ACCESSED_LAST'}{'week'}>$Lang::tr{'updxlrtr week'}</option>
-			<option value='month1' $selected{'NOT_ACCESSED_LAST'}{'month1'}>$Lang::tr{'updxlrtr month'}</option>
-			<option value='month3' $selected{'NOT_ACCESSED_LAST'}{'month3'}>$Lang::tr{'updxlrtr 3 months'}</option>
-			<option value='month6' $selected{'NOT_ACCESSED_LAST'}{'month6'}>$Lang::tr{'updxlrtr 6 months'}</option>
-			<option value='year'   $selected{'NOT_ACCESSED_LAST'}{'year'}>$Lang::tr{'updxlrtr year'}</option>
+			<option value='week'   $selected{'NOT_ACCESSED_LAST'}{'week'}>@{[ _('One Week') ]}</option>
+			<option value='month1' $selected{'NOT_ACCESSED_LAST'}{'month1'}>@{[ _('One Month') ]}</option>
+			<option value='month3' $selected{'NOT_ACCESSED_LAST'}{'month3'}>@{[ _('Three Months') ]}</option>
+			<option value='month6' $selected{'NOT_ACCESSED_LAST'}{'month6'}>@{[ _('Six Months') ]}</option>
+			<option value='year'   $selected{'NOT_ACCESSED_LAST'}{'year'}>@{[ _('One Year') ]}</option>
 		</select>
 	</td>
 </tr>
@@ -1085,15 +1084,15 @@ if (@repositoryfiles)
 </tr>
 <tr>
 	<td class='base' width='25%'>
-		<input type='checkbox' name='REMOVE_NOSOURCE' $checked{'REMOVE_NOSOURCE'}{'on'} />&nbsp;$Lang::tr{'updxlrtr marked as'}
+		<input type='checkbox' name='REMOVE_NOSOURCE' $checked{'REMOVE_NOSOURCE'}{'on'} />&nbsp;@{[ _('Marked As') ]}
 	</td>
-	<td class='base' width='3%'><img src='/images/updbooster/updxl-led-yellow.gif' alt='$Lang::tr{'updxlrtr condition nosource'}' /></td>
-	<td class='base' width='17%'>[<i>$Lang::tr{'updxlrtr condition nosource'}</i>]</td>
+	<td class='base' width='3%'><img src='/images/updbooster/updxl-led-yellow.gif' alt='@{[ _('No Source') ]}' /></td>
+	<td class='base' width='17%'>[<i>@{[ _('No Source') ]}</i>]</td>
 	<td class='base' width='25%'>
-		<input type='checkbox' name='REMOVE_OUTDATED' $checked{'REMOVE_OUTDATED'}{'on'} />&nbsp;$Lang::tr{'updxlrtr marked as'}
+		<input type='checkbox' name='REMOVE_OUTDATED' $checked{'REMOVE_OUTDATED'}{'on'} />&nbsp;@{[ _('Marked As') ]}
 	</td>
-	<td class='base' width='3%'><img src='/images/updbooster/updxl-led-red.gif' alt='$Lang::tr{'updxlrtr condition outdated'}' /></td>
-	<td class='base' width='27%'>[<i>$Lang::tr{'updxlrtr condition outdated'}</i>]</td>
+	<td class='base' width='3%'><img src='/images/updbooster/updxl-led-red.gif' alt='@{[ _('Out of Date') ]}' /></td>
+	<td class='base' width='27%'>[<i>@{[ _('Out of Date') ]}</i>]</td>
 </tr>
 </table>
 </form>
@@ -1101,7 +1100,7 @@ if (@repositoryfiles)
 END
 ;
 
-	&printcurrentfiles($Lang::tr{'updxlrtr current files'}, @repositoryfiles);
+	&printcurrentfiles(_('Current Files in Local Cache'), @repositoryfiles);
 	print "<br>\n<table>\n";
 	&printlegendicons();
 	&printlegendspacer();
@@ -1130,7 +1129,7 @@ sub printcurrentfiles
 
 	print <<END
 <table>
-<tr><td class='boldbase'><b>$Lang::tr{'updxlrtr current files'}</b></td></tr>
+<tr><td class='boldbase'><b>@{[ _('Current Files in Local Cache') ]}</b></td></tr>
 </table>
 <table width='100%'>
 <colgroup span='2' width='2%'></colgroup>
@@ -1140,11 +1139,11 @@ sub printcurrentfiles
 <tr>
 	<td class='base' align='center'>&nbsp;</td>
 	<td class='base' align='center'>&nbsp;</td>
-	<td class='base' align='center'><i>$Lang::tr{'updxlrtr filename'}</i></td>
-	<td class='base' align='center'><i>$Lang::tr{'updxlrtr filesize'}</i></td>
-	<td class='base' align='center'><i>$Lang::tr{'date'}</i></td>
-	<td class='base' align='center'><img src='/images/reload.gif' alt='$Lang::tr{'updxlrtr last access'}' /></td>
-	<td class='base' align='center'><img src='/images/updbooster/updxl-globe.gif' alt='$Lang::tr{'updxlrtr last checkup'}' /></td>
+	<td class='base' align='center'><i>@{[ _('Name') ]}</i></td>
+	<td class='base' align='center'><i>@{[ _('Size') ]}</i></td>
+	<td class='base' align='center'><i>@{[ _('Date') ]}</i></td>
+	<td class='base' align='center'><img src='/images/reload.gif' alt='@{[ _('Last Cache Access') ]}' /></td>
+	<td class='base' align='center'><img src='/images/updbooster/updxl-globe.gif' alt='@{[ _('Last Source Checkup') ]}' /></td>
 	<td class='base' align='center'>&nbsp;</td>
 </tr>
 END
@@ -1166,8 +1165,7 @@ END
 		else {
 			print "<tr class='table2colour'>\n"; }
 
-		$filesize = $size_updatefile;
-		1 while $filesize =~ s/^(-?\d+)(\d{3})/$1.$2/;
+		$filesize = &General::format_bytes($size_updatefile);
 
 		my ($SECdt,$MINdt,$HOURdt,$DAYdt,$MONTHdt,$YEARdt) = localtime($mtime);
 		$DAYdt   = sprintf ("%.02d",$DAYdt);
@@ -1226,23 +1224,23 @@ END
 		print "\t\t<td align='center' nowrap='nowrap'>&nbsp;";
 		if ($status == $sfUnknown)
 		{
-			print "<img src='/images/updbooster/updxl-led-gray.gif' alt='$Lang::tr{'updxlrtr condition unknown'}' />&nbsp;</td>\n";
+			print "<img src='/images/updbooster/updxl-led-gray.gif' alt='@{[ _('Unknown') ]}' />&nbsp;</td>\n";
 		}
 		if ($status == $sfOk)
 		{
-			print "<img src='/images/updbooster/updxl-led-green.gif' alt='$Lang::tr{'updxlrtr condition ok'}' />&nbsp;</td>\n";
+			print "<img src='/images/updbooster/updxl-led-green.gif' alt='@{[ _('Up to Date') ]}' />&nbsp;</td>\n";
 		}
 		if ($status == $sfNoSource)
 		{
-			print "<img src='/images/updbooster/updxl-led-yellow.gif' alt='$Lang::tr{'updxlrtr condition nosource'}' />&nbsp;</td>\n";
+			print "<img src='/images/updbooster/updxl-led-yellow.gif' alt='@{[ _('No Source') ]}' />&nbsp;</td>\n";
 		}
 		if (($status == $sfOutdated) && (!($updatefile =~ /^download\//i)))
 		{
-			print "<img src='/images/updbooster/updxl-led-red.gif' alt='$Lang::tr{'updxlrtr condition outdated'}' />&nbsp;</td>\n";
+			print "<img src='/images/updbooster/updxl-led-red.gif' alt='@{[ _('Out of Date') ]}' />&nbsp;</td>\n";
 		}
 		if (($status == $sfOutdated) && ($updatefile =~ /^download\//i))
 		{
-			print "<img src='/images/updbooster/updxl-led-blue.gif' alt='$Lang::tr{'updxlrtr condition download'}' />&nbsp;</td>\n";
+			print "<img src='/images/updbooster/updxl-led-blue.gif' alt='@{[ _('Download') ]}' />&nbsp;</td>\n";
 		}
 
 		print "\t\t<td align='center' nowrap='nowrap'>&nbsp;";
@@ -1298,9 +1296,9 @@ print <<END
 		<td class='base' align='center' nowrap='nowrap'>&nbsp;$lastcheck&nbsp;</td>
 		<td align='center'>
 		<form method='post' name='frma$id' action='$ENV{'SCRIPT_NAME'}'>
-		<input type='image' name='$Lang::tr{'updxlrtr remove file'}' src='/images/delete.gif' title='$Lang::tr{'updxlrtr remove file'}' alt='$Lang::tr{'updxlrtr remove file'}' />
+		<input type='image' name='@{[ _('Remove From Cache') ]}' src='/images/delete.gif' title='@{[ _('Remove From Cache') ]}' alt='@{[ _('Remove From Cache') ]}' />
 		<input type='hidden' name='ID' value='$updatefile' />
-		<input type='hidden' name='ACTION' value='$Lang::tr{'updxlrtr remove file'}' />
+		<input type='hidden' name='ACTION' value='@{[ _('Remove From Cache') ]}' />
 		</form>
 		</td>
 	</tr>
@@ -1318,18 +1316,18 @@ sub printlegenddownload
 {
 	print <<END
 	<tr>
-		<td class='boldbase'>&nbsp; <b>$Lang::tr{'legend'}:</b></td>
+		<td class='boldbase'>&nbsp; <b>@{[ _('Legend:') ]}</b></td>
 		<td class='base'>&nbsp;</td>
-		<td><img src='/images/updbooster/updxl-led-blue.gif' alt='$Lang::tr{'updxlrtr condition download'}' /></td>
-		<td class='base'>$Lang::tr{'updxlrtr condition download'}</td>
-		<td class='base'>&nbsp;</td>
-		<td class='base'>&nbsp;</td>
-		<td><img src='/images/updbooster/updxl-led-gray.gif' alt='$Lang::tr{'updxlrtr condition suspended'}' /></td>
-		<td class='base'>$Lang::tr{'updxlrtr condition suspended'}</td>
+		<td><img src='/images/updbooster/updxl-led-blue.gif' alt='@{[ _('Download') ]}' /></td>
+		<td class='base'>@{[ _('Download') ]}</td>
 		<td class='base'>&nbsp;</td>
 		<td class='base'>&nbsp;</td>
-		<td><img src='/images/delete.gif' alt='$Lang::tr{'updxlrtr cancel download'}' /></td>
-		<td class='base'>$Lang::tr{'updxlrtr cancel download'}</td>
+		<td><img src='/images/updbooster/updxl-led-gray.gif' alt='@{[ _('Suspended') ]}' /></td>
+		<td class='base'>@{[ _('Suspended') ]}</td>
+		<td class='base'>&nbsp;</td>
+		<td class='base'>&nbsp;</td>
+		<td><img src='/images/delete.gif' alt='@{[ _('Cancel Download') ]}' /></td>
+		<td class='base'>@{[ _('Cancel Download') ]}</td>
 	</tr>
 END
 ;
@@ -1344,16 +1342,16 @@ sub printlegendicons
 
 
 	<tr>
-		<td class='boldbase'>&nbsp; <b>$Lang::tr{'legend'}:</b></td>
+		<td class='boldbase'>&nbsp; <b>@{[ _('Legend:') ]}</b></td>
 		<td class='base'>&nbsp;</td>
-		<td><img src='/images/reload.gif' alt='$Lang::tr{'updxlrtr last access'}' /></td>
-		<td class='base'>$Lang::tr{'updxlrtr last access'}</td>
+		<td><img src='/images/reload.gif' alt='@{[ _('Last Cache Access') ]}' /></td>
+		<td class='base'>@{[ _('Last Cache Access') ]}</td>
 		<td class='base'>&nbsp;</td>
-		<td><img src='/images/updbooster/updxl-globe.gif' alt='$Lang::tr{'updxlrtr last checkup'}' /></td>
-		<td class='base'>$Lang::tr{'updxlrtr last checkup'}</td>
+		<td><img src='/images/updbooster/updxl-globe.gif' alt='@{[ _('Last Source Checkup') ]}' /></td>
+		<td class='base'>@{[ _('Last Source Checkup') ]}</td>
 		<td class='base'>&nbsp;</td>
-		<td><img src='/images/delete.gif' alt='$Lang::tr{'updxlrtr remove file'}' /></td>
-		<td class='base'>$Lang::tr{'updxlrtr remove file'}</td>
+		<td><img src='/images/delete.gif' alt='@{[ _('Remove From Cache') ]}' /></td>
+		<td class='base'>@{[ _('Remove From Cache') ]}</td>
 		<td class='base'>&nbsp;</td>
 		<td class='base'>&nbsp;</td>
 		<td class='base'>&nbsp;</td>
@@ -1368,16 +1366,16 @@ sub printlegendstatus
 {
 	print <<END
 	<tr>
-		<td class='base'>&nbsp; $Lang::tr{'status'}:</td>
+		<td class='base'>&nbsp; @{[ _('Status:') ]}</td>
 		<td class='base'>&nbsp;</td>
-		<td align='center'><img src='/images/updbooster/updxl-led-green.gif' alt='$Lang::tr{'updxlrtr condition ok'}' /></td>
-		<td class='base'>$Lang::tr{'updxlrtr condition ok'}</td>
+		<td align='center'><img src='/images/updbooster/updxl-led-green.gif' alt='@{[ _('Up to Date') ]}' /></td>
+		<td class='base'>@{[ _('Up to Date') ]}</td>
 		<td class='base'>&nbsp;</td>
-		<td align='center'><img src='/images/updbooster/updxl-led-yellow.gif' alt='$Lang::tr{'updxlrtr condition nosource'}' /></td>
-		<td class='base'>$Lang::tr{'updxlrtr condition nosource'}</td>
+		<td align='center'><img src='/images/updbooster/updxl-led-yellow.gif' alt='@{[ _('No Source') ]}' /></td>
+		<td class='base'>@{[ _('No Source') ]}</td>
 		<td class='base'>&nbsp;</td>
-		<td align='center'><img src='/images/updbooster/updxl-led-red.gif' alt='$Lang::tr{'updxlrtr condition outdated'}' /></td>
-		<td class='base'>$Lang::tr{'updxlrtr condition outdated'}</td>
+		<td align='center'><img src='/images/updbooster/updxl-led-red.gif' alt='@{[ _('Out of Date') ]}' /></td>
+		<td class='base'>@{[ _('Out of Date') ]}</td>
 		<td class='base'>&nbsp;</td>
 		<td class='base'>&nbsp;</td>
 
@@ -1386,11 +1384,11 @@ sub printlegendstatus
 	<tr>
 		<td class='base'>&nbsp;</td>
 		<td class='base'>&nbsp;</td>
-		<td align='center'><img src='/images/updbooster/updxl-led-blue.gif' alt='$Lang::tr{'updxlrtr condition download'}' /></td>
-		<td class='base'>$Lang::tr{'updxlrtr condition download'}</td>
+		<td align='center'><img src='/images/updbooster/updxl-led-blue.gif' alt='@{[ _('Download') ]}' /></td>
+		<td class='base'>@{[ _('Download') ]}</td>
 		<td class='base'>&nbsp;</td>
-		<td align='center'><img src='/images/updbooster/updxl-led-gray.gif' alt='$Lang::tr{'updxlrtr condition unknown'}' /></td>
-		<td class='base'>$Lang::tr{'updxlrtr condition unknown'}</td>
+		<td align='center'><img src='/images/updbooster/updxl-led-gray.gif' alt='@{[ _('Unknown') ]}' /></td>
+		<td class='base'>@{[ _('Unknown') ]}</td>
 		<td class='base'>&nbsp;</td>
 		<td class='base'>&nbsp;</td>
 		<td class='base'>&nbsp;</td>
@@ -1412,7 +1410,7 @@ sub printlegendsource
 
 
 
-		<td class='base'>&nbsp; $Lang::tr{'updxlrtr source'}:</td>
+		<td class='base'>&nbsp; @{[ _('Source:') ]}</td>
 		<td class='base'>&nbsp;</td>
 		<td align='center'><img src='/images/updbooster/updxl-src-adobe.gif' alt='Adobe' /></td>
 		<td class='base'>Adobe</td>
@@ -1453,8 +1451,8 @@ sub printlegendsource
 		<td align='center'><img src='/images/updbooster/updxl-src-avg.gif' alt='AVG' /></td>
 		<td class='base'>AVG</td>
 		<td class='base'>&nbsp;</td>
-		<td align='center'><img src='/images/updbooster/updxl-src-unknown.gif' alt='$Lang::tr{'updxlrtr other'}' /></td>
-		<td class='base'>$Lang::tr{'updxlrtr other'}</td>
+		<td align='center'><img src='/images/updbooster/updxl-src-unknown.gif' alt='@{[ _('Other') ]}' /></td>
+		<td class='base'>@{[ _('Other') ]}</td>
 		<td class='base'>&nbsp;</td>
 		<td align='center'></td>
 		<td class='base'>&nbsp;</td>
@@ -1558,11 +1556,23 @@ sub getmtime
 sub getPID
 {
 	my $pid='';
-	my @psdata=`ps ax --no-heading`;
 
-	foreach (@psdata)
+	# Find all processes
+	opendir(PROC, "/proc") or return $pid;
+	my @pids = sort { $a <=> $b } grep { /^\d+$/ } readdir(PROC);
+	closedir(PROC);
+
+	foreach my $p (@pids)
 	{
-		if (/$_[0]/) { ($pid)=/^\s*(\d+)/; }
+		# Read the command line which has its arguments separated by NUL
+		open(CMDLINE, "/proc/$p/cmdline") or next;
+		my $cmdline = join('', <CMDLINE>);
+		close(CMDLINE);
+
+		$cmdline =~ s/\0+$//;
+		$cmdline =~ tr/\0/ /;
+
+		if ("$p $cmdline" =~ /$_[0]/) { $pid = $p; }
 	}
 
 	return $pid;

@@ -82,28 +82,28 @@ delete $wlanapsettings{'y'};
 
 &Header::showhttpheaders();
 
-if ($cgiparams{'ACTION'} eq "$Lang::tr{'save'}") {
+if ($cgiparams{'ACTION'} eq _('Save')) {
 	# verify WPA Passphrase - only with enabled enc
 	if ($cgiparams{'ENC'} ne "none") {
 		# must be 8 .. 63 characters
 		if ((length($cgiparams{'PWD'}) < 8) || (length($cgiparams{'PWD'}) > 63)) {
-			$errormessage .= "$Lang::tr{'wlanap invalid wpa'}<br />";
+			$errormessage .= "@{[ _('Invalid length in WPA passphrase. Must be between 8 and 63 characters.') ]}<br />";
 		}
 
 		# only ASCII alowed
 		if (!($cgiparams{'PWD'} !~ /[^\x00-\x7f]/)) {
-			$errormessage .= "$Lang::tr{'wlanap invalid wpa'}<br />";
+			$errormessage .= "@{[ _('Invalid length in WPA passphrase. Must be between 8 and 63 characters.') ]}<br />";
 		}
 	}
 
 	# Validate BAND
 	unless ($cgiparams{'BAND'} =~ m/^[256]g$/) {
-		$errormessage .= "$Lang::tr{'wlanap invalid band'}<br />";
+		$errormessage .= "@{[ _('Invalid Band') ]}<br />";
 	}
 
 	# Validate MODE
 	unless ($cgiparams{'MODE'} =~ m/^(|HT|HE|VHT|EHT)(20|40|80|160|320)$/) {
-		$errormessage .= "$Lang::tr{'wlanap invalid mode'}<br />";
+		$errormessage .= "@{[ _('Invalid Mode') ]}<br />";
 	}
 
 	# XXX This needs validation
@@ -128,15 +128,15 @@ if ($cgiparams{'ACTION'} eq "$Lang::tr{'save'}") {
 	}
 
 # Start
-} elsif ($cgiparams{'ACTION'} eq "$Lang::tr{'start'}") {
+} elsif ($cgiparams{'ACTION'} eq _('Start')) {
 	&General::system("/usr/local/bin/wlanapctrl", "start");
 
 # Stop
-} elsif ($cgiparams{'ACTION'} eq "$Lang::tr{'stop'}") {
+} elsif ($cgiparams{'ACTION'} eq _('Stop')) {
 	&General::system("/usr/local/bin/wlanapctrl", "stop");
 }
 
-&Header::openpage($Lang::tr{'wlanap configuration'}, 1, '', '');
+&Header::openpage(_('Wireless Access Point Configuration'), 1, '', '');
 &Header::openbigbox('100%', 'left', '', $errormessage);
 
 # Show any errors
@@ -194,7 +194,7 @@ my @countrylist = &get_countrylist();
 &Header::opensection();
 
 &Header::ServiceStatus({
-	"$Lang::tr{'wlanap'}" => {
+	_('Wireless Access Point') => {
 		"process" => "hostapd",
 	}
 });
@@ -204,11 +204,11 @@ print <<EOF;
 		<tr class="action">
 			<td>
 				<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-					<input type='submit' name='ACTION' value='$Lang::tr{'start'}' />
+					<input type='submit' name='ACTION' value='@{[ _('Start') ]}' />
 				</form>
 
 				<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-					<input type='submit' name='ACTION' value='$Lang::tr{'stop'}' />
+					<input type='submit' name='ACTION' value='@{[ _('Stop') ]}' />
 				</form>
 			</td>
 		</tr>
@@ -220,15 +220,15 @@ EOF
 #
 # Configuration
 #
-&Header::openbox("100%", "center", $Lang::tr{'wlanap configuration'});
+&Header::openbox("100%", "center", _('Wireless Access Point Configuration'));
 
 print <<END;
 	<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-		<h6>$Lang::tr{'wlanap configuration'}</h6>
+		<h6>@{[ _('Wireless Access Point Configuration') ]}</h6>
 
 		<table class="form">
 			<tr>
-				<td>$Lang::tr{'wlanap interface'}</td>
+				<td>@{[ _('Select Interface') ]}</td>
 
 				<td>
 					<select name="INTERFACE" required>
@@ -248,28 +248,28 @@ print <<END;
 			</tr>
 
 			<tr>
-				<td>$Lang::tr{'wlanap ssid'}</td>
+				<td>@{[ _('SSID') ]}</td>
 				<td>
 					<input type='text' name='SSID' value='$wlanapsettings{'SSID'}' required>
 				</td>
 			</tr>
 
 			<tr>
-				<td>$Lang::tr{'wlanap hide ssid'}</td>
+				<td>@{[ _('Hide SSID') ]}</td>
 				<td>
 					<input type='checkbox' name='HIDESSID' $checked{'HIDESSID'}{'on'}>
 				</td>
 			</tr>
 
 			<tr>
-				<td>$Lang::tr{'wlanap client isolation'}</td>
+				<td>@{[ _('Client Isolation') ]}</td>
 				<td>
 					<input type='checkbox' name='CLIENTISOLATION' $checked{'CLIENTISOLATION'}{'on'}>
 				</td>
 			</tr>
 
 			<tr>
-				<td>$Lang::tr{'wlanap country'}</td>
+				<td>@{[ _('Country Code') ]}</td>
 				<td>
 					<select name="COUNTRY">
 END
@@ -284,69 +284,69 @@ print <<END;
 			</tr>
 
 			<tr>
-				<td>$Lang::tr{'wlanap wireless mode'}</td>
+				<td>@{[ _('Wireless Mode') ]}</td>
 				<td>
 					<select name='MODE'>
-						<optgroup label="$Lang::tr{'wlanap 802.11be'}">
+						<optgroup label="@{[ _('IEEE 802.11be') ]}">
 							<option value="EHT320" $selected{'MODE'}{'EHT320'}>
-								$Lang::tr{'wlanap 802.11be 320mhz'}
+								@{[ _('IEEE 802.11be @ 320 MHz') ]}
 							</option>
 							<option value="EHT160" $selected{'MODE'}{'EHT160'}>
-								$Lang::tr{'wlanap 802.11be 160mhz'}
+								@{[ _('IEEE 802.11be @ 160 MHz') ]}
 							</option>
 							<option value="EHT80" $selected{'MODE'}{'EHT80'}>
-								$Lang::tr{'wlanap 802.11be 80mhz'}
+								@{[ _('IEEE 802.11be @ 80 MHz') ]}
 							</option>
 							<option value="EHT40" $selected{'MODE'}{'EHT40'}>
-								$Lang::tr{'wlanap 802.11be 40mhz'}
+								@{[ _('IEEE 802.11be @ 40 MHz') ]}
 							</option>
 							<option value="EHT20" $selected{'MODE'}{'EHT20'}>
-								$Lang::tr{'wlanap 802.11be 20mhz'}
+								@{[ _('IEEE 802.11be @ 20 MHz') ]}
 							</option>
 						</optgroup>
 
-						<optgroup label="$Lang::tr{'wlanap 802.11ax'}">
+						<optgroup label="@{[ _('IEEE 802.11ax') ]}">
 							<option value="HE160" $selected{'MODE'}{'HE160'}>
-								$Lang::tr{'wlanap 802.11ax 160mhz'}
+								@{[ _('IEEE 802.11ax @ 160 MHz') ]}
 							</option>
 							<option value="HE80" $selected{'MODE'}{'HE80'}>
-								$Lang::tr{'wlanap 802.11ax 80mhz'}
+								@{[ _('IEEE 802.11ax @ 80 MHz') ]}
 							</option>
 							<option value="HE40" $selected{'MODE'}{'HE40'}>
-								$Lang::tr{'wlanap 802.11ax 40mhz'}
+								@{[ _('IEEE 802.11ax @ 40 MHz') ]}
 							</option>
 							<option value="HE20" $selected{'MODE'}{'HE20'}>
-								$Lang::tr{'wlanap 802.11ax 20mhz'}
+								@{[ _('IEEE 802.11ax @ 20 MHz') ]}
 							</option>
 						</optgroup>
 
-						<optgroup label="$Lang::tr{'wlanap 802.11ac'}">
+						<optgroup label="@{[ _('IEEE 802.11ac') ]}">
 							<option value="VHT160" $selected{'MODE'}{'VHT160'}>
-								$Lang::tr{'wlanap 802.11ac 160mhz'}
+								@{[ _('IEEE 802.11ac @ 160 MHz') ]}
 							</option>
 							<option value="VHT80" $selected{'MODE'}{'VHT80'}>
-								$Lang::tr{'wlanap 802.11ac 80mhz'}
+								@{[ _('IEEE 802.11ac @ 80 MHz') ]}
 							</option>
 							<option value="VHT40" $selected{'MODE'}{'VHT40'}>
-								$Lang::tr{'wlanap 802.11ac 40mhz'}
+								@{[ _('IEEE 802.11ac @ 40 MHz') ]}
 							</option>
 							<option value="VHT20" $selected{'MODE'}{'VHT20'}>
-								$Lang::tr{'wlanap 802.11ac 20mhz'}
+								@{[ _('IEEE 802.11ac @ 20 MHz') ]}
 							</option>
 						</optgroup>
 
-						<optgroup label="$Lang::tr{'wlanap 802.11agn'}">
+						<optgroup label="@{[ _('IEEE 802.11an/gn') ]}">
 							<option value="HT40" $selected{'MODE'}{'HT40'}>
-								$Lang::tr{'wlanap 802.11agn 40mhz'}
+								@{[ _('IEEE 802.11an/gn @ 40 MHz') ]}
 							</option>
 							<option value="HT20" $selected{'MODE'}{'HT20'}>
-								$Lang::tr{'wlanap 802.11agn 20mhz'}
+								@{[ _('IEEE 802.11an/gn @ 20 MHz') ]}
 							</option>
 						</optgroup>
 
-						<optgroup label="$Lang::tr{'wlanap 802.11ag'}">
+						<optgroup label="@{[ _('IEEE 802.11a/g') ]}">
 							<option value="20" $selected{'MODE'}{'20'}>
-								$Lang::tr{'wlanap 802.11ag 20mhz'}
+								@{[ _('IEEE802.11a/g @ 20 MHz') ]}
 							</option>
 						</optgroup>
 					</select>
@@ -354,24 +354,24 @@ print <<END;
 			</tr>
 
 			<tr>
-				<td>$Lang::tr{'wlanap band'}</td>
+				<td>@{[ _('Band') ]}</td>
 				<td>
 					<select name='BAND'>
 						<option value="6g" $selected{'BAND'}{'6g'}>
-							$Lang::tr{'wlanap band 6ghz'}
+							@{[ _('6 GHz') ]}
 						</option>
 						<option value="5g" $selected{'BAND'}{'5g'}>
-							$Lang::tr{'wlanap band 5ghz'}
+							@{[ _('5 GHz') ]}
 						</option>
 						<option value="2g" $selected{'BAND'}{'2g'}>
-							$Lang::tr{'wlanap band 2.4ghz'}
+							@{[ _('2.4 GHz') ]}
 						</option>
 					</select>
 				</td>
 			</tr>
 
 			<tr>
-				<td>$Lang::tr{'wlanap channel'}</td>
+				<td>@{[ _('Channel') ]}</td>
 				<td>
 					<select name='CHANNEL'>
 END
@@ -379,7 +379,7 @@ END
 foreach my $channel (@channellist){
 	print "<option value='$channel' $selected{'CHANNEL'}{$channel}>";
 	if ($channel eq 0) {
-		print "- $Lang::tr{'wlanap auto'} -";
+		print "- @{[ _('Automatic Channel Selection') ]} -";
 	} else {
 		print $channel;
 	}
@@ -392,19 +392,19 @@ print <<END;
 			</tr>
 
 			<tr>
-				<td>$Lang::tr{'wlanap neighbor scan'}</td>
+				<td>@{[ _('Disable Neighborhood Scan') ]}</td>
 				<td>
 					<input type='checkbox' name='NOSCAN' $checked{'NOSCAN'}{'on'}>
 
-					$Lang::tr{'wlanap neighbor scan warning'}
+					@{[ _('Warning: Disabling may violate regulatory rules') ]}
 				</td>
 			</tr>
 
 			<tr>
-				<td>$Lang::tr{'wlanap encryption'}</td>
+				<td>@{[ _('Encryption') ]}</td>
 				<td>
 					<select name='ENC'>
-						<option value='none' $selected{'ENC'}{'none'}>$Lang::tr{'wlanap none'}</option>
+						<option value='none' $selected{'ENC'}{'none'}>@{[ _('None') ]}</option>
 						<option value='wpa1' $selected{'ENC'}{'wpa1'}>WPA1</option>
 						<option value='wpa2' $selected{'ENC'}{'wpa2'}>WPA2</option>
 						<option value='wpa3' $selected{'ENC'}{'wpa3'}>WPA3</option>
@@ -415,24 +415,24 @@ print <<END;
 			</tr>
 
 			<tr>
-				<td>$Lang::tr{'wlanap psk'}</td>
+				<td>@{[ _('Pre-Shared Key') ]}</td>
 				<td>
 					<input type='text' name='PWD' value='@{[ &Header::escape($wlanapsettings{'PWD'}) ]}' />
 				</td>
 			</tr>
 
 			<tr>
-				<td>$Lang::tr{'wlanap management frame protection'}</td>
+				<td>@{[ _('Management Frame Protection (802.11w)') ]}</td>
 				<td>
 					<select name="IEEE80211W">
 						<option value="off" $selected{'IEEE80211W'}{'off'}>
-							$Lang::tr{'wlanap 802.11w disabled'}
+							@{[ _('Disabled') ]}
 						</option>
 						<option value="optional" $selected{'IEEE80211W'}{'optional'}>
-							$Lang::tr{'wlanap 802.11w optional'}
+							@{[ _('Optional') ]}
 						</option>
 						<option value="on" $selected{'IEEE80211W'}{'on'}>
-							$Lang::tr{'wlanap 802.11w enforced'}
+							@{[ _('Enforced') ]}
 						</option>
 					</select>
 				</td>
@@ -447,7 +447,7 @@ print <<END;
 
 			<tr class="action">
 				<td colspan="2">
-					<input type='submit' name='ACTION' value='$Lang::tr{'save'}' />
+					<input type='submit' name='ACTION' value='@{[ _('Save') ]}' />
 				</td>
 			</tr>
 		</table>
@@ -460,21 +460,25 @@ END
 if ($INTF) {
 	&Header::opensection();
 
-	my @status = `iw dev $INTF info`;
+	open(my $iw, "-|", "iw", "dev", $INTF, "info");
+	my @status = <$iw>;
+	close($iw);
 
 	if (@status) {
 		print <<END;
-			<h6>$Lang::tr{'wlanap wlan status'}</h6>
+			<h6>@{[ _('WiFi Status') ]}</h6>
 
 			<pre>@status</pre>
 END
 	}
 
-	@status = `iw dev $INTF station dump`;
+	open($iw, "-|", "iw", "dev", $INTF, "station", "dump");
+	@status = <$iw>;
+	close($iw);
 
 	if (@status) {
 		print <<END;
-			<h6>$Lang::tr{'wlanap clients'}</h6>
+			<h6>@{[ _('WiFi Clients') ]}</h6>
 
 			<pre>@status</pre>
 END
@@ -512,7 +516,7 @@ sub get_channellist($) {
 
 	my @channels = (0);
 
-	open(my $command, "iw phy phy$phy info |");
+	open(my $command, "-|", "iw", "phy", "phy$phy", "info");
 
 	while (<$command>) {
 		# Skip everything we are not interested in

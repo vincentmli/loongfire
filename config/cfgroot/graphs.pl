@@ -39,6 +39,15 @@ our %canvas_size = ('width' => 800, 'height' => 290);
 # List of all available time ranges
 our @time_ranges = ("hour", "day", "week", "month", "year");
 
+# Translated names of the time ranges
+my %time_range_names = (
+	"hour"  => _('Hour'),
+	"day"   => _('Day'),
+	"week"  => _('Week'),
+	"month" => _('Month'),
+	"year"  => _('Year'),
+);
+
 my $ERROR;
 
 my @GRAPH_ARGS = (
@@ -82,11 +91,9 @@ if ( $mainsettings{'RRDLOG'} eq "" ){
 
 my $count = 0;
 my @sensorsgraphs = ();
-my @sensorsdir = `ls -dA $mainsettings{'RRDLOG'}/collectd/localhost/sensors-*/ 2>/dev/null`;
-foreach (@sensorsdir){
-	chomp($_);chop($_);
-	foreach (`ls $_/*`){
-		chomp($_);
+my @sensorsdir = grep { -d $_ } glob("$mainsettings{'RRDLOG'}/collectd/localhost/sensors-*");
+foreach my $sensorsdir (@sensorsdir) {
+	foreach (glob("$sensorsdir/*")) {
 		push(@sensorsgraphs,$_);
 		$_ =~ /\/(.*)sensors-(.*)\/(.*)\.rrd/;
 		my $label = $2.$3;$label=~ s/-//g;
@@ -112,7 +119,7 @@ sub makegraphbox {
 
 	print <<END;
 		<div class="graph" id="rrdimg-$name" data-origin="$origin" data-graph="$name" data-default-range="$default_range">
-			<img src="/cgi-bin/getrrdimage.cgi?origin=${origin}&graph=${name}&range=${default_range}" alt="$Lang::tr{'graph'} ($name)">
+			<img src="/cgi-bin/getrrdimage.cgi?origin=${origin}&graph=${name}&range=${default_range}" alt="@{[ _('Graph') ]} ($name)">
 
 			<ul>
 END
@@ -124,7 +131,7 @@ END
 		print <<END;
 				<li>
 					<button data-range="$range" onclick="rrdimage_selectRange(this)" $selected>
-						$Lang::tr{$range}
+						$time_range_names{$range}
 					</button>
 				</li>
 END
@@ -140,7 +147,7 @@ END
 # collectd we are now able to handle any kind of cpucount
 
 sub updatecpugraph {
-	my $cpucount = `ls -dA $mainsettings{'RRDLOG'}/collectd/localhost/cpu-*/ 2>/dev/null | wc -l`;
+	my $cpucount = scalar(grep { -d $_ } glob("$mainsettings{'RRDLOG'}/collectd/localhost/cpu-*"));
 	my $period    = $_[0];
 	my @command = (
 		@GRAPH_ARGS,
@@ -150,15 +157,15 @@ sub updatecpugraph {
 		"-l 0",
 		"-u 100",
 		"-r",
-		"-v ".$Lang::tr{'percentage'},
+		"-v "._('Percentage'),
 		"--color=SHADEA".$color{"color19"},
 		"--color=SHADEB".$color{"color19"},
 		"--color=BACK".$color{"color21"},
-		"COMMENT:".sprintf("%-29s",$Lang::tr{'caption'}),
-		"COMMENT:".sprintf("%15s",$Lang::tr{'maximal'}),
-		"COMMENT:".sprintf("%15s",$Lang::tr{'average'}),
-		"COMMENT:".sprintf("%15s",$Lang::tr{'minimal'}),
-		"COMMENT:".sprintf("%15s",$Lang::tr{'current'})."\\j"
+		"COMMENT:".sprintf("%-29s",_('Caption')),
+		"COMMENT:".sprintf("%15s",_('Maximal')),
+		"COMMENT:".sprintf("%15s",_('Average')),
+		"COMMENT:".sprintf("%15s",_('Minimal')),
+		"COMMENT:".sprintf("%15s",_('Current'))."\\j"
 	);
 
 	my $nice = "CDEF:nice=";
@@ -219,42 +226,42 @@ sub updatecpugraph {
 			,"CDEF:idlepct=100,idle,total,/,*"
 			,"CDEF:iowaitpct=100,iowait,total,/,*"
 			,"CDEF:irqpct=100,irq,total,/,*"
-			,"AREA:iowaitpct".$color{"color14"}.":".sprintf("%-25s",$Lang::tr{'cpu iowait usage'})
+			,"AREA:iowaitpct".$color{"color14"}.":".sprintf("%-25s",_('CPU Waiting for IO'))
 			,"GPRINT:iowaitpct:MAX:%3.2lf%%"
 			,"GPRINT:iowaitpct:AVERAGE:%3.2lf%%"
 			,"GPRINT:iowaitpct:MIN:%3.2lf%%"
 			,"GPRINT:iowaitpct:LAST:%3.2lf%%\\j"
-			,"STACK:irqpct".$color{"color23"}."A0:".sprintf("%-25s",$Lang::tr{'cpu irq usage'})
+			,"STACK:irqpct".$color{"color23"}."A0:".sprintf("%-25s",_('IRQ CPU Usage'))
 			,"GPRINT:irqpct:MAX:%3.2lf%%"
 			,"GPRINT:irqpct:AVERAGE:%3.2lf%%"
 			,"GPRINT:irqpct:MIN:%3.2lf%%"
 			,"GPRINT:irqpct:LAST:%3.2lf%%\\j"
-			,"STACK:nicepct".$color{"color16"}."A0:".sprintf("%-25s",$Lang::tr{'cpu nice usage'})
+			,"STACK:nicepct".$color{"color16"}."A0:".sprintf("%-25s",_('Nice CPU Usage'))
 			,"GPRINT:nicepct:MAX:%3.2lf%%"
 			,"GPRINT:nicepct:AVERAGE:%3.2lf%%"
 			,"GPRINT:nicepct:MIN:%3.2lf%%"
 			,"GPRINT:nicepct:LAST:%3.2lf%%\\j"
-			,"STACK:interruptpct".$color{"color15"}."A0:".sprintf("%-25s",$Lang::tr{'cpu interrupt usage'})
+			,"STACK:interruptpct".$color{"color15"}."A0:".sprintf("%-25s",_('Interrupt CPU Usage'))
 			,"GPRINT:interruptpct:MAX:%3.2lf%%"
 			,"GPRINT:interruptpct:AVERAGE:%3.2lf%%"
 			,"GPRINT:interruptpct:MIN:%3.2lf%%"
 			,"GPRINT:interruptpct:LAST:%3.2lf%%\\j"
-			,"STACK:stealpct".$color{"color18"}."A0:".sprintf("%-25s",$Lang::tr{'cpu steal usage'})
+			,"STACK:stealpct".$color{"color18"}."A0:".sprintf("%-25s",_('Steal CPU Usage'))
 			,"GPRINT:stealpct:MAX:%3.2lf%%"
 			,"GPRINT:stealpct:AVERAGE:%3.2lf%%"
 			,"GPRINT:stealpct:MIN:%3.2lf%%"
 			,"GPRINT:stealpct:LAST:%3.2lf%%\\j"
-			,"STACK:userpct".$color{"color11"}."A0:".sprintf("%-25s",$Lang::tr{'cpu user usage'})
+			,"STACK:userpct".$color{"color11"}."A0:".sprintf("%-25s",_('User CPU Usage'))
 			,"GPRINT:userpct:MAX:%3.1lf%%"
 			,"GPRINT:userpct:AVERAGE:%3.2lf%%"
 			,"GPRINT:userpct:MIN:%3.2lf%%"
 			,"GPRINT:userpct:LAST:%3.2lf%%\\j"
-			,"STACK:systempct".$color{"color13"}."A0:".sprintf("%-25s",$Lang::tr{'cpu system usage'})
+			,"STACK:systempct".$color{"color13"}."A0:".sprintf("%-25s",_('System CPU Usage'))
 			,"GPRINT:systempct:MAX:%3.2lf%%"
 			,"GPRINT:systempct:AVERAGE:%3.2lf%%"
 			,"GPRINT:systempct:MIN:%3.2lf%%"
 			,"GPRINT:systempct:LAST:%3.2lf%%\\j"
-			,"STACK:idlepct".$color{"color12"}."A0:".sprintf("%-25s",$Lang::tr{'cpu idle usage'})
+			,"STACK:idlepct".$color{"color12"}."A0:".sprintf("%-25s",_('Idle CPU Usage'))
 			,"GPRINT:idlepct:MAX:%3.2lf%%"
 			,"GPRINT:idlepct:AVERAGE:%3.2lf%%"
 			,"GPRINT:idlepct:MIN:%3.2lf%%"
@@ -276,18 +283,18 @@ sub updateloadgraph {
 		"-1".$period,
 		"-l 0",
 		"-r",
-		"-v ".$Lang::tr{'processes'},
+		"-v "._('Processes'),
 		"--color=SHADEA".$color{"color19"},
 		"--color=SHADEB".$color{"color19"},
 		"--color=BACK".$color{"color21"},
 		"DEF:load1=".$mainsettings{'RRDLOG'}."/collectd/localhost/load/load.rrd:shortterm:AVERAGE",
 		"DEF:load5=".$mainsettings{'RRDLOG'}."/collectd/localhost/load/load.rrd:midterm:AVERAGE",
 		"DEF:load15=".$mainsettings{'RRDLOG'}."/collectd/localhost/load/load.rrd:longterm:AVERAGE",
-		"AREA:load1".$color{"color13"}."A0:1 ".$Lang::tr{'minute'},
+		"AREA:load1".$color{"color13"}."A0:1 "._('Minute'),
 		"GPRINT:load1:LAST:%5.2lf",
-		"AREA:load5".$color{"color18"}."A0:5 ".$Lang::tr{'minutes'},
+		"AREA:load5".$color{"color18"}."A0:5 "._('Minutes'),
 		"GPRINT:load5:LAST:%5.2lf",
-		"AREA:load15".$color{"color14"}."A0:15 ".$Lang::tr{'minutes'},
+		"AREA:load15".$color{"color14"}."A0:15 "._('Minutes'),
 		"GPRINT:load15:LAST:%5.2lf\\j",
 		"LINE1:load5".$color{"color13"},
 		"LINE1:load1".$color{"color18"},
@@ -308,7 +315,7 @@ sub updatememorygraph {
 		"-l 0",
 		"-u 100",
 		"-r",
-		"-v ".$Lang::tr{'percentage'},
+		"-v "._('Percentage'),
 		"--color=SHADEA".$color{"color19"},
 		"--color=SHADEB".$color{"color19"},
 		"--color=BACK".$color{"color21"},
@@ -321,27 +328,27 @@ sub updatememorygraph {
 		"CDEF:bufferpct=buffer,total,/,100,*",
 		"CDEF:cachepct=cache,total,/,100,*",
 		"CDEF:freepct=free,total,/,100,*",
-		"COMMENT:".sprintf("%-29s",$Lang::tr{'caption'}),
-		"COMMENT:".sprintf("%15s",$Lang::tr{'maximal'}),
-		"COMMENT:".sprintf("%15s",$Lang::tr{'average'}),
-		"COMMENT:".sprintf("%15s",$Lang::tr{'minimal'}),
-		"COMMENT:".sprintf("%15s",$Lang::tr{'current'})."\\j",
-		"AREA:usedpct".$color{"color11"}."A0:".sprintf("%-25s",$Lang::tr{'used memory'}),
+		"COMMENT:".sprintf("%-29s",_('Caption')),
+		"COMMENT:".sprintf("%15s",_('Maximal')),
+		"COMMENT:".sprintf("%15s",_('Average')),
+		"COMMENT:".sprintf("%15s",_('Minimal')),
+		"COMMENT:".sprintf("%15s",_('Current'))."\\j",
+		"AREA:usedpct".$color{"color11"}."A0:".sprintf("%-25s",_('Used Memory')),
 		"GPRINT:usedpct:MAX:%3.2lf%%",
 		"GPRINT:usedpct:AVERAGE:%3.2lf%%",
 		"GPRINT:usedpct:MIN:%3.2lf%%",
 		"GPRINT:usedpct:LAST:%3.2lf%%\\j",
-		"STACK:bufferpct".$color{"color23"}."A0:".sprintf("%-25s",$Lang::tr{'buffered memory'}),
+		"STACK:bufferpct".$color{"color23"}."A0:".sprintf("%-25s",_('Buffered Memory')),
 		"GPRINT:bufferpct:MAX:%3.2lf%%",
 		"GPRINT:bufferpct:AVERAGE:%3.2lf%%",
 		"GPRINT:bufferpct:MIN:%3.2lf%%",
 		"GPRINT:bufferpct:LAST:%3.2lf%%\\j",
-		"STACK:cachepct".$color{"color14"}."A0:".sprintf("%-25s",$Lang::tr{'cached memory'}),
+		"STACK:cachepct".$color{"color14"}."A0:".sprintf("%-25s",_('Cached Memory')),
 		"GPRINT:cachepct:MAX:%3.2lf%%",
 		"GPRINT:cachepct:AVERAGE:%3.2lf%%",
 		"GPRINT:cachepct:MIN:%3.2lf%%",
 		"GPRINT:cachepct:LAST:%3.2lf%%\\j",
-		"STACK:freepct".$color{"color12"}."A0:".sprintf("%-25s",$Lang::tr{'free memory'}),
+		"STACK:freepct".$color{"color12"}."A0:".sprintf("%-25s",_('Free Memory')),
 		"GPRINT:freepct:MAX:%3.2lf%%",
 		"GPRINT:freepct:AVERAGE:%3.2lf%%",
 		"GPRINT:freepct:MIN:%3.2lf%%",
@@ -363,7 +370,7 @@ sub updateswapgraph {
 		"-l 0",
 		"-u 100",
 		"-r",
-		"-v ".$Lang::tr{'percentage'},
+		"-v "._('Percentage'),
 		"--color=SHADEA".$color{"color19"},
 		"--color=SHADEB".$color{"color19"},
 		"--color=BACK".$color{"color21"},
@@ -374,22 +381,22 @@ sub updateswapgraph {
 		"CDEF:usedpct=100,used,total,/,*",
 		"CDEF:freepct=100,free,total,/,*",
 		"CDEF:cachedpct=100,cached,total,/,*",
-		"COMMENT:".sprintf("%-29s",$Lang::tr{'caption'}),
-		"COMMENT:".sprintf("%15s",$Lang::tr{'maximal'}),
-		"COMMENT:".sprintf("%15s",$Lang::tr{'average'}),
-		"COMMENT:".sprintf("%15s",$Lang::tr{'minimal'}),
-		"COMMENT:".sprintf("%15s",$Lang::tr{'current'})."\\j",
-		"AREA:usedpct".$color{"color11"}."A0:".sprintf("%-25s",$Lang::tr{'used swap'}),
+		"COMMENT:".sprintf("%-29s",_('Caption')),
+		"COMMENT:".sprintf("%15s",_('Maximal')),
+		"COMMENT:".sprintf("%15s",_('Average')),
+		"COMMENT:".sprintf("%15s",_('Minimal')),
+		"COMMENT:".sprintf("%15s",_('Current'))."\\j",
+		"AREA:usedpct".$color{"color11"}."A0:".sprintf("%-25s",_('Used Swap')),
 		"GPRINT:usedpct:MAX:%3.2lf%%",
 		"GPRINT:usedpct:AVERAGE:%3.2lf%%",
 		"GPRINT:usedpct:MIN:%3.2lf%%",
 		"GPRINT:usedpct:LAST:%3.2lf%%\\j",
-		"STACK:cachedpct".$color{"color13"}."A0:".sprintf("%-25s",$Lang::tr{'cached swap'}),
+		"STACK:cachedpct".$color{"color13"}."A0:".sprintf("%-25s",_('Cached Swap')),
 		"GPRINT:cachedpct:MAX:%3.2lf%%",
 		"GPRINT:cachedpct:AVERAGE:%3.2lf%%",
 		"GPRINT:cachedpct:MIN:%3.2lf%%",
 		"GPRINT:cachedpct:LAST:%3.2lf%%\\j",
-		"STACK:freepct".$color{"color12"}."A0:".sprintf("%-25s",$Lang::tr{'free swap'}),
+		"STACK:freepct".$color{"color12"}."A0:".sprintf("%-25s",_('Free Swap')),
 		"GPRINT:freepct:MAX:%3.2lf%%",
 		"GPRINT:freepct:AVERAGE:%3.2lf%%",
 		"GPRINT:freepct:MIN:%3.2lf%%",
@@ -410,7 +417,7 @@ sub updatediskgraph {
 		"--start",
 		"-1".$period,
 		"-r",
-		"-v ".$Lang::tr{'bytes per second'},
+		"-v "._('Bytes per Second'),
 		"--color=SHADEA".$color{"color19"},
 		"--color=SHADEB".$color{"color19"},
 		"--color=BACK".$color{"color21"},
@@ -420,19 +427,19 @@ sub updatediskgraph {
 		"DEF:standby=".$mainsettings{'RRDLOG'}."/hddshutdown-".$disk.".rrd:standby:AVERAGE",
 		"CDEF:st=standby,INF,*",
 		"CDEF:st1=standby,NEGINF,*",
-		"COMMENT:".sprintf("%-25s",$Lang::tr{'caption'}),
-		"COMMENT:".sprintf("%15s",$Lang::tr{'maximal'}),
-		"COMMENT:".sprintf("%15s",$Lang::tr{'average'}),
-		"COMMENT:".sprintf("%15s",$Lang::tr{'minimal'}),
-		"COMMENT:".sprintf("%15s",$Lang::tr{'current'})."\\j",
+		"COMMENT:".sprintf("%-25s",_('Caption')),
+		"COMMENT:".sprintf("%15s",_('Maximal')),
+		"COMMENT:".sprintf("%15s",_('Average')),
+		"COMMENT:".sprintf("%15s",_('Minimal')),
+		"COMMENT:".sprintf("%15s",_('Current'))."\\j",
 		"AREA:st".$color{"color20"}."A0:",
 		"AREA:st1".$color{"color20"}."A0:standby\\j",
-		"AREA:read".$color{"color12"}."A0:".sprintf("%-25s",$Lang::tr{'read bytes'}),
+		"AREA:read".$color{"color12"}."A0:".sprintf("%-25s",_('Bytes Read')),
 		"GPRINT:read:MAX:%8.1lf %sBps",
 		"GPRINT:read:AVERAGE:%8.1lf %sBps",
 		"GPRINT:read:MIN:%8.1lf %sBps",
 		"GPRINT:read:LAST:%8.1lf %sBps\\j",
-		"AREA:writen".$color{"color13"}."A0:".sprintf("%-25s",$Lang::tr{'written bytes'}),
+		"AREA:writen".$color{"color13"}."A0:".sprintf("%-25s",_('Bytes Written')),
 		"GPRINT:write:MAX:%8.1lf %sBps",
 		"GPRINT:write:AVERAGE:%8.1lf %sBps",
 		"GPRINT:write:MIN:%8.1lf %sBps",
@@ -453,24 +460,24 @@ sub updateifgraph {
 		"--start",
 		"-1".$period,
 		"-r",
-		"-v ".$Lang::tr{'bytes per second'},
+		"-v "._('Bytes per Second'),
 		"--color=SHADEA".$color{"color19"},
 		"--color=SHADEB".$color{"color19"},
 		"--color=BACK".$color{"color21"},
 		"DEF:incoming=".$mainsettings{'RRDLOG'}."/collectd/localhost/interface-".$interface."/if_octets.rrd:rx:AVERAGE",
 		"DEF:outgoing=".$mainsettings{'RRDLOG'}."/collectd/localhost/interface-".$interface."/if_octets.rrd:tx:AVERAGE",
 		"CDEF:outgoingn=outgoing,-1,*",
-		"COMMENT:".sprintf("%-20s",$Lang::tr{'caption'}),
-		"COMMENT:".sprintf("%15s",$Lang::tr{'maximal'}),
-		"COMMENT:".sprintf("%15s",$Lang::tr{'average'}),
-		"COMMENT:".sprintf("%15s",$Lang::tr{'minimal'}),
-		"COMMENT:".sprintf("%15s",$Lang::tr{'current'})."\\j",
-		"AREA:incoming".$color{"color12"}."A0:".sprintf("%-20s",$Lang::tr{'incoming traffic in bytes per second'}),
+		"COMMENT:".sprintf("%-20s",_('Caption')),
+		"COMMENT:".sprintf("%15s",_('Maximal')),
+		"COMMENT:".sprintf("%15s",_('Average')),
+		"COMMENT:".sprintf("%15s",_('Minimal')),
+		"COMMENT:".sprintf("%15s",_('Current'))."\\j",
+		"AREA:incoming".$color{"color12"}."A0:".sprintf("%-20s",_('Incoming Traffic')),
 		"GPRINT:incoming:MAX:%8.1lf %sBps",
 		"GPRINT:incoming:AVERAGE:%8.1lf %sBps",
 		"GPRINT:incoming:MIN:%8.1lf %sBps",
 		"GPRINT:incoming:LAST:%8.1lf %sBps\\j",
-		"AREA:outgoingn".$color{"color13"}."A0:".sprintf("%-20s",$Lang::tr{'outgoing traffic in bytes per second'}),
+		"AREA:outgoingn".$color{"color13"}."A0:".sprintf("%-20s",_('Outgoing Traffic')),
 		"GPRINT:outgoing:MAX:%8.1lf %sBps",
 		"GPRINT:outgoing:AVERAGE:%8.1lf %sBps",
 		"GPRINT:outgoing:MIN:%8.1lf %sBps",
@@ -489,24 +496,24 @@ sub updatevpngraph {
 		"--start",
 		"-1".$period,
 		"-r",
-		"-v ".$Lang::tr{'bytes per second'},
+		"-v "._('Bytes per Second'),
 		"--color=SHADEA".$color{"color19"},
 		"--color=SHADEB".$color{"color19"},
 		"--color=BACK".$color{"color21"},
 		"DEF:incoming=".$mainsettings{'RRDLOG'}."/collectd/localhost/openvpn-$interface/if_octets.rrd:rx:AVERAGE",
 		"DEF:outgoing=".$mainsettings{'RRDLOG'}."/collectd/localhost/openvpn-$interface/if_octets.rrd:tx:AVERAGE",
 		"CDEF:outgoingn=outgoing,-1,*",
-		"COMMENT:".sprintf("%-20s",$Lang::tr{'caption'}),
-		"COMMENT:".sprintf("%15s",$Lang::tr{'maximal'}),
-		"COMMENT:".sprintf("%15s",$Lang::tr{'average'}),
-		"COMMENT:".sprintf("%15s",$Lang::tr{'minimal'}),
-		"COMMENT:".sprintf("%15s",$Lang::tr{'current'})."\\j",
-		"AREA:incoming#00dd00:".sprintf("%-20s",$Lang::tr{'incoming traffic in bytes per second'}),
+		"COMMENT:".sprintf("%-20s",_('Caption')),
+		"COMMENT:".sprintf("%15s",_('Maximal')),
+		"COMMENT:".sprintf("%15s",_('Average')),
+		"COMMENT:".sprintf("%15s",_('Minimal')),
+		"COMMENT:".sprintf("%15s",_('Current'))."\\j",
+		"AREA:incoming#00dd00:".sprintf("%-20s",_('Incoming Traffic')),
 		"GPRINT:incoming:MAX:%8.1lf %sBps",
 		"GPRINT:incoming:AVERAGE:%8.1lf %sBps",
 		"GPRINT:incoming:MIN:%8.1lf %sBps",
 		"GPRINT:incoming:LAST:%8.1lf %sBps\\j",
-		"AREA:outgoingn#dd0000:".sprintf("%-20s",$Lang::tr{'outgoing traffic in bytes per second'}),
+		"AREA:outgoingn#dd0000:".sprintf("%-20s",_('Outgoing Traffic')),
 		"GPRINT:outgoing:MAX:%8.1lf %sBps",
 		"GPRINT:outgoing:AVERAGE:%8.1lf %sBps",
 		"GPRINT:outgoing:MIN:%8.1lf %sBps",
@@ -525,7 +532,7 @@ sub updatevpnn2ngraph {
 		"--start",
 		"-1".$period,
 		"-r",
-		"-v ".$Lang::tr{'bytes per second'},
+		"-v "._('Bytes per Second'),
 		"--color=SHADEA".$color{"color19"},
 		"--color=SHADEB".$color{"color19"},
 		"--color=BACK".$color{"color21"},
@@ -538,37 +545,37 @@ sub updatevpnn2ngraph {
 		"CDEF:outgoingn=outgoing,-1,*",
 		"CDEF:overhead_outn=overhead_out,-1,*",
 		"CDEF:compression_outn=compression_out,-1,*",
-		"COMMENT:".sprintf("%-20s",$Lang::tr{'caption'}),
-		"COMMENT:".sprintf("%15s",$Lang::tr{'maximal'}),
-		"COMMENT:".sprintf("%15s",$Lang::tr{'average'}),
-		"COMMENT:".sprintf("%15s",$Lang::tr{'minimal'}),
-		"COMMENT:".sprintf("%15s",$Lang::tr{'current'})."\\j",
-		"AREA:incoming#00dd00:".sprintf("%-23s",$Lang::tr{'incoming traffic in bytes per second'}),
+		"COMMENT:".sprintf("%-20s",_('Caption')),
+		"COMMENT:".sprintf("%15s",_('Maximal')),
+		"COMMENT:".sprintf("%15s",_('Average')),
+		"COMMENT:".sprintf("%15s",_('Minimal')),
+		"COMMENT:".sprintf("%15s",_('Current'))."\\j",
+		"AREA:incoming#00dd00:".sprintf("%-23s",_('Incoming Traffic')),
 		"GPRINT:incoming:MAX:%8.1lf %sBps",
 		"GPRINT:incoming:AVERAGE:%8.1lf %sBps",
 		"GPRINT:incoming:MIN:%8.1lf %sBps",
 		"GPRINT:incoming:LAST:%8.1lf %sBps\\j",
-		"STACK:overhead_in#116B11:".sprintf("%-23s",$Lang::tr{'incoming overhead in bytes per second'}),
+		"STACK:overhead_in#116B11:".sprintf("%-23s",_('Incoming Overhead')),
 		"GPRINT:overhead_in:MAX:%8.1lf %sBps",
 		"GPRINT:overhead_in:AVERAGE:%8.1lf %sBps",
 		"GPRINT:overhead_in:MIN:%8.1lf %sBps",
 		"GPRINT:overhead_in:LAST:%8.1lf %sBps\\j",
-		"LINE1:compression_in#ff00ff:".sprintf("%-23s",$Lang::tr{'incoming compression in bytes per second'}),
+		"LINE1:compression_in#ff00ff:".sprintf("%-23s",_('Incoming Compression')),
 		"GPRINT:compression_in:MAX:%8.1lf %sBps",
 		"GPRINT:compression_in:AVERAGE:%8.1lf %sBps",
 		"GPRINT:compression_in:MIN:%8.1lf %sBps",
 		"GPRINT:compression_in:LAST:%8.1lf %sBps\\j",
-		"AREA:outgoingn#dd0000:".sprintf("%-23s",$Lang::tr{'outgoing traffic in bytes per second'}),
+		"AREA:outgoingn#dd0000:".sprintf("%-23s",_('Outgoing Traffic')),
 		"GPRINT:outgoing:MAX:%8.1lf %sBps",
 		"GPRINT:outgoing:AVERAGE:%8.1lf %sBps",
 		"GPRINT:outgoing:MIN:%8.1lf %sBps",
 		"GPRINT:outgoing:LAST:%8.1lf %sBps\\j",
-		"STACK:overhead_outn#870C0C:".sprintf("%-23s",$Lang::tr{'outgoing overhead in bytes per second'}),
+		"STACK:overhead_outn#870C0C:".sprintf("%-23s",_('Outgoing Overhead')),
 		"GPRINT:overhead_out:MAX:%8.1lf %sBps",
 		"GPRINT:overhead_out:AVERAGE:%8.1lf %sBps",
 		"GPRINT:overhead_out:MIN:%8.1lf %sBps",
 		"GPRINT:overhead_out:LAST:%8.1lf %sBps\\j",
-		"LINE1:compression_outn#000000:".sprintf("%-23s",$Lang::tr{'outgoing compression in bytes per second'}),
+		"LINE1:compression_outn#000000:".sprintf("%-23s",_('Outgoing Compression')),
 		"GPRINT:compression_out:MAX:%8.1lf %sBps",
 		"GPRINT:compression_out:AVERAGE:%8.1lf %sBps",
 		"GPRINT:compression_out:MIN:%8.1lf %sBps",
@@ -589,7 +596,7 @@ sub updatefwhitsgraph {
 			"--start",
 			"-1".$period,
 			"-r",
-			"-v ".$Lang::tr{'bytes per second'},
+			"-v "._('Bytes per Second'),
 			"--color=SHADEA".$color{"color19"},
 			"--color=SHADEB".$color{"color19"},
 			"--color=BACK".$color{"color21"},
@@ -609,22 +616,22 @@ sub updatefwhitsgraph {
 			# we replace them with the sum of IN + OUT.
 			"CDEF:hostile=hostilelegacy,UN,hostilein,hostileout,+,hostilelegacy,IF",
 
-			"COMMENT:".sprintf("%-26s",$Lang::tr{'caption'}),
-			"COMMENT:".sprintf("%15s",$Lang::tr{'maximal'}),
-			"COMMENT:".sprintf("%15s",$Lang::tr{'average'}),
-			"COMMENT:".sprintf("%14s",$Lang::tr{'minimal'}),
-			"COMMENT:".sprintf("%15s",$Lang::tr{'current'})."\\j",
-			"AREA:output".$color{"color25"}."A0:".sprintf("%-25s",$Lang::tr{'firewallhits'}." (OUTPUT)"),
+			"COMMENT:".sprintf("%-26s",_('Caption')),
+			"COMMENT:".sprintf("%15s",_('Maximal')),
+			"COMMENT:".sprintf("%15s",_('Average')),
+			"COMMENT:".sprintf("%14s",_('Minimal')),
+			"COMMENT:".sprintf("%15s",_('Current'))."\\j",
+			"AREA:output".$color{"color25"}."A0:".sprintf("%-25s",_('Firewall Hits')." (OUTPUT)"),
 			"GPRINT:output:MAX:%8.1lf %sBps",
 			"GPRINT:output:AVERAGE:%8.1lf %sBps",
 			"GPRINT:output:MIN:%8.1lf %sBps",
 			"GPRINT:output:LAST:%8.1lf %sBps\\j",
-			"STACK:forward".$color{"color23"}."A0:".sprintf("%-25s",$Lang::tr{'firewallhits'}." (FORWARD)"),
+			"STACK:forward".$color{"color23"}."A0:".sprintf("%-25s",_('Firewall Hits')." (FORWARD)"),
 			"GPRINT:forward:MAX:%8.1lf %sBps",
 			"GPRINT:forward:AVERAGE:%8.1lf %sBps",
 			"GPRINT:forward:MIN:%8.1lf %sBps",
 			"GPRINT:forward:LAST:%8.1lf %sBps\\j",
-			"STACK:input".$color{"color24"}."A0:".sprintf("%-25s",$Lang::tr{'firewallhits'}." (INPUT)"),
+			"STACK:input".$color{"color24"}."A0:".sprintf("%-25s",_('Firewall Hits')." (INPUT)"),
 			"GPRINT:input:MAX:%8.1lf %sBps",
 			"GPRINT:input:AVERAGE:%8.1lf %sBps",
 			"GPRINT:input:MIN:%8.1lf %sBps",
@@ -634,27 +641,27 @@ sub updatefwhitsgraph {
 			"GPRINT:newnotsyn:AVERAGE:%8.1lf %sBps",
 			"GPRINT:newnotsyn:MIN:%8.1lf %sBps",
 			"GPRINT:newnotsyn:LAST:%8.1lf %sBps\\j",
-			"STACK:portscan".$color{"color16"}."A0:".sprintf("%-25s",$Lang::tr{'portscans'}),
+			"STACK:portscan".$color{"color16"}."A0:".sprintf("%-25s",_('Port Scans')),
 			"GPRINT:portscan:MAX:%8.1lf %sBps",
 			"GPRINT:portscan:AVERAGE:%8.1lf %sBps",
 			"GPRINT:portscan:MIN:%8.1lf %sBps",
 			"GPRINT:portscan:LAST:%8.1lf %sBps\\j",
-			"STACK:spoofedmartian".$color{"color12"}."A0:".sprintf("%-25s",$Lang::tr{'spoofed or martians'}),
+			"STACK:spoofedmartian".$color{"color12"}."A0:".sprintf("%-25s",_('Spoofed/Martians')),
 			"GPRINT:spoofedmartian:MAX:%8.1lf %sBps",
 			"GPRINT:spoofedmartian:AVERAGE:%8.1lf %sBps",
 			"GPRINT:spoofedmartian:MIN:%8.1lf %sBps",
 			"GPRINT:spoofedmartian:LAST:%8.1lf %sBps\\j",
-			"STACK:hostilein".$color{"color13"}."A0:".sprintf("%-25s",$Lang::tr{'hostile networks in'}),
+			"STACK:hostilein".$color{"color13"}."A0:".sprintf("%-25s",_('From Hostile Networks')),
 			"GPRINT:hostilein:MAX:%8.1lf %sBps",
 			"GPRINT:hostilein:AVERAGE:%8.1lf %sBps",
 			"GPRINT:hostilein:MIN:%8.1lf %sBps",
 			"GPRINT:hostilein:LAST:%8.1lf %sBps\\j",
-			"STACK:hostileout".$color{"color25"}."A0:".sprintf("%-25s",$Lang::tr{'hostile networks out'}),
+			"STACK:hostileout".$color{"color25"}."A0:".sprintf("%-25s",_('To Hostile Networks')),
 			"GPRINT:hostileout:MAX:%8.1lf %sBps",
 			"GPRINT:hostileout:AVERAGE:%8.1lf %sBps",
 			"GPRINT:hostileout:MIN:%8.1lf %sBps",
 			"GPRINT:hostileout:LAST:%8.1lf %sBps\\j",
-			"LINE:hostile#000000A0:".sprintf("%-25s",$Lang::tr{'hostile networks total'}),
+			"LINE:hostile#000000A0:".sprintf("%-25s",_('Total Hostile Networks')),
 			"GPRINT:hostile:MAX:%8.1lf %sBps",
 			"GPRINT:hostile:AVERAGE:%8.1lf %sBps",
 			"GPRINT:hostile:MIN:%8.1lf %sBps",
@@ -667,7 +674,7 @@ sub updatefwhitsgraph {
 			"--start",
 			"-1".$period,
 			"-r",
-			"-v ".$Lang::tr{'bytes per second'},
+			"-v "._('Bytes per Second'),
 			"--color=SHADEA".$color{"color19"},
 			"--color=SHADEB".$color{"color19"},
 			"--color=BACK".$color{"color21"},
@@ -685,22 +692,22 @@ sub updatefwhitsgraph {
 			# from the sum of IN + OUT.
 			"CDEF:hostile=hostilein,hostileout,+",
 
-			"COMMENT:".sprintf("%-26s",$Lang::tr{'caption'}),
-			"COMMENT:".sprintf("%15s",$Lang::tr{'maximal'}),
-			"COMMENT:".sprintf("%15s",$Lang::tr{'average'}),
-			"COMMENT:".sprintf("%14s",$Lang::tr{'minimal'}),
-			"COMMENT:".sprintf("%15s",$Lang::tr{'current'})."\\j",
-			"AREA:output".$color{"color25"}."A0:".sprintf("%-25s",$Lang::tr{'firewallhits'}." (OUTPUT)"),
+			"COMMENT:".sprintf("%-26s",_('Caption')),
+			"COMMENT:".sprintf("%15s",_('Maximal')),
+			"COMMENT:".sprintf("%15s",_('Average')),
+			"COMMENT:".sprintf("%14s",_('Minimal')),
+			"COMMENT:".sprintf("%15s",_('Current'))."\\j",
+			"AREA:output".$color{"color25"}."A0:".sprintf("%-25s",_('Firewall Hits')." (OUTPUT)"),
 			"GPRINT:output:MAX:%8.1lf %sBps",
 			"GPRINT:output:AVERAGE:%8.1lf %sBps",
 			"GPRINT:output:MIN:%8.1lf %sBps",
 			"GPRINT:output:LAST:%8.1lf %sBps\\j",
-			"STACK:forward".$color{"color23"}."A0:".sprintf("%-25s",$Lang::tr{'firewallhits'}." (FORWARD)"),
+			"STACK:forward".$color{"color23"}."A0:".sprintf("%-25s",_('Firewall Hits')." (FORWARD)"),
 			"GPRINT:forward:MAX:%8.1lf %sBps",
 			"GPRINT:forward:AVERAGE:%8.1lf %sBps",
 			"GPRINT:forward:MIN:%8.1lf %sBps",
 			"GPRINT:forward:LAST:%8.1lf %sBps\\j",
-			"STACK:input".$color{"color24"}."A0:".sprintf("%-25s",$Lang::tr{'firewallhits'}." (INPUT)"),
+			"STACK:input".$color{"color24"}."A0:".sprintf("%-25s",_('Firewall Hits')." (INPUT)"),
 			"GPRINT:input:MAX:%8.1lf %sBps",
 			"GPRINT:input:AVERAGE:%8.1lf %sBps",
 			"GPRINT:input:MIN:%8.1lf %sBps",
@@ -710,27 +717,27 @@ sub updatefwhitsgraph {
 			"GPRINT:newnotsyn:AVERAGE:%8.1lf %sBps",
 			"GPRINT:newnotsyn:MIN:%8.1lf %sBps",
 			"GPRINT:newnotsyn:LAST:%8.1lf %sBps\\j",
-			"STACK:portscan".$color{"color16"}."A0:".sprintf("%-25s",$Lang::tr{'portscans'}),
+			"STACK:portscan".$color{"color16"}."A0:".sprintf("%-25s",_('Port Scans')),
 			"GPRINT:portscan:MAX:%8.1lf %sBps",
 			"GPRINT:portscan:AVERAGE:%8.1lf %sBps",
 			"GPRINT:portscan:MIN:%8.1lf %sBps",
 			"GPRINT:portscan:LAST:%8.1lf %sBps\\j",
-			"STACK:spoofedmartian".$color{"color12"}."A0:".sprintf("%-25s",$Lang::tr{'spoofed or martians'}),
+			"STACK:spoofedmartian".$color{"color12"}."A0:".sprintf("%-25s",_('Spoofed/Martians')),
 			"GPRINT:spoofedmartian:MAX:%8.1lf %sBps",
 			"GPRINT:spoofedmartian:AVERAGE:%8.1lf %sBps",
 			"GPRINT:spoofedmartian:MIN:%8.1lf %sBps",
 			"GPRINT:spoofedmartian:LAST:%8.1lf %sBps\\j",
-			"STACK:hostilein".$color{"color13"}."A0:".sprintf("%-25s",$Lang::tr{'hostile networks in'}),
+			"STACK:hostilein".$color{"color13"}."A0:".sprintf("%-25s",_('From Hostile Networks')),
 			"GPRINT:hostilein:MAX:%8.1lf %sBps",
 			"GPRINT:hostilein:AVERAGE:%8.1lf %sBps",
 			"GPRINT:hostilein:MIN:%8.1lf %sBps",
 			"GPRINT:hostilein:LAST:%8.1lf %sBps\\j",
-			"STACK:hostileout".$color{"color25"}."A0:".sprintf("%-25s",$Lang::tr{'hostile networks out'}),
+			"STACK:hostileout".$color{"color25"}."A0:".sprintf("%-25s",_('To Hostile Networks')),
 			"GPRINT:hostileout:MAX:%8.1lf %sBps",
 			"GPRINT:hostileout:AVERAGE:%8.1lf %sBps",
 			"GPRINT:hostileout:MIN:%8.1lf %sBps",
 			"GPRINT:hostileout:LAST:%8.1lf %sBps\\j",
-			"LINE:hostile#000000A0:".sprintf("%-25s",$Lang::tr{'hostile networks total'}),
+			"LINE:hostile#000000A0:".sprintf("%-25s",_('Total Hostile Networks')),
 			"GPRINT:hostile:MAX:%8.1lf %sBps",
 			"GPRINT:hostile:AVERAGE:%8.1lf %sBps",
 			"GPRINT:hostile:MIN:%8.1lf %sBps",
@@ -758,7 +765,7 @@ sub updatepinggraph {
 		"--color=SHADEB".$color{"color19"},
 		"--color=BACK".$color{"color21"},
 		"DEF:roundtrip=".$mainsettings{'RRDLOG'}."/collectd/localhost/ping/ping-".$host.".rrd:value:AVERAGE",
-		"COMMENT:".sprintf("%-20s",$Lang::tr{'caption'})."\\j",
+		"COMMENT:".sprintf("%-20s",_('Caption'))."\\j",
 		"CDEF:roundavg=roundtrip,PREV(roundtrip),+,2,/",
 		"CDEF:r0=roundtrip,30,MIN",
 		"CDEF:r1=roundtrip,70,MIN",
@@ -769,9 +776,9 @@ sub updatepinggraph {
 		"AREA:r2".$color{"color14"}."A0:70-150 ms",
 		"AREA:r1".$color{"color17"}."A0:30-70 ms",
 		"AREA:r0".$color{"color12"}."A0:<30 ms\\j",
-		"COMMENT:$Lang::tr{'maximal'}",
-		"COMMENT:$Lang::tr{'average'}",
-		"COMMENT:$Lang::tr{'minimal'}","COMMENT:$Lang::tr{'current'}\\j",
+		"COMMENT:@{[ _('Maximal') ]}",
+		"COMMENT:@{[ _('Average') ]}",
+		"COMMENT:@{[ _('Minimal') ]}","COMMENT:@{[ _('Current') ]}\\j",
 		"LINE1:roundtrip#707070:",
 		"GPRINT:roundtrip:MAX:%3.2lf ms",
 		"GPRINT:roundtrip:AVERAGE:%3.2lf ms",
@@ -796,11 +803,11 @@ sub updatewirelessgraph {
 		"--color=BACK".$color{"color21"},
 		"DEF:noise=".$mainsettings{'RRDLOG'}."/collectd/localhost/wireless-".$interface."/signal_noise.rrd:value:AVERAGE",
 		"DEF:power=".$mainsettings{'RRDLOG'}."/collectd/localhost/wireless-".$interface."/signal_power.rrd:value:AVERAGE",
-		"COMMENT:".sprintf("%-20s",$Lang::tr{'caption'}),
-		"COMMENT:".sprintf("%15s",$Lang::tr{'maximal'}),
-		"COMMENT:".sprintf("%15s",$Lang::tr{'average'}),
-		"COMMENT:".sprintf("%15s",$Lang::tr{'minimal'}),
-		"COMMENT:".sprintf("%15s",$Lang::tr{'current'})."\\j",
+		"COMMENT:".sprintf("%-20s",_('Caption')),
+		"COMMENT:".sprintf("%15s",_('Maximal')),
+		"COMMENT:".sprintf("%15s",_('Average')),
+		"COMMENT:".sprintf("%15s",_('Minimal')),
+		"COMMENT:".sprintf("%15s",_('Current'))."\\j",
 		"LINE1:noise".$color{"color11"}."A0:".sprintf("%-20s","Signal Noise Ratio"),
 		"GPRINT:noise:MAX:%5.1lf %sdBm",
 		"GPRINT:noise:AVERAGE:%5.1lf %sdBm",
@@ -835,11 +842,11 @@ sub updatehddgraph {
 		"DEF:standby=".$mainsettings{'RRDLOG'}."/hddshutdown-$disk.rrd:standby:AVERAGE",
 		"CDEF:st=standby,INF,*",
 		"AREA:st".$color{"color20"}."A0:standby",
-		"LINE3:temperature".$color{"color11"}."A0:$Lang::tr{'hdd temperature in'} °C\\j",
-		"COMMENT:$Lang::tr{'maximal'}",
-		"COMMENT:$Lang::tr{'average'}",
-		"COMMENT:$Lang::tr{'minimal'}",
-		"COMMENT:$Lang::tr{'current'}\\j",
+		"LINE3:temperature".$color{"color11"}."A0:@{[ _('Hard Disk Temperature In') ]} °C\\j",
+		"COMMENT:@{[ _('Maximal') ]}",
+		"COMMENT:@{[ _('Average') ]}",
+		"COMMENT:@{[ _('Minimal') ]}",
+		"COMMENT:@{[ _('Current') ]}\\j",
 		"GPRINT:temperature:MAX:%3.0lf °C",
 		"GPRINT:temperature:AVERAGE:%3.0lf °C",
 		"GPRINT:temperature:MIN:%3.0lf °C",
@@ -864,11 +871,11 @@ sub updatehwtempgraph {
 		"--color=SHADEA".$color{"color19"},
 		"--color=SHADEB".$color{"color19"},
 		"--color=BACK".$color{"color21"},
-		"COMMENT:".sprintf("%-29s",$Lang::tr{'caption'}),
-		"COMMENT:".sprintf("%15s",$Lang::tr{'maximal'}),
-		"COMMENT:".sprintf("%15s",$Lang::tr{'average'}),
-		"COMMENT:".sprintf("%15s",$Lang::tr{'minimal'}),
-		"COMMENT:".sprintf("%15s",$Lang::tr{'current'})."\\j"
+		"COMMENT:".sprintf("%-29s",_('Caption')),
+		"COMMENT:".sprintf("%15s",_('Maximal')),
+		"COMMENT:".sprintf("%15s",_('Average')),
+		"COMMENT:".sprintf("%15s",_('Minimal')),
+		"COMMENT:".sprintf("%15s",_('Current'))."\\j"
 	);
 
 		foreach(@sensorsgraphs){
@@ -910,11 +917,11 @@ sub updatehwfangraph {
 		"--color=SHADEA".$color{"color19"},
 		"--color=SHADEB".$color{"color19"},
 		"--color=BACK".$color{"color21"},
-		"COMMENT:".sprintf("%-29s",$Lang::tr{'caption'}),
-		"COMMENT:".sprintf("%15s",$Lang::tr{'maximal'}),
-		"COMMENT:".sprintf("%15s",$Lang::tr{'average'}),
-		"COMMENT:".sprintf("%15s",$Lang::tr{'minimal'}),
-		"COMMENT:".sprintf("%15s",$Lang::tr{'current'})."\\j"
+		"COMMENT:".sprintf("%-29s",_('Caption')),
+		"COMMENT:".sprintf("%15s",_('Maximal')),
+		"COMMENT:".sprintf("%15s",_('Average')),
+		"COMMENT:".sprintf("%15s",_('Minimal')),
+		"COMMENT:".sprintf("%15s",_('Current'))."\\j"
 	);
 
 		foreach(@sensorsgraphs){
@@ -956,11 +963,11 @@ sub updatehwvoltgraph {
 		"--color=SHADEA".$color{"color19"},
 		"--color=SHADEB".$color{"color19"},
 		"--color=BACK".$color{"color21"},
-		"COMMENT:".sprintf("%-29s",$Lang::tr{'caption'}),
-		"COMMENT:".sprintf("%15s",$Lang::tr{'maximal'}),
-		"COMMENT:".sprintf("%15s",$Lang::tr{'average'}),
-		"COMMENT:".sprintf("%15s",$Lang::tr{'minimal'}),
-		"COMMENT:".sprintf("%15s",$Lang::tr{'current'})."\\j"
+		"COMMENT:".sprintf("%-29s",_('Caption')),
+		"COMMENT:".sprintf("%15s",_('Maximal')),
+		"COMMENT:".sprintf("%15s",_('Average')),
+		"COMMENT:".sprintf("%15s",_('Minimal')),
+		"COMMENT:".sprintf("%15s",_('Current'))."\\j"
 	);
 
 		foreach(@sensorsgraphs){
@@ -1019,15 +1026,15 @@ sub updateqosgraph {
 		"--start",
 		"-1".$period,
 		"-r",
-		"-v ".$Lang::tr{'bytes per second'},
+		"-v "._('Bytes per Second'),
 		"--color=SHADEA".$color{"color19"},
 		"--color=SHADEB".$color{"color19"},
 		"--color=BACK".$color{"color21"},
-		"COMMENT:".sprintf("%-28s",$Lang::tr{'caption'}),
-		"COMMENT:".sprintf("%15s",$Lang::tr{'maximal'}),
-		"COMMENT:".sprintf("%15s",$Lang::tr{'average'}),
-		"COMMENT:".sprintf("%15s",$Lang::tr{'minimal'}),
-		"COMMENT:".sprintf("%15s",$Lang::tr{'current'})."\\j"
+		"COMMENT:".sprintf("%-28s",_('Caption')),
+		"COMMENT:".sprintf("%15s",_('Maximal')),
+		"COMMENT:".sprintf("%15s",_('Average')),
+		"COMMENT:".sprintf("%15s",_('Minimal')),
+		"COMMENT:".sprintf("%15s",_('Current'))."\\j"
 	);
 
 		open( FILE, "< $classfile" ) or die "Unable to read $classfile";
@@ -1052,9 +1059,9 @@ sub updateqosgraph {
 				my $graphColor = $colorMap{$colorKey};
 
 				if ($count eq "1") {
-					push(@command, "AREA:$classline[1]$graphColor:$Lang::tr{'Class'} $classline[1] -".sprintf("%15s",$classline[8]));
+					push(@command, "AREA:$classline[1]$graphColor:@{[ _('Class') ]} $classline[1] -".sprintf("%15s",$classline[8]));
 				} else {
-					push(@command, "STACK:$classline[1]$graphColor:$Lang::tr{'Class'} $classline[1] -".sprintf("%15s",$classline[8]));
+					push(@command, "STACK:$classline[1]$graphColor:@{[ _('Class') ]} $classline[1] -".sprintf("%15s",$classline[8]));
 				}
 
 				push(@command, "GPRINT:$classline[1]:MAX:%8.1lf %sBps"
@@ -1072,7 +1079,7 @@ sub updateqosgraph {
 # Generate the CPU Frequency Graph for the current period of time for values given by collectd an lm_sensors
 
 sub updatecpufreqgraph {
-	my $cpucount = `ls -dA $mainsettings{'RRDLOG'}/collectd/localhost/cpu-*/ 2>/dev/null | wc -l`;
+	my $cpucount = scalar(grep { -d $_ } glob("$mainsettings{'RRDLOG'}/collectd/localhost/cpu-*"));
 	my $period    = $_[0];
 	my @command = (
 		@GRAPH_ARGS,
@@ -1084,11 +1091,11 @@ sub updatecpufreqgraph {
 		"--color=SHADEA".$color{"color19"},
 		"--color=SHADEB".$color{"color19"},
 		"--color=BACK".$color{"color21"},
-		"COMMENT:".sprintf("%-15s",$Lang::tr{'caption'}),
-		"COMMENT:".sprintf("%15s",$Lang::tr{'maximal'}),
-		"COMMENT:".sprintf("%15s",$Lang::tr{'average'}),
-		"COMMENT:".sprintf("%15s",$Lang::tr{'minimal'}),
-		"COMMENT:".sprintf("%15s",$Lang::tr{'current'})."\\j"
+		"COMMENT:".sprintf("%-15s",_('Caption')),
+		"COMMENT:".sprintf("%15s",_('Maximal')),
+		"COMMENT:".sprintf("%15s",_('Average')),
+		"COMMENT:".sprintf("%15s",_('Minimal')),
+		"COMMENT:".sprintf("%15s",_('Current'))."\\j"
 	);
 
 	my $j = 11;
@@ -1111,7 +1118,7 @@ sub updatecpufreqgraph {
 # Generate the Thermal Zone Temp CPU Graph
 
 sub updatethermaltempgraph {
-	my $thermalcount = `ls -dA $mainsettings{'RRDLOG'}/collectd/localhost/thermal-thermal_zone* 2>/dev/null | wc -l`;
+	my $thermalcount = scalar(() = glob("$mainsettings{'RRDLOG'}/collectd/localhost/thermal-thermal_zone*"));
 	my $period    = $_[0];
 	my @command = (
 		@GRAPH_ARGS,
@@ -1123,11 +1130,11 @@ sub updatethermaltempgraph {
 		"--color=SHADEA".$color{"color19"},
 		"--color=SHADEB".$color{"color19"},
 		"--color=BACK".$color{"color21"},
-		"COMMENT:".sprintf("%-10s",$Lang::tr{'caption'}),
-		"COMMENT:".sprintf("%15s",$Lang::tr{'maximal'}),
-		"COMMENT:".sprintf("%15s",$Lang::tr{'average'}),
-		"COMMENT:".sprintf("%15s",$Lang::tr{'minimal'}),
-		"COMMENT:".sprintf("%15s",$Lang::tr{'current'})."\\j"
+		"COMMENT:".sprintf("%-10s",_('Caption')),
+		"COMMENT:".sprintf("%15s",_('Maximal')),
+		"COMMENT:".sprintf("%15s",_('Average')),
+		"COMMENT:".sprintf("%15s",_('Minimal')),
+		"COMMENT:".sprintf("%15s",_('Current'))."\\j"
 	);
 
 	for(my $i = 0; $i < $thermalcount; $i++) {
@@ -1158,11 +1165,6 @@ sub random_hex_color {
 	return join('', '#', @color);
 }
 
-sub getprocesses {
-	my @processesgraph = `ls -dA $mainsettings{'RRDLOG'}/collectd/localhost/processes-*/ 2>/dev/null`;
-	return @processesgraph;
-}
-
 sub updateconntrackgraph {
 	my $period = $_[0];
 	my @command = (
@@ -1172,15 +1174,15 @@ sub updateconntrackgraph {
 		"-1" . $period,
 		"-r",
 		"--lower-limit","0",
-		"-v $Lang::tr{'open connections'}",
+		"-v @{[ _('Open Connections') ]}",
 		"DEF:conntrack=$mainsettings{'RRDLOG'}/collectd/localhost/conntrack/conntrack.rrd:value:AVERAGE",
-		"LINE3:conntrack#ff0000:" . sprintf("%-15s", $Lang::tr{'open connections'}),
+		"LINE3:conntrack#ff0000:" . sprintf("%-15s", _('Open Connections')),
 		"VDEF:ctmin=conntrack,MINIMUM",
 		"VDEF:ctmax=conntrack,MAXIMUM",
 		"VDEF:ctavg=conntrack,AVERAGE",
-		"GPRINT:ctmax:" . sprintf("%15s\\: %%5.0lf", $Lang::tr{'maximum'}),
-		"GPRINT:ctmin:" . sprintf("%15s\\: %%5.0lf", $Lang::tr{'minimum'}),
-		"GPRINT:ctavg:" . sprintf("%15s\\: %%5.0lf", $Lang::tr{'average'}) . "\\n",
+		"GPRINT:ctmax:" . sprintf("%15s\\: %%5.0lf", _('Maximum')),
+		"GPRINT:ctmin:" . sprintf("%15s\\: %%5.0lf", _('Minimum')),
+		"GPRINT:ctavg:" . sprintf("%15s\\: %%5.0lf", _('Average')) . "\\n",
 		"--color=BACK" . $color{"color21"},
 	);
 
@@ -1200,7 +1202,7 @@ sub updateipsthroughputgraph {
 		"-1" . $period,
 		"-r",
 		"--lower-limit","0",
-		"-v $Lang::tr{'bytes per second'}",
+		"-v @{[ _('Bytes per Second') ]}",
 		"--color=BACK" . $color{"color21"},
 
 		# Read bypassed packets
@@ -1240,24 +1242,24 @@ sub updateipsthroughputgraph {
 
 		# Headline
 		"COMMENT:" . sprintf("%32s", ""),
-		"COMMENT:" . sprintf("%16s", $Lang::tr{'average'}),
-		"COMMENT:" . sprintf("%16s", $Lang::tr{'minimum'}),
-		"COMMENT:" . sprintf("%16s", $Lang::tr{'maximum'}) . "\\j",
+		"COMMENT:" . sprintf("%16s", _('Average')),
+		"COMMENT:" . sprintf("%16s", _('Minimum')),
+		"COMMENT:" . sprintf("%16s", _('Maximum')) . "\\j",
 
 		# Whitelisted Packets
-		"AREA:whitelisted_bytes$color{'color12'}A0:" . sprintf("%-30s", $Lang::tr{'whitelisted'}),
+		"AREA:whitelisted_bytes$color{'color12'}A0:" . sprintf("%-30s", _('Whitelisted')),
 		"GPRINT:whitelisted_bytes_avg:%9.2lf %sbps",
 		"GPRINT:whitelisted_bytes_min:%9.2lf %sbps",
 		"GPRINT:whitelisted_bytes_max:%9.2lf %sbps\\j",
 
 		# Bypassed Packets
-		"STACK:bypassed_bytes$color{'color11'}A0:" . sprintf("%-30s", $Lang::tr{'offloaded'}),
+		"STACK:bypassed_bytes$color{'color11'}A0:" . sprintf("%-30s", _('Offloaded')),
 		"GPRINT:bypassed_bytes_avg:%9.2lf %sbps",
 		"GPRINT:bypassed_bytes_min:%9.2lf %sbps",
 		"GPRINT:bypassed_bytes_max:%9.2lf %sbps\\j",
 
 		# Scanned Packets
-		"STACK:scanned_bytes$color{'color13'}A0:" . sprintf("%-30s", $Lang::tr{'scanned'}),
+		"STACK:scanned_bytes$color{'color13'}A0:" . sprintf("%-30s", _('Scanned')),
 		"GPRINT:scanned_bytes_avg:%9.2lf %sbps",
 		"GPRINT:scanned_bytes_min:%9.2lf %sbps",
 		"GPRINT:scanned_bytes_max:%9.2lf %sbps\\j",
@@ -1265,7 +1267,7 @@ sub updateipsthroughputgraph {
 		"COMMENT: \\n",
 
 		# Total Packets
-		"COMMENT:" . sprintf("%-32s", $Lang::tr{'total'}),
+		"COMMENT:" . sprintf("%-32s", _('Total')),
 		"GPRINT:total_bytes_avg:%9.2lf %sbps",
 		"GPRINT:total_bytes_min:%9.2lf %sbps",
 		"GPRINT:total_bytes_max:%9.2lf %sbps\\j",

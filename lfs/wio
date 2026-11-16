@@ -32,7 +32,7 @@ THISAPP    = wio-$(VER)
 DIR_APP    = $(DIR_SRC)/$(THISAPP)
 TARGET     = $(DIR_INFO)/$(THISAPP)
 PROG       = wio
-PAK_VER    = 19
+PAK_VER    = 21
 
 DEPS       =
 
@@ -74,10 +74,6 @@ $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
 	install -v -m 644 $(DIR_SRC)/config/wio/wio-graphs.pl /usr/lib/wio/
 	install -v -m 644 $(DIR_SRC)/config/wio/wioips /var/log/wio/
 	
-	# Install addon-specific language-files.
-	install -v -m 004 $(DIR_SRC)/config/wio/wio.*.pl \
-		/var/ipfire/addon-lang/	
-		
 	# install backup include file
 	install -v -m 644 $(DIR_SRC)/config/backup/includes/wio \
 			/var/ipfire/backup/addons/includes/wio

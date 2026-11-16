@@ -91,12 +91,12 @@ if (@thermal_zone_sensors) {
 }
 
 &Header::showhttpheaders();
-&Header::openpage($Lang::tr{'hardware graphs'}, 1, '');
+&Header::openpage(_('Hardware Graphs'), 1, '');
 &Header::openbigbox('100%', 'left');
 
 &Header::getcgihash(\%sensorsettings);
 
-if ( $sensorsettings{'ACTION'} eq $Lang::tr{'save'} ) {
+if ( $sensorsettings{'ACTION'} eq _('Save') ) {
 	foreach(@sensorsgraphs){
 		chomp($_);
 			$_ =~ /\/(.*)sensors-(.*)\/(.*)\.rrd/;
@@ -120,31 +120,31 @@ foreach (@disks){
 	chomp $disk;
 	my @array = split(/\//,$disk);
 
-	&Header::openbox('100%', 'center', "$array[$#array] $Lang::tr{'graph'}");
+	&Header::openbox('100%', 'center', "$array[$#array] @{[ _('Graph') ]}");
 	&Graphs::makegraphbox("hardwaregraphs.cgi",$array[$#array],"day");
 	&Header::closebox();
 }
 
 if ( grep(/thermal-thermal_zone/, @sensorsgraphs) ) {
-	&Header::openbox('100%', 'center', "ACPI Thermal-Zone Temp $Lang::tr{'graph'}");
+	&Header::openbox('100%', 'center', "ACPI Thermal-Zone Temp @{[ _('Graph') ]}");
 	&Graphs::makegraphbox("hardwaregraphs.cgi","thermaltemp","day");
 	&Header::closebox();
 }
 
 if ( grep(/temperature-/, @sensorsgraphs) ) {
-	&Header::openbox('100%', 'center', "hwtemp $Lang::tr{'graph'}");
+	&Header::openbox('100%', 'center', "hwtemp @{[ _('Graph') ]}");
 	&Graphs::makegraphbox("hardwaregraphs.cgi","hwtemp","day");
 	Header::closebox();
 }
 
 if ( grep(/fanspeed-/, @sensorsgraphs) ) {
-	&Header::openbox('100%', 'center', "hwfan $Lang::tr{'graph'}");
+	&Header::openbox('100%', 'center', "hwfan @{[ _('Graph') ]}");
 	&Graphs::makegraphbox("hardwaregraphs.cgi","hwfan","day");
 	&Header::closebox();
 }
 
 if ( grep(/voltage-/, @sensorsgraphs) ) {
-	&Header::openbox('100%', 'center', "hwvolt $Lang::tr{'graph'}");
+	&Header::openbox('100%', 'center', "hwvolt @{[ _('Graph') ]}");
 	&Graphs::makegraphbox("hardwaregraphs.cgi","hwvolt","day");
 	&Header::closebox();
 }
@@ -156,14 +156,14 @@ if ( @sensorsgraphs ) {
 &Header::closepage();
 
 sub sensorsbox {
-	&Header::openbox('100%', 'center', "$Lang::tr{'mbmon settings'}");
+	&Header::openbox('100%', 'center', _('Mbmon Graph Settings'));
 
 	print <<END
 <form method='post' action='$ENV{'SCRIPT_NAME'}'>
 <table width='100%' border='0' cellspacing='5' cellpadding='0' align='center'>
 <tr>
-	<td align='right' width='40%'><b>$Lang::tr{'mbmon display'}</b></td>
-	<td align='left'><b>$Lang::tr{'mbmon label'}</b></td>
+	<td align='right' width='40%'><b>@{[ _('Display', 'show') ]}</b></td>
+	<td align='left'><b>@{[ _('Label') ]}</b></td>
 </tr>
 END
 ;
@@ -180,7 +180,7 @@ END
 
 	print <<END
 <tr>
-	<td align='center' colspan='2' ><input type='submit' name='ACTION' value='$Lang::tr{'save'}' /></td>
+	<td align='center' colspan='2' ><input type='submit' name='ACTION' value='@{[ _('Save') ]}' /></td>
 </tr>
 </table>
 </form>

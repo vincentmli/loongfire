@@ -32,11 +32,6 @@ usr/lib/wio/wio-graphs.pl
 usr/lib/wio/wio-lib.pl
 usr/local/bin/wiohelper
 usr/local/bin/wioscan
-var/ipfire/addon-lang/wio.de.pl
-var/ipfire/addon-lang/wio.en.pl
-var/ipfire/addon-lang/wio.es.pl
-var/ipfire/addon-lang/wio.fr.pl
-var/ipfire/addon-lang/wio.tr.pl
 var/ipfire/backup/addons/includes/wio
 var/ipfire/menu.d/EX-wio.menu
 var/ipfire/wio

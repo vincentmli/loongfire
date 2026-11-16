@@ -38,23 +38,25 @@ my %mainsettings = ();
 my @vpns=();
 
 &Header::showhttpheaders();
-&Header::openpage($Lang::tr{'vpn statistic rw'}, 1, '');
+&Header::openpage(_('OpenVPN: Roadwarrior Statistics'), 1, '');
 &Header::openbigbox('100%', 'left');
 
-my @vpngraphs = `find /var/log/rrd/collectd/localhost/openvpn-*/ -not  -path *openvpn-UNDEF*  -not -path *openvpn-*n2n* -name *.rrd 2>/dev/null|sort`;
-foreach (@vpngraphs){
-	if($_ =~ /(.*)\/openvpn-(.*)\/if_octets.rrd/){
-		push(@vpns,$2);
+foreach (glob("/var/log/rrd/collectd/localhost/openvpn-*/if_octets.rrd")) {
+	# Skip any undefined and all net-to-net connections
+	next if ($_ =~ /openvpn-UNDEF/ || $_ =~ /openvpn-.*n2n/);
+
+	if ($_ =~ /\/openvpn-(.*)\/if_octets\.rrd/) {
+		push(@vpns, $1);
 	}
 }
 if(@vpns){
 	foreach (@vpns) {
-		&Header::openbox('100%', 'center', "$_ $Lang::tr{'graph'}");
+		&Header::openbox('100%', 'center', "$_ @{[ _('Graph') ]}");
 		&Graphs::makegraphbox("netovpnrw.cgi",$_, "day");
 		&Header::closebox();
 	}
 }else{
-	print "<center>".$Lang::tr{'no data'}."</center>";
+	print "<center>"._('No Data')."</center>";
 }
 my $output = '';
 

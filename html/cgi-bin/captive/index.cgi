@@ -49,7 +49,7 @@ my $errormessage;
 my $url=param('redirect');
 
 #Create /var/ipfire/captive/clients if not exist
-unless (-f $clients){ system("touch $clients"); }
+unless (-f $clients){ open(FILE, ">>$clients"); close(FILE); }
 
 #Get GUI variables
 &getcgihash(\%cgiparams);
@@ -113,12 +113,12 @@ if ($cgiparams{'ACTION'} eq "SUBMIT") {
 			if ($found == 1) {
 				&General::log("Captive", "Internet access granted via coupon ($clientshash{$key}[4]) for $ip_address until $clientshash{$key}[3]");
 			} else {
-				$errormessage = $Lang::tr{"Captive invalid coupon"};
+				$errormessage = _('You entered an invalid coupon code. Please try again.');
 			}
 
 		# No coupon given
 		} else {
-			$errormessage = $Lang::tr{"Captive please enter a coupon code"};
+			$errormessage = _('Please enter a coupon code');
 		}
 
 	# Terms
@@ -135,7 +135,7 @@ if ($cgiparams{'ACTION'} eq "SUBMIT") {
 
 		# The terms have not been accepted
 		} else {
-			$errormessage = $Lang::tr{'Captive please accept the terms and conditions'};
+			$errormessage = _('Please accept the terms &amp; conditions');
 		}
 	}
 
@@ -163,9 +163,9 @@ $tmpl->param(REDIRECT => $url);
 # Coupon
 if ($settings{'AUTH'} eq "COUPON") {
 	$tmpl->param(COUPON => 1);
-	$tmpl->param(L_HEADING => $Lang::tr{'Captive coupon'});
+	$tmpl->param(L_HEADING => _('Coupon'));
 } else {
-	$tmpl->param(L_HEADING => $Lang::tr{'Captive terms'});
+	$tmpl->param(L_HEADING => _('Terms &amp; Conditions'));
 }
 
 $tmpl->param(TITLE => &Header::escape($settings{'TITLE'}));
@@ -175,9 +175,9 @@ $tmpl->param(ERROR => $errormessage);
 $tmpl->param(TERMS => &getterms());
 
 # Some translated strings
-$tmpl->param(L_ACTIVATE        => $Lang::tr{'Captive ACTIVATE'});
-$tmpl->param(L_GAIN_ACCESS     => $Lang::tr{'Captive GAIN ACCESS'});
-$tmpl->param(L_AGREE_TERMS     => $Lang::tr{'Captive agree tac'});
+$tmpl->param(L_ACTIVATE        => _('ACTIVATE'));
+$tmpl->param(L_GAIN_ACCESS     => _('GAIN ACCESS'));
+$tmpl->param(L_AGREE_TERMS     => _('I agree with the terms & conditions below.'));
 
 # Print header
 print "Pragma: no-cache\n";

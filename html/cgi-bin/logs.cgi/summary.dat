@@ -24,10 +24,10 @@ use POSIX();
 my %cgiparams=();
 my $errormessage = '';
 
-my @longmonths = ( $Lang::tr{'january'}, $Lang::tr{'february'}, $Lang::tr{'march'},
-	$Lang::tr{'april'}, $Lang::tr{'may'}, $Lang::tr{'june'}, $Lang::tr{'july'}, $Lang::tr{'august'},
-	$Lang::tr{'september'}, $Lang::tr{'october'}, $Lang::tr{'november'},
-	$Lang::tr{'december'} );
+my @longmonths = ( _('January'), _('February'), _('March'),
+	_('April'), _('May'), _('June'), _('July'), _('August'),
+	_('September'), _('October'), _('November'),
+	_('December') );
 
 my @now = localtime();
 my $year = $now[5]+1900;
@@ -39,7 +39,7 @@ $cgiparams{'ACTION'} = '';
 &Header::getcgihash(\%cgiparams);
 
 my $start = -1;
-if ($ENV{'QUERY_STRING'} && $cgiparams{'ACTION'} ne $Lang::tr{'update'}) {
+if ($ENV{'QUERY_STRING'} && $cgiparams{'ACTION'} ne _('Update')) {
 	my @temp = split(',',$ENV{'QUERY_STRING'});
 	$start = $temp[0];
 	$cgiparams{'MONTH'} = $temp[1];
@@ -99,12 +99,12 @@ my $skip=0;
 my $filestr="/var/log/logwatch/$year-$monthstr-$daystr";
 
 if (!(open (FILE,$filestr))) {
-	$errormessage = "$Lang::tr{'date not in logs'}: $filestr $Lang::tr{'could not be opened'}";
+	$errormessage = sprintf(_('No (or only partial) logs exist for the day queried: %s could not be opened.'), $filestr);
 	$skip=1;
 	# Note: This is in case the log does not exist for that date
 }
 
-if (! $skip && $cgiparams{'ACTION'} eq $Lang::tr{'export'}) {
+if (! $skip && $cgiparams{'ACTION'} eq _('Export')) {
 	print "Content-type: text/plain\n\n";
 
         while (<FILE>) {
@@ -116,23 +116,23 @@ if (! $skip && $cgiparams{'ACTION'} eq $Lang::tr{'export'}) {
 
 &Header::showhttpheaders();
 
-&Header::openpage($Lang::tr{'log summary'}, 1, '');
+&Header::openpage(_('Log Summary'), 1, '');
 
 &Header::openbigbox('100%', 'left', '', $errormessage);
 
 if ($errormessage) {
-	&Header::openbox('100%', 'left', $Lang::tr{'error messages'});
+	&Header::openbox('100%', 'left', _('Error Messages'));
 	print "<font class='base'>$errormessage&nbsp;</font>\n";
 	&Header::closebox();
 }
 
-&Header::openbox('100%', 'left', "$Lang::tr{'settings'}:");
+&Header::openbox('100%', 'left', "@{[ _('Settings:') ]}");
 
 print <<END
 <form method='post' action='$ENV{'SCRIPT_NAME'}'>
 <table width='100%'>
 <tr>
-	<td width='10%' class='base'>$Lang::tr{'month'}:</td>
+	<td width='10%' class='base'>@{[ _('Month:') ]}</td>
 	<td width='25%'>
 	<select name='MONTH'>
 END
@@ -147,7 +147,7 @@ for (my $month = 0; $month < 12; $month++)
 print <<END
 	</select>
 	</td>
-	<td width='10%' class='base'>$Lang::tr{'day'}:</td>
+	<td width='10%' class='base'>@{[ _('Day:') ]}</td>
 	<td width='25%'>
 	<select name='DAY'>
 END
@@ -162,10 +162,10 @@ for (my $day = 1; $day <= 31; $day++)
 print <<END
 </select>
 </td>
-<td width='5%'  align='center'><input type='submit' name='ACTION' title='$Lang::tr{'day before'}' value='&lt;&lt;' /></td>
-<td width='5%'  align='center'><input type='submit' name='ACTION' title='$Lang::tr{'day after'}' value='&gt;&gt;' /></td>
-<td width='10%' align='center'><input type='submit' name='ACTION' value='$Lang::tr{'update'}' /></td>
-<td width='10%' align='center'><input type='submit' name='ACTION' value='$Lang::tr{'export'}' /></td>
+<td width='5%'  align='center'><input type='submit' name='ACTION' title='@{[ _('Day Before') ]}' value='&lt;&lt;' /></td>
+<td width='5%'  align='center'><input type='submit' name='ACTION' title='@{[ _('Day After') ]}' value='&gt;&gt;' /></td>
+<td width='10%' align='center'><input type='submit' name='ACTION' value='@{[ _('Update') ]}' /></td>
+<td width='10%' align='center'><input type='submit' name='ACTION' value='@{[ _('Export') ]}' /></td>
 </tr>
 </table>
 </form>
@@ -177,13 +177,27 @@ END
 my $header = 0;
 my @content=();
 
+# Translated titles of the sections
+my %sections = (
+  'dhcpd'       => _('DHCP Server:'),
+  'disk space'  => _('Disk Space:'),
+  'free/swan'   => _('VPN:'),
+  'httpd'       => _('HTTP Server:'),
+  'init'        => _('Init:'),
+  'kernel'      => _('Kernel and Firewall:'),
+  'modprobe'    => _('Module Loader:'),
+  'pam_unix'    => _('Local User Logins:'),
+  'sshd'        => _('Remote User Logins:'),
+  'syslogd'     => _('Syslogd:'),
+);
+
 if(!$skip)
 {
   while (<FILE>) {
     if (/^\s*--+ ([^-]+) Begin --+\s*$/) {
       # New Section. open box
       @content = ();
-      &Header::openbox('100%', 'left', $Lang::tr{"ls_\L$1"} ? $Lang::tr{"ls_\L$1"} : $1);
+      &Header::openbox('100%', 'left', $sections{lc($1)} ? $sections{lc($1)} : $1);
       print "<pre>";
     } elsif (/^\s*--+ ([^-]+) End --+\s*$/) {
       # End of Section, kill leading and trailing blanks, print info, close

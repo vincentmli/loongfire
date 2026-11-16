@@ -39,10 +39,10 @@ my %mainsettings = ();
 
 my @shortmonths = ( 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug',
 	'Sep', 'Oct', 'Nov', 'Dec' );
-my @longmonths = ( $Lang::tr{'january'}, $Lang::tr{'february'}, $Lang::tr{'march'},
-	$Lang::tr{'april'}, $Lang::tr{'may'}, $Lang::tr{'june'}, $Lang::tr{'july'}, $Lang::tr{'august'},
-	$Lang::tr{'september'}, $Lang::tr{'october'}, $Lang::tr{'november'},
-	$Lang::tr{'december'} );
+my @longmonths = ( _('January'), _('February'), _('March'),
+	_('April'), _('May'), _('June'), _('July'), _('August'),
+	_('September'), _('October'), _('November'),
+	_('December') );
 
 my @now = localtime();
 my $dow = $now[6];	# day of week
@@ -67,7 +67,7 @@ if ($cgiparams{'ACTION'} eq '')
 	$cgiparams{'ENABLE_FILTER'} = 'on';
 }
 
-if ($cgiparams{'ACTION'} eq $Lang::tr{'restore defaults'})
+if ($cgiparams{'ACTION'} eq _('Restore Defaults'))
 {
 	$cgiparams{'FILTER'} = "[.](gif|jpeg|jpg|png|css|js)\$";
 	$cgiparams{'ENABLE_FILTER'} = 'off';
@@ -83,7 +83,7 @@ if ($cgiparams{'ACTION'} eq $Lang::tr{'restore defaults'})
 
 my $start = ($logsettings{'LOGVIEW_REVERSE'} eq 'on') ? 0x7FFFF000 : 0;	#index of first line number to display
 
-if ($ENV{'QUERY_STRING'} && $cgiparams{'ACTION'} ne $Lang::tr{'update'})
+if ($ENV{'QUERY_STRING'} && $cgiparams{'ACTION'} ne _('Update'))
 {
 	my @temp = split(',',$ENV{'QUERY_STRING'});
  	$start = $temp[0];
@@ -182,7 +182,7 @@ my $thiscode = '$temp =~ /$filter/;';
 eval($thiscode);
 if ($@ ne '')
 {
-    $errormessage = "$Lang::tr{'bad ignore filter'}.$@<p>";
+    $errormessage = "@{[ _('Bad Ignore Filter:') ]}.$@<p>";
     $filter = '';
 } else {
     my $loop = 1;
@@ -236,7 +236,7 @@ if ($@ ne '')
 		    # when standart viewing, just keep in memory the correct slices
 		    # it starts a '$start' and size is $viewport
 		    # If export, then keep all lines...
-		    if ($cgiparams{'ACTION'} eq $Lang::tr{'export'}){
+		    if ($cgiparams{'ACTION'} eq _('Export')){
 		        $log[$lines++] = "$datetime $ip $so $url";
 		    } else {
 			if ($lines++ < ($start + $Header::viewsize)) {
@@ -261,7 +261,7 @@ if ($@ ne '')
 
     }
 
-    #$errormessage="$errormessage$Lang::tr{'date not in logs'}: $filestr $Lang::tr{'could not be opened'}";
+    #$errormessage="$errormessage@{[ sprintf(_('No (or only partial) logs exist for the day queried: %s could not be opened.'), $filestr) ]}";
     if (0) { # print last date record read
 	my ($SECdt, $MINdt, $HOURdt, $DAYdt, $MONTHdt, $YEARdt) = localtime($lastdatetime);
 	$SECdt = sprintf ("%.02d",$SECdt);
@@ -274,11 +274,11 @@ if ($@ ne '')
     }
 }
 
-if ($cgiparams{'ACTION'} eq $Lang::tr{'export'})
+if ($cgiparams{'ACTION'} eq _('Export'))
 {
 	print "Content-type: text/plain\n\n";
 	print "IPFire proxy log\r\n";
-	print "$Lang::tr{'date'}: $daystr\r\n";
+	print "@{[ _('Date:') ]} $daystr\r\n";
 	print "Source IP: $cgiparams{'SOURCE_IP'}\r\n";
 	print "Username: $cgiparams{'USERNAME'}\r\n";
 	if ($cgiparams{'ENABLE_FILTER'} eq 'on') {
@@ -312,23 +312,23 @@ $checked{'ENABLE_FILTER'}{$cgiparams{'ENABLE_FILTER'}} = "checked='checked'";
 
 &Header::showhttpheaders();
 
-&Header::openpage($Lang::tr{'proxy log viewer'}, 1, '');
+&Header::openpage(_('Proxy Log Viewer'), 1, '');
 
 &Header::openbigbox('100%', 'left', '', $errormessage);
 
 if ($errormessage) {
-	&Header::openbox('100%', 'left', $Lang::tr{'error messages'});
+	&Header::openbox('100%', 'left', _('Error Messages'));
 	print "<font class='base'>$errormessage&nbsp;</font>\n";
 	&Header::closebox();
 }
 
-&Header::openbox('100%', 'left', "$Lang::tr{'settings'}:");
+&Header::openbox('100%', 'left', "@{[ _('Settings:') ]}");
 
 print <<END
 <form method='post' action='$ENV{'SCRIPT_NAME'}'>
 <table width='100%'>
 <tr>
-	<td width='10%' class='base'>$Lang::tr{'month'}:</td>
+	<td width='10%' class='base'>@{[ _('Month:') ]}</td>
 	<td width='20%'>
 	<select name='MONTH'>
 END
@@ -344,12 +344,12 @@ for (my $month = 0; $month < 12; $month++)
 print <<END
 	</select>
 	</td>
-	<td width='10%' class='base' align='right'>$Lang::tr{'day'}:&nbsp;</td>
+	<td width='10%' class='base' align='right'>@{[ _('Day:') ]}&nbsp;</td>
 	<td width='10%'>
 	<select name='DAY'>
 END
 ;
-print "<option value='0'>$Lang::tr{'all'}</option>";
+print "<option value='0'>@{[ _('All') ]}</option>";
 for (my $day = 1; $day <= 31; $day++)
 {
 	print "\t<option ";
@@ -360,12 +360,12 @@ for (my $day = 1; $day <= 31; $day++)
 print <<END
 	</select>
 	</td>
-	<td width='5%'  align='center'><input type='submit' name='ACTION' title='$Lang::tr{'day before'}' value='&lt;&lt;' /></td>
-	<td width='5%'  align='center'><input type='submit' name='ACTION' title='$Lang::tr{'day after'}' value='&gt;&gt;' /></td>
-	<td width='25%' class='base'>$Lang::tr{'source ip'}:</td>
+	<td width='5%'  align='center'><input type='submit' name='ACTION' title='@{[ _('Day Before') ]}' value='&lt;&lt;' /></td>
+	<td width='5%'  align='center'><input type='submit' name='ACTION' title='@{[ _('Day After') ]}' value='&gt;&gt;' /></td>
+	<td width='25%' class='base'>@{[ _('Source IP:') ]}</td>
 	<td width='15%'>
 	<select name='SOURCE_IP'>
-	<option value='ALL' $selected{'SOURCE_IP'}{'ALL'}>$Lang::tr{'caps all'}</option>
+	<option value='ALL' $selected{'SOURCE_IP'}{'ALL'}>@{[ _('ALL') ]}</option>
 END
 ;
 foreach my $ip (sort keys %ips) {
@@ -376,10 +376,10 @@ print <<END
 </tr>
 <tr>
 	<td width='60%' colspan='6'>&nbsp;</td>
-	<td width='25%' class='base'>$Lang::tr{'advproxy NCSA username'}:</td>
+	<td width='25%' class='base'>@{[ _('Username:') ]}</td>
 	<td width='15%'>
 	<select name='USERNAME'>
-	<option value='ALL' $selected{'USERNAME'}{'ALL'}>$Lang::tr{'caps all'}</option>
+	<option value='ALL' $selected{'USERNAME'}{'ALL'}>@{[ _('ALL') ]}</option>
 END
 ;
 foreach my $so (sort keys %users) {
@@ -390,18 +390,18 @@ print <<END
 	</td>
 </tr>
 <tr>
-	<td class='base'>$Lang::tr{'ignore filter'}:</td>
+	<td class='base'>@{[ _('Ignore Filter:') ]}</td>
 	<td colspan='5'><input type='text' name='FILTER' value='$cgiparams{'FILTER'}' size='40' /></td>
-	<td class='base'>$Lang::tr{'enable ignore filter'}:</td>
+	<td class='base'>@{[ _('Enable Ignore Filter:') ]}</td>
 	<td><input type='checkbox' name='ENABLE_FILTER' value='on' $checked{'ENABLE_FILTER'}{'on'} /></td>
 </tr>
 </table>
 <div align='center'>
 <table width='50%'>
 <tr>
-	<td align='center'><input type='submit' name='ACTION' value='$Lang::tr{'restore defaults'}' /></td>
-	<td align='center'><input type='submit' name='ACTION' value='$Lang::tr{'update'}' /></td>
-	<td align='center'><input type='submit' name='ACTION' value='$Lang::tr{'export'}' /></td>
+	<td align='center'><input type='submit' name='ACTION' value='@{[ _('Restore Defaults') ]}' /></td>
+	<td align='center'><input type='submit' name='ACTION' value='@{[ _('Update') ]}' /></td>
+	<td align='center'><input type='submit' name='ACTION' value='@{[ _('Export') ]}' /></td>
 </tr>
 </table>
 </div>
@@ -410,7 +410,7 @@ END
 ;
 
 &Header::closebox();
-&Header::openbox('100%', 'left', $Lang::tr{'log'});
+&Header::openbox('100%', 'left', _('Log'));
 
 
 $start = $lines - ${Header::viewsize} if ($start >= $lines - ${Header::viewsize});
@@ -434,15 +434,15 @@ my $next;
 
 if ($logsettings{'LOGVIEW_REVERSE'} eq 'on') { @log = reverse @log; }
 
-print "<p><b>$Lang::tr{'web hits'} $daystr: $lines</b></p>";
+print "<p><b>@{[ sprintf(_('Total number of websites matching selected criteria for %s: %s'), $daystr, $lines) ]}</b></p>";
 if ($lines != 0) { &oldernewer(); }
 print <<END
 <table width='100%' class='tbl'>
 <tr>
-<th width='10%' align='center' class='boldbase'><b>$Lang::tr{'time'}</b></th>
-<th width='15%' align='center' class='boldbase'><b>$Lang::tr{'source ip'}</b></th>
-<th width='12%' align='center' class='boldbase'><b>$Lang::tr{'advproxy NCSA username'}</b></th>
-<th width='63%' align='center' class='boldbase'><b>$Lang::tr{'website'}</b></th>
+<th width='10%' align='center' class='boldbase'><b>@{[ _('Time') ]}</b></th>
+<th width='15%' align='center' class='boldbase'><b>@{[ _('Source IP') ]}</b></th>
+<th width='12%' align='center' class='boldbase'><b>@{[ _('Username') ]}</b></th>
+<th width='63%' align='center' class='boldbase'><b>@{[ _('Website') ]}</b></th>
 </tr>
 END
 ;
@@ -504,16 +504,16 @@ END
 
 print "<td align='center' width='50%'>";
 if ($prev != -1) {
-        print "<a href='/cgi-bin/logs.cgi/proxylog.dat?$prev,$cgiparams{'MONTH'},$cgiparams{'DAY'},$cgiparams{'SOURCE_IP'},$cgiparams{'USERNAME'}'>$Lang::tr{'older'}</a>"; }
+        print "<a href='/cgi-bin/logs.cgi/proxylog.dat?$prev,$cgiparams{'MONTH'},$cgiparams{'DAY'},$cgiparams{'SOURCE_IP'},$cgiparams{'USERNAME'}'>@{[ _('Older') ]}</a>"; }
 else {
-        print "$Lang::tr{'older'}"; }
+        print _('Older'); }
 print "</td>\n";
 
 print "<td align='center' width='50%'>";
 if ($next >= 0 ) {
-        print "<a href='/cgi-bin/logs.cgi/proxylog.dat?$next,$cgiparams{'MONTH'},$cgiparams{'DAY'},$cgiparams{'SOURCE_IP'},$cgiparams{'USERNAME'}'>$Lang::tr{'newer'}</a>"; }
+        print "<a href='/cgi-bin/logs.cgi/proxylog.dat?$next,$cgiparams{'MONTH'},$cgiparams{'DAY'},$cgiparams{'SOURCE_IP'},$cgiparams{'USERNAME'}'>@{[ _('Newer') ]}</a>"; }
 else {
-        print "$Lang::tr{'newer'}"; }
+        print _('Newer'); }
 print "</td>\n";
 
 print <<END

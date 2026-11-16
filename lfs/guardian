@@ -35,7 +35,7 @@ DIR_APP    = $(DIR_SRC)/$(THISAPP)
 TARGET     = $(DIR_INFO)/$(THISAPP)
 
 PROG       = guardian
-PAK_VER    = 29
+PAK_VER    = 31
 
 DEPS       = perl-inotify2 perl-Net-IP
 
@@ -116,10 +116,6 @@ $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
 	-mkdir -pv /etc/logrotate.d
 	install -v -m 644 $(DIR_SRC)/config/guardian/guardian.logrotate \
 		/etc/logrotate.d/guardian
-
-	# Install addon-specific language-files.
-	install -v -m 004 $(DIR_SRC)/config/guardian/guardian.*.pl \
-		/var/ipfire/addon-lang/
 
 	@rm -rf $(DIR_APP)
 	@$(POSTBUILD)

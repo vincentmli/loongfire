@@ -1,6 +1,6 @@
 $subservices->{'65.guardian'} = {
-				'caption' => $Lang::tr{'guardian'},
+				'caption' => _('Guardian'),
 				'uri' => '/cgi-bin/guardian.cgi',
-				'title' => "$Lang::tr{'guardian'}",
+				'title' => _('Guardian'),
 				'enabled' => '1',
 				};

@@ -43,7 +43,7 @@ my %settings = ();
 my %peerhash = ();
 
 # Save on main page
-if ($cgiparams{"ACTION"} eq $Lang::tr{'save'}) {
+if ($cgiparams{"ACTION"} eq _('Save')) {
 	# Store whether enabled or not
 	if ($cgiparams{'ENABLED'} =~ m/^(on|off)?$/) {
 		$settings{'ENABLED'} = $cgiparams{'ENABLED'};
@@ -54,7 +54,7 @@ if ($cgiparams{"ACTION"} eq $Lang::tr{'save'}) {
 		$settings{"DESCRIPTION"} = $cgiparams{"DESCRIPTION"};
 	} else {
 		# Add error message about invalid characters in description.
-		push(@errormessages, "$Lang::tr{'lldp invalid description'}");
+		push(@errormessages, _('Invalid description. Allowed characters are A-Z, a-z, numbers, hyphen and underscores.'));
 	}
 
 	# Don't continue on error
@@ -77,13 +77,13 @@ MAIN:
 	&Header::showhttpheaders();
 
 	# Open the page
-	&Header::openpage($Lang::tr{'lldp'}, 1, '');
+	&Header::openpage(_('Link Layer Discovery Protocol'), 1, '');
 
 	# Show any error messages
 	&Header::errorbox(@errormessages);
 
 	# Open a box for Global Settings
-	&Header::openbox('100%', '', $Lang::tr{'global settings'});
+	&Header::openbox('100%', '', _('Global Settings'));
 
 	my %checked = (
 		"ENABLED" => ($settings{"ENABLED"} eq "on") ? "checked" : "",
@@ -96,14 +96,14 @@ MAIN:
 		<form method="POST" action="">
 			<table class="form">
 				<tr>
-					<td>$Lang::tr{'enabled'}</td>
+					<td>@{[ _('Enabled:') ]}</td>
 					<td>
 						<input type="checkbox" name="ENABLED" $checked{'ENABLED'} />
 					</td>
 				</tr>
 
 				<tr>
-					<td>$Lang::tr{'description'}</td>
+					<td>@{[ _('Description') ]}</td>
 					<td>
 						<input type="text" name="DESCRIPTION" value="$description" />
 					</td>
@@ -111,7 +111,7 @@ MAIN:
 
 				<tr class="action">
 					<td colspan="2">
-						<input type='submit' name='ACTION' value='$Lang::tr{'save'}' />
+						<input type='submit' name='ACTION' value='@{[ _('Save') ]}' />
 					</td>
 				</tr>
 			</table>
@@ -134,7 +134,7 @@ END
 			$json = undef;
 		};
 
-		&Header::opensection($Lang::tr{'lldp neighbors'});
+		&Header::opensection(_('Neighbors'));
 
 		# Fetch the interface object
 		my $interface = $json->{"lldp"}[0]->{"interface"};
@@ -151,27 +151,27 @@ END
 			<table class='tbl'>
 				<tr>
 					<th>
-						$Lang::tr{'name'}
+						@{[ _('Name') ]}
 					</th>
 
 					<th>
-						$Lang::tr{'interface'}
+						@{[ _('Interface') ]}
 					</th>
 
 					<th>
-						$Lang::tr{'port'}
+						@{[ _('Port') ]}
 					</th>
 
 					<th style="text-align: right;">
-						$Lang::tr{'vlan'}
+						@{[ _('VLAN') ]}
 					</th>
 
 					<th>
-						$Lang::tr{'protocol'}
+						@{[ _('Protocol') ]}
 					</th>
 
 					<th>
-						$Lang::tr{'description'}
+						@{[ _('Description') ]}
 					</th>
 				</tr>
 END
@@ -242,7 +242,7 @@ END
 					print <<END;
 						<tr>
 							<td colspan="6" style="text-align: center;">
-								$Lang::tr{'lldp there are no neighbors'}
+								@{[ _('There are currently no neighbors') ]}
 							</td>
 						</tr>
 END

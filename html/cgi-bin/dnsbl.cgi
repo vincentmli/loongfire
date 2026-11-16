@@ -37,16 +37,11 @@ my %mainsettings = ();
 my %settings = ();
 my %cgiparams = ();
 my %custom_domains = ();
-my %global_settings = ();
 my $dnsbl;
 
 # Arrays which contain the custom defined domain names.
 my @custom_allowed_domains = ();
 my @custom_blocked_domains = ();
-
-# Arrays for informational and error messages
-my @infomessages = ();
-my @errormessages = ();
 
 # File which contains the available filtering categories.
 my $dnsbl_json_file = "${General::swroot}/dns/dnsbl.json";
@@ -57,15 +52,9 @@ my $settings_file = "${General::swroot}/dns/dnsbl";
 # File which contains the elements of the custom allow and block lists.
 my $custom_domains_file = "${General::swroot}/dns/custom_domains";
 
-# Global settings file (already exists with format KEY=VALUE)
-my $global_settings_file = "${General::swroot}/dns/settings";
-
 # Read-in main settings, for language, theme and colors.
 &General::readhash("${General::swroot}/main/settings", \%mainsettings);
 &General::readhash("/srv/web/ipfire/html/themes/ipfire/include/colors.txt", \%color);
-
-# Read global settings (existing format)
-&read_global_settings() if (-f "$global_settings_file");
 
 # Get the available network zones, based on the config type of the system and store
 # the list of zones in an array.
@@ -87,62 +76,15 @@ if ($json_file) {
 	$dnsbl = decode_json($json_file);
 }
 
+my @errormessages = ();
+
 &Header::showhttpheaders();
 
 #Get GUI values
 &Header::getcgihash(\%cgiparams);
 
-# Handle XDP setting save
-if ($cgiparams{'ACTION'} eq "save_xdp") {
-	my $xdp_was_enabled = (exists($global_settings{'ENABLE_XDP'}) && $global_settings{'ENABLE_XDP'} eq "on");
-	my $xdp_enabled = 0;
-	
-	# Update XDP setting
-	if (defined($cgiparams{'ENABLE_XDP'}) && $cgiparams{'ENABLE_XDP'} eq "on") {
-		$xdp_enabled = 1;
-		$global_settings{'ENABLE_XDP'} = "on";
-	} else {
-		$global_settings{'ENABLE_XDP'} = "off";
-	}
-	
-	# Write global settings
-	&write_global_settings();
-	
-	# START XDP CHANGE: Toggle ENABLE_RPZ in dns/settings
-	if ($xdp_enabled) {
-		# XDP enabled → disable RPZ in knot-resolver
-		&set_rpz_state("off");
-	} else {
-		# XDP disabled → enable RPZ in knot-resolver
-		&set_rpz_state("on");
-	}
-	# END XDP CHANGE
-	
-	# Control services based on XDP state
-	if ($xdp_enabled && !$xdp_was_enabled) {
-		# XDP was just enabled
-		# 1. Reload knot-resolver to apply ENABLE_RPZ=off
-		&General::system("/usr/local/bin/dnsctrl", "reload");
-		
-		# 2. Start dnsfwctrl with XDP
-		&General::system("/usr/local/bin/dnsfwctrl", "start");
-		
-		push(@infomessages, $Lang::tr{'dnsbl xdp enabled'});
-		
-	} elsif (!$xdp_enabled && $xdp_was_enabled) {
-		# XDP was just disabled
-		# 1. Stop dnsfwctrl
-		&General::system("/usr/local/bin/dnsfwctrl", "stop");
-		
-		# 2. Reload knot-resolver to apply ENABLE_RPZ=on
-		&General::system("/usr/local/bin/dnsctrl", "reload");
-		
-		push(@infomessages, $Lang::tr{'dnsbl xdp disabled'});
-	}
-}
-
 # Save settings on main page.
-if ($cgiparams{'ACTION'} eq "$Lang::tr{'save'}") {
+if ($cgiparams{'ACTION'} eq _('Save')) {
 	my %tmphash;
 
 	# Read-in settings file.
@@ -165,20 +107,11 @@ if ($cgiparams{'ACTION'} eq "$Lang::tr{'save'}") {
 	# Write config hash.
 	&writesettings("$settings_file", \%tmphash);
 
-	# Sync RPZs - this will update the list files
+	# Sync RPZs
 	&General::system_background("/usr/local/bin/dnsctrl", "sync-rpzs");
-	
-	# Update the running service based on XDP state
-	if (exists($global_settings{'ENABLE_XDP'}) && $global_settings{'ENABLE_XDP'} eq "on") {
-		# XDP is enabled - sync the BPF maps
-		&General::system("/usr/local/bin/dnsfwctrl", "sync");
-	} else {
-		# XDP is disabled - reload dnsctrl
-		&General::system_background("/usr/local/bin/dnsctrl", "reload");
-	}
 
 # Save changed zone ACL
-} elsif ($cgiparams{'ACTION'} eq "$Lang::tr{'update'}") {
+} elsif ($cgiparams{'ACTION'} eq _('Update')) {
 	my %tmphash;
 
 	# Assign ACL to arrays.
@@ -193,7 +126,7 @@ if ($cgiparams{'ACTION'} eq "$Lang::tr{'save'}") {
 		# Check if the zone is known.
 		unless (grep(/$enabled_zone_lc/, @network_zones)) {
 			# Display error message about unknown network zone.
-			push(@errormessages, "$enabled_zone - $Lang::tr{'unknown network zone'}");
+			push(@errormessages, "$enabled_zone - @{[ _('Unknown Network Zone') ]}");
 		}
 	}
 
@@ -202,7 +135,7 @@ if ($cgiparams{'ACTION'} eq "$Lang::tr{'save'}") {
 		next unless($address);
 
 		if ((!&Network::check_ip_address($address)) && (!&Network::check_subnet($address))) {
-			push(@errormessages, "$address - $Lang::tr{'guardian invalid address or subnet'}");
+			push(@errormessages, "$address - @{[ _('Invalid host address or subnet.') ]}");
 		}
 	}
 
@@ -231,17 +164,12 @@ if ($cgiparams{'ACTION'} eq "$Lang::tr{'save'}") {
 		# Write the new ACL settings to settings file.
 		&writesettings("$settings_file", \%tmphash);
 
-		if (exists($global_settings{'ENABLE_XDP'}) && $global_settings{'ENABLE_XDP'} eq "on") {
-			# XDP is enabled - sync the BPF maps
-			&General::system("/usr/local/bin/dnsfwctrl", "sync");
-		} else {
-			# XDP is disabled - reload dnsctrl
-			&General::system_background("/usr/local/bin/dnsctrl", "reload");
-		}
+		# Reload DNS
+		&General::system_background("/usr/local/bin/dnsctrl", "reload");
 	}
 
 # Save changed custom domains to allow or block
-} elsif ($cgiparams{'CUSTOM_DOMAINS'} eq "$Lang::tr{'save'}") {
+} elsif ($cgiparams{'CUSTOM_DOMAINS'} eq _('Save')) {
 	my @cgi_allowed_domains;
 	my @cgi_blocked_domains;
 	my @ascii_allowed_domains;
@@ -275,20 +203,20 @@ if ($cgiparams{'ACTION'} eq "$Lang::tr{'save'}") {
 
 	# If a duplicate has been found, raise an error
 	if ($dup) {
-		push(@errormessages, "$dup - $Lang::tr{'dnsbl error domain specified twice'}");
+		push(@errormessages, "$dup - @{[ _('The domain cannot be allowed and blocked at the same time.') ]}");
 	}
 
 	# Check allowed domains
 	foreach my $domain (@ascii_allowed_domains) {
-		unless (&General::validfqdn($domain)) {
-			push(@errormessages, "$Lang::tr{'invalid domain name'}: ${domain}");
+		unless (&Network::check_fqdn($domain)) {
+			push(@errormessages, "@{[ _('Invalid domain name.') ]}: ${domain}");
 		}
 	}
 
 	# Check blocked domains
 	foreach my $domain (@ascii_blocked_domains) {
-		unless (&General::validfqdn($domain)) {
-			push(@errormessages, "$Lang::tr{'invalid domain name'}: ${domain}");
+		unless (&Network::check_fqdn($domain)) {
+			push(@errormessages, "@{[ _('Invalid domain name.') ]}: ${domain}");
 		}
 	}
 
@@ -296,14 +224,14 @@ if ($cgiparams{'ACTION'} eq "$Lang::tr{'save'}") {
 	# the saved allowed domains array
 	$dup = &compare_arrays(\@custom_allowed_domains, \@ascii_blocked_domains);
 	if ($dup) {
-		push(@errormessages, "$dup - $Lang::tr{'dnsbl error domain specified twice'}");
+		push(@errormessages, "$dup - @{[ _('The domain cannot be allowed and blocked at the same time.') ]}");
 	}
 
 	# Check if a domain from the posted allowed domains array is allready part of
 	# the saved blocked domains array.
 	$dup = &compare_arrays(\@custom_blocked_domains, \@ascii_allowed_domains);
 	if ($dup) {
-		push(@errormessages, "$dup - $Lang::tr{'dnsbl error domain specified twice'}");
+		push(@errormessages, "$dup - @{[ _('The domain cannot be allowed and blocked at the same time.') ]}");
 	}
 
 	unless (scalar @errormessages) {
@@ -321,34 +249,20 @@ if ($cgiparams{'ACTION'} eq "$Lang::tr{'save'}") {
 		# Save the domains
 		&writesettings("$custom_domains_file", \%tmp);
 
-		if (exists($global_settings{'ENABLE_XDP'}) && $global_settings{'ENABLE_XDP'} eq "on") {
-			# XDP is enabled - sync custom domains to BPF maps
-			&General::system("/usr/local/bin/dnsfwctrl", "custom-sync");
-		} else {
-			# XDP is disabled - reload dnsctrl
-			&General::system_background("/usr/local/bin/dnsctrl", "reload");
-		}
+		# Reload DNS
+		&General::system_background("/usr/local/bin/dnsctrl", "reload");
 	}
 }
 
-&Header::openpage($Lang::tr{"dnsbl dns firewall"}, 1, '');
+&Header::openpage(_('DNS Firewall'), 1, '');
 
 &Header::openbigbox('100%', 'left');
 
-# Display info messages (green box)
-if (@infomessages) {
-	print "<div style='padding: 10px; margin: 10px 0; background-color: #d4edda; border: 1px solid #c3e6cb; border-radius: 4px; color: #155724;'>";
-	foreach my $msg (@infomessages) {
-		print "<div><strong>✓</strong> $msg</div>";
-	}
-	print "</div>";
-}
-
-# Display error messages (red box)
+# Display any error messages
 &Header::errorbox(@errormessages);
 
 # Decide which page should be displayed.
-if ($cgiparams{'ACTION'} eq "$Lang::tr{'edit'}") {
+if ($cgiparams{'ACTION'} eq _('Edit')) {
 	&show_edit_zone();
 } else {
 	&show_mainpage();
@@ -358,80 +272,11 @@ if ($cgiparams{'ACTION'} eq "$Lang::tr{'edit'}") {
 &Header::closepage();
 
 #
-## Function to read global settings (KEY=VALUE format)
-#
-sub read_global_settings() {
-	%global_settings = ();
-	
-	open(my $fh, '<', $global_settings_file) or return;
-	
-	while (my $line = <$fh>) {
-		chomp($line);
-		next if ($line =~ /^\s*$/);  # Skip empty lines
-		next if ($line =~ /^\s*#/);   # Skip comments
-		
-		if ($line =~ /^([^=]+)=(.*)$/) {
-			my $key = $1;
-			my $value = $2;
-			$global_settings{$key} = $value;
-		}
-	}
-	
-	close($fh);
-}
-
-#
-## Function to write global settings preserving all existing settings
-#
-sub write_global_settings() {
-	# Read existing settings first to preserve any that weren't modified
-	%global_settings = ();
-	&read_global_settings() if (-f "$global_settings_file");
-	
-	# Update XDP setting based on checkbox presence
-	if (defined($cgiparams{'ENABLE_XDP'}) && $cgiparams{'ENABLE_XDP'} eq "on") {
-		$global_settings{'ENABLE_XDP'} = "on";
-	} else {
-		$global_settings{'ENABLE_XDP'} = "off";
-	}
-	
-	# Write all settings back
-	open(my $fh, '>', $global_settings_file) or die "Unable to write to $global_settings_file";
-	
-	foreach my $key (sort keys %global_settings) {
-		print $fh "$key=$global_settings{$key}\n";
-	}
-	
-	close($fh);
-}
-
-#
-## START XDP CHANGE: Helper function to set ENABLE_RPZ in dns/settings
-#
-sub set_rpz_state() {
-	my $state = shift;  # "on" or "off"
-	
-	my %settings = ();
-	&General::readhash("$global_settings_file", \%settings);
-	$settings{'ENABLE_RPZ'} = $state;
-	&General::writehash("$global_settings_file", \%settings);
-}
-#
-## END XDP CHANGE
-#
-
-#
 ## Function to display the main page.
 #
 sub show_mainpage() {
 	# Read-in settings file
 	&readsettings("$settings_file", \%settings);
-	
-	# Get current XDP setting (default to off if not set)
-	my $xdp_checked = "";
-	if (exists($global_settings{'ENABLE_XDP'}) && $global_settings{'ENABLE_XDP'} eq "on") {
-		$xdp_checked = "checked='checked'";
-	}
 
 	# Read-in custom allow and blocklist file.
 	&readsettings("$custom_domains_file", \%custom_domains) if (-f "$custom_domains_file");
@@ -449,46 +294,7 @@ sub show_mainpage() {
 		}
 	}
 
-	# XDP Settings Box
-	&Header::openbox('100%', 'center', "XDP Acceleration Settings");
-	
-	my $xdp_active = (exists($global_settings{'ENABLE_XDP'}) && $global_settings{'ENABLE_XDP'} eq "on");
-	
-	print <<END;
-	<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-		<table width='100%' border='0' class='tbl'>
-			<tr>
-				<td width='5%' class="text-center">
-					<input type='checkbox' name='ENABLE_XDP' id='ENABLE_XDP' value='on' $xdp_checked>
-				</td>
-				<td width='95%'>
-					<strong>$Lang::tr{'dnsbl xdp enable'}</strong><br>
-					<small>$Lang::tr{'dnsbl xdp description'}</small>
-END
-
-	if ($xdp_active) {
-		print "<br><span style='color: green;'><strong>✓ $Lang::tr{'dnsbl xdp active'}</strong></span>\n";
-		print "<br><span style='color: #666;'><small>$Lang::tr{'dnsbl xdp rpzs disabled'}</small></span>\n";
-	} else {
-		print "<br><span style='color: #666;'><strong>$Lang::tr{'dnsbl xdp inactive'}</strong></span>\n";
-	}
-
-print <<END;
-				</td>
-			</tr>
-			<tr>
-				<td colspan='2' align='right'>
-					<input type='submit' name='ACTION' value='save_xdp'>
-					</form>
-				</td>
-			</tr>
-			</form>
-	</table>
-END
-
-	&Header::closebox();
-	
-	&Header::openbox('100%', 'center', $Lang::tr{"dnsbl lists"});
+	&Header::openbox('100%', 'center', _('Lists'));
 
 print <<END;
 	<form id='main' method='post' action='$ENV{'SCRIPT_NAME'}'></form>
@@ -507,21 +313,21 @@ END
 			}
 
 print <<END;
-			<tr>
+		<tr>
 			<td width='5%' class="text-center">
 				<input type='checkbox' form='main' name='$zone' id='$zone' value='on' $checked>
-				</td>
+			</td>
 			<td width='20%'>
 				<strong>$name</strong>
-				</td>
+			</td>
 			<td width='70%'>$description</td>
 			<td width='5%' align='center'>
 				<form id='$name' method='post' action='$ENV{'SCRIPT_NAME'}'></form>
-				<input type='hidden' form='$name' name='ACTION' value='$Lang::tr{'edit'}'>
-				<input type='image' form='$name' name='$Lang::tr{'edit'}' src='/images/edit.gif' alt='$Lang::tr{'edit'}' title='$Lang::tr{'edit'}' alt='submit'>
+				<input type='hidden' form='$name' name='ACTION' value='@{[ _('Edit') ]}'>
+				<input type='image' form='$name' name='@{[ _('Edit') ]}' src='/images/edit.gif' alt='@{[ _('Edit') ]}' title='@{[ _('Edit') ]}' alt='submit'>
 				<input type='hidden' form='$name' name='ZONE' value='$zone'>
-				</td>
-			</tr>
+			</td>
+		</tr>
 END
 		}
 
@@ -532,21 +338,21 @@ print <<END;
 	<br>
 
 	<div align='right'>
-		<input type='submit' form='main' name='ACTION' value='$Lang::tr{'save'}'>
+		<input type='submit' form='main' name='ACTION' value='@{[ _('Save') ]}'>
 	</div>
 END
 
 	&Header::closebox();
 
 	# Section for custom allow and blocklist.
-	&Header::openbox('100%', 'center', $Lang::tr{"dnsbl custom block and allow list"});
+	&Header::openbox('100%', 'center', _('Custom Block and Allow List'));
 
 print <<END;
 	<form method='post' action='$ENV{'SCRIPT_NAME'}'>
 		<table class="form">
 			<tr>
 				<td>
-					$Lang::tr{"urlfilter blocked domains"}
+					@{[ _('Blocked Domains (one per line)') ]}
 				</td>
 
 				<td>
@@ -557,7 +363,7 @@ print <<END;
 
 			<tr>
 				<td>
-					$Lang::tr{"urlfilter allowed domains"}
+					@{[ _('Allowed Domains (one per line)') ]}
 				</td>
 
 				<td>
@@ -568,23 +374,14 @@ print <<END;
 
 			<tr class="action">
 				<td colspan="2">
-					<input type='submit' name='CUSTOM_DOMAINS' value='$Lang::tr{'save'}'>
-					</form>
+					<input type='submit' name='CUSTOM_DOMAINS' value='@{[ _('Save') ]}'>
 				</td>
 			</tr>
-			</form>
-	</table>
+		</table>
+	</form>
 END
 
 	&Header::closebox();
-	
-	# Show status information
-	if ($xdp_active) {
-		print "<div style='padding: 10px; margin-top: 10px; background-color: #f0f8ff; border-left: 4px solid #4CAF50;'>";
-		print "<strong>ℹ $Lang::tr{'dnsbl xdp info'}</strong><br>";
-		print "<span style='font-size: 0.9em;'>$Lang::tr{'dnsbl xdp info text'}</span>";
-		print "</div>";
-	}
 }
 
 #
@@ -616,29 +413,32 @@ print <<END;
 		<table class="form">
 			<tr class="header">
 				<td colspan="2">
-					$Lang::tr{"dnsbl acl"}
-					</form>
+					@{[ _('Access Control') ]}
 				</td>
 			</tr>
 
 			<tr>
 				<td colspan="2">
 					<p>
-						$Lang::tr{'dnsbl acl explanation'}
+						@{[ _('By default, the blocking will apply to the entire network. You may configure only a few network zones, hosts or subnets where this category will be applied.') ]}
 					</p>
-					</form>
 				</td>
 			</tr>
 
 			<tr>
 				<td>
-					$Lang::tr{"network zone"}
-					</form>
+					@{[ _('Network Zone') ]}
 				</td>
 
 				<td>
 					<select name="ENABLED_ZONES" size='6' multiple>
 END
+
+					my %zone_names = (
+						'green'  => _('GREEN'),
+						'blue'   => _('BLUE'),
+						'orange' => _('ORANGE'),
+					);
 
 					# Loop through the array of available network zones.
 					foreach my $zone (@network_zones) {
@@ -656,32 +456,28 @@ END
 							$selected = "selected";
 						}
 
-						print "<option value='$zone_uc' $selected>$Lang::tr{$zone}</option>\n";
+						print "<option value='$zone_uc' $selected>$zone_names{$zone}</option>\n";
 					}
 print <<END;
 					</select>
-					</form>
 				</td>
 			</tr>
 
 			<tr>
 				<td>
-					$Lang::tr{"dnsbl custom source"}
-					</form>
+					@{[ _('Custom Source') ]}
 				</td>
 
 				<td>
 					<textarea name='CUSTOM_ACL' rows='9' placeholder='1.2.3.4\n10.0.0.0/255.255.255.0\n192.168.0.0/24'
 						>@{[ join("\n", @custom_acl) ]}</textarea>
-					</form>
 				</td>
 			</tr>
 
 			<tr class="action">
 				<td colspan='2'>
-					<input type='submit' value='$Lang::tr{'back'}'>
-					<input type='submit' name='ACTION' value='$Lang::tr{'update'}'>
-					</form>
+					<input type='submit' value='@{[ _('Back') ]}'>
+					<input type='submit' name='ACTION' value='@{[ _('Update') ]}'>
 				</td>
 			</tr>
 		</table>
@@ -804,7 +600,7 @@ sub format_domains(\@$) {
 			push(@formated_domains, $formated_domain);
 		} else {
 			# Add the invalid domain to the array of error messages.
-			push(@errormessages, "$domain - $Lang::tr{'invalid domain name'}");
+			push(@errormessages, "$domain - @{[ _('Invalid domain name.') ]}");
 		}
 	}
 

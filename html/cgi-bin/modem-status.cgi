@@ -2,7 +2,7 @@
 ###############################################################################
 #                                                                             #
 # IPFire.org - A linux based firewall                                         #
-# Copyright (C) 2007-2014  IPFire Team  <info@ipfire.org>                     #
+# Copyright (C) 2007-2025  IPFire Team  <info@ipfire.org>                     #
 #                                                                             #
 # This program is free software: you can redistribute it and/or modify        #
 # it under the terms of the GNU General Public License as published by        #
@@ -21,7 +21,7 @@
 
 use strict;
 
-# enable only the following on debugging purpose
+# only enable the following for debugging purposes
 #use warnings;
 #use CGI::Carp 'fatalsToBrowser';
 
@@ -48,11 +48,11 @@ if ($ethsettings{"RED_TYPE"} eq "PPPOE") {
 }
 
 &Header::showhttpheaders();
-&Header::openpage($Lang::tr{'modem information'}, 1, '');
+&Header::openpage(_('Modem Information'), 1, '');
 &Header::openbigbox('100%', 'left');
 
 if ($modem) {
-	&Header::openbox("100%", "center", $Lang::tr{'modem hardware details'});
+	&Header::openbox("100%", "center", _('Modem Hardware'));
 
 	print <<END;
 		<table width="100%">
@@ -63,7 +63,7 @@ END
 	if ($vendor) {
 		print <<END;
 			<tr>
-				<td width="33%">$Lang::tr{'vendor'}</td>
+				<td width="33%">@{[ _('Vendor') ]}</td>
 				<td>$vendor</td>
 			</tr>
 END
@@ -73,7 +73,7 @@ END
 	if ($model) {
 		print <<END;
 			<tr>
-				<td width="33%">$Lang::tr{'model'}</td>
+				<td width="33%">@{[ _('Model') ]}</td>
 				<td>$model</td>
 			</tr>
 END
@@ -83,7 +83,7 @@ END
 	if ($software_version) {
 		print <<END;
 			<tr>
-				<td width="33%">$Lang::tr{'software version'}</td>
+				<td width="33%">@{[ _('Software Version') ]}</td>
 				<td>$software_version</td>
 			</tr>
 END
@@ -93,7 +93,7 @@ END
 	if ($imei) {
 		print <<END;
 			<tr>
-				<td width="33%">$Lang::tr{'imei'}</td>
+				<td width="33%">@{[ _('IMEI') ]}</td>
 				<td>$imei</td>
 			</tr>
 END
@@ -105,7 +105,7 @@ END
 
 		print <<END;
 			<tr>
-				<td width="33%">$Lang::tr{'capabilities'}</td>
+				<td width="33%">@{[ _('Capabilities') ]}</td>
 				<td>$caps_string</td>
 			</tr>
 END
@@ -118,7 +118,7 @@ END
 	&Header::closebox();
 
 
-	&Header::openbox("100%", "center", $Lang::tr{'modem sim information'});
+	&Header::openbox("100%", "center", _('SIM Information'));
 	print <<END;
 		<table width="100%">
 			<tbody>
@@ -128,7 +128,7 @@ END
 	if ($imsi) {
 		print <<END;
 			<tr>
-				<td width="33%">$Lang::tr{'imsi'}</td>
+				<td width="33%">@{[ _('IMSI') ]}</td>
 				<td>$imsi</td>
 			</tr>
 END
@@ -140,7 +140,7 @@ END
 END
 	&Header::closebox();
 
-	&Header::openbox("100%", "center", $Lang::tr{'modem network information'});
+	&Header::openbox("100%", "center", _('Network Information'));
 	print <<END;
 		<table width="100%">
 			<tbody>
@@ -150,7 +150,7 @@ END
 	if ($network_registration) {
 		print <<END;
 			<tr>
-				<td width="33%">$Lang::tr{'modem network registration'}</td>
+				<td width="33%">@{[ _('Network Registration') ]}</td>
 				<td>$network_registration</td>
 			</tr>
 END
@@ -160,7 +160,7 @@ END
 	if ($network_operator) {
 		print <<END;
 			<tr>
-				<td width="33%">$Lang::tr{'modem network operator'}</td>
+				<td width="33%">@{[ _('Network Operator') ]}</td>
 				<td>$network_operator</td>
 			</tr>
 END
@@ -170,7 +170,7 @@ END
 	if ($network_mode) {
 		print <<END;
 			<tr>
-				<td width="33%">$Lang::tr{'modem network mode'}</td>
+				<td width="33%">@{[ _('Network Mode') ]}</td>
 				<td>$network_mode</td>
 			</tr>
 END
@@ -180,7 +180,7 @@ END
 	if ($signal_quality) {
 		print <<END;
 			<tr>
-				<td width="33%">$Lang::tr{'modem network signal quality'}</td>
+				<td width="33%">@{[ _('Signal Quality') ]}</td>
 				<td>$signal_quality dBm</td>
 			</tr>
 END
@@ -190,7 +190,7 @@ END
 	if ($bit_error_rate) {
 		print <<END;
 			<tr>
-				<td width="33%">$Lang::tr{'modem network bit error rate'}</td>
+				<td width="33%">@{[ _('Bit Error Rate') ]}</td>
 				<td>$bit_error_rate</td>
 			</tr>
 END
@@ -202,8 +202,8 @@ END
 
 	&Header::closebox();
 } else {
-	&Header::openbox("100%", "center", $Lang::tr{'modem no connection'});
-	print "<p>$Lang::tr{'modem no connection message'}</p>";
+	&Header::openbox("100%", "center", _('No Connection'));
+	print "<p>@{[ _('No connection to the modem could be established.') ]}</p>";
 	&Header::closebox();
 }
 

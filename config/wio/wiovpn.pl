@@ -51,7 +51,7 @@ my $logging    = $wiosettings{'LOGGING'};
 my ( @ovpnstatus, @ovpncfg, @ovpncache, @ovpnarray, @ovpnmatch, @ovpnwrite );
 
 my $now         = strftime "%a, %d.%m.%Y %H:%M:%S", localtime;
-my $ovpnpid     = "/var/run/openvpn.pid";
+my $ovpnpid     = "/var/run/openvpn-rw.pid";
 my $ovpnmailmsg = '';
 my $ovpncache   = "/var/log/wio/.ovpncache";
 my $ovpnconfig  = "/var/ipfire/ovpn/ovpnconfig";
@@ -75,7 +75,11 @@ if ( ! -e "$ovpnpid" ) {
 }
 else {
 
-@ovpnstatus = `cat /var/run/openvpn-rw.log`;
+if ( -r "/var/run/openvpn-rw.log" ) {
+	open(FILE, "/var/run/openvpn-rw.log");
+	@ovpnstatus = <FILE>;
+	close (FILE);
+}
 
 open(FILE, "$ovpnconfig");
 @ovpncfg = <FILE>;
@@ -114,8 +118,7 @@ foreach (@ovpnarray) {
 
 	( $name, $remark, $status ) = split (/\,/, $_);
 
-	$remark = `/bin/cat $ovpnconfig | grep '$name' | cut -d "," -f 27`;
-	chomp ($remark);
+	$remark = join("\n", map { chomp(my $line = $_); (split(/,/, $line))[26] } grep (/$name/, @ovpncfg));
 
 	if ( $name =~ m/_/ ) { $nameul = $name; }
 	else { ($nameul = $name) =~ s/ /_/g; }
@@ -137,7 +140,7 @@ foreach (@ovpnarray) {
 			$ovpnrwlogin  = &WIO::statustime($connected);
 
 			if ( $nameul eq $ovpnclt || $name eq $ovpnclt ) {
-				$ovpnrwstatus = "$Lang::tr{'wio up'}";
+				$ovpnrwstatus = _('Active');
 				$togglestat   = ( $status ne 'on' ) ? 1 : 0;
 				$status       = 'on';
 			}
@@ -165,7 +168,7 @@ foreach (@ovpnarray) {
 	}
 	else {
 		if ( $status eq 'on' ) {
-			$ovpnrwstatus = "$Lang::tr{'wio down'}";
+			$ovpnrwstatus = _('Inactive');
 			$status = 'off';
 			$ovpnmailsub  = "WIO OVPN - $name - $ovpnrwstatus - $now";
 			$logmsg = "Client: WIO OVPN $name - Status: $ovpnrwstatus";
@@ -232,16 +235,15 @@ foreach (@vpnarray) {
 	
 	( $name, $remark, $status ) = split (/\,/, $_);
 
-	$remark = `/bin/cat $vpnconfig | grep '$name' | cut -d "," -f 27`;
-	chomp ($remark);
+	$remark = join("\n", map { chomp(my $line = $_); (split(/,/, $line))[26] } grep (/$name/, @vpncfg));
 
 	if ( grep (/$name\{.*INSTALLED/ , @vpnstatus) ) {
-		$vpnrwstatus = "$Lang::tr{'wio up'}";
+		$vpnrwstatus = _('Active');
 		$togglestat   = ( $status ne 'on' ) ? 1 : 0;
 		$status       = 'on';
 	}
 	else {
-		$vpnrwstatus = "$Lang::tr{'wio down'}";
+		$vpnrwstatus = _('Inactive');
 		$togglestat   = ( $status ne 'off' ) ? 1 : 0;
 		$status       = 'off';
 	}

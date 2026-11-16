@@ -20,6 +20,8 @@
 ###############################################################################
 
 use strict;
+use MIME::Base64;
+use Time::Local;
 use experimental 'smartmatch';
 
 # enable only the following on debugging purpose
@@ -52,7 +54,7 @@ our $OptionTypes = 'boolean|((un)?signed )?integer (8|16|32)|ip-address|text|str
 
 &Header::showhttpheaders();
 our @ITFs=('GREEN');
-if (&Header::blue_used()){push(@ITFs,'BLUE');}
+if (&Network::is_zone_available("blue")){push(@ITFs,'BLUE');}
 
 #Settings1 for the first screen box
 foreach my $itf (@ITFs) {
@@ -91,12 +93,13 @@ $dhcpsettings{'FIX_ENABLED'} = 'off';
 $dhcpsettings{'FIX_NEXTADDR'} = '';
 $dhcpsettings{'FIX_FILENAME'} = '';
 $dhcpsettings{'FIX_ROOTPATH'} = '';
+$dhcpsettings{'FIX_HOSTNAME'} = '';
 $dhcpsettings{'FIX_REMARK'} = '';
 $dhcpsettings{'ACTION'} = '';
 $dhcpsettings{'KEY1'} = '';
 $dhcpsettings{'KEY2'} = '';
 @nosaved=('FIX_MAC','FIX_ADDR','FIX_ENABLED','FIX_NEXTADDR',
-	    'FIX_FILENAME','FIX_ROOTPATH','FIX_REMARK');
+	    'FIX_FILENAME','FIX_ROOTPATH','FIX_HOSTNAME','FIX_REMARK');
 
 $dhcpsettings{'ADVOPT_ENABLED'} = '';
 $dhcpsettings{'ADVOPT_NAME'} = '';
@@ -130,6 +133,13 @@ open(FILE, "$filename2") or die 'Unable to open fixed leases file.';
 our @current2 = <FILE>;
 close(FILE);
 
+# Regenerate the configuration when this script is run from the command line (e.g. by an update)
+if (!defined $ENV{'REQUEST_METHOD'}) {
+    &General::readhash($setting, \%dhcpsettings);
+    &buildconf;
+    exit 0;
+}
+
 # Open and read-in file which contains the list of allowed advanced options.
 open(FILE, $filename3) or die "Could not open $filename3. $!\n";
 
@@ -140,40 +150,36 @@ my @advoptions_list = <FILE>;
 close(FILE);
 
 # Check Settings1 first because they are needed by &buildconf
-if ($dhcpsettings{'ACTION'} eq $Lang::tr{'save'}) {
+if ($dhcpsettings{'ACTION'} eq _('Save')) {
     foreach my $itf (@ITFs) {
 	if ($dhcpsettings{"ENABLE_${itf}"} eq 'on' ) {
 	    # "Start" is defined, need "End" and vice versa
 	    if ($dhcpsettings{"START_ADDR_${itf}"}) {
-		if (!(&General::validip($dhcpsettings{"START_ADDR_${itf}"}))) {
-		    $errormessage = "DHCP on ${itf}: " . $Lang::tr{'invalid start address'};
+		if (!(&Network::check_ip_address($dhcpsettings{"START_ADDR_${itf}"}))) {
+		    $errormessage = "DHCP on ${itf}: " . _('Invalid start address.');
 		    goto ERROR;
 		}
 		if (!$dhcpsettings{"END_ADDR_${itf}"}) {
-		    $errormessage = "DHCP on ${itf}: " . $Lang::tr{'invalid end address'};
+		    $errormessage = "DHCP on ${itf}: " . _('Invalid end address.');
 		    goto ERROR;
 		}
-		if (! &General::IpInSubnet ( $dhcpsettings{"START_ADDR_${itf}"},
-				    $netsettings{"${itf}_NETADDRESS"},
-				    $netsettings{"${itf}_NETMASK"})) {
-		    $errormessage = "DHCP on ${itf}: " . $Lang::tr{'invalid start address'};
+		if (! &Network::ip_address_in_network($dhcpsettings{"START_ADDR_${itf}"}, $netsettings{"${itf}_NETADDRESS"} . "/" . $netsettings{"${itf}_NETMASK"})) {
+		    $errormessage = "DHCP on ${itf}: " . _('Invalid start address.');
 		    goto ERROR;
 		}
 	    }
 
 	    if ($dhcpsettings{"END_ADDR_${itf}"}) {
-		if (!(&General::validip($dhcpsettings{"END_ADDR_${itf}"}))) {
-		    $errormessage = "DHCP on ${itf}: " . $Lang::tr{'invalid end address'};
+		if (!(&Network::check_ip_address($dhcpsettings{"END_ADDR_${itf}"}))) {
+		    $errormessage = "DHCP on ${itf}: " . _('Invalid end address.');
 		    goto ERROR;
 		}
 		if (!$dhcpsettings{"START_ADDR_${itf}"}) {
-		    $errormessage = "DHCP on ${itf}: " . $Lang::tr{'invalid start address'};
+		    $errormessage = "DHCP on ${itf}: " . _('Invalid start address.');
 		    goto ERROR;
 		}
-		if (! &General::IpInSubnet ( $dhcpsettings{"END_ADDR_${itf}"},
-				    $netsettings{"${itf}_NETADDRESS"},
-				    $netsettings{"${itf}_NETMASK"})) {
-		    $errormessage = "DHCP on ${itf}: " . $Lang::tr{'invalid end address'};
+		if (! &Network::ip_address_in_network($dhcpsettings{"END_ADDR_${itf}"}, $netsettings{"${itf}_NETADDRESS"} . "/" . $netsettings{"${itf}_NETMASK"})) {
+		    $errormessage = "DHCP on ${itf}: " . _('Invalid end address.');
 		    goto ERROR;
 		}
 		#swap if necessary! (support 255.255.0.0 range, I doubt we need more) GE
@@ -187,81 +193,81 @@ if ($dhcpsettings{'ACTION'} eq $Lang::tr{'save'}) {
 
 	    if ($dhcpsettings{"DENY_KNOWN_CLIENTS_${itf}"} eq 'on') {
 		if (($dhcpsettings{"START_ADDR_${itf}"}) eq '' && ($dhcpsettings{"END_ADDR_${itf}"}) eq '') {
-			$errormessage = "DHCP on ${itf}: " . $Lang::tr{'dhcp valid range required when deny known clients checked'};
+			$errormessage = "DHCP on ${itf}: " . _('Valid range required when "Deny known clients:" is checked');
 			goto ERROR;
 		}
 	    }
 
 	    if (!($dhcpsettings{"DEFAULT_LEASE_TIME_${itf}"} =~ /^\d+$/)) {
-		$errormessage = "DHCP on ${itf}: " . $Lang::tr{'invalid default lease time'} . $dhcpsettings{'DEFAULT_LEASE_TIME_${itf}'};
+		$errormessage = "DHCP on ${itf}: " . _('Invalid default lease time.') . $dhcpsettings{'DEFAULT_LEASE_TIME_${itf}'};
 		goto ERROR;
 	    }
 
 	    if (!($dhcpsettings{"MAX_LEASE_TIME_${itf}"} =~ /^\d+$/)) {
-		$errormessage = "DHCP on ${itf}: " . $Lang::tr{'invalid max lease time'} . $dhcpsettings{'MAX_LEASE_TIME_${itf}'};
+		$errormessage = "DHCP on ${itf}: " . _('Invalid max lease time.') . $dhcpsettings{'MAX_LEASE_TIME_${itf}'};
 		goto ERROR;
 	    }
 
 	    if ($dhcpsettings{"DNS1_${itf}"}) {
-		if (!(&General::validip($dhcpsettings{"DNS1_${itf}"}))) {
-			$errormessage = "DHCP on ${itf}: " . $Lang::tr{'invalid primary dns'};
+		if (!(&Network::check_ip_address($dhcpsettings{"DNS1_${itf}"}))) {
+			$errormessage = "DHCP on ${itf}: " . _('Invalid primary DNS.');
 			goto ERROR;
 		}
 	    }
 	    if ($dhcpsettings{"DNS2_${itf}"}) {
-		if (!(&General::validip($dhcpsettings{"DNS2_${itf}"}))) {
-			$errormessage = "DHCP on ${itf}: " . $Lang::tr{'invalid secondary dns'};
+		if (!(&Network::check_ip_address($dhcpsettings{"DNS2_${itf}"}))) {
+			$errormessage = "DHCP on ${itf}: " . _('Invalid secondary DNS.');
 			goto ERROR;
 		}
 		if (! $dhcpsettings{"DNS1_${itf}"}) {
-			$errormessage = "DHCP on ${itf}: " . $Lang::tr{'cannot specify secondary dns without specifying primary'};
+			$errormessage = "DHCP on ${itf}: " . _('Cannot specify secondary DNS without specifying primary.');
 			goto ERROR;
 		}
 	    }
 
 	    if ($dhcpsettings{"WINS1_${itf}"}) {
-		if (!(&General::validip($dhcpsettings{"WINS1_${itf}"}))) {
-			$errormessage = "DHCP on ${itf}: " . $Lang::tr{'invalid wins address'};
+		if (!(&Network::check_ip_address($dhcpsettings{"WINS1_${itf}"}))) {
+			$errormessage = "DHCP on ${itf}: " . _('Invalid WINS server address.');
 			goto ERROR;
 		}
 	    }
 	    if ($dhcpsettings{"WINS2_${itf}"}) {
-		if (!(&General::validip($dhcpsettings{"WINS2_${itf}"})))	{
-			$errormessage = "DHCP on ${itf}: " . $Lang::tr{'invalid wins address'};
+		if (!(&Network::check_ip_address($dhcpsettings{"WINS2_${itf}"})))	{
+			$errormessage = "DHCP on ${itf}: " . _('Invalid WINS server address.');
 			goto ERROR;
 		}
 		if (! $dhcpsettings{"WINS1_${itf}"} ) {
-			$errormessage = "DHCP on ${itf}: " . $Lang::tr{'cannot specify secondary wins without specifying primary'};
+			$errormessage = "DHCP on ${itf}: " . _('Cannot specify secondary WINS without specifying primary.');
 			goto ERROR;
 		}
 	    }
 	    if ($dhcpsettings{"NEXT_${itf}"}) {
-		if (!(&General::validip($dhcpsettings{"NEXT_${itf}"}))) {
-			$errormessage = "next-server on ${itf}: " . $Lang::tr{'invalid ip'};
+		if (!(&Network::check_ip_address($dhcpsettings{"NEXT_${itf}"}))) {
+			$errormessage = "next-server on ${itf}: " . _('Invalid IP Address');
 			goto ERROR;
 		}
 	    }
 	    if ($dhcpsettings{"NTP1_${itf}"}) {
-		if (!(&General::validip($dhcpsettings{"NTP1_${itf}"}))) {
-			$errormessage = "DHCP on ${itf}: " . $Lang::tr{'invalid primary ntp'};
+		if (!(&Network::check_ip_address($dhcpsettings{"NTP1_${itf}"}))) {
+			$errormessage = "DHCP on ${itf}: " . _('Invalid Primary NTP Server Address');
 			goto ERROR;
 		}
 		if ($dhcpsettings{"NTP1_${itf}"} eq $netsettings{"${itf}_ADDRESS"} && ($timesettings{'ENABLECLNTP'} ne 'on')) {
-			$warnNTPmessage = "DHCP on ${itf}: " . $Lang::tr{'local ntp server specified but not enabled'};
+			$warnNTPmessage = "DHCP on ${itf}: " . _('Local NTP server specified but not enabled');
 			#goto ERROR;
 		}
 	    }
 	    if ($dhcpsettings{"NTP2_${itf}"}) {
-		if (!(&General::validip($dhcpsettings{"NTP2_${itf}"}))) {
-			$errormessage = "DHCP on ${itf}: " . $Lang::tr{'invalid secondary ntp'};
+		if (!(&Network::check_ip_address($dhcpsettings{"NTP2_${itf}"}))) {
+			$errormessage = "DHCP on ${itf}: " . _('Invalid Secondary NTP Server Address');
 			goto ERROR;
 		}
 		if ($dhcpsettings{"NTP2_${itf}"} eq $netsettings{"${itf}_ADDRESS"} && ($timesettings{'ENABLECLNTP'} ne 'on')) {
-			$warnNTPmessage = "DHCP on ${itf}: " . $Lang::tr{'local ntp server specified but not enabled'};
+			$warnNTPmessage = "DHCP on ${itf}: " . _('Local NTP server specified but not enabled');
 			#goto ERROR;
 		}
 		if (! $dhcpsettings{"NTP1_${itf}"}) {
-			$errormessage = "DHCP on ${itf}: " . $Lang::tr{'cannot specify secondary ntp without specifying primary'};
+			$errormessage = "DHCP on ${itf}: " . _('Cannot specify Secondary NTP server without specifying Primary');
 			goto ERROR;
 		}
 	    }
@@ -270,7 +276,7 @@ if ($dhcpsettings{'ACTION'} eq $Lang::tr{'save'}) {
 
     map (delete ($dhcpsettings{$_}) ,@nosaved,'ACTION','KEY1','KEY2','q');	# Must not be saved
     &General::writehash($setting, \%dhcpsettings);		# Save good settings
-    $dhcpsettings{'ACTION'} = $Lang::tr{'save'};		# create an 'ACTION'
+    $dhcpsettings{'ACTION'} = _('Save');		# create an 'ACTION'
     map ($dhcpsettings{$_} = '',@nosaved,'KEY1','KEY2');	# and reinit vars to empty
     &buildconf;
     ERROR:   							# Leave the faulty field untouched
@@ -299,7 +305,7 @@ if ($ENV{'QUERY_STRING'} =~ /^FETHER|^FIPADDR/ ) {
 }
 
 #Sorting of allocated leases
-&Header::CheckSortOrder;
+&CheckSortOrder();
 
 
 ## Now manipulate the two multi-line list with Settings2.
@@ -308,14 +314,14 @@ if ($ENV{'QUERY_STRING'} =~ /^FETHER|^FIPADDR/ ) {
 
 # Toggle enable/disable field on specified options.
 
-if ($dhcpsettings{'ACTION'} eq $Lang::tr{'toggle enable disable'}.'1') {
+if ($dhcpsettings{'ACTION'} eq _('Enable or Disable').'1') {
     #move out new line
     chomp(@current1[$dhcpsettings{'KEY1'}]);
     my @temp = split(/\t/,@current1[$dhcpsettings{'KEY1'}]);		#use TAB separator !
     $temp[0] = $temp[0] eq 'on' ? '' : 'on';    # Toggle the field
     @current1[$dhcpsettings{'KEY1'}] = join ("\t",@temp)."\n";
     $dhcpsettings{'KEY1'} = ''; # End edit mode
-    &General::log($Lang::tr{'dhcp advopt modified'});
+    &General::log(_('DHCP Option Modified'));
     open(FILE, ">$filename1") or die 'Unable to open dhcp advanced options file.';
     print FILE @current1;
     close(FILE);
@@ -326,19 +332,19 @@ if ($dhcpsettings{'ACTION'} eq $Lang::tr{'toggle enable disable'}.'1') {
 
 
 
-if ($dhcpsettings{'ACTION'} eq $Lang::tr{'add'}.'1' &&
-	$dhcpsettings{'SUBMIT'} ne $Lang::tr{'dhcp advopt help'}) {
+if ($dhcpsettings{'ACTION'} eq _('Add').'1' &&
+	$dhcpsettings{'SUBMIT'} ne _('List Options')) {
     $dhcpsettings{'ADVOPT_NAME'} =~ s/[^ \w-]//g;  	# prevent execution of code by removing everything except letters/space
     $dhcpsettings{'ADVOPT_DATA'} =~ s/`//g;		# back tik ` ? not allowed !
 
     if ($dhcpsettings{'ADVOPT_DATA'} eq '') {
-	$errormessage=$Lang::tr{'dhcp advopt blank value'};
+	$errormessage=_('DHCP Option value cannot be empty.');
     }
 
     # Test for a new option definition string (join field name & data)
     if (ExistNewOptionDefinition ($dhcpsettings{'ADVOPT_NAME'} . ' ' . $dhcpsettings{'ADVOPT_DATA'})) {
 	#only edit permitted if option definition exists
-	$errormessage = $Lang::tr{'dhcp advopt definition exists'} if ($dhcpsettings{'KEY1'} eq '');
+	$errormessage = _('Definition option already exists. You can only edit or remove it.') if ($dhcpsettings{'KEY1'} eq '');
 	$dhcpsettings{'ADVOPT_ENABLED'} = 'on';			# force active
 	map ($dhcpsettings{"ADVOPT_SCOPE_$_"} = 'off', @ITFs);	# force global
     } elsif (AddNewOptionDefinition ($dhcpsettings{'ADVOPT_NAME'} . ' ' . $dhcpsettings{'ADVOPT_DATA'})) {
@@ -348,7 +354,7 @@ if ($dhcpsettings{'ACTION'} eq $Lang::tr{'add'}.'1' &&
     } elsif (ValidNewOption ($dhcpsettings{'ADVOPT_NAME'} . ' ' . $dhcpsettings{'ADVOPT_DATA'})) {
 	#was a new option
     } elsif (! grep(/option $dhcpsettings{'ADVOPT_NAME'}/, @advoptions_list)) {
-	$errormessage=$Lang::tr{'dhcp advopt unknown'}.': '.$dhcpsettings{'ADVOPT_NAME'};
+	$errormessage=_('DHCP option name not recognized:').' '.$dhcpsettings{'ADVOPT_NAME'};
     }
 
     unless ($errormessage) {
@@ -359,11 +365,11 @@ if ($dhcpsettings{'ACTION'} eq $Lang::tr{'add'}.'1' &&
 	}
 	if ($dhcpsettings{'KEY1'} eq '') { #add or edit ?  TAB separator !
 	    unshift (@current1, "$dhcpsettings{'ADVOPT_ENABLED'}\t$dhcpsettings{'ADVOPT_NAME'}\t$dhcpsettings{'ADVOPT_DATA'}$scope\n");
-	    &General::log($Lang::tr{'dhcp advopt added'});
+	    &General::log(_('DHCP Option Added'));
 	} else {
 	    @current1[$dhcpsettings{'KEY1'}] = "$dhcpsettings{'ADVOPT_ENABLED'}\t$dhcpsettings{'ADVOPT_NAME'}\t$dhcpsettings{'ADVOPT_DATA'}$scope\n";
 	    $dhcpsettings{'KEY1'} = '';       # End edit mode
-	    &General::log($Lang::tr{'dhcp advopt modified'});
+	    &General::log(_('DHCP Option Modified'));
 	}
 
         #Write changes to dhcpd.conf.
@@ -372,7 +378,7 @@ if ($dhcpsettings{'ACTION'} eq $Lang::tr{'add'}.'1' &&
     }
 }
 
-if ($dhcpsettings{'ACTION'} eq $Lang::tr{'edit'}.'1') {
+if ($dhcpsettings{'ACTION'} eq _('Edit').'1') {
     #move out new line
     my $line = @current1[$dhcpsettings{'KEY1'}];
     chomp($line);
@@ -391,13 +397,13 @@ if ($dhcpsettings{'ACTION'} eq $Lang::tr{'edit'}.'1') {
     }
 }
 
-if ($dhcpsettings{'ACTION'} eq $Lang::tr{'remove'}.'1') {
+if ($dhcpsettings{'ACTION'} eq _('Remove').'1') {
     splice (@current1,$dhcpsettings{'KEY1'},1);
     open(FILE, ">$filename1") or die 'Unable to open dhcp advanced options file.';
     print FILE @current1;
     close(FILE);
     $dhcpsettings{'KEY1'} = '';				# End remove mode
-    &General::log($Lang::tr{'dhcp advopt removed'});
+    &General::log(_('DHCP Option Removed'));
     #Write changes to dhcpd.conf.
     &buildconf;
 }
@@ -405,14 +411,14 @@ if ($dhcpsettings{'ACTION'} eq $Lang::tr{'remove'}.'1') {
 
 
 # Toggle enable/disable field on specified lease.
-if ($dhcpsettings{'ACTION'} eq $Lang::tr{'toggle enable disable'}.'2') {
+if ($dhcpsettings{'ACTION'} eq _('Enable or Disable').'2') {
     #move out new line
     chomp(@current2[$dhcpsettings{'KEY2'}]);
     my @temp = split(/\,/,@current2[$dhcpsettings{'KEY2'}]);
     $temp[2] = $temp[2] eq 'on' ? '' : 'on';    # Toggle the field
     @current2[$dhcpsettings{'KEY2'}] = join (',',@temp)."\n";
     $dhcpsettings{'KEY2'} = ''; # End edit mode
-    &General::log($Lang::tr{'fixed ip lease modified'});
+    &General::log(_('Fixed IP Lease Modified'));
     open(FILE, ">$filename2") or die 'Unable to open fixed leases file.';
     print FILE @current2;
     close(FILE);
@@ -421,12 +427,15 @@ if ($dhcpsettings{'ACTION'} eq $Lang::tr{'toggle enable disable'}.'2') {
     &buildconf;
 }
 
-if ($dhcpsettings{'ACTION'} eq $Lang::tr{'add'}.'2') {
+if ($dhcpsettings{'ACTION'} eq _('Add').'2') {
     $dhcpsettings{'FIX_MAC'} =~ tr/-/:/;
-    unless(&General::validip($dhcpsettings{'FIX_ADDR'})) { $errormessage = $Lang::tr{'invalid fixed ip address'}; }
-    unless(&General::validmac($dhcpsettings{'FIX_MAC'})) { $errormessage = $Lang::tr{'invalid fixed mac address'}; }
+    unless(&Network::check_ip_address($dhcpsettings{'FIX_ADDR'})) { $errormessage = _('Invalid Fixed IP Address'); }
+    unless(&Network::valid_mac($dhcpsettings{'FIX_MAC'})) { $errormessage = _('Invalid Fixed MAC Address'); }
     if ($dhcpsettings{'FIX_NEXTADDR'}) {
-        unless(&General::validip($dhcpsettings{'FIX_NEXTADDR'})) { $errormessage = $Lang::tr{'invalid fixed ip address'}; }
+        unless(&Network::check_ip_address($dhcpsettings{'FIX_NEXTADDR'})) { $errormessage = _('Invalid Fixed IP Address'); }
+    }
+    if ($dhcpsettings{'FIX_HOSTNAME'}) {
+        unless(&Network::check_hostname($dhcpsettings{'FIX_HOSTNAME'})) { $errormessage = _('Invalid hostname.'); }
     }
 
     my $key = 0;
@@ -437,16 +446,12 @@ if ($dhcpsettings{'ACTION'} eq $Lang::tr{'add'}.'2') {
 	    # if ip are not inside a known subnet, I don't warn.
 	    # Also it may be needed to put duplicate fixed lease in their right subnet definition..
 	    foreach my $itf (@ITFs) {
-		my $scoped = &General::IpInSubnet($dhcpsettings{'FIX_ADDR'},
-						  $netsettings{"${itf}_NETADDRESS"},
-						  $netsettings{"${itf}_NETMASK"}) &&
+		my $scoped = &Network::ip_address_in_network($dhcpsettings{'FIX_ADDR'}, $netsettings{"${itf}_NETADDRESS"} . "/" . $netsettings{"${itf}_NETMASK"}) &&
 						  $dhcpsettings{"ENABLE_${itf}"} eq 'on';
 		if ( $scoped &&
 		    (lc($dhcpsettings{'FIX_MAC'}) eq lc($temp[0])) &&
-		    &General::IpInSubnet($temp[1],
-					 $netsettings{"${itf}_NETADDRESS"},
-					 $netsettings{"${itf}_NETMASK"})) {
-		    $errormessage = "$Lang::tr{'mac address in use'} $dhcpsettings{'FIX_MAC'}";
+		    &Network::ip_address_in_network($temp[1], $netsettings{"${itf}_NETADDRESS"} . "/" . $netsettings{"${itf}_NETMASK"})) {
+		    $errormessage = "@{[ _('MAC address already in use') ]} $dhcpsettings{'FIX_MAC'}";
 		    last CHECK;
 		}
 	    }
@@ -455,23 +460,25 @@ if ($dhcpsettings{'ACTION'} eq $Lang::tr{'add'}.'2') {
     }
 
     unless ($errormessage) {
-	$dhcpsettings{'FIX_REMARK'} = &Header::escape($dhcpsettings{'FIX_REMARK'});
+	$dhcpsettings{'FIX_HOSTNAME'} = &Header::escape($dhcpsettings{'FIX_HOSTNAME'});
+	# The remark is free text and is therefore stored base64 encoded
+	my $remark = &encode_base64($dhcpsettings{'FIX_REMARK'}, '');
 	$dhcpsettings{'FIX_NEXTADDR'} = &Header::escape($dhcpsettings{'FIX_NEXTADDR'});
 	$dhcpsettings{'FIX_FILENAME'} = &Header::escape($dhcpsettings{'FIX_FILENAME'});
 	$dhcpsettings{'FIX_ROOTPATH'} = &Header::escape($dhcpsettings{'FIX_ROOTPATH'});
 	if ($dhcpsettings{'KEY2'} eq '') { #add or edit ?
-	    unshift (@current2, "$dhcpsettings{'FIX_MAC'},$dhcpsettings{'FIX_ADDR'},$dhcpsettings{'FIX_ENABLED'},$dhcpsettings{'FIX_NEXTADDR'},$dhcpsettings{'FIX_FILENAME'},$dhcpsettings{'FIX_ROOTPATH'},$dhcpsettings{'FIX_REMARK'}\n");
+	    unshift (@current2, "$dhcpsettings{'FIX_MAC'},$dhcpsettings{'FIX_ADDR'},$dhcpsettings{'FIX_ENABLED'},$dhcpsettings{'FIX_NEXTADDR'},$dhcpsettings{'FIX_FILENAME'},$dhcpsettings{'FIX_ROOTPATH'},$dhcpsettings{'FIX_HOSTNAME'},$remark\n");
 	    open(FILE, ">$filename2") or die 'Unable to open fixed lease file.';
 	    print FILE @current2;
 	    close(FILE);
-	    &General::log($Lang::tr{'fixed ip lease added'});
+	    &General::log(_('Fixed IP Lease Added'));
 
 	    # Enter edit mode
 	    $dhcpsettings{'KEY2'} = 0;
 	} else {
-	    @current2[$dhcpsettings{'KEY2'}] = "$dhcpsettings{'FIX_MAC'},$dhcpsettings{'FIX_ADDR'},$dhcpsettings{'FIX_ENABLED'},$dhcpsettings{'FIX_NEXTADDR'},$dhcpsettings{'FIX_FILENAME'},$dhcpsettings{'FIX_ROOTPATH'},$dhcpsettings{'FIX_REMARK'}\n";
+	    @current2[$dhcpsettings{'KEY2'}] = "$dhcpsettings{'FIX_MAC'},$dhcpsettings{'FIX_ADDR'},$dhcpsettings{'FIX_ENABLED'},$dhcpsettings{'FIX_NEXTADDR'},$dhcpsettings{'FIX_FILENAME'},$dhcpsettings{'FIX_ROOTPATH'},$dhcpsettings{'FIX_HOSTNAME'},$remark\n";
 	    $dhcpsettings{'KEY2'} = '';       # End edit mode
-	    &General::log($Lang::tr{'fixed ip lease modified'});
+	    &General::log(_('Fixed IP Lease Modified'));
 
 	    # sort newly added/modified entry
 	    &sortcurrent2;
@@ -489,21 +496,21 @@ if ($dhcpsettings{'ACTION_ALL'} eq '+') {
             my $ip=$1;
             my $mac=$2;
             if (!grep (/$2/,@current2)) {
-                unshift (@current2, "$mac,$ip,on,,,,imported\n");
+                unshift (@current2, "$mac,$ip,on,,,,," . &encode_base64("imported", "") . "\n");
                 $news++;
             }
         }
     }
     if ($news) {
         #Write changes to dhcpd.conf.
-        $warnNTPmessage = $Lang::tr{'fixed ip lease added'}."($news)";
+        $warnNTPmessage = _('Fixed IP Lease Added')."($news)";
         &General::log($warnNTPmessage);
         &sortcurrent2;    # sort newly added/modified entry
         &buildconf;       # before calling buildconf which use fixed lease file !
     }
 }
 
-if ($dhcpsettings{'ACTION'} eq $Lang::tr{'edit'}.'2') {
+if ($dhcpsettings{'ACTION'} eq _('Edit').'2') {
     #move out new line
     my $line = @current2[$dhcpsettings{'KEY2'}];
     chomp($line);
@@ -514,16 +521,17 @@ if ($dhcpsettings{'ACTION'} eq $Lang::tr{'edit'}.'2') {
     $dhcpsettings{'FIX_NEXTADDR'}=$temp[3];
     $dhcpsettings{'FIX_FILENAME'}=$temp[4];
     $dhcpsettings{'FIX_ROOTPATH'}=$temp[5];
-    $dhcpsettings{'FIX_REMARK'}=$temp[6];
+    $dhcpsettings{'FIX_HOSTNAME'}=$temp[6];
+    $dhcpsettings{'FIX_REMARK'}=&decode_base64($temp[7] // '');
 }
 
-if ($dhcpsettings{'ACTION'} eq $Lang::tr{'remove'}.'2') {
+if ($dhcpsettings{'ACTION'} eq _('Remove').'2') {
     splice (@current2,$dhcpsettings{'KEY2'},1);
     open(FILE, ">$filename2") or die 'Unable to open fixed lease file.';
     print FILE @current2;
     close(FILE);
     $dhcpsettings{'KEY2'} = '';				# End remove mode
-    &General::log($Lang::tr{'fixed ip lease removed'});
+    &General::log(_('Fixed IP Lease Removed'));
     #Write changes to dhcpd.conf.
     &buildconf;
 }
@@ -548,20 +556,25 @@ if ($dhcpsettings{'ACTION'} eq '' ) { # First launch from GUI
     }
 
 ### START PAGE ###
-&Header::openpage($Lang::tr{'dhcp configuration'}, 1, $Header::extraHead);
+&Header::openpage(_('DHCP Configuration'), 1, $Header::extraHead);
 &Header::openbigbox('100%', 'left', '', $errormessage);
 
 if ($errormessage) {
-    &Header::openbox('100%', 'left', $Lang::tr{'error messages'});
+    &Header::openbox('100%', 'left', _('Error Messages'));
     print "<font class='base'>$errormessage&nbsp;</font>\n";
     &Header::closebox();
 }
 if ($warnNTPmessage) {
-    $warnNTPmessage = "<font color=${Header::colourred}><b>$Lang::tr{'capswarning'}</b></font>: $warnNTPmessage";
+    $warnNTPmessage = "<font color=${Header::colourred}><b>@{[ _('WARNING') ]}</b></font>: $warnNTPmessage";
 }
 
 &Header::openbox('100%', 'left', 'DHCP');
 print "<form method='post' action='$ENV{'SCRIPT_NAME'}'>";
+
+my %interface_names = (
+	'GREEN' => _('Green Interface'),
+	'BLUE'  => _('Blue Interface'),
+);
 
 foreach my $itf (@ITFs) {
     my %checked=();
@@ -574,42 +587,42 @@ foreach my $itf (@ITFs) {
 print <<END
 <table width='100%'>
 <tr>
-    <td width='25%' class='boldbase'><b><font color='${lc_itf}'>$Lang::tr{"$lc_itf interface"}</font></b></td>
-    <td class='base'>$Lang::tr{'enabled'}
+    <td width='25%' class='boldbase'><b><font color='${lc_itf}'>$interface_names{$itf}</font></b></td>
+    <td class='base'>@{[ _('Enabled:') ]}
     <input type='checkbox' name='ENABLE_${itf}' $checked{'ENABLE'}{'on'} /></td>
-    <td width='25%' class='base'>$Lang::tr{'ip address'}<br />$Lang::tr{'netmask'}:</td><td><b>$netsettings{"${itf}_ADDRESS"}<br />$netsettings{"${itf}_NETMASK"}</b></td>
+    <td width='25%' class='base'>@{[ _('IP Address') ]}<br />@{[ _('Netmask:') ]}</td><td><b>$netsettings{"${itf}_ADDRESS"}<br />$netsettings{"${itf}_NETMASK"}</b></td>
 </tr><tr>
-    <td width='25%' class='base'>$Lang::tr{'start address'}&nbsp;<img src='/blob.gif' alt='*' /></td>
+    <td width='25%' class='base'>@{[ _('Start Address:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
     <td width='25%'><input type='text' name='START_ADDR_${itf}' value='$dhcpsettings{"START_ADDR_${itf}"}' /></td>
-    <td width='25%' class='base'>$Lang::tr{'end address'}&nbsp;<img src='/blob.gif' alt='*' /></td>
+    <td width='25%' class='base'>@{[ _('End Address:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
     <td width='25%'><input type='text' name='END_ADDR_${itf}' value='$dhcpsettings{"END_ADDR_${itf}"}' /></td>
 </tr><tr>
-    <td class='base'>$Lang::tr{'dhcp deny known clients:'}</td>
+    <td class='base'>@{[ _('Deny Known Clients:') ]}</td>
     <td><input type='checkbox' name='DENY_KNOWN_CLIENTS_${itf}' $checked{'DENY_KNOWN_CLIENTS'}{'on'} /></td>
 </tr><tr>
-    <td class='base'>$Lang::tr{'default lease time'}&nbsp;<img src='/blob.gif' alt='*' /></td>
+    <td class='base'>@{[ _('Default Lease Time (mins):') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
     <td><input type='text' name='DEFAULT_LEASE_TIME_${itf}' value='$dhcpsettings{"DEFAULT_LEASE_TIME_${itf}"}' /></td>
-    <td class='base'>$Lang::tr{'max lease time'}&nbsp;<img src='/blob.gif' alt='*' /></td>
+    <td class='base'>@{[ _('Max Lease Time (mins):') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
     <td><input type='text' name='MAX_LEASE_TIME_${itf}' value='$dhcpsettings{"MAX_LEASE_TIME_${itf}"}' /></td>
 </tr><tr>
-    <td class='base'>$Lang::tr{'domain name suffix'}</td>
+    <td class='base'>@{[ _('Domain Name Suffix:') ]}</td>
     <td><input type='text' name='DOMAIN_NAME_${itf}' value='$dhcpsettings{"DOMAIN_NAME_${itf}"}' /></td>
-    <td>$Lang::tr{'dhcp allow bootp'}:</td>
+    <td>@{[ _('Allow Bootp Clients:') ]}</td>
     <td><input type='checkbox' name='ENABLEBOOTP_${itf}' $checked{'ENABLEBOOTP'}{'on'} /></td>
 </tr><tr>
-    <td class='base'>$Lang::tr{'primary dns'}&nbsp;<img src='/blob.gif' alt='*' /></td>
+    <td class='base'>@{[ _('Primary DNS:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
     <td><input type='text' name='DNS1_${itf}' value='$dhcpsettings{"DNS1_${itf}"}' /></td>
-    <td class='base'>$Lang::tr{'secondary dns'}</td>
+    <td class='base'>@{[ _('Secondary DNS:') ]}</td>
     <td><input type='text' name='DNS2_${itf}' value='$dhcpsettings{"DNS2_${itf}"}' /></td>
 </tr><tr>
-    <td class='base'>$Lang::tr{'primary ntp server'}:</td>
+    <td class='base'>@{[ _('Primary NTP Server:') ]}</td>
     <td><input type='text' name='NTP1_${itf}' value='$dhcpsettings{"NTP1_${itf}"}' /></td>
-    <td class='base'>$Lang::tr{'secondary ntp server'}:</td>
+    <td class='base'>@{[ _('Secondary NTP Server:') ]}</td>
     <td><input type='text' name='NTP2_${itf}' value='$dhcpsettings{"NTP2_${itf}"}' /></td>
 </tr><tr>
-    <td class='base'>$Lang::tr{'primary wins server address'}:</td>
+    <td class='base'>@{[ _('Primary WINS Server Address:') ]}</td>
     <td><input type='text' name='WINS1_${itf}' value='$dhcpsettings{"WINS1_${itf}"}' /></td>
-    <td class='base'>$Lang::tr{'secondary wins server address'}:</td>
+    <td class='base'>@{[ _('Secondary WINS Server Address:') ]}</td>
     <td><input type='text' name='WINS2_${itf}' value='$dhcpsettings{"WINS2_${itf}"}' /></td>
 </tr><tr>
     <td class='base'>next-server:</td>
@@ -626,9 +639,9 @@ END
 print <<END
 <table width='100%'>
 <tr>
-    <td class='base' width='25%'><img src='/blob.gif' align='top' alt='*' />&nbsp;$Lang::tr{'required field'}</td>
+    <td class='base' width='25%'><img src='/blob.gif' align='top' alt='*' />&nbsp;@{[ _('Required Field') ]}</td>
     <td class='base' width='30%'>$warnNTPmessage</td>
-    <td width='40%' align='right'><input type='submit' name='ACTION' value='$Lang::tr{'save'}' /></td>
+    <td width='40%' align='right'><input type='submit' name='ACTION' value='@{[ _('Save') ]}' /></td>
 </tr>
 </table>
 END
@@ -636,7 +649,7 @@ END
 &Header::closebox();
 
 # DHCP DNS update support (RFC2136)
-&Header::openbox('100%', 'left', $Lang::tr{'dhcp dns update'});
+&Header::openbox('100%', 'left', _('DNS Update'));
 
 my %checked = ();
 $checked{'DNS_UPDATE_ENABLED'}{'on'} = ( $dhcpsettings{'DNS_UPDATE_ENABLED'} ne 'on') ? '' : "checked='checked'";
@@ -644,7 +657,7 @@ $checked{'DNS_UPDATE_ENABLED'}{'on'} = ( $dhcpsettings{'DNS_UPDATE_ENABLED'} ne 
 print <<END
 <table  width='100%'>
 	<tr>
-		<td width='30%' class='boldbase'>$Lang::tr{'dhcp dns enable update'}</td>
+		<td width='30%' class='boldbase'>@{[ _('Enable DNS Update (RFC2136):') ]}</td>
 		<td class='base'><input type='checkbox' name='DNS_UPDATE_ENABLED' $checked{'DNS_UPDATE_ENABLED'}{'on'}>
 		</td>
 	<tr>
@@ -675,11 +688,11 @@ print <<END
 		<td colspan='6' class='boldbase'><b>$dhcpsettings{"DOMAIN_NAME_${itf}"}</b></td>
 	</tr>
 	<tr>
-		<td width='10%' class='boldbase'>$Lang::tr{'dhcp dns key name'}:</td>
+		<td width='10%' class='boldbase'>@{[ _('Key Name:') ]}</td>
 		<td width='20%'><input type='text' name='DNS_UPDATE_KEY_NAME_${itf}' value='$dhcpsettings{"DNS_UPDATE_KEY_NAME_${itf}"}'></td>
-		<td width='10%' class='boldbase' align='right'>$Lang::tr{'dhcp dns update secret'}:&nbsp;&nbsp;</td>
+		<td width='10%' class='boldbase' align='right'>@{[ _('Secret:') ]}&nbsp;&nbsp;</td>
 		<td width='20%'><input type='password' name='DNS_UPDATE_KEY_SECRET_${itf}' value='$dhcpsettings{"DNS_UPDATE_KEY_SECRET_${itf}"}'></td>
-		<td width='10%' class='boldbase' align='right'>$Lang::tr{'dhcp dns update algo'}:&nbsp;&nbsp;</td>
+		<td width='10%' class='boldbase' align='right'>@{[ _('Algorithm:') ]}&nbsp;&nbsp;</td>
 		<td width='20%'>
 			<select name='DNS_UPDATE_KEY_ALGO_${itf}'>
 				<!-- <option value='hmac-sha1' $selected{'DNS_UPDATE_KEY_ALGO_${itf}'}{'hmac-sha1'}>HMAC-SHA1</option> -->
@@ -700,7 +713,7 @@ print <<END
 <hr>
 <table width='100%'>
 	<tr>
-		<td align='right'><input type='submit' name='ACTION' value='$Lang::tr{'save'}' /></td>
+		<td align='right'><input type='submit' name='ACTION' value='@{[ _('Save') ]}' /></td>
 	</tr>
 </table>
 </form>
@@ -709,18 +722,18 @@ END
 
 &Header::closebox();
 
-&Header::openbox('100%', 'left', $Lang::tr{'dhcp advopt list'});
+&Header::openbox('100%', 'left', _('Additional DHCP Options'));
 # DHCP Advanced options settings
 my %checked=();
 $checked{'ADVOPT_ENABLED'}{'on'} = ($dhcpsettings{'ADVOPT_ENABLED'} ne 'on') ? '' : "checked='checked'";
 
 print "<form method='post' action='$ENV{'SCRIPT_NAME'}'><table width='100%'>";
-my $buttontext = $Lang::tr{'add'};
+my $buttontext = _('Add');
 if ($dhcpsettings{'KEY1'} ne '') {
-    $buttontext = $Lang::tr{'update'};
-    print "<tr><td class='boldbase'><b>$Lang::tr{'dhcp advopt edit'}</b></td></tr>";
+    $buttontext = _('Update');
+    print "<tr><td class='boldbase'><b>@{[ _('Edit a DHCP Option') ]}</b></td></tr>";
 } else {
-    print "<tr><td class='boldbase'><b>$Lang::tr{'dhcp advopt add'}</b></td></tr>"
+    print "<tr><td class='boldbase'><b>@{[ _('Add a DHCP Option') ]}</b></td></tr>"
 }
 
 #search if the 'option' is in the list and print the syntax model
@@ -745,22 +758,26 @@ if ($opt ne '') {
 }
 print <<END
 <tr>
-    <td class='base'>$Lang::tr{'dhcp advopt name'}:&nbsp;<img src='/blob.gif' alt='*' /></td>
+    <td class='base'>@{[ _('Option Name:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
     <td><input type='text' name='ADVOPT_NAME' value='$dhcpsettings{'ADVOPT_NAME'}' size='18' /></td>
-    <td class='base'>$Lang::tr{'dhcp advopt value'}:&nbsp;<img src='/blob.gif' alt='*' /></td>
+    <td class='base'>@{[ _('Option Value:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
     <td><input type='text' name='ADVOPT_DATA' value='$dhcpsettings{'ADVOPT_DATA'}' size='40' /></td>
 </tr>$opt<tr>
-    <td class='base'>$Lang::tr{'enabled'}</td><td><input type='checkbox' name='ADVOPT_ENABLED' $checked{'ADVOPT_ENABLED'}{'on'} /></td>
-    <td class='base'>$Lang::tr{'dhcp advopt scope'}:</td>
+    <td class='base'>@{[ _('Enabled:') ]}</td><td><input type='checkbox' name='ADVOPT_ENABLED' $checked{'ADVOPT_ENABLED'}{'on'} /></td>
+    <td class='base'>@{[ _('Option Scope:') ]}</td>
     <td>
 END
 ;
 
+my %zone_names = (
+	'GREEN' => _('GREEN'),
+	'BLUE'  => _('BLUE'),
+);
+
 # Put a checkbox for each interface. Checkbox visible disabled if interface is disabled
 foreach my $itf (@ITFs) {
-    my $lc_itf=lc($itf);
     $checked{'ADVOPT_SCOPE_${itf}'}{'on'} = $dhcpsettings{"ADVOPT_SCOPE_${itf}"} ne 'on' ? '' : "checked='checked'";
-    print "$Lang::tr{\"${lc_itf}\"} <input type='checkbox' name='ADVOPT_SCOPE_${itf}' $checked{'ADVOPT_SCOPE_${itf}'}{'on'} ";
+    print "$zone_names{$itf} <input type='checkbox' name='ADVOPT_SCOPE_${itf}' $checked{'ADVOPT_SCOPE_${itf}'}{'on'} ";
     print $dhcpsettings{"ENABLE_${itf}"} eq 'on' ? "/>" : "disabled='disabled' />";
     print "&nbsp; &nbsp;";
 }
@@ -772,11 +789,11 @@ print <<END
 <hr />
 <table width='100%'>
 <tr>
-    <td class='base' width='50%'>$Lang::tr{'dhcp advopt scope help'}</td>
+    <td class='base' width='50%'>@{[ _('Global scope or limit scope to checked interfaces.') ]}</td>
     <td width='50%' align='right'>
-    <input type='hidden' name='ACTION' value='$Lang::tr{'add'}1' />
+    <input type='hidden' name='ACTION' value='@{[ _('Add') ]}1' />
     <input type='submit' name='SUBMIT' value='$buttontext' />
-    <input type='submit' name='SUBMIT' value='$Lang::tr{'dhcp advopt help'}' />
+    <input type='submit' name='SUBMIT' value='@{[ _('List Options') ]}' />
     <input type='hidden' name='KEY1' value='$dhcpsettings{'KEY1'}' />
     </td>
 </tr>
@@ -787,10 +804,10 @@ END
 #Edited line number (KEY1) passed until cleared by 'save' or 'remove' or 'new sort order'
 
 # print help taken from the file describing options
-if ($dhcpsettings{'SUBMIT'} eq $Lang::tr{'dhcp advopt help'}) {
+if ($dhcpsettings{'SUBMIT'} eq _('List Options')) {
     print "<hr />";
     print "<table width='100%'>";
-    print "<tr><td width='30%'><b>$Lang::tr{'dhcp advopt name'}</b></td><td width='70%'><b>$Lang::tr{'dhcp advopt value'}</b></td>";
+    print "<tr><td width='30%'><b>@{[ _('Option Name') ]}</b></td><td width='70%'><b>@{[ _('Option Value') ]}</b></td>";
     open(FILE, "$filename3");
     my @current3 = <FILE>;
     close(FILE);
@@ -807,7 +824,7 @@ if ($dhcpsettings{'SUBMIT'} eq $Lang::tr{'dhcp advopt help'}) {
     print '</table>';
     print "<hr />";
     print "<table width='100%'>";
-    print "<tr><td width='30%'><b>$Lang::tr{'dhcp advopt custom definition'}</b></td><td width='70%'><b>$Lang::tr{'dhcp advopt value'}</b></td>";
+    print "<tr><td width='30%'><b>@{[ _('Your custom option definition') ]}</b></td><td width='70%'><b>@{[ _('Option Value') ]}</b></td>";
     print "<tr><td>any-name </td><td> code NNN=$OptionTypes</td></tr>";
     print '<tr><td>a-string</td><td>code 100=string</td></tr>';
     print '<tr><td>a-number</td><td>code 101=signed integer 8</td></tr>';
@@ -821,10 +838,10 @@ print <<END
 <hr />
 <table width='100%'>
 <tr>
-    <td width='30%' class='boldbase' align='center'><b>$Lang::tr{'dhcp advopt name'}</b></td>
-    <td width='50%' class='boldbase' align='center'><b>$Lang::tr{'dhcp advopt value'}</b></td>
-    <td width='20%' class='boldbase' align='center'><b>$Lang::tr{'dhcp advopt scope'}</b></td>
-    <td colspan='3' class='boldbase' align='center'><b>$Lang::tr{'action'}</b></td>
+    <td width='30%' class='boldbase' align='center'><b>@{[ _('Option Name') ]}</b></td>
+    <td width='50%' class='boldbase' align='center'><b>@{[ _('Option Value') ]}</b></td>
+    <td width='20%' class='boldbase' align='center'><b>@{[ _('Option Scope') ]}</b></td>
+    <td colspan='3' class='boldbase' align='center'><b>@{[ _('Action') ]}</b></td>
 </tr>
 END
 ;
@@ -837,10 +854,10 @@ foreach my $line (@current1) {
 
     if ($temp[0] eq "on") {
 	$gif = 'on.gif';
-	$gdesc = $Lang::tr{'click to disable'};
+	$gdesc = _('Enabled (click to disable)');
     } else {
 	$gif = 'off.gif';
-	$gdesc = $Lang::tr{'click to enable'};
+	$gdesc = _('Disabled (click to enable)');
     }
 
     if ($dhcpsettings{'KEY1'} eq $key) {
@@ -862,12 +879,12 @@ END
     my $disabledTogle = '';
     my $disabledEditRemove = '';
     if ( ExistNewOptionDefinition ($temp[1] . ' ' . $temp[2]) ) {
-	$global = $Lang::tr{'dhcp advopt definition'};
+	$global = _('Definition');
 	$disabledTogle = "disabled='disabled'";
 	# Search if it is a used NewOptionDefinition to also disable edit & delete
 	$disabledEditRemove = "disabled='disabled'" if (IsUsedNewOptionDefinition ($temp[1], $temp[2]));
     } else {
-	$global = $Lang::tr{'dhcp advopt scope global'};
+	$global = _('Global');
     }
 
 
@@ -883,24 +900,24 @@ END
 $global</td>
 <td align='center'>
 <form method='post' action='$ENV{'SCRIPT_NAME'}'>
-<input type='hidden' name='ACTION' value='$Lang::tr{'toggle enable disable'}1' />
-<input $disabledTogle type='image' name='$Lang::tr{'toggle enable disable'}' src='/images/$gif' alt='$gdesc' title='$gdesc' />
+<input type='hidden' name='ACTION' value='@{[ _('Enable or Disable') ]}1' />
+<input $disabledTogle type='image' name='@{[ _('Enable or Disable') ]}' src='/images/$gif' alt='$gdesc' title='$gdesc' />
 <input type='hidden' name='KEY1' value='$key' />
 </form>
 </td>
 
 <td align='center'>
 <form method='post' action='$ENV{'SCRIPT_NAME'}'>
-<input type='hidden' name='ACTION' value='$Lang::tr{'edit'}1' />
-<input $disabledEditRemove type='image' name='$Lang::tr{'edit'}' src='/images/edit.gif' alt='$Lang::tr{'edit'}' title='$Lang::tr{'edit'}' />
+<input type='hidden' name='ACTION' value='@{[ _('Edit') ]}1' />
+<input $disabledEditRemove type='image' name='@{[ _('Edit') ]}' src='/images/edit.gif' alt='@{[ _('Edit') ]}' title='@{[ _('Edit') ]}' />
 <input type='hidden' name='KEY1' value='$key' />
 </form>
 </td>
 
 <td align='center'>
 <form method='post' action='$ENV{'SCRIPT_NAME'}'>
-<input type='hidden' name='ACTION' value='$Lang::tr{'remove'}1' />
-<input $disabledEditRemove type='image' name='$Lang::tr{'remove'}' src='/images/delete.gif' alt='$Lang::tr{'remove'}' title='$Lang::tr{'remove'}' />
+<input type='hidden' name='ACTION' value='@{[ _('Remove') ]}1' />
+<input $disabledEditRemove type='image' name='@{[ _('Remove') ]}' src='/images/delete.gif' alt='@{[ _('Remove') ]}' title='@{[ _('Remove') ]}' />
 <input type='hidden' name='KEY1' value='$key' />
 </form>
 </td>
@@ -917,18 +934,18 @@ if ($key) {
 print <<END
 <table>
 <tr>
-	<td class='boldbase'>&nbsp;<b>$Lang::tr{'legend'}:&nbsp;</b></td>
-	<td><img src='/images/on.gif' alt='$Lang::tr{'click to disable'}' /></td>
-	<td class='base'>$Lang::tr{'click to disable'}</td>
+	<td class='boldbase'>&nbsp;<b>@{[ _('Legend:') ]}&nbsp;</b></td>
+	<td><img src='/images/on.gif' alt='@{[ _('Enabled (click to disable)') ]}' /></td>
+	<td class='base'>@{[ _('Enabled (click to disable)') ]}</td>
 	<td>&nbsp;&nbsp;</td>
-	<td><img src='/images/off.gif' alt='$Lang::tr{'click to enable'}' /></td>
-	<td class='base'>$Lang::tr{'click to enable'}</td>
+	<td><img src='/images/off.gif' alt='@{[ _('Disabled (click to enable)') ]}' /></td>
+	<td class='base'>@{[ _('Disabled (click to enable)') ]}</td>
 	<td>&nbsp;&nbsp;</td>
-	<td><img src='/images/edit.gif' alt='$Lang::tr{'edit'}' /></td>
-	<td class='base'>$Lang::tr{'edit'}</td>
+	<td><img src='/images/edit.gif' alt='@{[ _('Edit') ]}' /></td>
+	<td class='base'>@{[ _('Edit') ]}</td>
 	<td>&nbsp;&nbsp;</td>
-	<td><img src='/images/delete.gif' alt='$Lang::tr{'remove'}' /></td>
-	<td class='base'>$Lang::tr{'remove'}</td>
+	<td><img src='/images/delete.gif' alt='@{[ _('Remove') ]}' /></td>
+	<td class='base'>@{[ _('Remove') ]}</td>
 </tr>
 </table>
 END
@@ -936,31 +953,34 @@ END
 }
 &Header::closebox();
 
-&Header::openbox('100%', 'left', $Lang::tr{'current fixed leases'});
+&Header::openbox('100%', 'left', _('Current Fixed Leases'));
 # Fixed leases screens
 $checked{'FIX_ENABLED'}{'on'} = ($dhcpsettings{'FIX_ENABLED'} ne 'on') ? '' : "checked='checked'";
 
-$buttontext = $Lang::tr{'add'};
+$buttontext = _('Add');
 print "<form method='post' action='$ENV{'SCRIPT_NAME'}'><table width='100%'>";
 
 if ($dhcpsettings{'KEY2'} ne '') {
-    $buttontext = $Lang::tr{'update'};
-    print "<tr><td class='boldbase' colspan='3'><b>$Lang::tr{'edit an existing lease'}</b></td></tr>";
+    $buttontext = _('Update');
+    print "<tr><td class='boldbase' colspan='3'><b>@{[ _('Edit an Existing Lease') ]}</b></td></tr>";
 } else {
-    print "<tr><td class='boldbase' colspan='3'><b>$Lang::tr{'add new lease'}</b></td></tr>"
+    print "<tr><td class='boldbase' colspan='3'><b>@{[ _('Add a New Fixed Lease') ]}</b></td></tr>"
 }
 print <<END
 <tr>
-    <td class='base'>$Lang::tr{'mac address'}:&nbsp;<img src='/blob.gif' alt='*' /></td>
+    <td class='base'>@{[ _('MAC Address:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
     <td><input type='text' name='FIX_MAC' value='$dhcpsettings{'FIX_MAC'}' size='18' /></td>
-    <td class='base'>$Lang::tr{'ip address'}:&nbsp;<img src='/blob.gif' alt='*' /></td>
+    <td class='base'>@{[ _('IP Address:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
     <td><input type='text' name='FIX_ADDR' value='$dhcpsettings{'FIX_ADDR'}' size='18' /></td>
-    <td class='base'>$Lang::tr{'remark'}:</td>
-    <td><input type='text' name='FIX_REMARK' value='$dhcpsettings{'FIX_REMARK'}' size='18' /></td>
+    <td class='base'>@{[ _('Hostname:') ]}</td>
+    <td><input type='text' name='FIX_HOSTNAME' value='$dhcpsettings{'FIX_HOSTNAME'}' size='18' /></td>
 </tr><tr>
-    <td class='base'>$Lang::tr{'enabled'}</td><td><input type='checkbox' name='FIX_ENABLED' $checked{'FIX_ENABLED'}{'on'} /></td>
+    <td class='base'>@{[ _('Remark:') ]}</td>
+    <td colspan='5'><input type='text' name='FIX_REMARK' value='@{[ &Header::escape($dhcpsettings{'FIX_REMARK'}) ]}' size='60' /></td>
 </tr><tr>
-    <td colspan = '3'><b>$Lang::tr{'dhcp bootp pxe data'}</b></td>
+    <td class='base'>@{[ _('Enabled:') ]}</td><td><input type='checkbox' name='FIX_ENABLED' $checked{'FIX_ENABLED'}{'on'} /></td>
+</tr><tr>
+    <td colspan = '3'><b>@{[ _('Enter optional bootp pxe data for this fixed lease') ]}</b></td>
 </tr><tr>
     <td class='base'>next-server:</td>
     <td><input type='text' name='FIX_NEXTADDR' value='$dhcpsettings{'FIX_NEXTADDR'}' size='18' /></td>
@@ -973,9 +993,9 @@ print <<END
 <hr />
 <table width='100%'>
 <tr>
-    <td class='base' width='50%'><img src='/blob.gif' align='top' alt='*' />&nbsp;$Lang::tr{'required field'}</td>
+    <td class='base' width='50%'><img src='/blob.gif' align='top' alt='*' />&nbsp;@{[ _('Required Field') ]}</td>
     <td width='50%' align='right'>
-	<input type='hidden' name='ACTION' value='$Lang::tr{'add'}2' />
+	<input type='hidden' name='ACTION' value='@{[ _('Add') ]}2' />
 	<input type='submit' name='SUBMIT' value='$buttontext' />
 	<input type='hidden' name='KEY2' value='$dhcpsettings{'KEY2'}' /></td>
 </tr>
@@ -996,7 +1016,7 @@ if (scalar @current2 >= 10) {
 				<tr>
 					<td>
 						<input type="text" name="q" value="$search_query">
-						<input type="submit" value="$Lang::tr{'search'}">
+						<input type="submit" value="@{[ _('Search') ]}">
 					</td>
 				</tr>
 			</table>
@@ -1007,13 +1027,14 @@ END
 print <<END
 <table width='100%' class='tbl'>
 <tr>
-    <th width='20%' align='center'><a href='$ENV{'SCRIPT_NAME'}?FETHER'><b>$Lang::tr{'mac address'}</b></a></th>
-    <th width='20%' align='center'><a href='$ENV{'SCRIPT_NAME'}?FIPADDR'><b>$Lang::tr{'ip address'}</b></a></th>
-    <th width='15%' align='center'><b>$Lang::tr{'remark'}</b></th>
+    <th width='15%' align='center'><a href='$ENV{'SCRIPT_NAME'}?FETHER'><b>@{[ _('MAC Address') ]}</b></a></th>
+    <th width='15%' align='center'><a href='$ENV{'SCRIPT_NAME'}?FIPADDR'><b>@{[ _('IP Address') ]}</b></a></th>
+    <th width='15%' align='center'><b>@{[ _('Hostname') ]}</b></th>
+    <th width='15%' align='center'><b>@{[ _('Remark') ]}</b></th>
     <th width='15%' class='boldbase' align='center'><b>next-server</b></th>
     <th width='15%' class='boldbase' align='center'><b>filename</b></th>
     <th width='15%' class='boldbase' align='center'><b>root path</b></th>
-    <th colspan='3' class='boldbase' align='center'><b>$Lang::tr{'action'}</b></th>
+    <th colspan='3' class='boldbase' align='center'><b>@{[ _('Action') ]}</b></th>
 </tr>
 END
 ;
@@ -1038,9 +1059,7 @@ foreach my $line (@current2) {
     $ipinrange{$temp[1]} = 0;
     foreach my $itf (@ITFs) {
     # Mark IP addresses outwith known subnets
-            	if ( &General::IpInSubnet($temp[1],
-                	$netsettings{"${itf}_NETADDRESS"},
-                	$netsettings{"${itf}_NETMASK"})) {
+            	if ( &Network::ip_address_in_network($temp[1], $netsettings{"${itf}_NETADDRESS"} . "/" . $netsettings{"${itf}_NETMASK"})) {
             	   $ipoutside{$temp[1]} = 0;
         	}
     # Mark IP addresses that overlap with dynamic range
@@ -1062,10 +1081,10 @@ foreach my $line (@current2) {
 
     if ($temp[2] eq "on") {
 	$gif = 'on.gif';
-	$gdesc = $Lang::tr{'click to disable'};
+	$gdesc = _('Enabled (click to disable)');
     } else {
 	$gif = 'off.gif';
-	$gdesc = $Lang::tr{'click to enable'};
+	$gdesc = _('Disabled (click to enable)');
     }
 
     # Skip all entries that do not match the search query
@@ -1110,30 +1129,31 @@ foreach my $line (@current2) {
 <td align='center' $col>$TAG2$temp[0]$TAG3</td>
 <td align='center' $TAG4 $col>$TAG0$temp[1]$TAG1</td>
 <td align='center' $col>$temp[6]&nbsp;</td>
+<td align='center' $col>@{[ &Header::escape(&decode_base64($temp[7] // '')) ]}&nbsp;</td>
 <td align='center' $col>$temp[3]&nbsp;</td>
 <td align='center' $col>$temp[4]&nbsp;</td>
 <td align='center' $col>$temp[5]&nbsp;</td>
 
 <td align='center' $col>
 <form method='post' action='$ENV{'SCRIPT_NAME'}'>
-<input type='hidden' name='ACTION' value='$Lang::tr{'toggle enable disable'}2' />
-<input type='image' name='$Lang::tr{'toggle enable disable'}' src='/images/$gif' alt='$gdesc' title='$gdesc' />
+<input type='hidden' name='ACTION' value='@{[ _('Enable or Disable') ]}2' />
+<input type='image' name='@{[ _('Enable or Disable') ]}' src='/images/$gif' alt='$gdesc' title='$gdesc' />
 <input type='hidden' name='KEY2' value='$key' />
 </form>
 </td>
 
 <td align='center' $col>
 <form method='post' action='$ENV{'SCRIPT_NAME'}'>
-<input type='hidden' name='ACTION' value='$Lang::tr{'edit'}2' />
-<input type='image' name='$Lang::tr{'edit'}' src='/images/edit.gif' alt='$Lang::tr{'edit'}' title='$Lang::tr{'edit'}' />
+<input type='hidden' name='ACTION' value='@{[ _('Edit') ]}2' />
+<input type='image' name='@{[ _('Edit') ]}' src='/images/edit.gif' alt='@{[ _('Edit') ]}' title='@{[ _('Edit') ]}' />
 <input type='hidden' name='KEY2' value='$key' />
 </form>
 </td>
 
 <td align='center' $col>
 <form method='post' action='$ENV{'SCRIPT_NAME'}'>
-<input type='hidden' name='ACTION' value='$Lang::tr{'remove'}2' />
-<input type='image' name='$Lang::tr{'remove'}' src='/images/delete.gif' alt='$Lang::tr{'remove'}' title='$Lang::tr{'remove'}' />
+<input type='hidden' name='ACTION' value='@{[ _('Remove') ]}2' />
+<input type='image' name='@{[ _('Remove') ]}' src='/images/delete.gif' alt='@{[ _('Remove') ]}' title='@{[ _('Remove') ]}' />
 <input type='hidden' name='KEY2' value='$key' />
 </form>
 </td>
@@ -1146,28 +1166,28 @@ print "</table>";
 
 # If the fixed lease file contains entries, print Key to action icons
 if ($key) {
-my $dup = $ipdup ? "<td class='base'>$Lang::tr{'duplicate ip bold'}</td>" :'';
+my $dup = $ipdup ? "<td class='base'>@{[ _('Duplicate addresses are in <b>bold</b>') ]}</td>" :'';
 print <<END
 <table>
 <tr>
-	<td class='boldbase'>&nbsp;<b>$Lang::tr{'legend'}:&nbsp;</b></td>
-	<td><img src='/images/on.gif' alt='$Lang::tr{'click to disable'}' /></td>
-	<td class='base'>$Lang::tr{'click to disable'}</td>
-	<td><img src='/images/off.gif' alt='$Lang::tr{'click to enable'}' /></td>
-	<td class='base'>$Lang::tr{'click to enable'}</td>
+	<td class='boldbase'>&nbsp;<b>@{[ _('Legend:') ]}&nbsp;</b></td>
+	<td><img src='/images/on.gif' alt='@{[ _('Enabled (click to disable)') ]}' /></td>
+	<td class='base'>@{[ _('Enabled (click to disable)') ]}</td>
+	<td><img src='/images/off.gif' alt='@{[ _('Disabled (click to enable)') ]}' /></td>
+	<td class='base'>@{[ _('Disabled (click to enable)') ]}</td>
 	<td>&nbsp;&nbsp;</td>
-	<td><img src='/images/edit.gif' alt='$Lang::tr{'edit'}' /></td>
-	<td class='base'>$Lang::tr{'edit'}</td>
+	<td><img src='/images/edit.gif' alt='@{[ _('Edit') ]}' /></td>
+	<td class='base'>@{[ _('Edit') ]}</td>
 	<td>&nbsp;&nbsp;</td>
-	<td><img src='/images/delete.gif' alt='$Lang::tr{'remove'}' /></td>
-	<td class='base'>$Lang::tr{'remove'}</td>
+	<td><img src='/images/delete.gif' alt='@{[ _('Remove') ]}' /></td>
+	<td class='base'>@{[ _('Remove') ]}</td>
 </tr>
 <tr>
 	<td>&nbsp;</td>
 	<td class='base orange'>&nbsp;</td>
-	<td class='base'>&nbsp;$Lang::tr{'ip address outside subnets'}&emsp;</td>
+	<td class='base'>&nbsp;@{[ _('IP Address Outside Subnets') ]}&emsp;</td>
        <td class='base red'>&nbsp;</td>
-       <td class='base'>&nbsp;$Lang::tr{'dhcp fixed ip address in dynamic range'}</td>
+       <td class='base'>&nbsp;@{[ _('Fixed IP Address in Dynamic Range') ]}</td>
 	<td>&nbsp;</td>
 	<td>&nbsp;</td>
 	$dup
@@ -1182,7 +1202,7 @@ END
 foreach my $itf (@ITFs) {
     if ($dhcpsettings{"ENABLE_${itf}"} eq 'on') {
 	# display leases with a list of actions to do with the global select checkbox.
-	&Header::PrintActualLeases("+");	# "+" => create fixed leases from nodeaddress
+	&PrintActualLeases();
 	last; 			#Print one time only for all interfaces
     };
 }
@@ -1191,6 +1211,189 @@ foreach my $itf (@ITFs) {
 &Header::closepage();
 
 ## Ouf it's the end !
+
+sub CheckSortOrder {
+#Sorting of allocated leases
+    if ($ENV{'QUERY_STRING'} =~ /^IPADDR|^ETHER|^HOSTNAME|^ENDTIME/ ) {
+        my $newsort=$ENV{'QUERY_STRING'};
+        my %settings = ();
+        &General::readhash($setting, \%settings);
+        my $act=$settings{'SORT_LEASELIST'};
+        #Reverse actual ?
+        if ($act =~ $newsort) {
+            if ($act !~ 'Rev') {$newsort.='Rev'};
+        };
+
+        $settings{'SORT_LEASELIST'}=$newsort;
+        &General::writehash($setting, \%settings);
+
+        # Sort the list that is about to be shown
+        $dhcpsettings{'SORT_LEASELIST'}=$newsort;
+    }
+
+}
+
+sub PrintActualLeases
+{
+    &Header::openbox('100%', 'left', _('Current Dynamic Leases'));
+    print <<END
+<table width='100%' class='tbl'>
+<tr>
+<th width='25%' align='center'><a href='$ENV{'SCRIPT_NAME'}?IPADDR'><b>@{[ _('IP Address') ]}</b></a></th>
+<th width='25%' align='center'><a href='$ENV{'SCRIPT_NAME'}?ETHER'><b>@{[ _('MAC Address') ]}</b></a></th>
+<th width='20%' align='center'><a href='$ENV{'SCRIPT_NAME'}?HOSTNAME'><b>@{[ _('Hostname') ]}</b></a></th>
+<th width='25%' align='center'><a href='$ENV{'SCRIPT_NAME'}?ENDTIME'><b>@{[ _('Lease Expires') ]} (local time d/m/y)</b></a></th>
+<th width='5%' align='center'><b>@{[ _('Add to Fix Leases') ]}</b></th>
+</tr>
+END
+;
+
+    our %entries = ();
+    my (@temp, $ip, $endtime, $endtime_print, $expired, $ether, $hostname);
+
+    open(LEASES,"/var/state/dhcp/dhcpd.leases") or die "Can't open dhcpd.leases";
+	while (my $line = <LEASES>) {
+		next if( $line =~ /^\s*#/ );
+		chomp($line);
+		@temp = split (' ', $line);
+
+		if ($line =~ /^\s*lease/) {
+			$ip = $temp[1];
+			#All field are not necessarily read. Clear everything
+			$endtime = 0;
+			$endtime_print = "";
+			$expired = 0;
+			$ether = "";
+			$hostname = "";
+		}
+
+		if ($line =~ /^\s*ends \d (\d+)\/(\d+)\/(\d+) (\d+):(\d+):(\d+)/) {
+			$endtime = timegm($6, $5, $4, $3, $2 - 1, $1 - 1900);
+			my ($sec, $min, $hour, $mday, $mon, $year, $wday, $yday, $dst) = localtime($endtime);
+			$endtime_print = sprintf ("%02d/%02d/%d %02d:%02d:%02d",$mday,$mon+1,$year+1900,$hour,$min,$sec);
+			$expired = $endtime < time();
+
+		} elsif ($line =~ /^\s*ends never/) {
+			$endtime = 0;
+			$endtime_print = _('Never');
+			$expired = 0;
+		}
+
+		if ($line =~ /^\s*hardware ethernet/) {
+			$ether = $temp[2];
+			$ether =~ s/;//g;
+		}
+
+		if ($line =~ /^\s*client-hostname/) {
+			$hostname = "$temp[1] $temp[2] $temp[3]";
+			$hostname =~ s/\"|[;\s]+?$//g; # remove quotes, trim semicolon and white space
+		}
+
+		if ($line eq "}") {
+			my @record = ('IPADDR',$ip,'ENDTIME',$endtime,'ETHER',$ether,'HOSTNAME',$hostname,'endtime_print',$endtime_print,'expired',$expired);
+			my $record = {};								# create a reference to empty hash
+			%{$record} = @record;						# populate that hash with @record
+			$entries{$record->{'IPADDR'}} = $record;	# add this to a hash of hashes
+		}
+    }
+    close(LEASES);
+
+    my $id = 0;
+    my $col = "";
+	my $divider_printed = 0;
+    foreach my $key (sort leasesort keys %entries) {
+		my $hostname = &Header::escape($entries{$key}->{HOSTNAME});
+		my $hostname_print = $hostname;
+		if($hostname_print eq "") { #print blank space if no hostname is found
+			$hostname_print = "&nbsp;&nbsp;&nbsp;";
+		}
+
+		# separate active and expired leases with a horizontal line
+		if(($entries{$key}->{expired}) && ($divider_printed == 0)) {
+			$divider_printed = 1;
+			if ($id % 2) {
+				print "<tr><td colspan='5' bgcolor='$Header::table1colour'><hr size='1'></td></tr>\n";
+			} else {
+				print "<tr><td colspan='5' bgcolor='$Header::table2colour'><hr size='1'></td></tr>\n";
+			}
+			$id++;
+		}
+
+		print "<form method='post' action='/cgi-bin/dhcp.cgi'><tr>\n";
+		if ($id % 2) {
+			$col="bgcolor='$Header::table1colour'";
+		} else {
+			$col="bgcolor='$Header::table2colour'";
+		}
+
+		if($entries{$key}->{expired}) {
+			print <<END
+<td align='center' $col><input type='hidden' name='FIX_ADDR' value='$entries{$key}->{IPADDR}' /><strike><i>$entries{$key}->{IPADDR}</i></strike></td>
+<td align='center' $col><input type='hidden' name='FIX_MAC' value='$entries{$key}->{ETHER}' /><strike><i>$entries{$key}->{ETHER}</i></strike></td>
+<td align='center' $col><input type='hidden' name='FIX_HOSTNAME' value='$hostname' /><strike><i>$hostname_print<i><strike></td>
+<td align='center' $col><input type='hidden' name='FIX_ENABLED' value='on' /><strike><i>$entries{$key}->{endtime_print}</i></strike></td>
+END
+;
+		} else {
+			print <<END
+<td align='center' $col><input type='hidden' name='FIX_ADDR' value='$entries{$key}->{IPADDR}' />$entries{$key}->{IPADDR}</td>
+<td align='center' $col><input type='hidden' name='FIX_MAC' value='$entries{$key}->{ETHER}' />$entries{$key}->{ETHER}</td>
+<td align='center' $col><input type='hidden' name='FIX_HOSTNAME' value='$hostname' />$hostname_print</td>
+<td align='center' $col><input type='hidden' name='FIX_ENABLED' value='on' />$entries{$key}->{endtime_print}</td>
+END
+;
+		}
+
+		print <<END
+<td $col><input type='hidden' name='ACTION' value='@{[ _('Add') ]}2' /><input type='submit' name='SUBMIT' value='@{[ _('Add') ]}' /></td>
+</tr></form>
+END
+;
+		$id++;
+    }
+
+    print "</table>";
+    &Header::closebox();
+}
+
+# This sub is used during display of actives leases
+sub leasesort {
+	our %entries;
+	my $qs;
+
+	if (rindex ($dhcpsettings{'SORT_LEASELIST'},'Rev') != -1)
+	{
+		$qs=substr ($dhcpsettings{'SORT_LEASELIST'},0,length($dhcpsettings{'SORT_LEASELIST'})-3);
+		if ($qs eq 'IPADDR') {
+			my @a = split(/\./,$entries{$a}->{$qs});
+			my @b = split(/\./,$entries{$b}->{$qs});
+			$entries{$a}->{'expired'} <=> $entries{$b}->{'expired'} || # always sort by expiration first
+			($b[0]<=>$a[0]) ||
+			($b[1]<=>$a[1]) ||
+			($b[2]<=>$a[2]) ||
+			($b[3]<=>$a[3]);
+		} else {
+			$entries{$a}->{'expired'} <=> $entries{$b}->{'expired'} ||
+			$entries{$b}->{$qs} cmp $entries{$a}->{$qs};
+		}
+	}
+	else #not reverse
+	{
+		$qs=$dhcpsettings{'SORT_LEASELIST'};
+		if ($qs eq 'IPADDR') {
+			my @a = split(/\./,$entries{$a}->{$qs});
+			my @b = split(/\./,$entries{$b}->{$qs});
+			$entries{$a}->{'expired'} <=> $entries{$b}->{'expired'} ||
+			($a[0]<=>$b[0]) ||
+			($a[1]<=>$b[1]) ||
+			($a[2]<=>$b[2]) ||
+			($a[3]<=>$b[3]);
+		} else {
+			$entries{$a}->{'expired'} <=> $entries{$b}->{'expired'} ||
+			$entries{$a}->{$qs} cmp $entries{$b}->{$qs};
+		}
+	}
+}
 
 sub sortcurrent1  # by now, do not sort, just write
 {
@@ -1236,9 +1439,9 @@ sub sortcurrent2
 
     #Use an associative array (%entries)
     foreach my $line (@current2) {
-	chomp( $line); #remove newline because can be on field 5 or 6 (addition of REMARK)
+	chomp( $line); #remove newline because can be on field 5 or 6 (addition of HOSTNAME and REMARK)
 	my @temp = split (',',$line);
-	my @record = ('FETHER',$temp[0],'FIPADDR',$temp[1],'DATA',join(',',@temp[2..6]));
+	my @record = ('FETHER',$temp[0],'FIPADDR',$temp[1],'DATA',join(',',@temp[2..7]));
 	my $record = {};                        # create a reference to empty hash
 	%{$record} = @record;                	# populate that hash with @record
 	# use combination of ether & IP as key to allow duplicates in either but not both
@@ -1367,10 +1570,10 @@ sub buildconf {
 	    }
 
 	    &General::system('/usr/bin/touch', "${General::swroot}/dhcp/enable_${lc_itf}");
-	    &General::log("DHCP on ${itf}: " . $Lang::tr{'dhcp server enabled'})
+	    &General::log("DHCP on ${itf}: " . _('DHCP server enabled. Restarting.'))
 	} else {
 	    unlink "${General::swroot}/dhcp/enable_${lc_itf}";
-	    &General::log("DHCP on ${itf}: " . $Lang::tr{'dhcp server disabled'})
+	    &General::log("DHCP on ${itf}: " . _('DHCP server disabled. Stopped.'))
 	}
     }
 
@@ -1381,17 +1584,16 @@ on commit {
 		"ADDRESS=",
 		binary-to-ascii(10, 8, ".", leased-address)
 	);
-	set ClientHostName = concat(
-		"HOSTNAME=",
-		pick-first-value(option host-name, config-option-host-name, client-name, "")
-	);
+	set ClientHostName = pick-first-value(config-option host-name, option host-name, client-name, "");
 	set ClientDomainName = concat(
 		"DOMAINNAME=",
 		pick-first-value(config-option domain-name, "")
 	);
 
-	if (ClientHostName != "") {
-		execute("/usr/sbin/dhcp-lease", "commit", ClientAddress, ClientHostName, ClientDomainName);
+	if (ClientHostName = "") {
+		# Nothing to do
+	} else {
+		execute("/usr/sbin/dhcp-lease", "commit", ClientAddress, concat("HOSTNAME=", ClientHostName), ClientDomainName);
 	}
 }
 
@@ -1400,17 +1602,16 @@ on release {
 		"ADDRESS=",
 		binary-to-ascii(10, 8, ".", leased-address)
 	);
-	set ClientHostName = concat(
-		"HOSTNAME=",
-		pick-first-value(option host-name, config-option-host-name, client-name, "")
-	);
+	set ClientHostName = pick-first-value(config-option host-name, option host-name, client-name, "");
 	set ClientDomainName = concat(
 		"DOMAINNAME=",
 		pick-first-value(config-option domain-name, "")
 	);
 
-	if (ClientHostName != "") {
-		execute("/usr/sbin/dhcp-lease", "release", ClientAddress, ClientHostName, ClientDomainName);
+	if (ClientHostName = "") {
+		# Nothing to do
+	} else {
+		execute("/usr/sbin/dhcp-lease", "release", ClientAddress, concat("HOSTNAME=", ClientHostName), ClientDomainName);
 	}
 }
 
@@ -1431,10 +1632,13 @@ EOF
 	chomp($line);
 	my @temp = split(/\,/,$line);
 	if ($temp[2] eq "on") {
-	    print FILE "\nhost fix$key # $temp[6]\n";
+	    my $remark = &decode_base64($temp[7] // "");
+	    $remark =~ s/[\r\n]+/ /g;
+	    print FILE "\nhost fix$key # $remark\n";
 	    print FILE "{\n";
 	    print FILE "\thardware ethernet $temp[0];\n";
 	    print FILE "\tfixed-address $temp[1];\n";
+	    print FILE "\toption host-name \"$temp[6]\";\n" if ($temp[6] && &Network::check_hostname($temp[6]));
 	    print FILE "\tnext-server $temp[3];\n"          if ($temp[3]);
 	    print FILE "\tfilename \"" . &EscapeFilename($temp[4]) . "\";\n" if ($temp[4]);
 	    print FILE "\toption root-path \"$temp[5]\";\n" if ($temp[5]);

@@ -2,7 +2,7 @@
 ###############################################################################
 #                                                                             #
 # IPFire.org - A linux based firewall                                         #
-# Copyright (C) 2010  IPFire Team                                             #
+# Copyright (C) 2010-2025  IPFire Team  <info@ipfire.org>                     #
 #                                                                             #
 # This program is free software: you can redistribute it and/or modify        #
 # it under the terms of the GNU General Public License as published by        #
@@ -23,6 +23,7 @@ require '/var/ipfire/general-functions.pl';
 require "${General::swroot}/lang.pl";
 require "${General::swroot}/header.pl";
 
+# only enable the following for debugging purposes
 #use warnings;
 #use CGI::Carp 'fatalsToBrowser';
 
@@ -45,7 +46,7 @@ my %cgiparams=();
 &Header::getcgihash(\%cgiparams);
 
 &Header::showhttpheaders();
-&Header::openpage($Lang::tr{'ipts'}, 1, '');
+&Header::openpage(_('iptables'), 1, '');
 &Header::openbigbox('100%', 'LEFT');
 
 # This debug is used to see what inputs are done via the cgi and
@@ -62,7 +63,7 @@ if ( $debug ){
 	&Header::closebox();
 }
 
-&Header::openbox('100%', 'LEFT', $Lang::tr{'ipts'}.':');
+&Header::openbox('100%', 'LEFT', _('iptables:'));
 
 # If the cgi is called the first time the default chain is
 # used, otherwise if user selected a chains in the selectboxes
@@ -133,7 +134,7 @@ END
 			print "'>".$_."</option>\n";
 		}
 	}
-	print "</select><input type='submit' name='ACTION' value='$Lang::tr{'update'}' /><form><br /><br />\n\n";
+	print "</select><input type='submit' name='ACTION' value='@{[ _('Update') ]}' /><form><br /><br />\n\n";
 
 	$string = $iplines[$chains{$selectedchain."start"}];
 	$string =~ s/\s$//gi;
@@ -184,7 +185,7 @@ print "</table></div><br />";
 &Header::closebox();
 
 ## MANGLE
-&Header::openbox('100%', 'LEFT', $Lang::tr{'iptmangles'}.':');
+&Header::openbox('100%', 'LEFT', _('IPTable Mangles:'));
 
 # If the cgi is called the first time the default chain is
 # used, otherwise if user selected a chains in the selectboxes
@@ -255,7 +256,7 @@ END
 			print "'>".$_."</option>\n";
 		}
 	}
-	print "</select><input type='submit' name='ACTION' value='$Lang::tr{'update'}' /><form><br /><br />\n\n";
+	print "</select><input type='submit' name='ACTION' value='@{[ _('Update') ]}' /><form><br /><br />\n\n";
 
 	$string = $ipmanlines[$chainsman{$selectedchain."start"}];
 	$string =~ s/\s$//gi;
@@ -311,7 +312,7 @@ print "</table></div><br />";
 &Header::closebox();
 
 ## NAT
-&Header::openbox('100%', 'LEFT', $Lang::tr{'iptnats'}.':');
+&Header::openbox('100%', 'LEFT', _('IPTable Network Address Translation:'));
 
 # If the cgi is called the first time the default chain is
 # used, otherwise if user selected a chains in the selectboxes
@@ -382,7 +383,7 @@ END
 			print "'>".$_."</option>\n";
 		}
 	}
-	print "</select><input type='submit' name='ACTION' value='$Lang::tr{'update'}' /><form><br /><br />\n\n";
+	print "</select><input type='submit' name='ACTION' value='@{[ _('Update') ]}' /><form><br /><br />\n\n";
 
 	$string = $ipnatlines[$chainsnat{$selectedchain."start"}];
 	$string =~ s/\s$//gi;

@@ -1,92 +1,92 @@
-    $sublogs->{'10.summary'} = {'caption' => $Lang::tr{'log summary'},
+    $sublogs->{'10.summary'} = {'caption' => _('Log Summary'),
 				 'uri' => '/cgi-bin/logs.cgi/summary.dat',
-				 'title' => "$Lang::tr{'log summary'}",
+				 'title' => _('Log Summary'),
 				 'enabled' => 1
 				 };
-    $sublogs->{'20.settings'} = {'caption' => $Lang::tr{'log settings'},
+    $sublogs->{'20.settings'} = {'caption' => _('Log Settings'),
 				 'uri' => '/cgi-bin/logs.cgi/config.dat',
-				 'title' => "$Lang::tr{'log settings'}",
+				 'title' => _('Log Settings'),
 				 'enabled' => 1
 				 };
-    $sublogs->{'21.xdpdns'} = {'caption' => $Lang::tr{'xdpdns log'},
+    $sublogs->{'21.xdpdns'} = {'caption' => _('xdpdns log'),
                                 'uri' => '/cgi-bin/logs.cgi/xdpdnslog.dat',
-                                'title' => "$Lang::tr{'xdpdns log'}",
+                                'title' => _('xdpdns log'),
                                 'enabled' => 1
                                 };
-    $sublogs->{'22.xdpsni'} = {'caption' => $Lang::tr{'xdpsni log'},
+    $sublogs->{'22.xdpsni'} = {'caption' => _('xdpsni log'),
                                 'uri' => '/cgi-bin/logs.cgi/xdpsnilog.dat',
-                                'title' => "$Lang::tr{'xdpsni log'}",
+                                'title' => _('xdpsni log'),
                                 'enabled' => 1
                                 };
-    $sublogs->{'23.wireguard'} = {'caption' => $Lang::tr{'wg log'},
+    $sublogs->{'23.wireguard'} = {'caption' => _('wg log'),
                                 'uri' => '/cgi-bin/logs.cgi/wireguardlog.dat',
-                                'title' => "$Lang::tr{'wg log'}",
+                                'title' => _('wg log'),
                                 'enabled' => 1
                                 };
-    $sublogs->{'30.proxy'} = {'caption' => $Lang::tr{'proxy logs'},
+    $sublogs->{'30.proxy'} = {'caption' => _('Proxy Logs'),
 				 'uri' => '/cgi-bin/logs.cgi/proxylog.dat',
-				 'title' => "$Lang::tr{'proxy logs'}",
+				 'title' => _('Proxy Logs'),
 				 'enabled' => 1
 				 };
-    $sublogs->{'31.calamaris'} = {'caption' => $Lang::tr{'calamaris proxy reports'},
+    $sublogs->{'31.calamaris'} = {'caption' => _('Proxy Reports'),
 				 'uri' => '/cgi-bin/logs.cgi/calamaris.dat',
-				 'title' => "$Lang::tr{'calamaris proxy reports'}",
+				 'title' => _('Proxy Reports'),
 				 'enabled' => 1
 				 };
-    $sublogs->{'40.firewall'} = {'caption' => $Lang::tr{'firewall logs'},
+    $sublogs->{'40.firewall'} = {'caption' => _('Firewall Logs'),
 				 'uri' => '/cgi-bin/logs.cgi/firewalllog.dat',
-				 'title' => "$Lang::tr{'firewall logs'}",
+				 'title' => _('Firewall Logs'),
 				 'enabled' => 1
 				 };
-    $sublogs->{'41.firewallip'} = {'caption' => $Lang::tr{'firewall logs ip'},
+    $sublogs->{'41.firewallip'} = {'caption' => _('Firewall Log Graphs (IP)'),
 				 'uri' => '/cgi-bin/logs.cgi/firewalllogip.dat',
-				 'title' => "$Lang::tr{'firewall logs ip'}",
+				 'title' => _('Firewall Log Graphs (IP)'),
 				 'enabled' => 1
 				 };
-    $sublogs->{'42.firewallport'} = {'caption' => $Lang::tr{'firewall logs port'},
+    $sublogs->{'42.firewallport'} = {'caption' => _('Firewall Log Graphs (Port)'),
 				 'uri' => '/cgi-bin/logs.cgi/firewalllogport.dat',
-				 'title' => "$Lang::tr{'firewall logs port'}",
+				 'title' => _('Firewall Log Graphs (Port)'),
 				 'enabled' => 1
 				 };
-    $sublogs->{'43.firewallcountry'} = {'caption' => $Lang::tr{'firewall logs country'},
+    $sublogs->{'43.firewallcountry'} = {'caption' => _('Firewall Log Graphs (Country)'),
 				 'uri' => '/cgi-bin/logs.cgi/firewalllogcountry.dat',
-				 'title' => "$Lang::tr{'firewall logs country'}",
+				 'title' => _('Firewall Log Graphs (Country)'),
 				 'enabled' => 1
 				 };
-    $sublogs->{'50.ids'} = {'caption' => $Lang::tr{'ids logs'},
+    $sublogs->{'50.ids'} = {'caption' => _('IPS Logs'),
 				'uri' => '/cgi-bin/logs.cgi/ids.dat',
-				'title' => "$Lang::tr{'ids logs'}",
+				'title' => _('IPS Logs'),
 				'enabled' => 1
 				};
-    $sublogs->{'53.ipblocklist'} = {'caption' => $Lang::tr{'ipblocklist logs'},
+    $sublogs->{'53.ipblocklist'} = {'caption' => _('IP Address Blocklist Logs'),
 				'uri' => '/cgi-bin/logs.cgi/ipblocklists.dat',
-				'title' => "$Lang::tr{'ipblocklist logs'}",
+				'title' => _('IP Address Blocklist Logs'),
 				'enabled' => 1
 				};
     $sublogs->{'55.ovpnclients'} = {
-				'caption' => $Lang::tr{'ovpn rw connection log'},
+				'caption' => _('OpenVPN Roadwarrior Connections Log'),
 				'uri' => '/cgi-bin/logs.cgi/ovpnclients.dat',
-				'title' => "$Lang::tr{'ovpn rw connection log'}",
+				'title' => _('OpenVPN Roadwarrior Connections Log'),
 				'enabled' => 1,
 				};
     $sublogs->{'60.urlfilter'} = {
-				'caption' => $Lang::tr{'urlfilter logs'},
+				'caption' => _('URL Filter Logs'),
 				'uri' => '/cgi-bin/logs.cgi/urlfilter.dat',
-				'title' => "$Lang::tr{'urlfilter log'}",
+				'title' => _('URL Filter Log'),
 				'enabled' => 1,
 				};
-    $sublogs->{'70.openvpn'} = {'caption' => $Lang::tr{'openvpn log'},
+    $sublogs->{'70.openvpn'} = {'caption' => _('OpenVPN Log'),
 				'uri' => '/cgi-bin/logs.cgi/openvpn.dat',
-				'title' => "$Lang::tr{'openvpn log'}",
+				'title' => _('OpenVPN Log'),
 				'enabled' => 1
 				};
-    $sublogs->{'80.system'} = {'caption' => $Lang::tr{'system logs'},
+    $sublogs->{'80.system'} = {'caption' => _('System Logs'),
 				'uri' => '/cgi-bin/logs.cgi/log.dat',
-				'title' => "$Lang::tr{'system logs'}",
+				'title' => _('System Logs'),
 				'enabled' => 1
 				};
-    $sublogs->{'90.userlog'} = {'caption' => $Lang::tr{'user proxy logs'},
+    $sublogs->{'90.userlog'} = {'caption' => _('User Proxy Log'),
 				'uri' => '/cgi-bin/logs.cgi/userlog.dat',
-				'title' => "$Lang::tr{'user log'}",
+				'title' => _('User Log'),
 				'enabled' => 1
 				};

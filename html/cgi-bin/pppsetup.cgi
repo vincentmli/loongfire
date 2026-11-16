@@ -20,6 +20,7 @@
 ###############################################################################
 
 use strict;
+use POSIX ();
 
 # enable only the following on debugging purpose
 #use warnings;
@@ -39,8 +40,7 @@ my @profilenames=();
 my $errormessage = '';
 my $maxprofiles = 5;
 
-# This call is safe, because no user input will be processed.
-my $kernel=`/bin/uname -r | /usr/bin/tr -d '\012'`;
+my $kernel=(POSIX::uname())[2];
 
 my %color = ();
 my %mainsettings = ();
@@ -55,137 +55,137 @@ $pppsettings{'ACTION'} = '';
 
 if ($pppsettings{'ACTION'} ne '' &&
         ( -e "${General::swroot}/red/active")){
-        $errormessage = $Lang::tr{'unable to alter profiles while red is active'};
+        $errormessage = _('Unable to alter profiles while RED is active.');
         # read in the current vars
         %pppsettings = ();
         $pppsettings{'VALID'} = '';
         &General::readhash("${General::swroot}/ppp/settings", \%pppsettings);}
-elsif ($pppsettings{'ACTION'} eq $Lang::tr{'refresh'})
+elsif ($pppsettings{'ACTION'} eq _('Refresh'))
 {
         unless ($pppsettings{'TYPE'} =~ /^(modem|serial|pppoe|pptp|vdsl|pppoeatm|pptpatm)$/) {
-                $errormessage = $Lang::tr{'invalid input'};
+                $errormessage = _('Invalid Input');
                 goto ERROR; }
         my $type = $pppsettings{'TYPE'};
         &General::readhash("${General::swroot}/ppp/settings", \%pppsettings);
         $pppsettings{'TYPE'} = $type;
 }
-elsif ($pppsettings{'ACTION'} eq $Lang::tr{'save'})
+elsif ($pppsettings{'ACTION'} eq _('Save'))
 {
         if ($pppsettings{'TYPE'} =~ /^(modem|serial)$/ && $pppsettings{'COMPORT'} !~ /^(ttyS0|ttyS1|ttyS2|ttyS3|ttyS4|ttyACM[0-9]|ttyUSB[0-9]|rfcomm0|rfcomm1)$/) {
-                $errormessage = $Lang::tr{'invalid input'};
+                $errormessage = _('Invalid Input');
                 goto ERROR; }
         if ($pppsettings{'TYPE'} =~ /^(modem|serial)$/ && $pppsettings{'MONPORT'} !~ /^(|ttyACM[0-9]|ttyUSB[0-9]|rfcomm0|rfcomm1)$/) {
-                $errormessage = $Lang::tr{'invalid input'};
+                $errormessage = _('Invalid Input');
                 goto ERROR; }
         if ($pppsettings{'TYPE'} =~ /^(modem|serial)$/ && $pppsettings{'DTERATE'} !~ /^(9600|19200|38400|57600|115200|230400|460800|921600)$/) {
-                $errormessage = $Lang::tr{'invalid input'};
+                $errormessage = _('Invalid Input');
                 goto ERROR; }
         if ($pppsettings{'TYPE'} eq 'modem' && $pppsettings{'DIALMODE'} !~ /^(T|P)$/) {
-                $errormessage = $Lang::tr{'invalid input'};
+                $errormessage = _('Invalid Input');
                 goto ERROR; }
         if ($pppsettings{'AUTH'} !~ /^(pap-or-chap|pap|chap|standard-login-script|demon-login-script|other-login-script)$/) {
-                $errormessage = $Lang::tr{'invalid input'};
+                $errormessage = _('Invalid Input');
                 goto ERROR;
         }
 	if ($pppsettings{'TYPE'} eq "qmi") {
 		# APN cannot be empty
 		if ($pppsettings{'APN'} eq "") {
-			$errormessage = $Lang::tr{'access point name is required'};
+			$errormessage = _('Access Point Name is required');
 			goto ERROR;
-		} elsif (!&General::validdomainname($pppsettings{'APN'})) {
-			$errormessage = $Lang::tr{'access point name is invalid'};
+		} elsif (!&Network::check_domainname($pppsettings{'APN'})) {
+			$errormessage = _('Access Point Name is invalid');
 			goto ERROR;
 		}
 	}
 
         if ($pppsettings{'PROFILENAME'} eq '') {
-                $errormessage = $Lang::tr{'profile name not given'};
+                $errormessage = _('Profile name not given.');
                 $pppsettings{'PROFILENAME'} = '';
                 goto ERROR; }
         if ($pppsettings{'TYPE'} =~ /^(modem)$/) {
                 if ($pppsettings{'TELEPHONE'} eq '') {
-                        $errormessage = $Lang::tr{'telephone not set'};
+                        $errormessage = _('Telephone not set.');
                         goto ERROR; }
                 if (!($pppsettings{'TELEPHONE'} =~ /^[\d\*\#\,]+$/)) {
-                        $errormessage = $Lang::tr{'bad characters in the telephone number field'};
+                        $errormessage = _('Bad characters in the telephone number field.');
                         goto ERROR; }
         }
         unless (($pppsettings{'PROTOCOL'} eq 'RFC1483' && $pppsettings{'METHOD'} =~ /^(STATIC|DHCP)$/)) {
                 if ($pppsettings{'USERNAME'} eq '') {
-                        $errormessage = $Lang::tr{'username not set'};
+                        $errormessage = _('Username not set.');
                         goto ERROR; }
 		}
 
         if ($pppsettings{'TIMEOUT'} eq '') {
-                $errormessage = $Lang::tr{'idle timeout not set'};
+                $errormessage = _('Idle timeout not set.');
                 goto ERROR; }
         if (!($pppsettings{'TIMEOUT'} =~ /^\d+$/)) {
-                $errormessage = $Lang::tr{'only digits allowed in the idle timeout'};
+                $errormessage = _('Only digits allowed in the idle timeout.');
                 goto ERROR; }
 
         if ($pppsettings{'LOGINSCRIPT'} =~ /[.\/ ]/ ) {
-                $errormessage = $Lang::tr{'bad characters in script field'};
+                $errormessage = _('Bad Characters in Script Field');
                 goto ERROR; }
 
         if ($pppsettings{'MAXRETRIES'} eq '') {
-                $errormessage = $Lang::tr{'max retries not set'};
+                $errormessage = _('Max retries not set.');
                 goto ERROR; }
         if (!($pppsettings{'MAXRETRIES'} =~ /^\d+$/)) {
-                $errormessage = $Lang::tr{'only digits allowed in max retries field'};
+                $errormessage = _('Only digits allowed in max retries field.');
                 goto ERROR; }
 
         if (!($pppsettings{'HOLDOFF'} =~ /^\d+$/)) {
-                $errormessage = $Lang::tr{'only digits allowed in holdoff field'};
+                $errormessage = _('Only Digits Allowed in Holdoff Field');
                 goto ERROR; }
 
         if ($pppsettings{'TYPE'} =~ /^(pppoeatm|pptpatm)$/) {
                 if ( ($pppsettings{'VPI'} eq '') || ($pppsettings{'VCI'} eq '') ) {
-                        $errormessage = $Lang::tr{'invalid vpi vpci'};
+                        $errormessage = _('Invalid VPI/VPCI Settings');
                         goto ERROR; }
                 if ( (!($pppsettings{'VPI'} =~ /^\d+$/)) || (!($pppsettings{'VCI'} =~ /^\d+$/)) ) {
-                        $errormessage = $Lang::tr{'invalid vpi vpci'};
+                        $errormessage = _('Invalid VPI/VPCI Settings');
                         goto ERROR; }
                 if (($pppsettings{'VPI'} eq '0') && ($pppsettings{'VCI'} eq '0')) {
-                        $errormessage = $Lang::tr{'invalid vpi vpci'};
+                        $errormessage = _('Invalid VPI/VPCI Settings');
                         goto ERROR; }
                 if ($pppsettings{'ATM_DEV'} eq '') {
-                        $errormessage = $Lang::tr{'invalid input'};
+                        $errormessage = _('Invalid Input');
                         goto ERROR; }
                 if ( $pppsettings{'PROTOCOL'} eq '' ) {
-                        $errormessage = $Lang::tr{'invalid input'};
+                        $errormessage = _('Invalid Input');
                         goto ERROR; }
         }
 
         if ( ($pppsettings{'PROTOCOL'} eq 'RFC1483') && ($pppsettings{'METHOD'} eq '') && \
                 ($pppsettings{'TYPE'} !~ /^(alcatelusb|fritzdsl)$/)) {
-                        $errormessage = $Lang::tr{'invalid input'};
+                        $errormessage = _('Invalid Input');
                         goto ERROR; }
 
         if (($pppsettings{'PROTOCOL'} eq 'RFC1483' && $pppsettings{'METHOD'} eq 'DHCP')) {
                 if ($pppsettings{'DHCP_HOSTNAME'} ne '') {
-                        if (! &General::validfqdn($pppsettings{'DHCP_HOSTNAME'})) {
-                                $errormessage = $errormessage.' '.$Lang::tr{'hostname'}.': '.$Lang::tr{'invalid hostname'}; }
+                        if (! &Network::check_fqdn($pppsettings{'DHCP_HOSTNAME'})) {
+                                $errormessage = $errormessage.' '._('Hostname:').' '._('Invalid hostname.'); }
                 }
         }
 
         if (($pppsettings{'PROTOCOL'} eq 'RFC1483' && $pppsettings{'METHOD'} eq 'STATIC')) {
                 $errormessage = '';
-                if (! &General::validip($pppsettings{'IP'})) {
-                        $errormessage = $Lang::tr{'static ip'}.' '.$Lang::tr{'invalid ip'}; }
-                if (! &General::validip($pppsettings{'GATEWAY'})) {
-                        $errormessage = $errormessage.' '.$Lang::tr{'gateway ip'}.' '.$Lang::tr{'invalid ip'}; }
-                if (! &General::validmask($pppsettings{'NETMASK'})) {
-                        $errormessage = $errormessage.' '.$Lang::tr{'netmask'}.' '.$Lang::tr{'invalid netmask'}; }
+                if (! &Network::check_ip_address($pppsettings{'IP'})) {
+                        $errormessage = _('Static IP').' '._('Invalid IP Address'); }
+                if (! &Network::check_ip_address($pppsettings{'GATEWAY'})) {
+                        $errormessage = $errormessage.' '._('Gateway IP').' '._('Invalid IP Address'); }
+                if (! (&Network::check_netmask($pppsettings{'NETMASK'}) || &Network::check_prefix($pppsettings{'NETMASK'}))) {
+                        $errormessage = $errormessage.' '._('Netmask').' '._('Invalid Netmask'); }
                 if ($pppsettings{'BROADCAST'} ne '') {
-                        if (! &General::validip($pppsettings{'BROADCAST'})) {
-                                 $errormessage = $errormessage.' '.$Lang::tr{'broadcast'}.' '.$Lang::tr{'invalid broadcast ip'}; }
+                        if (! &Network::check_ip_address($pppsettings{'BROADCAST'})) {
+                                 $errormessage = $errormessage.' '._('Broadcast').' '._('Invalid Broadcast IP'); }
                 }
                 if ($errormessage ne '') {goto ERROR; }
         }
 
         if( $pppsettings{'PROTOCOL'} eq 'RFC1483' && $pppsettings{'METHOD'} ne 'PPPOE'  && \
                 $pppsettings{'RECONNECTION'} eq 'dialondemand' ) {
-                $errormessage = $Lang::tr{'invalid input'};
+                $errormessage = _('Invalid Input');
                 goto ERROR; }
 
 	# Read-in ddns config file, to check if at least one provider is enabled.
@@ -194,7 +194,7 @@ elsif ($pppsettings{'ACTION'} eq $Lang::tr{'save'})
 	close(FILE);
 
         if( $pppsettings{'RECONNECTION'} eq 'dialondemand' && grep(/on/, @ddns_config) ) {
-                $errormessage = $Lang::tr{'dod not compatible with ddns'};
+                $errormessage = _('Dial on demand is not compatible with dynamic dns services');
                 goto ERROR; }
 
 #       if( $pppsettings{'PROTOCOL'} eq 'RFC1483') {
@@ -207,12 +207,12 @@ elsif ($pppsettings{'ACTION'} eq $Lang::tr{'save'})
         if ((!($pppsettings{'INET_VLAN'} =~ /^\d+$/)) ||
 		($pppsettings{'INET_VLAN'} eq '') ||
 		($pppsettings{'INET_VLAN'} > 4095) ) {
-			$errormessage = 'INET_VLAN - '.$Lang::tr{'invalid input'}; }
+			$errormessage = 'INET_VLAN - '._('Invalid Input'); }
 
         if ((!($pppsettings{'IPTV_VLAN'} =~ /^\d+$/)) ||
 		($pppsettings{'IPTV_VLAN'} eq '') ||
 		($pppsettings{'IPTV_VLAN'} > 4095) ) {
-			$errormessage = 'IPTV_VLAN - '.$Lang::tr{'invalid input'}; }
+			$errormessage = 'IPTV_VLAN - '._('Invalid Input'); }
 
 ERROR:
         if ($errormessage) {
@@ -228,9 +228,9 @@ ERROR:
         &updatesettings();
         &writesecrets();
 
-        &General::log("$Lang::tr{'profile saved'} $pppsettings{'PROFILENAME'}");
+        &General::log("@{[ _('Profile Saved:') ]} $pppsettings{'PROFILENAME'}");
 }
-if ($pppsettings{'ACTION'} eq $Lang::tr{'select'})
+if ($pppsettings{'ACTION'} eq _('Select'))
 {
         my $profile = $pppsettings{'PROFILE'};
         %temppppsettings = ();
@@ -250,11 +250,11 @@ if ($pppsettings{'ACTION'} eq $Lang::tr{'select'})
 
         &writesecrets();
 
-        &General::log("$Lang::tr{'profile made current'} $pppsettings{'PROFILENAME'}");
+        &General::log("@{[ _('Profile Made Current:') ]} $pppsettings{'PROFILENAME'}");
 }
-elsif ($pppsettings{'ACTION'} eq $Lang::tr{'delete'})
+elsif ($pppsettings{'ACTION'} eq _('Delete'))
 {
-        &General::log("$Lang::tr{'profile deleted'} $pppsettings{'PROFILENAME'}");
+        &General::log("@{[ _('Profile Deleted:') ]} $pppsettings{'PROFILENAME'}");
 
         my $profile = $pppsettings{'PROFILE'};
         truncate ("${General::swroot}/ppp/settings-$pppsettings{'PROFILE'}", 0);
@@ -275,7 +275,7 @@ elsif ($pppsettings{'ACTION'} eq $Lang::tr{'delete'})
         &General::writehash("${General::swroot}/ppp/settings-$pppsettings{'PROFILE'}",
                 \%pppsettings);
 }
-elsif ($pppsettings{'ACTION'} eq $Lang::tr{'refresh'})
+elsif ($pppsettings{'ACTION'} eq _('Refresh'))
 {
 }
 else
@@ -291,7 +291,7 @@ my $c=0;
 for ($c = 1; $c <= $maxprofiles; $c++)
 {
         %temppppsettings = ();
-        $temppppsettings{'PROFILENAME'} = $Lang::tr{'empty profile'};
+        $temppppsettings{'PROFILENAME'} = _('Empty');
         &General::readhash("${General::swroot}/ppp/settings-$c", \%temppppsettings);
         $profilenames[$c] = $temppppsettings{'PROFILENAME'};
 }
@@ -463,12 +463,12 @@ $checked{'IPTV'}{$pppsettings{'IPTV'}} = "checked='checked'";
 if ($pppsettings{'INET_VLAN'} eq '') { $pppsettings{'INET_VLAN'}='7'; }
 if ($pppsettings{'IPTV_VLAN'} eq '') { $pppsettings{'IPTV_VLAN'}='8'; }
 
-&Header::openpage($Lang::tr{'ppp setup'}, 1, '');
+&Header::openpage(_('PPP Setup'), 1, '');
 &Header::openbigbox('100%', 'left', '', $errormessage);
 
 if ($netsettings{'RED_TYPE'} ne 'PPPOE') {
-	$errormessage = $Lang::tr{'dialup red not ppp'};
-	&Header::openbox('100%', 'center', $Lang::tr{'error messages'});
+	$errormessage = _('Dialup profiles can only used if <b>RED</b> is set to <b>PPP Dialup</b><BR>Check the networking setup.');
+	&Header::openbox('100%', 'center', _('Error Messages'));
         print "<class name='base'>$errormessage\n";
         print "&nbsp;</class>\n";
         &Header::closebox();
@@ -479,7 +479,7 @@ if ($netsettings{'RED_TYPE'} ne 'PPPOE') {
 }
 
 if ($errormessage) {
-        &Header::openbox('100%', 'center', $Lang::tr{'error messages'});
+        &Header::openbox('100%', 'center', _('Error Messages'));
         print "<class name='base'>$errormessage\n";
         print "&nbsp;</class>\n";
         &Header::closebox();
@@ -490,11 +490,11 @@ if ($errormessage) {
 ### Box for selecting profile
 ###
 print "<form method='post' action='$ENV{'SCRIPT_NAME'}'>\n";
-&Header::openbox('100%', 'center', $Lang::tr{'profile'});
+&Header::openbox('100%', 'center', _('Profile'));
 print <<END
 <table width='95%' cellspacing='0'>
 <tr>
-                <td align='left'>$Lang::tr{'profile'}</td>
+                <td align='left'>@{[ _('Profile') ]}</td>
         <td align='left'>
         <select name='PROFILE' style="width: 165px">
 END
@@ -505,9 +505,9 @@ for ($c = 1; $c <= $maxprofiles; $c++)
 }
 print <<END
         </select></td>
-        <td align='left'><input type='submit' name='ACTION' value='$Lang::tr{'select'}' /></td>
-        <td align='left'><input type='submit' name='ACTION' value='$Lang::tr{'delete'}' /></td>
-        <td align='left'><input type='submit' name='ACTION' value='$Lang::tr{'restore'}' /></td>
+        <td align='left'><input type='submit' name='ACTION' value='@{[ _('Select') ]}' /></td>
+        <td align='left'><input type='submit' name='ACTION' value='@{[ _('Delete') ]}' /></td>
+        <td align='left'><input type='submit' name='ACTION' value='@{[ _('Restore') ]}' /></td>
 </tr>
 </table>
 <br></br>
@@ -516,20 +516,20 @@ END
 ;
 
 &Header::closebox();
-&Header::openbox('100%', 'center', $Lang::tr{'connection'});
+&Header::openbox('100%', 'center', _('Connection'));
 
 print <<END
 <table width='95%' cellspacing='0'>
 <tr>
-        <td width='25%'>$Lang::tr{'interface'}:</td>
+        <td width='25%'>@{[ _('Interface:') ]}</td>
         <td width='25%'>
         <select name='TYPE' style="width: 165px">
 END
 ;
 if ($netsettings{'RED_TYPE'} eq 'PPPOE' ) {
 print <<END
-	<option value='modem' $selected{'TYPE'}{'modem'}>$Lang::tr{'modem'}</option>
-	<option value='serial' $selected{'TYPE'}{'serial'}>$Lang::tr{'serial'}</option>
+	<option value='modem' $selected{'TYPE'}{'modem'}>@{[ _('Modem') ]}</option>
+	<option value='serial' $selected{'TYPE'}{'serial'}>@{[ _('Serial') ]}</option>
 	<option value='pppoe' $selected{'TYPE'}{'pppoe'}>PPPoE</option>
 	<option value='pptp' $selected{'TYPE'}{'pptp'}>PPTP</option>
 	<option value='vdsl' $selected{'TYPE'}{'vdsl'}>VDSL</option>
@@ -568,12 +568,12 @@ END
 
         print <<END
         </select></td>
-        <td colspan='1' width='25%'><input type='submit' name='ACTION' value='$Lang::tr{'refresh'}'></td>
+        <td colspan='1' width='25%'><input type='submit' name='ACTION' value='@{[ _('Refresh') ]}'></td>
 END
 ;
         if ($pppsettings{'TYPE'} =~ /^(modem)$/) {
         print <<END
-            <td colspan='1' width='25%'><a href='modem.cgi'>$Lang::tr{'modem configuration'}</a></td>
+            <td colspan='1' width='25%'><a href='modem.cgi'>@{[ _('Modem Configuration') ]}</a></td>
 END
 ;
 }
@@ -584,7 +584,7 @@ END
 #       <td colspan='2' width='50%'>USB:</td>
 #       my $usb=`lsmod | cut -d ' ' -f1 | grep -E "hci"`;
 #       if ($usb eq '') {
-#               print "\t<td colspan='2' width='50%'>$Lang::tr{'not running'}</td></tr>\n";
+#               print "\t<td colspan='2' width='50%'>@{[ _('Not Running') ]}</td></tr>\n";
 #       } else {
 #               print "\t<td colspan='2' width='50%'>$usb</td></tr>\n";
 #       }
@@ -597,7 +597,7 @@ if ($pppsettings{'TYPE'}) {
                 print <<END
 
 <tr>
-        <td colspan='3' width='75%'>$Lang::tr{'interface'}:</td>
+        <td colspan='3' width='75%'>@{[ _('Interface:') ]}</td>
         <td width='25%'><select name='COMPORT' style="width: 165px">
 END
 ;
@@ -642,7 +642,7 @@ END
 	if ($pppsettings{'TYPE'} =~ /^(modem|serial)$/) {
 		print <<END;
 			<tr>
-				<td colspan='3' width='75%'>$Lang::tr{'monitor interface'}:</td>
+				<td colspan='3' width='75%'>@{[ _('Monitor Interface:') ]}</td>
 				<td width='25%'>
 					<select name="MONPORT" style="width: 165px;">
 						<option value="" $selected{'MONPORT'}{''}>---</option>
@@ -677,7 +677,7 @@ END
                 if ($pppsettings{'TYPE'} =~ /^(modem|serial)$/ ) {
                         print <<END
   <tr>
-   <td colspan='3' width='75%'>$Lang::tr{'computer to modem rate'}</td>
+   <td colspan='3' width='75%'>@{[ _('Computer to Modem Rate:') ]}</td>
          <td width='25%'><select name='DTERATE' style="width: 165px">
                 <option value='9600' $selected{'DTERATE'}{'9600'}>9600</option>
                 <option value='19200' $selected{'DTERATE'}{'19200'}>19200</option>
@@ -693,10 +693,10 @@ END
 ;
                 }
                 if ($pppsettings{'TYPE'} =~ /^(modem)$/ ) {
-                        print "<tr><td colspan='3' width='75%'>$Lang::tr{'number'}&nbsp;<img src='/blob.gif' alt='*' /></td>\n";
+                        print "<tr><td colspan='3' width='75%'>@{[ _('Number:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>\n";
                         print "<td width='25%'><input type='text' name='TELEPHONE' value='$pppsettings{'TELEPHONE'}'></td><tr>\n";
                         if ($pppsettings{'TYPE'} eq 'modem' ) {
-                                print "<tr><td colspan='3' width='75%'>$Lang::tr{'modem speaker on'}</td>\n";
+                                print "<tr><td colspan='3' width='75%'>@{[ _('Modem Speaker On:') ]}</td>\n";
                                 print "<td width='25%'><input type='checkbox' name='SPEAKER' $checked{'SPEAKER'}{'on'} /></td></tr>\n";
                         }
                 }
@@ -704,26 +704,26 @@ END
         if ($pppsettings{'TYPE'} eq 'modem') {
                 print <<END
 <tr>
-        <td colspan='3' width='75%'>$Lang::tr{'dialing mode'}</td>
+        <td colspan='3' width='75%'>@{[ _('Dialing Mode:') ]}</td>
         <td width='25%'><select name='DIALMODE' style="width: 165px">
-                <option value='T' $selected{'DIALMODE'}{'T'}>$Lang::tr{'tone'}</option>
-                <option value='P' $selected{'DIALMODE'}{'P'}>$Lang::tr{'pulse'}</option>
+                <option value='T' $selected{'DIALMODE'}{'T'}>@{[ _('Tone') ]}</option>
+                <option value='P' $selected{'DIALMODE'}{'P'}>@{[ _('Pulse') ]}</option>
         </select></td>
 </tr>
 <tr>
-        <td colspan='3' width='75%'>$Lang::tr{'optional at cmd'}&nbsp;1</td>
+        <td colspan='3' width='75%'>@{[ _('optional AT command') ]}&nbsp;1</td>
         <td width='25%'><input type='text' name='ADD_AT1' value='$pppsettings{'ADD_AT1'}'></td>
 </tr>
 <tr>
-        <td colspan='3' width='75%'>$Lang::tr{'optional at cmd'}&nbsp;2</td>
+        <td colspan='3' width='75%'>@{[ _('optional AT command') ]}&nbsp;2</td>
         <td width='25%'><input type='text' name='ADD_AT2' value='$pppsettings{'ADD_AT2'}'></td>
 </tr>
 <tr>
-        <td colspan='3' width='75%'>$Lang::tr{'optional at cmd'}&nbsp;3</td>
+        <td colspan='3' width='75%'>@{[ _('optional AT command') ]}&nbsp;3</td>
         <td width='25%'><input type='text' name='ADD_AT3' value='$pppsettings{'ADD_AT3'}'></td>
 </tr>
 <tr>
-  <td colspan='3' width='75%'>$Lang::tr{'send cr'}</td>
+  <td colspan='3' width='75%'>@{[ _('ISP Requires Carriage Return:') ]}</td>
         <td width='50%'><input type='checkbox' name='SENDCR' $checked{'SENDCR'}{'on'} /></td>
 </tr>
 END
@@ -733,29 +733,29 @@ END
 if ($pppsettings{'TYPE'} ne "qmi") {
 	print <<END
 <tr>
-        <td colspan='3' width='75%'>$Lang::tr{'idle timeout'}&nbsp;<img src='/blob.gif' alt='*' /></td>
+        <td colspan='3' width='75%'>@{[ _('Idle Timeout (mins; 0 to disable):') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
         <td width='25%'><input type='text' name='TIMEOUT' value='$pppsettings{'TIMEOUT'}' /></td>
 </tr>
  <tr>
-  <td colspan='3' width='75%'>$Lang::tr{'connection debugging'}:</td>
+  <td colspan='3' width='75%'>@{[ _('Connection Debugging:') ]}</td>
         <td width='25%'><input type='checkbox' name='DEBUG' $checked{'DEBUG'}{'on'} /></td>
  </tr>
  <tr>
   <td colspan='4' width='100%'><br></br></td></tr>
 <tr>
-        <td colspan='4' width='100%' bgcolor='$color{'color20'}'><b>$Lang::tr{'reconnection'}:</b></td>
+        <td colspan='4' width='100%' bgcolor='$color{'color20'}'><b>@{[ _('Reconnection:') ]}</b></td>
 </tr>
 <tr>
-        <td colspan='4' width='100%'><input type='radio' name='RECONNECTION' value='dialondemand' $checked{'RECONNECTION'}{'dialondemand'}>$Lang::tr{'dod'}</td>
+        <td colspan='4' width='100%'><input type='radio' name='RECONNECTION' value='dialondemand' $checked{'RECONNECTION'}{'dialondemand'}>@{[ _('Dial on Demand') ]}</td>
  </tr>
 END
 ;
 	print <<END
  <tr>
-        <td colspan='4' width='100%'><input type='radio' name='RECONNECTION' value='persistent' $checked{'RECONNECTION'}{'persistent'}>$Lang::tr{'persistent'}</td>
+        <td colspan='4' width='100%'><input type='radio' name='RECONNECTION' value='persistent' $checked{'RECONNECTION'}{'persistent'}>@{[ _('Persistent') ]}</td>
  </tr>
  <tr>
-  <td colspan='3' width='75%'>$Lang::tr{'backupprofile'}:</td>
+  <td colspan='3' width='75%'>@{[ _('In case reconnection fails, switch to profile:') ]}</td>
         <td width='25%'><select name='BACKUPPROFILE' style="width: 165px">
 END
 ;
@@ -766,15 +766,15 @@ END
         </select></td>
 </tr>
 <tr>
-        <td colspan='3' width='75%'>$Lang::tr{'dod for dns'}</td>
+        <td colspan='3' width='75%'>@{[ _('Dial on Demand for DNS:') ]}</td>
   <td width='25%'><input type='checkbox' name='DIALONDEMANDDNS' $checked{'DIALONDEMANDDNS'}{'on'} /></td>
 </tr>
 <tr>
-        <td colspan='3' width='75%'>$Lang::tr{'holdoff'}:&nbsp;<img src='/blob.gif' alt='*' /></td>
+        <td colspan='3' width='75%'>@{[ _('Holdoff Time (in seconds):') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
         <td width='25%'><input type='text' name='HOLDOFF' value='$pppsettings{'HOLDOFF'}' /></td>
 </tr>
 <tr>
-        <td colspan='3' width='75%'>$Lang::tr{'maximum retries'}&nbsp;<img src='/blob.gif' alt='*' /></td>
+        <td colspan='3' width='75%'>@{[ _('Maximum Retries:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
         <td width='25%'><input type='text' name='MAXRETRIES' value='$pppsettings{'MAXRETRIES'}' /></td>
 </tr>
 END
@@ -787,18 +787,18 @@ if ($pppsettings{'TYPE'} eq 'pptp')
 print <<END
 <tr><td colspan='4' width='100%'><br></br></td></tr>
 <tr>
-        <td colspan='4' width='100%' bgcolor='$color{'color20'}'><b>$Lang::tr{'pptp settings'}</b></td>
+        <td colspan='4' width='100%' bgcolor='$color{'color20'}'><b>@{[ _('Additional PPTP Settings:') ]}</b></td>
 </tr>
 <tr>
-        <td width='25%'>$Lang::tr{'pptp peer'}:&nbsp;<img src='/blob.gif' alt='*' /></td>
+        <td width='25%'>@{[ _('Peer:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
         <td colspan='3'><input size=50 type='text' name='PPTP_PEER' value='$pppsettings{'PPTP_PEER'}' /></td>
 </tr>
 <tr>
-        <td width='25%'>$Lang::tr{'pptp netconfig'}:&nbsp;<img src='/blob.gif' alt='*' /></td>
+        <td width='25%'>@{[ _('My Net Config:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
         <td colspan='3'><input size=50 type='text' name='PPTP_NICCFG' value='$pppsettings{'PPTP_NICCFG'}' /></td>
 </tr>
 <tr>
-        <td width='25%'>$Lang::tr{'pptp route'}:</td>
+        <td width='25%'>@{[ _('PPTP Route:') ]}</td>
         <td colspan='3'><input size=50 type='text' name='PPTP_ROUTE' value='$pppsettings{'PPTP_ROUTE'}' /></td>
 </tr>
 
@@ -811,11 +811,11 @@ if ($pppsettings{'TYPE'} =~ /^(pppoeatm|pptpatm)$/)
 
 print <<END
 <tr>
-        <td colspan='4' width='100%' bgcolor='$color{'color20'}'><b>$Lang::tr{'atm settings'}:</b></td>
+        <td colspan='4' width='100%' bgcolor='$color{'color20'}'><b>@{[ _('ATM Settings:') ]}</b></td>
 <tr>
-        <td nowrap='nowrap'>$Lang::tr{'atm device'}</td>
+        <td nowrap='nowrap'>@{[ _('Device:') ]}</td>
         <td><input type='text' size='5' name='ATM_DEV' value='$pppsettings{'ATM_DEV'}' /></td>
-        <td> $Lang::tr{'encapsulation'}:</td>
+        <td> @{[ _('Encapsulation:') ]}</td>
         <td>
                 <select name='ENCAP'>
                    <option value='0' $selected{'ENCAP'}{'0'}>LLC</option>
@@ -824,9 +824,9 @@ print <<END
         </td>
 </tr>
 <tr>
-        <td nowrap='nowrap'>$Lang::tr{'vpi number'}</td>
+        <td nowrap='nowrap'>@{[ _('VPI Number:') ]}</td>
         <td><input type='text' size='5' name='VPI' value='$pppsettings{'VPI'}' /></td>
-        <td> $Lang::tr{'vci number'}</td>
+        <td> @{[ _('VCI Number:') ]}</td>
         <td><input type='text' size='5' name='VCI' value='$pppsettings{'VCI'}' /></td>
 </tr>
 END
@@ -843,7 +843,7 @@ END
 	if ( -e '/opt/pakfire/db/installed/meta-igmpproxy'){
 print <<END
 		<tr>
-		        <td colspan='3' width='100%'><input type='radio' name='IPTV' value='enable' $checked{'IPTV'}{'enable'}>$Lang::tr{'on'}</td>
+		        <td colspan='3' width='100%'><input type='radio' name='IPTV' value='enable' $checked{'IPTV'}{'enable'}>@{[ _('on') ]}</td>
 		        <td colspan='1' rowspan='2' width='100%'><textarea name='IPTVSERVERS' cols='16' wrap='off'>
 END
 ;
@@ -852,7 +852,7 @@ print <<END
 </textarea></td>
 		</tr>
 		<tr>
-		        <td colspan='3' width='100%'><input type='radio' name='IPTV' value='disable' $checked{'IPTV'}{'disable'}>$Lang::tr{'off'}</td>
+		        <td colspan='3' width='100%'><input type='radio' name='IPTV' value='disable' $checked{'IPTV'}{'disable'}>@{[ _('Off') ]}</td>
 		</tr>
 		<tr>
 			<td>INET_VLAN</td>
@@ -883,15 +883,15 @@ if ($pppsettings{'TYPE'} eq 'pppoe' || $pppsettings{'TYPE'} eq 'pppoeatm' || $pp
 print <<END
 <tr><td colspan='4' width='100%'><br></br></td></tr>
 <tr>
-        <td colspan='4' width='100%' bgcolor='$color{'color20'}'><b>$Lang::tr{'pppoe settings'}</b></td>
+        <td colspan='4' width='100%' bgcolor='$color{'color20'}'><b>@{[ _('Additional PPPoE Settings:') ]}</b></td>
 </tr>
 <tr>
-        <td width='25%'>$Lang::tr{'service name'}</td>
+        <td width='25%'>@{[ _('Service Name:') ]}</td>
         <td colspan='2' width='50%'></td>
         <td width='25%'><input type='text' name='SERVICENAME' value='$pppsettings{'SERVICENAME'}' /></td>
 </tr>
 <tr>
-        <td width='25%'>$Lang::tr{'concentrator name'}</td>
+        <td width='25%'>@{[ _('Concentrator Name:') ]}</td>
         <td colspan='2' width='50%'></td>
         <td width='25%'><input type='text' name='CONCENTRATORNAME' value='$pppsettings{'CONCENTRATORNAME'}' /></td>
 </tr>
@@ -902,7 +902,7 @@ END
 print <<END;
 <tr><td colspan='4' width='100%'><br></br></td></tr>
 <tr>
-        <td bgcolor='$color{'color20'}' colspan='4' width='100%'><b>$Lang::tr{'authentication'}</b></td>
+        <td bgcolor='$color{'color20'}' colspan='4' width='100%'><b>@{[ _('Authentication:') ]}</b></td>
 </tr>
 END
 
@@ -911,7 +911,7 @@ if ($pppsettings{'TYPE'} eq 'qmi') {
 	print <<END;
 		<tr>
 			<td width="25%">
-				$Lang::tr{'access point name'}
+				@{[ _('Access Point Name') ]}
 				&nbsp;
 				<img src='/blob.gif' alt='*'/>
 			</td>
@@ -924,30 +924,30 @@ END
 
 print <<END
 <tr>
-        <td width='25%'>$Lang::tr{'username'}&nbsp;<img src='/blob.gif' alt='*' /></td>
+        <td width='25%'>@{[ _('Username:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
         <td width='25%'><input type='text' name='USERNAME' value='$pppsettings{'USERNAME'}' /></td>
-        <td width='25%'>$Lang::tr{'password'}&nbsp;</td>
+        <td width='25%'>@{[ _('Password:') ]}&nbsp;</td>
         <td width='25%'><input type='password' name='PASSWORD' value='$pppsettings{'PASSWORD'}' /></td>
 </tr>
 <tr>
-        <td width='25%'>$Lang::tr{'method'}</td>
+        <td width='25%'>@{[ _('Method:') ]}</td>
         <td width='25%'><select name='AUTH' style="width: 165px">
-                <option value='pap-or-chap' $selected{'AUTH'}{'pap-or-chap'}>$Lang::tr{'pap or chap'}</option>
+                <option value='pap-or-chap' $selected{'AUTH'}{'pap-or-chap'}>@{[ _('PAP or CHAP') ]}</option>
                 <option value='pap' $selected{'AUTH'}{'pap'}>PAP</option>
                 <option value='chap' $selected{'AUTH'}{'chap'}>CHAP</option>
 END
 ;
 if ($pppsettings{'TYPE'} eq 'modem') {
 print <<END
-                <option value='standard-login-script' $selected{'AUTH'}{'standard-login-script'}>$Lang::tr{'standard login script'}</option>
-                <option value='demon-login-script' $selected{'AUTH'}{'demon-login-script'}>$Lang::tr{'daemon login script'}</option>
-                <option value='other-login-script' $selected{'AUTH'}{'other-login-script'}>$Lang::tr{'other login script'}</option>
+                <option value='standard-login-script' $selected{'AUTH'}{'standard-login-script'}>@{[ _('Standard Login Script') ]}</option>
+                <option value='demon-login-script' $selected{'AUTH'}{'demon-login-script'}>@{[ _('Daemon Login Script') ]}</option>
+                <option value='other-login-script' $selected{'AUTH'}{'other-login-script'}>@{[ _('Other Login Script') ]}</option>
 END
 ;
 }
 print <<END
         </select></td>
-        <td width='25%'>$Lang::tr{'script name'}</td>
+        <td width='25%'>@{[ _('Script Name:') ]}</td>
         <td width='25%'><input type='text' name='LOGINSCRIPT' value='$pppsettings{'LOGINSCRIPT'}' /></td>
 </tr>
 <tr><td colspan='4' width='100%'><br></br></td></tr>
@@ -965,16 +965,16 @@ print <<END
 </tr>
 <tr><td colspan='4' width='100%'><br></br><hr></hr><br></br></td></tr>
 <tr>
-        <td width='25%'>$Lang::tr{'profile name'}&nbsp;<img src='/blob.gif' alt='*' /></td>
+        <td width='25%'>@{[ _('Profile Name:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
         <td width='25%'><input type='text' name='PROFILENAME' value='$pppsettings{'PROFILENAME'}'>
         <td colspan='2' width='50%'></td>
 </tr>
 <tr>
-  <td align='center' colspan='4' width='100%'><input type='submit' name='ACTION' value='$Lang::tr{'save'}'></td>
+  <td align='center' colspan='4' width='100%'><input type='submit' name='ACTION' value='@{[ _('Save') ]}'></td>
 </tr>
 <tr>
-        <td colspan='2' width='50%'>$Lang::tr{'legend'}:</td>
-        <td colspan='2' width='50%'><img src='/blob.gif' alt='*' />&nbsp;$Lang::tr{'required field'}</td>
+        <td colspan='2' width='50%'>@{[ _('Legend:') ]}</td>
+        <td colspan='2' width='50%'><img src='/blob.gif' alt='*' />&nbsp;@{[ _('Required Field') ]}</td>
 </tr>
 END
 ;
@@ -1016,7 +1016,7 @@ sub writesecrets
 
 sub initprofile
 {
-        $pppsettings{'PROFILENAME'} = $Lang::tr{'unnamed'};
+        $pppsettings{'PROFILENAME'} = _('Unnamed');
         $pppsettings{'COMPORT'} = 'ttyS0';
         $pppsettings{'MONPORT'} = '';
         $pppsettings{'DTERATE'} = 115200;

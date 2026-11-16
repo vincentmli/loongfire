@@ -73,7 +73,7 @@ my %mainsettings = ();
 ##
 # Save general settings.
 #
-if ($cgiparams{'GENERAL'} eq $Lang::tr{'save'}) {
+if ($cgiparams{'GENERAL'} eq _('Save')) {
 	# Prevent form name from been stored in conf file.
 	delete $cgiparams{'GENERAL'};
 
@@ -93,7 +93,7 @@ if ($cgiparams{'GENERAL'} eq $Lang::tr{'save'}) {
 
 	# Check if using ISP nameservers and TLS is enabled at the same time.
 	if (($cgiparams{'USE_ISP_NAMESERVERS'} eq "on") && ($cgiparams{'PROTO'} eq "TLS")) {
-		$errormessage = $Lang::tr{'dns isp nameservers and tls not allowed'}
+		$errormessage = _('ISP-assigned DNS servers and TLS cannot be used at the same time.')
 	}
 
 	# Check if there was an error.
@@ -113,7 +113,7 @@ if ($cgiparams{'GENERAL'} eq $Lang::tr{'save'}) {
 ###
 # Add / Edit entries.
 #
-if (($cgiparams{'SERVERS'} eq $Lang::tr{'save'}) || ($cgiparams{'SERVERS'} eq $Lang::tr{'update'})) {
+if (($cgiparams{'SERVERS'} eq _('Save')) || ($cgiparams{'SERVERS'} eq _('Update'))) {
 	# Hash to store the generic DNS settings.
 	my %settings = ();
 
@@ -122,25 +122,25 @@ if (($cgiparams{'SERVERS'} eq $Lang::tr{'save'}) || ($cgiparams{'SERVERS'} eq $L
 
 	# Check if an IP-address has been given.
 	if ($cgiparams{"NAMESERVER"} eq "") {
-		$errormessage = "$Lang::tr{'dns no address given'}";
+		$errormessage = _('No IP address given.');
 	}
 
 	# Check if the given DNS server is valid.
-	elsif(!&General::validip($cgiparams{"NAMESERVER"})) {
-		$errormessage = "$Lang::tr{'invalid ip'}: $cgiparams{'NAMESERVER'}";
+	elsif(!&Network::check_ip_address($cgiparams{"NAMESERVER"})) {
+		$errormessage = "@{[ _('Invalid IP Address:') ]} $cgiparams{'NAMESERVER'}";
 	}
 
 	# Check if the provided hostname is valid
 	if ($cgiparams{'TLS_HOSTNAME'} ne "") {
-		unless (&General::validfqdn($cgiparams{"TLS_HOSTNAME"})) {
-			$errormessage = "$Lang::tr{'invalid ip or hostname'}: " . &Header::escape($cgiparams{'TLS_HOSTNAME'});
+		unless (&Network::check_fqdn($cgiparams{"TLS_HOSTNAME"})) {
+			$errormessage = "@{[ _('Invalid IP Address or Hostname:') ]} " . &Header::escape($cgiparams{'TLS_HOSTNAME'});
 		}
 	}
 
 	# Check if a TLS is enabled and no TLS_HOSTNAME has benn specified.
 	if ($settings{'PROTO'} eq "TLS") {
 		unless ($cgiparams{"TLS_HOSTNAME"}) {
-			$errormessage = "$Lang::tr{'dns no tls hostname given'}";
+			$errormessage = _('No TLS hostname given.');
 		}
 	}
 
@@ -157,7 +157,7 @@ if (($cgiparams{'SERVERS'} eq $Lang::tr{'save'}) || ($cgiparams{'SERVERS'} eq $L
 		&General::readhasharray($servers_file, \%dns_servers);
 
 		# Check if we should edit an existing entry and got an ID.
-		if (($cgiparams{'SERVERS'} eq $Lang::tr{'update'}) && ($cgiparams{'ID'})) {
+		if (($cgiparams{'SERVERS'} eq _('Update')) && ($cgiparams{'ID'})) {
 			# Assin the provided id.
 			$id = $cgiparams{'ID'};
 
@@ -206,7 +206,7 @@ if (($cgiparams{'SERVERS'} eq $Lang::tr{'save'}) || ($cgiparams{'SERVERS'} eq $L
 ###
 # Toggle enable / disable.
 #
-} elsif ($cgiparams{'SERVERS'} eq $Lang::tr{'toggle enable disable'}) {
+} elsif ($cgiparams{'SERVERS'} eq _('Enable or Disable')) {
 	my %dns_servers = ();
 
 	# Only go further, if an ID has been passed.
@@ -242,7 +242,7 @@ if (($cgiparams{'SERVERS'} eq $Lang::tr{'save'}) || ($cgiparams{'SERVERS'} eq $L
 
 ## Remove entry from DNS servers list.
 #
-} elsif ($cgiparams{'SERVERS'} eq $Lang::tr{'remove'}) {
+} elsif ($cgiparams{'SERVERS'} eq _('Remove')) {
 	my %dns_servers = ();
 
 	# Read-in configfile.
@@ -262,7 +262,7 @@ if (($cgiparams{'SERVERS'} eq $Lang::tr{'save'}) || ($cgiparams{'SERVERS'} eq $L
 
 ## Handle request to check the servers.
 #
-} elsif ($cgiparams{'SERVERS'} eq $Lang::tr{'dns check servers'}) {
+} elsif ($cgiparams{'SERVERS'} eq _('Check DNS Servers')) {
 	$check_servers = 1;
 }
 
@@ -279,7 +279,7 @@ my %dns_servers = ();
 # Read-in config file.
 &General::readhasharray("$servers_file", \%dns_servers);
 
-&Header::openpage($Lang::tr{'dns title'}, 1, '');
+&Header::openpage(_('Domain Name System'), 1, '');
 
 &Header::openbigbox('100%', 'left', '', $errormessage);
 
@@ -287,14 +287,14 @@ my %dns_servers = ();
 # Error messages layout.
 #
 if ($errormessage) {
-        &Header::openbox('100%', 'left', $Lang::tr{'error messages'});
+        &Header::openbox('100%', 'left', _('Error Messages'));
         print "<class name='base'>$errormessage\n";
         print "&nbsp;</class>\n";
         &Header::closebox();
 }
 
 # Handle if a nameserver should be added or edited.
-if (($cgiparams{'SERVERS'} eq "$Lang::tr{'add'}") || ($cgiparams{'SERVERS'} eq "$Lang::tr{'edit'}")) {
+if (($cgiparams{'SERVERS'} eq _('Add')) || ($cgiparams{'SERVERS'} eq _('Edit'))) {
 	# Display the sub page.
 	&show_add_edit_nameserver();
 
@@ -340,14 +340,14 @@ $selected{'PROTO'}{$settings{'PROTO'}} = "selected='selected'";
 # General DNS-Servers sektion.
 #
 sub show_general_dns_configuration () {
-	&Header::openbox('100%', 'center', "$Lang::tr{'dns configuration'}");
+	&Header::openbox('100%', 'center', _('DNS Configuration'));
 
 	print <<END;
 	<form method='post' action='$ENV{'SCRIPT_NAME'}'>
 		<table width="100%">
 			<tr>
 				<td width="33%">
-					$Lang::tr{'dns use isp assigned nameservers'}
+					@{[ _('Use ISP-Assigned DNS Servers') ]}
 				</td>
 
 				<td>
@@ -363,7 +363,7 @@ sub show_general_dns_configuration () {
 
 			<tr>
 				<td width="33%">
-					$Lang::tr{'dns use protocol for dns queries'}
+					@{[ _('Protocol for DNS Queries') ]}
 				</td>
 
 				<td>
@@ -383,7 +383,7 @@ sub show_general_dns_configuration () {
 
 			<tr>
 				<td width="33%">
-					$Lang::tr{'dns enable safe-search'}
+					@{[ _('Enable Safe Search') ]}
 				</td>
 
 				<td>
@@ -393,7 +393,7 @@ sub show_general_dns_configuration () {
 
 			<tr>
 				<td width="33%">
-					&raquo; $Lang::tr{'dns enable safe-search youtube'}
+					&raquo; @{[ _('Include YouTube in Safe Search') ]}
 				</td>
 
 				<td>
@@ -409,7 +409,7 @@ sub show_general_dns_configuration () {
 
 			<tr>
 				<td colspan="2" align="right">
-					<input type="submit" name="GENERAL" value="$Lang::tr{'save'}">
+					<input type="submit" name="GENERAL" value="@{[ _('Save') ]}">
 				</td>
 			</tr>
 		</table>
@@ -423,7 +423,7 @@ END
 # Section to display the configured and used DNS servers.
 #
 sub show_nameservers () {
-	&Header::openbox('100%', 'center', "$Lang::tr{'dns servers'}");
+	&Header::openbox('100%', 'center', _('DNS Servers'));
 
 	my $dns_status_string;
 	my $dns_status_col;
@@ -436,24 +436,24 @@ sub show_nameservers () {
 	my $dns_status_ret = &check_nameserver("127.0.0.1", "$dns_test_server", "UDP", undef, "+timeout=5", "+retry=0");
 
 	if ($dns_status_ret eq "2") {
-		$dns_status_string = "$Lang::tr{'working'}";
+		$dns_status_string = _('Working');
 		$dns_status_col = "${Header::colourgreen}";
 		$dns_working = 1;
 	} else {
-		$dns_status_string = "$Lang::tr{'broken'}";
+		$dns_status_string = _('Broken', 'DNS');
 		$dns_status_col = "${Header::colourred}";
 	}
 
 	# Show if we are running in recursor mode
 	if (scalar %dns_servers == 0) {
-		$dns_status_string .= " - $Lang::tr{'dns recursor mode'}";
+		$dns_status_string .= " - @{[ _('Recursor Mode') ]}";
 	}
 
 	print <<END;
 		<table width='100%'>
 			<tr>
 				<td>
-					<strong>$Lang::tr{'status'}:&nbsp;</strong>
+					<strong>@{[ _('Status:') ]}&nbsp;</strong>
 					<strong><font color='$dns_status_col'>$dns_status_string</font></strong>
 				</td>
 			</tr>
@@ -466,14 +466,14 @@ END
 	# Loop through the array which stores the files.
 	foreach my $file (@ISP_nameserver_files) {
 		# Grab the address of the nameserver.
-		my $address = &General::grab_address_from_file($file);
+		my $address = &Network::grab_address_from_file($file);
 
 		# Check if we got an address.
 		if ($address) {
 			# Add the address to the hash of nameservers.
 			$dns_servers{$id} = [ "$address", "none",
 				($settings{'USE_ISP_NAMESERVERS'} eq "on") ? "enabled" : "disabled",
-				"$Lang::tr{'dns isp assigned nameserver'}" ];
+				_('ISP-Assigned DNS Server') ];
 
 			# Increase id by one.
 			$id++;
@@ -493,19 +493,19 @@ END
 		<table class="tbl" width='100%'>
 			<tr>
 				<td align="center">
-					<strong>$Lang::tr{'nameserver'}</strong>
+					<strong>@{[ _('Nameserver') ]}</strong>
 				</td>
 
 				<td align="center">
-					<strong>$Lang::tr{'country'}</strong>
+					<strong>@{[ _('Country') ]}</strong>
 				</td>
 
 				<td align="center">
-					<strong>$Lang::tr{'rdns'}</strong>
+					<strong>@{[ _('rDNS') ]}</strong>
 				</td>
 
 				<td align="center">
-					<strong>$Lang::tr{'remark'}</strong>
+					<strong>@{[ _('Remark') ]}</strong>
 				</td>
 END
 
@@ -513,7 +513,7 @@ END
 		if ($check_servers) {
 			print <<END;
 				<td align="center">
-					<strong>$Lang::tr{'status'}</strong>
+					<strong>@{[ _('Status') ]}</strong>
 				</td>
 END
 		}
@@ -521,7 +521,7 @@ END
 		print <<END;
 
 				<td align="center" colspan="3">
-					<strong>$Lang::tr{'action'}</strong>
+					<strong>@{[ _('Action') ]}</strong>
 				</td>
 			</tr>
 END
@@ -551,9 +551,9 @@ END
 				}
 
 				if ($enabled eq 'enabled') {
-					$gif='on.gif'; $toggle='off'; $gdesc=$Lang::tr{'click to disable'};
+					$gif='on.gif'; $toggle='off'; $gdesc=_('Enabled (click to disable)');
 				} else {
-					$gif='off.gif'; $toggle='on'; $gdesc=$Lang::tr{'click to enable'};
+					$gif='off.gif'; $toggle='on'; $gdesc=_('Disabled (click to enable)');
 				}
 
 				my $status;
@@ -567,29 +567,29 @@ END
 				}
 
 				if (!defined $status) {
-					$status_short = "$Lang::tr{'disabled'}";
+					$status_short = _('Disabled');
 
 				# DNSSEC Not supported
 				} elsif ($status eq 0) {
-					$status_short = "$Lang::tr{'broken'}";
-					$status_message = $Lang::tr{'dnssec not supported'};
+					$status_short = _('Broken', 'DNS');
+					$status_message = _('DNSSEC Not supported');
 					$status_colour = ${Header::colourred};
 
 				# DNSSEC Aware
 				} elsif ($status eq 1) {
-					$status_short = "$Lang::tr{'not validating'}";
-					$status_message = $Lang::tr{'dnssec aware'};
+					$status_short = _('Not validating');
+					$status_message = _('DNSSEC Aware');
 					$status_colour = ${Header::colourblack};
 
 				# DNSSEC Validating
 				} elsif ($status eq 2) {
-					$status_short = "$Lang::tr{'ok'}";
-					$status_message = $Lang::tr{'dnssec validating'};
+					$status_short = _('OK');
+					$status_message = _('DNSSEC Validating');
 					$status_colour = ${Header::colourgreen};
 
 				# Error
 				} else {
-					$status_short = "$Lang::tr{'error'}";
+					$status_short = _('Error');
 					$status_message = $status;
 					$status_colour = ${Header::colourred};
 				}
@@ -606,7 +606,7 @@ END
 					$rdns = gethostbyaddr($iaddr, AF_INET);
 				}
 
-				if (!$rdns) { $rdns = $Lang::tr{'ptr lookup failed'}; }
+				if (!$rdns) { $rdns = _('Reverse Lookup Failed'); }
 
 				# Mark ISP name servers as disabled
 				if ($id <= 2 && $enabled eq "disabled") {
@@ -652,26 +652,26 @@ END
 print <<END;
 					<td align='center' width='5%' $col>
 						<form method='post' name='frma$id' action='$ENV{'SCRIPT_NAME'}'>
-							<input type='image' name='$Lang::tr{'toggle enable disable'}' src='/images/$gif' title='$gdesc' alt='$gdesc' />
+							<input type='image' name='@{[ _('Enable or Disable') ]}' src='/images/$gif' title='$gdesc' alt='$gdesc' />
 							<input type='hidden' name='ID' value='$id' />
 							<input type='hidden' name='ENABLE' value='$toggle' />
-							<input type='hidden' name='SERVERS' value='$Lang::tr{'toggle enable disable'}' />
+							<input type='hidden' name='SERVERS' value='@{[ _('Enable or Disable') ]}' />
 						</form>
 					</td>
 
 					<td align='center' width='5%' $col>
 						<form method='post' name='frmb$id' action='$ENV{'SCRIPT_NAME'}'>
-							<input type='image' name='$Lang::tr{'edit'}' src='/images/edit.gif' title='$Lang::tr{'edit'}' alt='$Lang::tr{'edit'}' />
+							<input type='image' name='@{[ _('Edit') ]}' src='/images/edit.gif' title='@{[ _('Edit') ]}' alt='@{[ _('Edit') ]}' />
 							<input type='hidden' name='ID' value='$id' />
-							<input type='hidden' name='SERVERS' value='$Lang::tr{'edit'}' />
+							<input type='hidden' name='SERVERS' value='@{[ _('Edit') ]}' />
 						</form>
 					</td>
 
 					<td align='center' width='5%' $col>
 						<form method='post' name='frmc$id' action='$ENV{'SCRIPT_NAME'}'>
-							<input type='image' name='$Lang::tr{'remove'}' src='/images/delete.gif' title='$Lang::tr{'remove'}' alt='$Lang::tr{'remove'}' />
+							<input type='image' name='@{[ _('Remove') ]}' src='/images/delete.gif' title='@{[ _('Remove') ]}' alt='@{[ _('Remove') ]}' />
 							<input type='hidden' name='ID' value='$id' />
-							<input type='hidden' name='SERVERS' value='$Lang::tr{'remove'}' />
+							<input type='hidden' name='SERVERS' value='@{[ _('Remove') ]}' />
 						</form>
 					</td>
 END
@@ -701,15 +701,15 @@ END
 		if ($show_legend) {
 print <<END;
 			<tr>
-				<td class='boldbase'>&nbsp; <b>$Lang::tr{'legend'}:</b></td>
-				<td>&nbsp; <img src='/images/on.gif' alt='$Lang::tr{'click to disable'}' /></td>
-				<td class='base'>$Lang::tr{'click to disable'}</td>
-				<td>&nbsp; &nbsp; <img src='/images/off.gif' alt='$Lang::tr{'click to enable'}' /></td>
-				<td class='base'>$Lang::tr{'click to enable'}</td>
-				<td>&nbsp; &nbsp; <img src='/images/edit.gif' alt='$Lang::tr{'edit'}' /></td>
-				<td class='base'>$Lang::tr{'edit'}</td>
-				<td>&nbsp; &nbsp; <img src='/images/delete.gif' alt='$Lang::tr{'remove'}' /></td>
-				<td class='base'>$Lang::tr{'remove'}</td>
+				<td class='boldbase'>&nbsp; <b>@{[ _('Legend:') ]}</b></td>
+				<td>&nbsp; <img src='/images/on.gif' alt='@{[ _('Enabled (click to disable)') ]}' /></td>
+				<td class='base'>@{[ _('Enabled (click to disable)') ]}</td>
+				<td>&nbsp; &nbsp; <img src='/images/off.gif' alt='@{[ _('Disabled (click to enable)') ]}' /></td>
+				<td class='base'>@{[ _('Disabled (click to enable)') ]}</td>
+				<td>&nbsp; &nbsp; <img src='/images/edit.gif' alt='@{[ _('Edit') ]}' /></td>
+				<td class='base'>@{[ _('Edit') ]}</td>
+				<td>&nbsp; &nbsp; <img src='/images/delete.gif' alt='@{[ _('Remove') ]}' /></td>
+				<td class='base'>@{[ _('Remove') ]}</td>
 			</tr>
 END
 ;
@@ -718,8 +718,8 @@ print <<END;
 			<tr>
 				<form method="post" action="$ENV{'SCRIPT_NAME'}">
 					<td colspan="9" align="right">
-						<input type="submit" name="SERVERS" value="$Lang::tr{'add'}">
-						<input type="submit" name="SERVERS" value="$Lang::tr{'dns check servers'}">
+						<input type="submit" name="SERVERS" value="@{[ _('Add') ]}">
+						<input type="submit" name="SERVERS" value="@{[ _('Check DNS Servers') ]}">
 					</td>
 				</form>
 			</tr>
@@ -731,7 +731,7 @@ END
 		<table width="100%">
 			<tr>
 				<form method="post" action="$ENV{'SCRIPT_NAME'}">
-					<td colspan="6" align="right"><input type="submit" name="SERVERS" value="$Lang::tr{'add'}"></td>
+					<td colspan="6" align="right"><input type="submit" name="SERVERS" value="@{[ _('Add') ]}"></td>
 				</form>
 			</tr>
 		</table>
@@ -747,14 +747,14 @@ END
 sub show_add_edit_nameserver() {
 	print "<form method='post' action='$ENV{'SCRIPT_NAME'}'>\n";
 
-	my $buttontext = $Lang::tr{'save'};
+	my $buttontext = _('Save');
 	my $dnssec_checked;
 	my $dot_checked;
-	if ($cgiparams{'SERVERS'} eq $Lang::tr{'edit'}) {
-		&Header::openbox('100%', 'left', $Lang::tr{'dnsforward edit an entry'});
+	if ($cgiparams{'SERVERS'} eq _('Edit')) {
+		&Header::openbox('100%', 'left', _('Edit an Existing Entry'));
 
 		# Update button text for upate the existing entry.
-		$buttontext = $Lang::tr{'update'};
+		$buttontext = _('Update');
 
 		# Add hidden input for sending ID.
 		print"<input type='hidden' name='ID' value='$cgiparams{'ID'}'>\n";
@@ -767,7 +767,7 @@ sub show_add_edit_nameserver() {
 			$cgiparams{'REMARK'} = &Header::escape($dns_servers{$cgiparams{'ID'}}[3]);
 		}
 	} else {
-		&Header::openbox('100%', 'left', $Lang::tr{'dnsforward add a new entry'});
+		&Header::openbox('100%', 'left', _('Add a New Entry'));
 	}
 
 	my $tls_required_image;
@@ -783,19 +783,19 @@ sub show_add_edit_nameserver() {
 print <<END
 	<table width='100%'>
 		<tr>
-			<td width='20%' class='base'>$Lang::tr{'ip address'}:&nbsp;<img src='/blob.gif' alt='*' /></td>
+			<td width='20%' class='base'>@{[ _('IP Address:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
 			<td><input type='text' name='NAMESERVER' value='$cgiparams{"NAMESERVER"}' size='24' /></td>
 		</tr>
 
 
 		<tr>
-			<td width='20%' class='base'>$Lang::tr{'dns tls hostname'}:&nbsp;$tls_required_image</td>
+			<td width='20%' class='base'>@{[ _('TLS Hostname:') ]}&nbsp;$tls_required_image</td>
 			<td><input type='text' name='TLS_HOSTNAME' value='$cgiparams{'TLS_HOSTNAME'}' size='24'></td>
 		</tr>
 
 
 		<tr>
-			<td width ='20%' class='base'>$Lang::tr{'remark'}:</td>
+			<td width ='20%' class='base'>@{[ _('Remark:') ]}</td>
 			<td><input type='text' name='REMARK' value='$cgiparams{'REMARK'}' size='40' maxlength='50' /></td>
 		</tr>
 	</table>
@@ -805,10 +805,10 @@ print <<END
 
 	<table width='100%'>
 		<tr>
-			<td class='base' width='55%'><img src='/blob.gif' alt ='*' align='top' />&nbsp;$Lang::tr{'required field'}</td>
+			<td class='base' width='55%'><img src='/blob.gif' alt ='*' align='top' />&nbsp;@{[ _('Required Field') ]}</td>
 			<td width='40%' align='right'>
 				<input type="submit" name="SERVERS" value="$buttontext">
-				<input type="submit" name="SERVERS" value="$Lang::tr{'back'}">
+				<input type="submit" name="SERVERS" value="@{[ _('Back') ]}">
 			</td>
 		</tr>
 	</table>
@@ -852,7 +852,7 @@ sub check_nameserver($$$$$) {
 
 	# Check if the system is online.
 	unless (&red_is_active()) {
-		return "$Lang::tr{'system is offline'}";
+		return _('The system is offline.');
 	}
 
 	# Default values.
@@ -874,7 +874,7 @@ sub check_nameserver($$$$$) {
 			# Add TLS hostname to the command.
 			push(@command, "+tls-hostname=$tls_hostname");
 		} else {
-			return "$Lang::tr{'dns no tls hostname given'}";
+			return _('No TLS hostname given.');
 		}
 	}
 
@@ -884,10 +884,8 @@ sub check_nameserver($$$$$) {
 	# Add nameserver to the command array.
 	push(@command, "\@$nameserver");
 
-	# Connect to STDOUT and STDERR.
-	push(@command, "2>&1");
-
-        my @output = qx(@command);
+	# Execute the command and collect STDOUT and STDERR.
+	my @output = &General::system_output(@command);
         my $output = join("", @output);
 
 	my $status = 0;

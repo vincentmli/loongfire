@@ -78,12 +78,12 @@ my %dma=();
 
 
 #If we have a disabled file and the proxy is off, we don't need to check anything, exit!
-if((! -f $proxyenabled || $proxylog eq $Lang::tr{'stopped'}) && -f "${General::swroot}/accounting/disabled"){
+if((! -f $proxyenabled || $proxylog eq _('STOPPED')) && -f "${General::swroot}/accounting/disabled"){
 	&ACCT::logger($settings{'LOG'}," Proxy or proxylogging disabled - exiting with no data collection\n");
 	exit 0;
 }
 #If proxy was turned off within last hour, we need to check missing minutes and write a disabled file
-if ((! -f $proxyenabled || $proxylog eq $Lang::tr{'stopped'}) && ! -f "${General::swroot}/accounting/disabled"){
+if ((! -f $proxyenabled || $proxylog eq _('STOPPED')) && ! -f "${General::swroot}/accounting/disabled"){
 	$checktime = (time-$max);
 	open (FH,">${General::swroot}/accounting/disabled");
 	close (FH);
@@ -91,7 +91,7 @@ if ((! -f $proxyenabled || $proxylog eq $Lang::tr{'stopped'}) && ! -f "${General
 }
 
 #If proxy is on, we are doing a normal run. maybe we had a disabled file, so delete it here
-if (-f $proxyenabled && $proxylog eq $Lang::tr{'running'}){
+if (-f $proxyenabled && $proxylog eq _('RUNNING')){
 	#check if we are running again after the was shutdown and reenabled
 	if (-f "${General::swroot}/accounting/disabled"){
 		unlink("${General::swroot}/accounting/disabled");
@@ -148,16 +148,16 @@ if (-f $proxyenabled && $proxylog eq $Lang::tr{'running'}){
 
 sub checkproxy{
 	if(-f "${General::swroot}/proxy/enable"){
-		$proxysrv=$Lang::tr{'running'};
+		$proxysrv=_('RUNNING');
 	}else{
-		$proxysrv=$Lang::tr{'stopped'};
+		$proxysrv=_('STOPPED');
 	}
 	my $srce = "${General::swroot}/proxy/squid.conf";
 	my $string1 = 'access\.log';
 	open(FH, $srce);
 	while(my $line = <FH>) {
 		if($line =~ m/$string1/) {
-			$proxylog=$Lang::tr{'running'};
+			$proxylog=_('RUNNING');
 		}
 	}
 	close FH;

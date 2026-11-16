@@ -172,7 +172,7 @@ if (&Header::green_used() && $netsettings{'GREEN_DEV'}) {
 }
 
 my $blue_cidr = "";
-if (&Header::blue_used() && $netsettings{'BLUE_DEV'}) {
+if (&Network::is_zone_available("blue") && $netsettings{'BLUE_DEV'}) {
 	$blue_cidr = &Network::normalize_network("$netsettings{'BLUE_NETADDRESS'}\/$netsettings{'BLUE_NETMASK'}");
 }
 
@@ -271,7 +271,7 @@ $proxysettings{'IDENT_USER_ACL'} = 'positive';
 $proxysettings{'ENABLE_FILTER'} = 'off';
 $proxysettings{'ENABLE_UPDXLRATOR'} = 'off';
 
-$ncsa_buttontext = $Lang::tr{'advproxy NCSA create user'};
+$ncsa_buttontext = _('Create User');
 
 &Header::getcgihash(\%proxysettings);
 
@@ -280,22 +280,22 @@ if ($proxysettings{'THROTTLING_GREEN_HOST'}  eq 0) {$proxysettings{'THROTTLING_G
 if ($proxysettings{'THROTTLING_BLUE_TOTAL'}  eq 0) {$proxysettings{'THROTTLING_BLUE_TOTAL'}  = 'unlimited';}
 if ($proxysettings{'THROTTLING_BLUE_HOST'}   eq 0) {$proxysettings{'THROTTLING_BLUE_HOST'}   = 'unlimited';}
 
-if ($proxysettings{'ACTION'} eq $Lang::tr{'advproxy NCSA user management'})
+if ($proxysettings{'ACTION'} eq _('User Management'))
 {
 	$proxysettings{'NCSA_EDIT_MODE'} = 'yes';
 }
 
-if ($proxysettings{'ACTION'} eq $Lang::tr{'add'})
+if ($proxysettings{'ACTION'} eq _('Add'))
 {
 	$proxysettings{'NCSA_EDIT_MODE'} = 'yes';
 	if (length($proxysettings{'NCSA_PASS'}) < $proxysettings{'NCSA_MIN_PASS_LEN'}) {
-		$errormessage = $Lang::tr{'advproxy errmsg password length 1'}.$proxysettings{'NCSA_MIN_PASS_LEN'}.$Lang::tr{'advproxy errmsg password length 2'};
+		$errormessage = sprintf(_('Password must have at least %d characters'), $proxysettings{'NCSA_MIN_PASS_LEN'});
 	}
 	if (!($proxysettings{'NCSA_PASS'} eq $proxysettings{'NCSA_PASS_CONFIRM'})) {
-		$errormessage = $Lang::tr{'advproxy errmsg passwords different'};
+		$errormessage = _('Passwords don\'t match');
 	}
 	if ($proxysettings{'NCSA_USERNAME'} eq '') {
-		$errormessage = $Lang::tr{'advproxy errmsg no username'};
+		$errormessage = _('Username cannot be empty');
 	}
 	if (!$errormessage) {
 		$proxysettings{'NCSA_USERNAME'} =~ tr/A-Z/a-z/;
@@ -307,7 +307,7 @@ if ($proxysettings{'ACTION'} eq $Lang::tr{'add'})
 	$proxysettings{'NCSA_PASS_CONFIRM'} = '';
 }
 
-if ($proxysettings{'ACTION'} eq $Lang::tr{'remove'})
+if ($proxysettings{'ACTION'} eq _('Remove'))
 {
 	$proxysettings{'NCSA_EDIT_MODE'} = 'yes';
 	&deluser($proxysettings{'ID'});
@@ -317,10 +317,10 @@ $checked{'ENABLE_UPDXLRATOR'}{'off'} = '';
 $checked{'ENABLE_UPDXLRATOR'}{'on'} = '';
 $checked{'ENABLE_UPDXLRATOR'}{$proxysettings{'ENABLE_UPDXLRATOR'}} = "checked='checked'";
 
-if ($proxysettings{'ACTION'} eq $Lang::tr{'edit'})
+if ($proxysettings{'ACTION'} eq _('Edit'))
 {
 	$proxysettings{'NCSA_EDIT_MODE'} = 'yes';
-	$ncsa_buttontext = $Lang::tr{'advproxy NCSA update user'};
+	$ncsa_buttontext = _('Update User');
 	@temp = split(/:/,$proxysettings{'ID'});
 	$proxysettings{'NCSA_USERNAME'} = $temp[0];
 	$proxysettings{'NCSA_GROUP'} = $temp[1];
@@ -328,42 +328,42 @@ if ($proxysettings{'ACTION'} eq $Lang::tr{'edit'})
 	$proxysettings{'NCSA_PASS_CONFIRM'} = $proxysettings{'NCSA_PASS'};
 }
 
-if (($proxysettings{'ACTION'} eq $Lang::tr{'save'}) || ($proxysettings{'ACTION'} eq $Lang::tr{'advproxy save and restart'}) || ($proxysettings{'ACTION'} eq $Lang::tr{'proxy reconfigure'}))
+if (($proxysettings{'ACTION'} eq _('Save')) || ($proxysettings{'ACTION'} eq _('Save and Restart')) || ($proxysettings{'ACTION'} eq _('Save and Reload')))
 {
 	if ($proxysettings{'ENABLE'} !~ /^(on|off)$/ ||
 	    $proxysettings{'TRANSPARENT'} !~ /^(on|off)$/ ||
 	    $proxysettings{'ENABLE_BLUE'} !~ /^(on|off)$/ ||
 	    $proxysettings{'TRANSPARENT_BLUE'} !~ /^(on|off)$/ ) {
-		$errormessage = $Lang::tr{'invalid input'};
+		$errormessage = _('Invalid Input');
 		goto ERROR;
 	}
 	if($proxysettings{'CACHE_MEM'} > $proxysettings{'CACHE_SIZE'} && $proxysettings{'CACHE_SIZE'} > 0){
-		$errormessage = $Lang::tr{'advproxy errmsg cache'}." ".$proxysettings{'CACHE_MEM'}." > ".$proxysettings{'CACHE_SIZE'};
+		$errormessage = _('The RAM cache size is greater than the hard disk cache size:')." ".$proxysettings{'CACHE_MEM'}." > ".$proxysettings{'CACHE_SIZE'};
 		goto ERROR;
 	}
 
-	if (!(&General::validport($proxysettings{'PROXY_PORT'})))
+	if (!(&Network::check_port($proxysettings{'PROXY_PORT'})))
 	{
-		$errormessage = $Lang::tr{'advproxy errmsg invalid proxy port'};
+		$errormessage = _('Invalid Proxy Port');
 		goto ERROR;
 	}
-	if (!(&General::validport($proxysettings{'TRANSPARENT_PORT'})))
+	if (!(&Network::check_port($proxysettings{'TRANSPARENT_PORT'})))
 	{
-		$errormessage = $Lang::tr{'advproxy errmsg invalid proxy port'};
+		$errormessage = _('Invalid Proxy Port');
 		goto ERROR;
 	}
 	if ($proxysettings{'PROXY_PORT'} eq $proxysettings{'TRANSPARENT_PORT'}) {
-		$errormessage = $Lang::tr{'advproxy errmsg proxy ports equal'};
+		$errormessage = _('The proxy port and the transparent port cannot be equal.');
 		goto ERROR;
 	}
 	if (!($proxysettings{'UPSTREAM_PROXY'} eq ''))
 	{
 		my @temp = split(/:/,$proxysettings{'UPSTREAM_PROXY'});
-		if (!(&General::validip($temp[0])))
+		if (!(&Network::check_ip_address($temp[0])))
 		{
-			if (!(&General::validdomainname($temp[0])))
+			if (!(&Network::check_domainname($temp[0])))
 			{
-				$errormessage = $Lang::tr{'advproxy errmsg invalid upstream proxy'};
+				$errormessage = _('Invalid Upstream Proxy IP/Hostname');
 				goto ERROR;
 			}
 		}
@@ -373,19 +373,19 @@ if (($proxysettings{'ACTION'} eq $Lang::tr{'save'}) || ($proxysettings{'ACTION'}
 	{
 		if (!($proxysettings{'CACHE_SIZE'} eq '0'))
 		{
-			$errormessage = $Lang::tr{'advproxy errmsg hdd cache size'};
+			$errormessage = _('Invalid Value for Hard Disk Cache Size (min 10 MB required)');
 			goto ERROR;
 		}
 	}
 	if (!($proxysettings{'FILEDESCRIPTORS'} =~ /^\d+/) ||
 		($proxysettings{'FILEDESCRIPTORS'} < 1) || ($proxysettings{'FILEDESCRIPTORS'} > 1048576))
 	{
-		$errormessage = $Lang::tr{'proxy errmsg filedescriptors'};
+		$errormessage = _('Wrong Amount of File Descriptors');
 		goto ERROR;
 	}
 	if (!($proxysettings{'CACHE_MEM'} =~ /^\d+/))
 	{
-		$errormessage = $Lang::tr{'advproxy errmsg mem cache size'};
+		$errormessage = _('Invalid Value for Memory Cache Size');
 		goto ERROR;
 	}
 	my @free = &General::system_output("/usr/bin/free");
@@ -396,41 +396,41 @@ if (($proxysettings{'ACTION'} eq $Lang::tr{'save'}) || ($proxysettings{'ACTION'}
 	}
 	if (!($proxysettings{'MAX_SIZE'} =~ /^\d+/))
 	{
-		$errormessage = $Lang::tr{'invalid maximum object size'};
+		$errormessage = _('Invalid maximum object size.');
 		goto ERROR;
 	}
 	if (!($proxysettings{'MIN_SIZE'} =~ /^\d+/))
 	{
-		$errormessage = $Lang::tr{'invalid minimum object size'};
+		$errormessage = _('Invalid minimum object size.');
 		goto ERROR;
 	}
 	if (!($proxysettings{'MAX_OUTGOING_SIZE'} =~ /^\d+/))
 	{
-		$errormessage = $Lang::tr{'invalid maximum outgoing size'};
+		$errormessage = _('Invalid maximum outgoing size.');
 		goto ERROR;
 	}
 	if (!($proxysettings{'TIME_TO_HOUR'}.$proxysettings{'TIME_TO_MINUTE'} gt $proxysettings{'TIME_FROM_HOUR'}.$proxysettings{'TIME_FROM_MINUTE'}))
 	{
-		$errormessage = $Lang::tr{'advproxy errmsg time restriction'};
+		$errormessage = _('Invalid Time Restriction');
 		goto ERROR;
 	}
 	if (!($proxysettings{'MAX_INCOMING_SIZE'} =~ /^\d+/))
 	{
-		$errormessage = $Lang::tr{'invalid maximum incoming size'};
+		$errormessage = _('Invalid maximum incoming size.');
 		goto ERROR;
 	}
 	if (($proxysettings{'ASNBL_FASTFLUX_DETECTION'} eq 'on') || ($proxysettings{'ASNBL_SELECANN_DETECTION'} eq 'on'))
 	{
 		if (-z $proxysettings{'ASNBL_FASTFLUX_THRESHOLD'}) {
-			$errormessage = $Lang::tr{'advproxy fastflux no threshold given'};
+			$errormessage = _('No threshold was given for fast flux detection');
 			goto ERROR;
 		}
 		if (! looks_like_number($proxysettings{'ASNBL_FASTFLUX_THRESHOLD'})) {
-			$errormessage = $Lang::tr{'advproxy fastflux threshold invalid'};
+			$errormessage = _('Supplied fast flux detection threshold is invalid');
 			goto ERROR;
 		}
 		if (($proxysettings{'ASNBL_FASTFLUX_THRESHOLD'} < 2) || ($proxysettings{'ASNBL_FASTFLUX_THRESHOLD'} > 10)) {
-			$errormessage = $Lang::tr{'advproxy fastflux threshold out of bounds'};
+			$errormessage = _('Supplied fast flux detection threshold is out of bounds');
 			goto ERROR;
 		}
 	}
@@ -445,13 +445,13 @@ if (($proxysettings{'ACTION'} eq $Lang::tr{'save'}) || ($proxysettings{'ACTION'}
 				if ((($proxysettings{'ENABLE'} eq 'off') || ($proxysettings{'TRANSPARENT'} eq 'on')) &&
 					(($proxysettings{'ENABLE_BLUE'} eq 'off') || ($proxysettings{'TRANSPARENT_BLUE'} eq 'on')))
 				{
-					$errormessage = $Lang::tr{'advproxy errmsg non-transparent proxy required'};
+					$errormessage = _('Web proxy must be running in non-transparent mode for authentication');
 					goto ERROR;
 				}
 			} else {
 				if (($proxysettings{'ENABLE'} eq 'off') || ($proxysettings{'TRANSPARENT'} eq 'on'))
 				{
-					$errormessage = $Lang::tr{'advproxy errmsg non-transparent proxy required'};
+					$errormessage = _('Web proxy must be running in non-transparent mode for authentication');
 					goto ERROR;
 				}
 			}
@@ -459,27 +459,27 @@ if (($proxysettings{'ACTION'} eq $Lang::tr{'save'}) || ($proxysettings{'ACTION'}
 		if ((!($proxysettings{'AUTH_MAX_USERIP'} eq '')) &&
 			((!($proxysettings{'AUTH_MAX_USERIP'} =~ /^\d+/)) || ($proxysettings{'AUTH_MAX_USERIP'} < 1) || ($proxysettings{'AUTH_MAX_USERIP'} > 255)))
 		{
-			$errormessage = $Lang::tr{'advproxy errmsg max userip'};
+			$errormessage = _('Invalid number of IP addresses per user');
 			goto ERROR;
 		}
 		if (!($proxysettings{'AUTH_CACHE_TTL'} =~ /^\d+/))
 		{
-			$errormessage = $Lang::tr{'advproxy errmsg auth cache ttl'};
+			$errormessage = _('Invalid Value for Authentication Cache TTL');
 			goto ERROR;
 		}
 		if (!($proxysettings{'AUTH_IPCACHE_TTL'} =~ /^\d+/))
 		{
-			$errormessage = $Lang::tr{'advproxy errmsg auth ipcache ttl'};
+			$errormessage = _('Invalid Value for User/IP Cache TTL');
 			goto ERROR;
 		}
 		if ((!($proxysettings{'AUTH_MAX_USERIP'} eq '')) && ($proxysettings{'AUTH_IPCACHE_TTL'} eq '0'))
 		{
-			$errormessage = $Lang::tr{'advproxy errmsg auth ipcache may not be null'};
+			$errormessage = _('Authentication cache TTL may not be 0 when using IP address limits');
 			goto ERROR;
 		}
 		if ((!($proxysettings{'AUTH_CHILDREN'} =~ /^\d+/)) || ($proxysettings{'AUTH_CHILDREN'} < 1) || ($proxysettings{'AUTH_CHILDREN'} > 255))
 		{
-			$errormessage = $Lang::tr{'advproxy errmsg auth children'};
+			$errormessage = _('Invalid Number of Authentication Processes');
 			goto ERROR;
 		}
 	}
@@ -487,7 +487,7 @@ if (($proxysettings{'ACTION'} eq $Lang::tr{'save'}) || ($proxysettings{'ACTION'}
 	{
 		if ((!($proxysettings{'NCSA_MIN_PASS_LEN'} =~ /^\d+/)) || ($proxysettings{'NCSA_MIN_PASS_LEN'} < 1) || ($proxysettings{'NCSA_MIN_PASS_LEN'} > 255))
 		{
-			$errormessage = $Lang::tr{'advproxy errmsg password length'};
+			$errormessage = _('Invalid Value for Password Length');
 			goto ERROR;
 		}
 	}
@@ -495,7 +495,7 @@ if (($proxysettings{'ACTION'} eq $Lang::tr{'save'}) || ($proxysettings{'ACTION'}
 	{
 		if ((!($proxysettings{'IDENT_TIMEOUT'} =~ /^\d+/)) || ($proxysettings{'IDENT_TIMEOUT'} < 1))
 		{
-			$errormessage = $Lang::tr{'advproxy errmsg ident timeout'};
+			$errormessage = _('Invalid Ident Timeout');
 			goto ERROR;
 		}
 	}
@@ -503,46 +503,46 @@ if (($proxysettings{'ACTION'} eq $Lang::tr{'save'}) || ($proxysettings{'ACTION'}
 	{
 		if ($proxysettings{'LDAP_BASEDN'} eq '')
 		{
-			$errormessage = $Lang::tr{'advproxy errmsg ldap base dn'};
+			$errormessage = _('LDAP Base DN Required');
 			goto ERROR;
 		}
-		if (!&General::validip($proxysettings{'LDAP_SERVER'}))
+		if (!&Network::check_ip_address($proxysettings{'LDAP_SERVER'}))
 		{
-			if (!&General::validdomainname($proxysettings{'LDAP_SERVER'}))
+			if (!&Network::check_domainname($proxysettings{'LDAP_SERVER'}))
 			{
-				$errormessage = $Lang::tr{'advproxy errmsg ldap server'};
+				$errormessage = _('Invalid IP Address/Hostname for LDAP Server');
 				goto ERROR;
 			}
 		}
-		if (!&General::validport($proxysettings{'LDAP_PORT'}))
+		if (!&Network::check_port($proxysettings{'LDAP_PORT'}))
 		{
-			$errormessage = $Lang::tr{'advproxy errmsg ldap port'};
+			$errormessage = _('Invalid LDAP Port Number');
 			goto ERROR;
 		}
 		if (($proxysettings{'LDAP_TYPE'} eq 'ADS') || ($proxysettings{'LDAP_TYPE'} eq 'NDS'))
 		{
 			if (($proxysettings{'LDAP_BINDDN_USER'} eq '') || ($proxysettings{'LDAP_BINDDN_PASS'} eq ''))
 			{
-				$errormessage = $Lang::tr{'advproxy errmsg ldap bind dn'};
+				$errormessage = _('LDAP bind DN username and password required');
 				goto ERROR;
 			}
 		}
 	}
 	if ($proxysettings{'AUTH_METHOD'} eq 'radius')
 	{
-		if (!&General::validip($proxysettings{'RADIUS_SERVER'}))
+		if (!&Network::check_ip_address($proxysettings{'RADIUS_SERVER'}))
 		{
-			$errormessage = $Lang::tr{'advproxy errmsg radius server'};
+			$errormessage = _('Invalid IP Address for RADIUS Server');
 			goto ERROR;
 		}
-		if (!&General::validport($proxysettings{'RADIUS_PORT'}))
+		if (!&Network::check_port($proxysettings{'RADIUS_PORT'}))
 		{
-			$errormessage = $Lang::tr{'advproxy errmsg radius port'};
+			$errormessage = _('Invalid RADIUS Port Number');
 			goto ERROR;
 		}
 		if ($proxysettings{'RADIUS_SECRET'} eq '')
 		{
-			$errormessage = $Lang::tr{'advproxy errmsg radius secret'};
+			$errormessage = _('RADIUS Shared Secret Required');
 			goto ERROR;
 		}
 	}
@@ -555,7 +555,7 @@ if (($proxysettings{'ACTION'} eq $Lang::tr{'save'}) || ($proxysettings{'ACTION'}
 	if ($proxysettings{'UPSTREAM_USER'} eq 'PASS')  {$proxy1=$proxy2='PASS'; $proxysettings{'UPSTREAM_PASSWORD'} = '';}
 	if (($proxy1 ne $proxy2))
 	{
-		$errormessage = $Lang::tr{'advproxy errmsg invalid upstream proxy username or password setting'};
+		$errormessage = _('Invalid upstream proxy username or password setting');
 		goto ERROR;
 	}
 
@@ -666,8 +666,8 @@ ERROR:
 		if ($proxysettings{'TRANSPARENT_BLUE'} eq 'on' && $proxysettings{'ENABLE_BLUE'} eq 'on') {
 			&General::system('/usr/bin/touch', "${General::swroot}/proxy/transparent_blue"); }
 
-		if ($proxysettings{'ACTION'} eq $Lang::tr{'advproxy save and restart'}) { &General::system('/usr/local/bin/squidctrl', 'restart'); }
-		if ($proxysettings{'ACTION'} eq $Lang::tr{'proxy reconfigure'}) { &General::system('/usr/local/bin/squidctrl', 'reconfigure'); }
+		if ($proxysettings{'ACTION'} eq _('Save and Restart')) { &General::system('/usr/local/bin/squidctrl', 'restart'); }
+		if ($proxysettings{'ACTION'} eq _('Save and Reload')) { &General::system('/usr/local/bin/squidctrl', 'reconfigure'); }
 
 		# Check if the suricata_proxy_ports_changed flag has been set.
 		if ($suricata_proxy_ports_changed) {
@@ -680,7 +680,7 @@ ERROR:
   }
 }
 
-if ($proxysettings{'ACTION'} eq $Lang::tr{'advproxy clear cache'})
+if ($proxysettings{'ACTION'} eq _('Clear Cache'))
 {
 	&General::system('/usr/local/bin/squidctrl', 'flush');
 }
@@ -892,12 +892,12 @@ $checked{'ENABLE_UPDXLRATOR'}{'off'} = '';
 $checked{'ENABLE_UPDXLRATOR'}{'on'} = '';
 $checked{'ENABLE_UPDXLRATOR'}{$proxysettings{'ENABLE_UPDXLRATOR'}} = "checked='checked'";
 
-&Header::openpage($Lang::tr{'advproxy advanced web proxy configuration'}, 1, '');
+&Header::openpage(_('Advanced Web Proxy Configuration'), 1, '');
 
 &Header::openbigbox('100%', 'left', '', $errormessage);
 
 if ($errormessage) {
-	&Header::openbox('100%', 'left', $Lang::tr{'error messages'});
+	&Header::openbox('100%', 'left', _('Error Messages'));
 	print "<font class='base'>$errormessage&nbsp;</font>\n";
 	&Header::closebox();
 }
@@ -908,7 +908,7 @@ if ($squidversion[0] =~ /^Squid\sCache:\sVersion\s/i)
 	$squidversion[0] =~ s/^\s+//g;
 	$squidversion[0] =~ s/\s+$//g;
 } else {
-	$squidversion[0] = $Lang::tr{'advproxy unknown'};
+	$squidversion[0] = _('Unknown');
 }
 
 # ===================================================================
@@ -919,36 +919,36 @@ unless ($proxysettings{'NCSA_EDIT_MODE'} eq 'yes') {
 
 print "<form method='post' action='$ENV{'SCRIPT_NAME'}'>\n";
 
-&Header::openbox('100%', 'left', "$Lang::tr{'advproxy advanced web proxy'}");
+&Header::openbox('100%', 'left', _('Advanced Web Proxy'));
 
 print <<END
 <table width='100%'>
 <tr>
-	<td colspan='4' class='base'><b>$Lang::tr{'advproxy common settings'}</b></td>
+	<td colspan='4' class='base'><b>@{[ _('Common Settings') ]}</b></td>
 </tr>
 <tr>
-	<td width='25%' class='base'>$Lang::tr{'advproxy enabled on'} <font color="$Header::colourgreen">Green</font>:</td>
+	<td width='25%' class='base'>@{[ _('Enabled On') ]} <font color="$Header::colourgreen">Green</font>:</td>
 	<td width='20%'><input type='checkbox' name='ENABLE' $checked{'ENABLE'}{'on'} /></td>
-	<td width='25%' class='base'>$Lang::tr{'advproxy proxy port'}:&nbsp;<img src='/blob.gif' alt='*' /></td>
+	<td width='25%' class='base'>@{[ _('Proxy Port:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
 	<td width='30%'><input type='text' name='PROXY_PORT' value='$proxysettings{'PROXY_PORT'}' size='5' /></td>
 </tr>
 <tr>
-	<td class='base'>$Lang::tr{'advproxy transparent on'} <font color="$Header::colourgreen">Green</font>:</td>
+	<td class='base'>@{[ _('Transparent On') ]} <font color="$Header::colourgreen">Green</font>:</td>
 	<td><input type='checkbox' name='TRANSPARENT' $checked{'TRANSPARENT'}{'on'} /></td>
-	<td width='25%' class='base'>$Lang::tr{'advproxy proxy port transparent'}:&nbsp;<img src='/blob.gif' alt='*' /></td>
+	<td width='25%' class='base'>@{[ _('Transparent Port:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
 	<td width='30%'><input type='text' name='TRANSPARENT_PORT' value='$proxysettings{'TRANSPARENT_PORT'}' size='5' /></td>
 </tr>
 <tr>
 END
 ;
 if ($netsettings{'BLUE_DEV'}) {
-	print "<td class='base'>$Lang::tr{'advproxy enabled on'} <font color='$Header::colourblue'>Blue</font>:</td>";
+	print "<td class='base'>@{[ _('Enabled On') ]} <font color='$Header::colourblue'>Blue</font>:</td>";
 	print "<td><input type='checkbox' name='ENABLE_BLUE' $checked{'ENABLE_BLUE'}{'on'} /></td>";
 } else {
 	print "<td colspan='2'>&nbsp;</td>";
 }
 print <<END
-	<td class='base'>$Lang::tr{'advproxy visible hostname'}:</td>
+	<td class='base'>@{[ _('Visible Hostname:') ]}</td>
 	<td><input type='text' name='VISIBLE_HOSTNAME'
 		value='@{[ &Header::escape($proxysettings{'VISIBLE_HOSTNAME'}) ]}' /></td>
 </tr>
@@ -956,13 +956,13 @@ print <<END
 END
 ;
 if ($netsettings{'BLUE_DEV'}) {
-	print "<td class='base'>$Lang::tr{'advproxy transparent on'} <font color='$Header::colourblue'>Blue</font>:</td>";
+	print "<td class='base'>@{[ _('Transparent On') ]} <font color='$Header::colourblue'>Blue</font>:</td>";
 	print "<td><input type='checkbox' name='TRANSPARENT_BLUE' $checked{'TRANSPARENT_BLUE'}{'on'} /></td>";
 } else {
 	print "<td colspan='2'>&nbsp;</td>";
 }
 print <<END
-	<td class='base'>$Lang::tr{'advproxy error language'}:</td>
+	<td class='base'>@{[ _('Error Messages Language:') ]}</td>
 	<td class='base'>
 	<select name='ERR_LANGUAGE'>
 END
@@ -980,10 +980,10 @@ print <<END
 <tr>
 	<td>&nbsp;</td>
 	<td>&nbsp;</td>
-	<td class='base'>$Lang::tr{'advproxy error design'}:</td>
+	<td class='base'>@{[ _('Error Messages Design:') ]}</td>
 	<td class='base'><select name='ERR_DESIGN'>
 		<option value='ipfire' $selected{'ERR_DESIGN'}{'ipfire'}>IPFire</option>
-		<option value='squid' $selected{'ERR_DESIGN'}{'squid'}>$Lang::tr{'advproxy standard'}</option>
+		<option value='squid' $selected{'ERR_DESIGN'}{'squid'}>@{[ _('Standard') ]}</option>
 	</select></td>
 </tr>
 </table>
@@ -991,39 +991,39 @@ print <<END
 <table width='100%'>
 END
 ;
-print "<td class='base'><a href='/cgi-bin/urlfilter.cgi'><b>".$Lang::tr{'advproxy url filter'}."</a></b><br />";
-print $Lang::tr{'advproxy enabled'}."<input type='checkbox' name='ENABLE_FILTER' ".$checked{'ENABLE_FILTER'}{'on'}." /><br />";
+print "<td class='base'><a href='/cgi-bin/urlfilter.cgi'><b>"._('URL Filter')."</a></b><br />";
+print _('Enabled')."<input type='checkbox' name='ENABLE_FILTER' ".$checked{'ENABLE_FILTER'}{'on'}." /><br />";
 print "</td>";
-print "<td class='base'><a href='/cgi-bin/updatexlrator.cgi'><b>".$Lang::tr{'advproxy update accelerator'}."</a></b><br />";
-print $Lang::tr{'advproxy enabled'}."<input type='checkbox' name='ENABLE_UPDXLRATOR' ".$checked{'ENABLE_UPDXLRATOR'}{'on'}." /><br />";
+print "<td class='base'><a href='/cgi-bin/updatexlrator.cgi'><b>"._('Update Accelerator')."</a></b><br />";
+print _('Enabled')."<input type='checkbox' name='ENABLE_UPDXLRATOR' ".$checked{'ENABLE_UPDXLRATOR'}{'on'}." /><br />";
 print "</td></tr>";
 print <<END
 </table>
 <hr size='1'>
 <table width='100%'>
 <tr>
-	<td colspan='4' class='base'><b>$Lang::tr{'advproxy upstream proxy'}</b></td>
+	<td colspan='4' class='base'><b>@{[ _('Upstream Proxy') ]}</b></td>
 </tr>
 <tr>
-	<td width='25%' class='base'>$Lang::tr{'advproxy via forwarding'}:</td>
+	<td width='25%' class='base'>@{[ _('Proxy Address Forwarding:') ]}</td>
 	<td width='20%'><input type='checkbox' name='FORWARD_VIA' $checked{'FORWARD_VIA'}{'on'} /></td>
-	<td width='25%' class='base'>$Lang::tr{'advproxy upstream proxy host:port'}:</td>
+	<td width='25%' class='base'>@{[ _('Upstream Proxy (host:port):') ]}</td>
 	<td width='30%'><input type='text' name='UPSTREAM_PROXY' value='$proxysettings{'UPSTREAM_PROXY'}' /></td>
 </tr>
 <tr>
-	<td class='base'>$Lang::tr{'advproxy client IP forwarding'}:</td>
+	<td class='base'>@{[ _('Client IP Address Forwarding:') ]}</td>
 	<td><input type='checkbox' name='FORWARD_IPADDRESS' $checked{'FORWARD_IPADDRESS'}{'on'} /></td>
-	<td class='base'>$Lang::tr{'advproxy upstream username'}:</td>
+	<td class='base'>@{[ _('Upstream Username:') ]}</td>
 	<td><input type='text' name='UPSTREAM_USER' value='$proxysettings{'UPSTREAM_USER'}' /></td>
 </tr>
 <tr>
-	<td class='base'>$Lang::tr{'advproxy username forwarding'}:</td>
+	<td class='base'>@{[ _('Username Forwarding:') ]}</td>
 	<td><input type='checkbox' name='FORWARD_USERNAME' $checked{'FORWARD_USERNAME'}{'on'} /></td>
-	<td class='base'>$Lang::tr{'advproxy upstream password'}:</td>
+	<td class='base'>@{[ _('Upstream Password:') ]}</td>
 	<td><input type='password' name='UPSTREAM_PASSWORD' value='$proxysettings{'UPSTREAM_PASSWORD'}' /></td>
 </tr>
 <tr>
-	<td class='base'>$Lang::tr{'advproxy no connection auth'}:</td>
+	<td class='base'>@{[ _('No Connection Oriented Authentication Forwarding:') ]}</td>
 	<td><input type='checkbox' name='NO_CONNECTION_AUTH' $checked{'NO_CONNECTION_AUTH'}{'on'} /></td>
 	<td>&nbsp;</td>
 	<td>&nbsp;</td>
@@ -1032,37 +1032,37 @@ print <<END
 <hr size='1'>
 <table width='100%'>
 <tr>
-	<td colspan='4' class='base'><b>$Lang::tr{'advproxy log settings'}</b></td>
+	<td colspan='4' class='base'><b>@{[ _('Log Settings') ]}</b></td>
 </tr>
 <tr>
-	<td width='25%' class='base'>$Lang::tr{'advproxy log enabled'}:</td>
+	<td width='25%' class='base'>@{[ _('Log Enabled:') ]}</td>
 	<td width='20%'><input type='checkbox' name='LOGGING' $checked{'LOGGING'}{'on'} /></td>
-	<td width='25%'class='base'>$Lang::tr{'advproxy log query'}:</td>
+	<td width='25%'class='base'>@{[ _('Log Query Terms:') ]}</td>
 	<td width='30%'><input type='checkbox' name='LOGQUERY' $checked{'LOGQUERY'}{'on'} /></td>
 </tr>
 <tr>
 	<td>&nbsp;</td>
 	<td>&nbsp;</td>
-	<td class='base'>$Lang::tr{'advproxy log useragent'}:</td>
+	<td class='base'>@{[ _('Log User Agents:') ]}</td>
 	<td><input type='checkbox' name='LOGUSERAGENT' $checked{'LOGUSERAGENT'}{'on'} /></td>
 </tr>
 </table>
 <hr size='1'>
 <table width='100%'>
 <tr>
-	<td colspan='4'><b>$Lang::tr{'advproxy cache management'}</b></td>
+	<td colspan='4'><b>@{[ _('Cache Management') ]}</b></td>
 </tr>
 <tr>
-	<td class='base'><a href='/cgi-bin/cachemgr.cgi' target='_blank'>$Lang::tr{'proxy cachemgr'}:</td>
+	<td class='base'><a href='/cgi-bin/cachemgr.cgi' target='_blank'>@{[ _('Activate Cache Manager:') ]}</td>
 	<td><input type='checkbox' name='CACHEMGR' $checked{'CACHEMGR'}{'on'} /></td>
-	<td class='base'>$Lang::tr{'advproxy admin mail'}:</td>
+	<td class='base'>@{[ _('Cache Administrator Email:') ]}</td>
 	<td><input type='text' name='ADMIN_MAIL_ADDRESS'
 		value='@{[ &Header::escape($proxysettings{'ADMIN_MAIL_ADDRESS'}) ]}' /></td>
 </tr>
 <tr>
-	<td class='base'>$Lang::tr{'proxy filedescriptors'}:&nbsp;<img src='/blob.gif' alt='*' /></td>
+	<td class='base'>@{[ _('Amount of File Descriptors:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
 	<td><input type='text' name='FILEDESCRIPTORS' value='$proxysettings{'FILEDESCRIPTORS'}' size='5' /></td>
-	<td class='base'>$Lang::tr{'proxy admin password'}:</td>
+	<td class='base'>@{[ _('Cache Administrator Password:') ]}</td>
 	<td><input type='text' name='ADMIN_PASSWORD'
 		value='@{[ &Header::escape($proxysettings{'ADMIN_PASSWORD'}) ]}' /></td>
 </tr>
@@ -1070,19 +1070,19 @@ print <<END
 	<td width='25%'></td> <td width='20%'> </td><td width='25%'> </td><td width='30%'></td>
 </tr>
 <tr>
-	<td class='base'>$Lang::tr{'advproxy ram cache size'}:&nbsp;<img src='/blob.gif' alt='*' /></td>
+	<td class='base'>@{[ _('Memory Cache Size (MB):') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
 	<td><input type='text' name='CACHE_MEM' value='$proxysettings{'CACHE_MEM'}' size='5' /></td>
-	<td class='base'>$Lang::tr{'advproxy hdd cache size'}:&nbsp;<img src='/blob.gif' alt='*' /></td>
+	<td class='base'>@{[ _('Hard Disk Cache Size (MB):') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
 	<td><input type='text' name='CACHE_SIZE' value='$proxysettings{'CACHE_SIZE'}' size='5' /></td>
 </tr>
 <tr>
-	<td class='base'>$Lang::tr{'advproxy min size'}:&nbsp;<img src='/blob.gif' alt='*' /></td>
+	<td class='base'>@{[ _('Min Object Size (KB):') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
 	<td><input type='text' name='MIN_SIZE' value='$proxysettings{'MIN_SIZE'}' size='5' /></td>
-	<td class='base'>$Lang::tr{'advproxy max size'}:&nbsp;<img src='/blob.gif' alt='*' /></td>
+	<td class='base'>@{[ _('Max Object Size (KB):') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
 	<td><input type='text' name='MAX_SIZE' value='$proxysettings{'MAX_SIZE'}' size='5' /></td>
 </tr>
 <tr>
-	<td class='base'>$Lang::tr{'advproxy number of L1 dirs'}:</td>
+	<td class='base'>@{[ _('Number of Level-1 Subdirectories:') ]}</td>
 	<td class='base'><select name='L1_DIRS'>
 		<option value='16'  $selected{'L1_DIRS'}{'16'}>16</option>
 		<option value='32'  $selected{'L1_DIRS'}{'32'}>32</option>
@@ -1096,7 +1096,7 @@ print <<END
 				<!-- intentionally left empty -->
 			</tr>
 			<tr>
-			<td>$Lang::tr{'advproxy no cache sites'}:</td>
+			<td>@{[ _('Do not cache these domains (one per line):') ]}</td>
 			</tr>
 			<tr>
 				<!-- intentionally left empty -->
@@ -1118,7 +1118,7 @@ print <<END
 	</td>
 </tr>
 <tr>
-	<td class='base'>$Lang::tr{'advproxy memory replacement policy'}:</td>
+	<td class='base'>@{[ _('Memory Replacement Policy:') ]}</td>
 	<td class='base'><select name='MEM_POLICY'>
 		<option value='LRU' $selected{'MEM_POLICY'}{'LRU'}>LRU</option>
 		<option value='heap LFUDA' $selected{'MEM_POLICY'}{'heap LFUDA'}>heap LFUDA</option>
@@ -1127,7 +1127,7 @@ print <<END
 	</select></td>
 </tr>
 <tr>
-	<td class='base'>$Lang::tr{'advproxy cache replacement policy'}:</td>
+	<td class='base'>@{[ _('Cache Replacement Policy:') ]}</td>
 	<td class='base'><select name='CACHE_POLICY'>
 		<option value='LRU' $selected{'CACHE_POLICY'}{'LRU'}>LRU</option>
 		<option value='heap LFUDA' $selected{'CACHE_POLICY'}{'heap LFUDA'}>heap LFUDA</option>
@@ -1139,25 +1139,25 @@ print <<END
 	<td colspan='2'>&nbsp;</td>
 </tr>
 <tr>
-	<td class='base'>$Lang::tr{'advproxy offline mode'}:</td>
+	<td class='base'>@{[ _('Enable Offline Mode:') ]}</td>
 	<td><input type='checkbox' name='OFFLINE_MODE' $checked{'OFFLINE_MODE'}{'on'} /></td>
 </tr>
 <tr>
-	<td class='base'>$Lang::tr{'advproxy cache-digest'}:</td>
+	<td class='base'>@{[ _('Enable Cache-Digest Generation:') ]}</td>
         <td><input type='checkbox' name='CACHE_DIGESTS' $checked{'CACHE_DIGESTS'}{'on'} /></td>
 </tr>
 </table>
 <hr size='1'>
 <table width='100%'>
 <tr>
-	<td colspan='4'><b>$Lang::tr{'advproxy destination ports'}</b></td>
+	<td colspan='4'><b>@{[ _('Destination Ports') ]}</b></td>
 </tr>
 <tr>
 	<td width='25%' align='center'></td> <td width='20%' align='center'></td><td width='25%' align='center'></td><td width='30%' align='center'></td>
 </tr>
 <tr>
-	<td colspan='2' class='base'>$Lang::tr{'advproxy standard ports'}:&nbsp;<img src='/blob.gif' alt='*' /></td>
-	<td colspan='2' class='base'>$Lang::tr{'advproxy ssl ports'}:&nbsp;<img src='/blob.gif' alt='*' /></td>
+	<td colspan='2' class='base'>@{[ _('Allowed Standard Ports (one per line):') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
+	<td colspan='2' class='base'>@{[ _('Allowed SSL Ports (one per line):') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
 </tr>
 <tr>
 	<td colspan='2'><textarea name='PORTS_SAFE' cols='32' rows='6' wrap='off'>
@@ -1179,13 +1179,13 @@ print <<END
 <hr size='1'>
 <table width='100%'>
 <tr>
-	<td colspan='4'><b>$Lang::tr{'advproxy network based access'}</b></td>
+	<td colspan='4'><b>@{[ _('Network Based Access Control') ]}</b></td>
 </tr>
 <tr>
 	<td width='25%'></td> <td width='20%'> </td><td width='25%'> </td><td width='30%'></td>
 </tr>
 <tr>
-	<td colspan='4' class='base'>$Lang::tr{'advproxy allowed subnets'}:&nbsp;<img src='/blob.gif' alt='*' /></td>
+	<td colspan='4' class='base'>@{[ _('Allowed Subnets (one per line):') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
 </tr>
 <tr>
 	<td colspan='2' rowspan='4'><textarea name='SRC_SUBNETS' cols='32' rows='3' wrap='off'>
@@ -1198,7 +1198,7 @@ if (!$proxysettings{'SRC_SUBNETS'})
 		print "$green_cidr\n";
 	}
 
-	if (&Header::blue_used()) {
+	if (&Network::is_zone_available("blue")) {
 		print "$blue_cidr\n";
 	}
 } else { print $proxysettings{'SRC_SUBNETS'}; }
@@ -1208,7 +1208,7 @@ print <<END
 END
 ;
 
-$line = $Lang::tr{'advproxy no internal proxy on green'};
+$line = _('Disable internal proxy access to GREEN from other subnets');
 $line =~ s/Green/<font color="$Header::colourgreen">Green<\/font>/i;
 print "<td class='base'>$line:</td>\n";
 print <<END
@@ -1217,7 +1217,7 @@ print <<END
 END
 ;
 if ($netsettings{'BLUE_DEV'}) {
-	$line = $Lang::tr{'advproxy no internal proxy on blue'};
+	$line = _('Disable internal proxy access from BLUE to other subnets');
 	$line =~ s/Blue/<font color="$Header::colourblue">Blue<\/font>/i;
 	print "<tr>\n";
 	print "<td class='base'>$line:</td>\n";
@@ -1240,8 +1240,8 @@ print <<END
 	<td width='25%'></td> <td width='20%'> </td><td width='25%'> </td><td width='30%'></td>
 </tr>
 <tr>
-	<td colspan='2' class='base'>$Lang::tr{'advproxy unrestricted ip clients'}:</td>
-	<td colspan='2' class='base'>$Lang::tr{'advproxy unrestricted mac clients'}:</td>
+	<td colspan='2' class='base'>@{[ _('Unrestricted IP Addresses (one per line):') ]}</td>
+	<td colspan='2' class='base'>@{[ _('Unrestricted MAC Addresses (one per line):') ]}</td>
 </tr>
 <tr>
 	<td colspan='2'><textarea name='SRC_UNRESTRICTED_IP' cols='32' rows='3' wrap='off'>
@@ -1267,8 +1267,8 @@ print <<END
 	<td width='25%'></td> <td width='20%'> </td><td width='25%'> </td><td width='30%'></td>
 </tr>
 <tr>
-	<td colspan='2' class='base'>$Lang::tr{'advproxy banned ip clients'}:</td>
-	<td colspan='2' class='base'>$Lang::tr{'advproxy banned mac clients'}:</td>
+	<td colspan='2' class='base'>@{[ _('Banned IP Addresses (one per line):') ]}</td>
+	<td colspan='2' class='base'>@{[ _('Banned MAC Addresses (one per line):') ]}</td>
 </tr>
 <tr>
 	<td colspan='2'><textarea name='SRC_BANNED_IP' cols='32' rows='3' wrap='off'>
@@ -1302,7 +1302,7 @@ if (-e $cre_enabled) { print <<END
 <table width='100%'>
 
 <tr>
-	<td colspan='4'><b>$Lang::tr{'advproxy classroom extensions'}</b> $Lang::tr{'advproxy enabled'}:<input type='checkbox' name='CLASSROOM_EXT' $checked{'CLASSROOM_EXT'}{'on'} /></td>
+	<td colspan='4'><b>@{[ _('Classroom Extensions') ]}</b> @{[ _('Enabled:') ]}<input type='checkbox' name='CLASSROOM_EXT' $checked{'CLASSROOM_EXT'}{'on'} /></td>
 </tr>
 <tr>
 	<td width='25%'></td> <td width='20%'> </td><td width='25%'> </td><td width='30%'></td>
@@ -1313,12 +1313,12 @@ END
 ;
 if ($proxysettings{'CLASSROOM_EXT'} eq 'on'){
 print <<END
-	<td class='base'>$Lang::tr{'advproxy supervisor password'}:</td>
+	<td class='base'>@{[ _('Supervisor Password:') ]}</td>
 	<td><input type='password' name='SUPERVISOR_PASSWORD' value='$proxysettings{'SUPERVISOR_PASSWORD'}' size='12' /></td>
 </tr>
 <tr>
-	<td colspan='2' class='base'>$Lang::tr{'advproxy cre group definitions'}:</td>
-	<td colspan='2' class='base'>$Lang::tr{'advproxy cre supervisors'}:</td>
+	<td colspan='2' class='base'>@{[ _('Classroom Group Definitions:') ]}</td>
+	<td colspan='2' class='base'>@{[ _('Supervisor IP Addresses (one per line):') ]}</td>
 END
 ;
 }
@@ -1363,14 +1363,14 @@ END
 print <<END
 <table width='100%'>
 <tr>
-	<td colspan='4'><b>$Lang::tr{'advproxy wpad title'}</b></td>
+	<td colspan='4'><b>@{[ _('Web Proxy Auto-Discovery Protocol (WPAD) / Proxy Auto-Config (PAC)') ]}</b></td>
 </tr>
 <tr>
 	<td width='25%'></td> <td width='20%'> </td><td width='25%'> </td><td width='30%'></td>
 </tr>
 <tr>
-	<td colspan='2' class='base'>$Lang::tr{'advproxy wpad label dst_noproxy_ip'}:</td>
-	<td colspan='2' class='base'>$Lang::tr{'advproxy wpad label dst_noproxy_url'}:</td>
+	<td colspan='2' class='base'>@{[ _('Excluded IP Subnets (one per line):') ]}</td>
+	<td colspan='2' class='base'>@{[ _('Excluded URLs (one per line):') ]}</td>
 </tr>
 <tr>
 	<td colspan='2'><textarea name='DST_NOPROXY_IP' cols='32' rows='3' wrap='off'>
@@ -1392,14 +1392,14 @@ print <<END
 </textarea></td>
 </tr>
 <tr>
-	<td colspan='2' class='base'>$Lang::tr{'advproxy wpad example dst_noproxy_ip'}</td>
-	<td colspan='2' class='base'>$Lang::tr{'advproxy wpad example dst_noproxy_url'}</td>
+	<td colspan='2' class='base'>@{[ _('e.g. 192.168.2.0/255.255.255.0') ]}</td>
+	<td colspan='2' class='base'>@{[ _('e.g. *.ipfire.org*') ]}</td>
 </tr>
 <tr>
 	<td colspan="4">&nbsp;</td>
 </tr>
 <tr>
-	<td colspan="4">$Lang::tr{'advproxy wpad view pac'}: <a href="http://$ENV{SERVER_ADDR}:81/wpad.dat" target="_blank">http://$ENV{SERVER_ADDR}:81/wpad.dat</a></td>
+	<td colspan="4">@{[ _('Open PAC File:') ]} <a href="http://$ENV{SERVER_ADDR}:81/wpad.dat" target="_blank">http://$ENV{SERVER_ADDR}:81/wpad.dat</a></td>
 </tr>
 <tr>
 	<td colspan="4">&nbsp;</td>
@@ -1417,30 +1417,30 @@ print <<END
 
 <table width='100%'>
 <tr>
-	<td colspan='4'><b>$Lang::tr{'advproxy time restrictions'}</b></td>
+	<td colspan='4'><b>@{[ _('Time Restrictions') ]}</b></td>
 </tr>
 <table width='100%'>
 <tr>
-	<td width='2%'>$Lang::tr{'advproxy access'}</td>
+	<td width='2%'>@{[ _('Access') ]}</td>
 	<td width='1%'>&nbsp;</td>
-	<td width='2%' align='center'>$Lang::tr{'advproxy monday'}</td>
-	<td width='2%' align='center'>$Lang::tr{'advproxy tuesday'}</td>
-	<td width='2%' align='center'>$Lang::tr{'advproxy wednesday'}</td>
-	<td width='2%' align='center'>$Lang::tr{'advproxy thursday'}</td>
-	<td width='2%' align='center'>$Lang::tr{'advproxy friday'}</td>
-	<td width='2%' align='center'>$Lang::tr{'advproxy saturday'}</td>
-	<td width='2%' align='center'>$Lang::tr{'advproxy sunday'}</td>
+	<td width='2%' align='center'>@{[ _('Mon') ]}</td>
+	<td width='2%' align='center'>@{[ _('Tue') ]}</td>
+	<td width='2%' align='center'>@{[ _('Wed') ]}</td>
+	<td width='2%' align='center'>@{[ _('Thu') ]}</td>
+	<td width='2%' align='center'>@{[ _('Fri') ]}</td>
+	<td width='2%' align='center'>@{[ _('Sat') ]}</td>
+	<td width='2%' align='center'>@{[ _('Sun') ]}</td>
 	<td width='1%'>&nbsp;&nbsp;</td>
-	<td width='7%' colspan=3>$Lang::tr{'advproxy from'}</td>
+	<td width='7%' colspan=3>@{[ _('From', 'time') ]}</td>
 	<td width='1%'>&nbsp;</td>
-	<td width='7%' colspan=3>$Lang::tr{'advproxy to'}</td>
+	<td width='7%' colspan=3>@{[ _('To', 'time') ]}</td>
 	<td>&nbsp;</td>
 </tr>
 <tr>
 	<td class='base'>
 	<select name='TIME_ACCESS_MODE'>
-	<option value='allow' $selected{'TIME_ACCESS_MODE'}{'allow'}>$Lang::tr{'advproxy mode allow'}</option>
-	<option value='deny'  $selected{'TIME_ACCESS_MODE'}{'deny'}>$Lang::tr{'advproxy mode deny'}</option>
+	<option value='allow' $selected{'TIME_ACCESS_MODE'}{'allow'}>@{[ _('Allow') ]}</option>
+	<option value='deny'  $selected{'TIME_ACCESS_MODE'}{'deny'}>@{[ _('Deny') ]}</option>
 	</select>
 	</td>
 	<td>&nbsp;</td>
@@ -1504,22 +1504,22 @@ print <<END
 <hr size='1'>
 <table width='100%'>
 <tr>
-	<td colspan='4'><b>$Lang::tr{'advproxy transfer limits'}</b></td>
+	<td colspan='4'><b>@{[ _('Transfer Limits') ]}</b></td>
 </tr>
 <tr>
-	<td width='25%' class='base'>$Lang::tr{'advproxy max download size'}:&nbsp;<img src='/blob.gif' alt='*' /></td>
+	<td width='25%' class='base'>@{[ _('Max Download Size (KB):') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
 	<td width='20%'><input type='text' name='MAX_INCOMING_SIZE' value='$proxysettings{'MAX_INCOMING_SIZE'}' size='5' /></td>
-	<td width='25%' class='base'>$Lang::tr{'advproxy max upload size'}:&nbsp;<img src='/blob.gif' alt='*' /></td>
+	<td width='25%' class='base'>@{[ _('Max Upload Size (KB):') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
 	<td width='30%'><input type='text' name='MAX_OUTGOING_SIZE' value='$proxysettings{'MAX_OUTGOING_SIZE'}' size='5' /></td>
 </tr>
 </table>
 <hr size='1'>
 <table width='100%'>
 <tr>
-	<td colspan='4'><b>$Lang::tr{'advproxy download throttling'}</b></td>
+	<td colspan='4'><b>@{[ _('Download Throttling') ]}</b></td>
 </tr>
 <tr>
-	<td width='25%' class='base'>$Lang::tr{'advproxy throttling total on'} <font color="$Header::colourgreen">Green</font>:</td>
+	<td width='25%' class='base'>@{[ _('Overall Limit On') ]} <font color="$Header::colourgreen">Green</font>:</td>
 	<td width='20%' class='base'>
 	<select name='THROTTLING_GREEN_TOTAL'>
 END
@@ -1538,10 +1538,10 @@ foreach (@throttle_limits) {
 }
 
 print <<END
-	<option value='0' $selected{'THROTTLING_GREEN_TOTAL'}{'unlimited'}>$Lang::tr{'advproxy throttling unlimited'}</option>\n";
+	<option value='0' $selected{'THROTTLING_GREEN_TOTAL'}{'unlimited'}>@{[ _('Unlimited') ]}</option>\n";
 	</select>
 	</td>
-	<td width='25%' class='base'>$Lang::tr{'advproxy throttling per host on'} <font color="$Header::colourgreen">Green</font>:</td>
+	<td width='25%' class='base'>@{[ sprintf(_('Limit per Host on %s:'), qq{<font color="$Header::colourgreen">Green</font>}) ]}</td>
 	<td width='30%' class='base'>
 	<select name='THROTTLING_GREEN_HOST'>
 END
@@ -1552,7 +1552,7 @@ foreach (@throttle_limits) {
 }
 
 print <<END
-	<option value='0' $selected{'THROTTLING_GREEN_HOST'}{'unlimited'}>$Lang::tr{'advproxy throttling unlimited'}</option>\n";
+	<option value='0' $selected{'THROTTLING_GREEN_HOST'}{'unlimited'}>@{[ _('Unlimited') ]}</option>\n";
 	</select>
 	</td>
 </tr>
@@ -1562,7 +1562,7 @@ END
 if ($netsettings{'BLUE_DEV'}) {
 	print <<END
 <tr>
-	<td class='base'>$Lang::tr{'advproxy throttling total on'} <font color="$Header::colourblue">Blue</font>:</td>
+	<td class='base'>@{[ _('Overall Limit On') ]} <font color="$Header::colourblue">Blue</font>:</td>
 	<td class='base'>
 	<select name='THROTTLING_BLUE_TOTAL'>
 END
@@ -1573,10 +1573,10 @@ foreach (@throttle_limits) {
 }
 
 print <<END
-	<option value='0' $selected{'THROTTLING_BLUE_TOTAL'}{'unlimited'}>$Lang::tr{'advproxy throttling unlimited'}</option>\n";
+	<option value='0' $selected{'THROTTLING_BLUE_TOTAL'}{'unlimited'}>@{[ _('Unlimited') ]}</option>\n";
 	</select>
 	</td>
-	<td class='base'>$Lang::tr{'advproxy throttling per host on'} <font color="$Header::colourblue">Blue</font>:</td>
+	<td class='base'>@{[ sprintf(_('Limit per Host on %s:'), qq{<font color="$Header::colourblue">Blue</font>}) ]}</td>
 	<td class='base'>
 	<select name='THROTTLING_BLUE_HOST'>
 END
@@ -1587,7 +1587,7 @@ foreach (@throttle_limits) {
 }
 
 print <<END
-	<option value='0' $selected{'THROTTLING_BLUE_HOST'}{'unlimited'}>$Lang::tr{'advproxy throttling unlimited'}</option>\n";
+	<option value='0' $selected{'THROTTLING_BLUE_HOST'}{'unlimited'}>@{[ _('Unlimited') ]}</option>\n";
 	</select>
 	</td>
 </tr>
@@ -1600,14 +1600,14 @@ print <<END
 <hr size='1'>
 <table width='100%'>
 <tr>
-	<td colspan='4'><b>$Lang::tr{'advproxy MIME filter'}</b> $Lang::tr{'advproxy enabled'}:<input type='checkbox' name='ENABLE_MIME_FILTER' $checked{'ENABLE_MIME_FILTER'}{'on'} /></td>
+	<td colspan='4'><b>@{[ _('MIME Type Filter') ]}</b> @{[ _('Enabled:') ]}<input type='checkbox' name='ENABLE_MIME_FILTER' $checked{'ENABLE_MIME_FILTER'}{'on'} /></td>
 </tr>
 END
 ;
 if ( $proxysettings{'ENABLE_MIME_FILTER'} eq 'on' ){
 print <<END
 <tr>
-	<td  colspan='2' class='base'>$Lang::tr{'advproxy MIME block types'}:</td>
+	<td  colspan='2' class='base'>@{[ _('Block These MIME Types (one per line):') ]}</td>
 	<td>&nbsp;</td>
 	<td>&nbsp;</td>
 </tr>
@@ -1633,16 +1633,16 @@ print <<END
 
 <table width='100%'>
 <tr>
-       <td><b>$Lang::tr{'advproxy asbased anomaly detection'}</b></td>
+       <td><b>@{[ _('Anomaly detections based on Autonomous Systems information') ]}</b></td>
 </tr>
 <tr>
-       <td class='base'>$Lang::tr{'advproxy fastflux detection'}:</td>
+       <td class='base'>@{[ _('Deny access to destinations hosted on fast flux setups:') ]}</td>
        <td><input type='checkbox' name='ASNBL_FASTFLUX_DETECTION' $checked{'ASNBL_FASTFLUX_DETECTION'}{'on'} /></td>
-       <td class='base'>$Lang::tr{'advproxy fastflux detection threshold'}:</td>
+       <td class='base'>@{[ _('Threshold:') ]}</td>
        <td><input type='text' name='ASNBL_FASTFLUX_THRESHOLD' value='$proxysettings{'ASNBL_FASTFLUX_THRESHOLD'}' size=2 /></td>
 </tr>
 <tr>
-       <td class='base'>$Lang::tr{'advproxy selectively announcements detection'}:</td>
+       <td class='base'>@{[ _('Deny access to destinations hosted on selectively announced networks:') ]}</td>
        <td colspan='3'><input type='checkbox' name='ASNBL_SELECANN_DETECTION' $checked{'ASNBL_SELECANN_DETECTION'}{'on'} /></td>
 </tr>
 </table>
@@ -1660,23 +1660,23 @@ my $auth_column_width = 100 / $auth_columns;
 print <<END;
 <table width='100%'>
 <tr>
-	<td colspan='$auth_columns'><b>$Lang::tr{'advproxy AUTH method'}</b></td>
+	<td colspan='$auth_columns'><b>@{[ _('Authentication Method') ]}</b></td>
 </tr>
 <tr>
-	<td width='$auth_column_width%' class='base'><input type='radio' name='AUTH_METHOD' value='none' $checked{'AUTH_METHOD'}{'none'} />$Lang::tr{'advproxy AUTH method none'}</td>
-	<td width='$auth_column_width%' class='base'><input type='radio' name='AUTH_METHOD' value='ncsa' $checked{'AUTH_METHOD'}{'ncsa'} />$Lang::tr{'advproxy AUTH method ncsa'}</td>
-	<td width='$auth_column_width%' class='base'><input type='radio' name='AUTH_METHOD' value='ident' $checked{'AUTH_METHOD'}{'ident'} />$Lang::tr{'advproxy AUTH method ident'}</td>
-	<td width='$auth_column_width%' class='base'><input type='radio' name='AUTH_METHOD' value='ldap' $checked{'AUTH_METHOD'}{'ldap'} />$Lang::tr{'advproxy AUTH method ldap'}</td>
+	<td width='$auth_column_width%' class='base'><input type='radio' name='AUTH_METHOD' value='none' $checked{'AUTH_METHOD'}{'none'} />@{[ _('None', 'authentication method') ]}</td>
+	<td width='$auth_column_width%' class='base'><input type='radio' name='AUTH_METHOD' value='ncsa' $checked{'AUTH_METHOD'}{'ncsa'} />@{[ _('Local') ]}</td>
+	<td width='$auth_column_width%' class='base'><input type='radio' name='AUTH_METHOD' value='ident' $checked{'AUTH_METHOD'}{'ident'} />@{[ _('Identd') ]}</td>
+	<td width='$auth_column_width%' class='base'><input type='radio' name='AUTH_METHOD' value='ldap' $checked{'AUTH_METHOD'}{'ldap'} />@{[ _('LDAP') ]}</td>
 END
 
 if ($HAVE_NTLM_AUTH) {
 	print <<END;
-	<td width='$auth_column_width%' class='base'><input type='radio' name='AUTH_METHOD' value='ntlm-auth' $checked{'AUTH_METHOD'}{'ntlm-auth'} />$Lang::tr{'advproxy AUTH method ntlm auth'}</td>
+	<td width='$auth_column_width%' class='base'><input type='radio' name='AUTH_METHOD' value='ntlm-auth' $checked{'AUTH_METHOD'}{'ntlm-auth'} />@{[ _('Windows Active Directory') ]}</td>
 END
 }
 
 print <<END
-	<td width='$auth_column_width%' class='base'><input type='radio' name='AUTH_METHOD' value='radius' $checked{'AUTH_METHOD'}{'radius'} />$Lang::tr{'advproxy AUTH method radius'}</td>
+	<td width='$auth_column_width%' class='base'><input type='radio' name='AUTH_METHOD' value='radius' $checked{'AUTH_METHOD'}{'radius'} />@{[ _('RADIUS') ]}</td>
 </tr>
 </table>
 END
@@ -1686,18 +1686,18 @@ if (!($proxysettings{'AUTH_METHOD'} eq 'none')) { if (!($proxysettings{'AUTH_MET
 <hr size='1'>
 <table width='100%'>
 <tr>
-	<td colspan='4'><b>$Lang::tr{'advproxy AUTH global settings'}</b></td>
+	<td colspan='4'><b>@{[ _('Global Authentication Settings') ]}</b></td>
 </tr>
 <tr>
 	<td width='25%'></td> <td width='20%'> </td><td width='25%'> </td><td width='30%'></td>
 </tr>
 <tr>
-	<td class='base'>$Lang::tr{'advproxy AUTH number of auth processes'}:</td>
+	<td class='base'>@{[ _('Number of Authentication Processes:') ]}</td>
 	<td><input type='text' name='AUTH_CHILDREN' value='$proxysettings{'AUTH_CHILDREN'}' size='5' /></td>
 	<td colspan='2' rowspan= '6' valign='top' class='base'>
 		<table cellpadding='0' cellspacing='0'>
 			<tr>
-			<td class='base'>$Lang::tr{'advproxy AUTH realm'}:</td>
+			<td class='base'>@{[ _('Authentication Realm Prompt:') ]}</td>
 			</tr>
 			<tr>
 				<!-- intentionally left empty -->
@@ -1715,7 +1715,7 @@ if (!($proxysettings{'AUTH_METHOD'} eq 'none')) { if (!($proxysettings{'AUTH_MET
 				<!-- intentionally left empty -->
 			</tr>
 			<tr>
-			<td>$Lang::tr{'advproxy AUTH no auth'}:</td>
+			<td>@{[ _('Domains Without Authentication (one per line):') ]}</td>
 			</tr>
 			<tr>
 				<!-- intentionally left empty -->
@@ -1737,19 +1737,19 @@ print <<END
 	</td>
 </tr>
 <tr>
-	<td class='base'>$Lang::tr{'advproxy AUTH auth cache TTL'}:</td>
+	<td class='base'>@{[ _('Authentication Cache TTL (in minutes):') ]}</td>
 	<td><input type='text' name='AUTH_CACHE_TTL' value='$proxysettings{'AUTH_CACHE_TTL'}' size='5' /></td>
 </tr>
 <tr>
-	<td class='base'>$Lang::tr{'advproxy AUTH limit of IP addresses'}:</td>
+	<td class='base'>@{[ _('Limit of IP Addresses per User:') ]}</td>
 	<td><input type='text' name='AUTH_MAX_USERIP' value='$proxysettings{'AUTH_MAX_USERIP'}' size='5' /></td>
 </tr>
 <tr>
-	<td class='base'>$Lang::tr{'advproxy AUTH user IP cache TTL'}:</td>
+	<td class='base'>@{[ _('User/IP Cache TTL (in minutes):') ]}</td>
 	<td><input type='text' name='AUTH_IPCACHE_TTL' value='$proxysettings{'AUTH_IPCACHE_TTL'}' size='5' /></td>
 </tr>
 <tr>
-	<td class='base'>$Lang::tr{'advproxy AUTH always required'}:</td>
+	<td class='base'>@{[ _('Require Authentication for Unrestricted Source Addresses:') ]}</td>
 	<td><input type='checkbox' name='AUTH_ALWAYS_REQUIRED' $checked{'AUTH_ALWAYS_REQUIRED'}{'on'} /></td>
 </tr>
 <tr>
@@ -1769,16 +1769,16 @@ print <<END
 <hr size='1'>
 <table width='100%'>
 <tr>
-	<td colspan='4'><b>$Lang::tr{'advproxy NCSA auth'}</b></td>
+	<td colspan='4'><b>@{[ _('Local User Authentication') ]}</b></td>
 </tr>
 <tr>
-	<td width='25%' class='base'>$Lang::tr{'advproxy NCSA min password length'}:</td>
+	<td width='25%' class='base'>@{[ _('Minimum Password Length:') ]}</td>
 	<td width='20%'><input type='text' name='NCSA_MIN_PASS_LEN' value='$proxysettings{'NCSA_MIN_PASS_LEN'}' size='5' /></td>
-	<td width='25%' class='base'>$Lang::tr{'advproxy NCSA redirector bypass'} \'$Lang::tr{'advproxy NCSA grp extended'}\':</td>
+	<td width='25%' class='base'>@{[ _('Bypass redirection for members of the group') ]} \'@{[ _('Extended') ]}\':</td>
 	<td width='20%'><input type='checkbox' name='NCSA_BYPASS_REDIR' $checked{'NCSA_BYPASS_REDIR'}{'on'} /></td>
 </tr>
 <tr>
-	<td colspan='2'><br>&nbsp;<input type='submit' name='ACTION' value='$Lang::tr{'advproxy NCSA user management'}'></td>
+	<td colspan='2'><br>&nbsp;<input type='submit' name='ACTION' value='@{[ _('User Management') ]}'></td>
 	<td>&nbsp;</td>
 	<td>&nbsp;</td>
 </tr>
@@ -1795,23 +1795,23 @@ print <<END
 <hr size ='1'>
 <table width='100%'>
 <tr>
-	<td colspan='4'><b>$Lang::tr{'advproxy IDENT identd settings'}</b></td>
+	<td colspan='4'><b>@{[ _('Common Identd Settings') ]}</b></td>
 </tr>
 <tr>
-	<td width='25%' class='base'>$Lang::tr{'advproxy IDENT required'}:</td>
+	<td width='25%' class='base'>@{[ _('Require Identd Authentication:') ]}</td>
 	<td width='20%'><input type='checkbox' name='IDENT_REQUIRED' $checked{'IDENT_REQUIRED'}{'on'} /></td>
-	<td width='25%' class='base'>$Lang::tr{'advproxy AUTH always required'}:</td>
+	<td width='25%' class='base'>@{[ _('Require Authentication for Unrestricted Source Addresses:') ]}</td>
 	<td width='30%'><input type='checkbox' name='AUTH_ALWAYS_REQUIRED' $checked{'AUTH_ALWAYS_REQUIRED'}{'on'} /></td>
 </tr>
 <tr>
-	<td class='base'>$Lang::tr{'advproxy IDENT timeout'}:</td>
+	<td class='base'>@{[ _('Ident Timeout (in seconds):') ]}</td>
 	<td><input type='text' name='IDENT_TIMEOUT' value='$proxysettings{'IDENT_TIMEOUT'}' size='5' /></td>
 	<td>&nbsp;</td>
 	<td>&nbsp;</td>
 </tr>
 <tr>
-	<td colspan='2' class='base'>$Lang::tr{'advproxy IDENT aware hosts'}:</td>
-	<td colspan='2' class='base'>$Lang::tr{'advproxy AUTH no auth'}:</td>
+	<td colspan='2' class='base'>@{[ _('Ident Aware Hosts (one per line):') ]}</td>
+	<td colspan='2' class='base'>@{[ _('Domains Without Authentication (one per line):') ]}</td>
 </tr>
 <tr>
 	<td colspan='2'><textarea name='IDENT_HOSTS' cols='32' rows='6' wrap='off'>
@@ -1822,7 +1822,7 @@ if (!$proxysettings{'IDENT_HOSTS'}) {
 		print "$green_cidr\n";
 	}
 
-	if (&Header::blue_used()) {
+	if (&Network::is_zone_available("blue")) {
 		print "$blue_cidr\n";
 	}
 } else {
@@ -1844,23 +1844,23 @@ print <<END
 <hr size ='1'>
 <table width='100%'>
 <tr>
-	<td colspan='4'><b>$Lang::tr{'advproxy IDENT user based access restrictions'}</b></td>
+	<td colspan='4'><b>@{[ _('User Based Access Restrictions') ]}</b></td>
 </tr>
 <tr>
-	<td width='25%' class='base'>$Lang::tr{'advproxy enabled'}:</td>
+	<td width='25%' class='base'>@{[ _('Enabled:') ]}</td>
 	<td width='20%'><input type='checkbox' name='IDENT_ENABLE_ACL' $checked{'IDENT_ENABLE_ACL'}{'on'} /></td>
 	<td width='25%'>&nbsp;</td>
 	<td width='30%'>&nbsp;</td>
 </tr>
 <tr>
 	<td colspan='2'><input type='radio' name='IDENT_USER_ACL' value='positive' $checked{'IDENT_USER_ACL'}{'positive'} />
-	$Lang::tr{'advproxy IDENT use positive access list'}:</td>
+	@{[ _('Use Positive Access Control:') ]}</td>
 	<td colspan='2'><input type='radio' name='IDENT_USER_ACL' value='negative' $checked{'IDENT_USER_ACL'}{'negative'} />
-	$Lang::tr{'advproxy IDENT use negative access list'}:</td>
+	@{[ _('Use Negative Access Control:') ]}</td>
 </tr>
 <tr>
-	<td colspan='2'>$Lang::tr{'advproxy IDENT authorized users'}</td>
-	<td colspan='2'>$Lang::tr{'advproxy IDENT unauthorized users'}</td>
+	<td colspan='2'>@{[ _('Authorized Users (one per line)') ]}</td>
+	<td colspan='2'>@{[ _('Unauthorized Users (one per line)') ]}</td>
 </tr>
 <tr>
 	<td colspan='2'><textarea name='IDENT_ALLOW_USERS' cols='32' rows='6' wrap='off'>
@@ -1892,7 +1892,7 @@ if ($proxysettings{'AUTH_METHOD'} eq 'ntlm-auth') {
 	print <<END;
 		<hr size ='1'>
 		<table width='100%'>
-			<td width='20%' class='base'>$Lang::tr{'advproxy basic authentication'}:</td>
+			<td width='20%' class='base'>@{[ _('Allow HTTP Basic Authentication:') ]}</td>
 			<td width='40%'><input type='checkbox' name='NTLM_AUTH_BASIC' $checked{'NTLM_AUTH_BASIC'}{'on'} /></td>
 			<td colspan='2'>&nbsp;</td>
 		</table>
@@ -1901,10 +1901,10 @@ if ($proxysettings{'AUTH_METHOD'} eq 'ntlm-auth') {
 
 		<table width='100%'>
 			<tr>
-				<td colspan='4'><b>$Lang::tr{'advproxy group access control'}</b></td>
+				<td colspan='4'><b>@{[ _('Group Based Access Control') ]}</b></td>
 			</tr>
 			<tr>
-				<td width='20%' class='base'>$Lang::tr{'advproxy group required'}:</td>
+				<td width='20%' class='base'>@{[ _('Required Group:') ]}</td>
 				<td width='40%'><input type='text' name='NTLM_AUTH_GROUP' value='$proxysettings{'NTLM_AUTH_GROUP'}' size='37' /></td>
 				<td>&nbsp;</td>
 				<td>&nbsp;</td>
@@ -1922,45 +1922,45 @@ print <<END
 <hr size='1'>
 <table width='100%'>
 <tr>
-	<td colspan='4'><b>$Lang::tr{'advproxy LDAP common settings'}</b></td>
+	<td colspan='4'><b>@{[ _('Common LDAP Settings') ]}</b></td>
 </tr>
 <tr>
-	<td class='base'>$Lang::tr{'advproxy LDAP basedn'}:</td>
+	<td class='base'>@{[ _('Base DN:') ]}</td>
 	<td><input type='text' name='LDAP_BASEDN' value='$proxysettings{'LDAP_BASEDN'}' size='37' /></td>
-	<td class='base'>$Lang::tr{'advproxy LDAP type'}:</td>
+	<td class='base'>@{[ _('LDAP Type:') ]}</td>
 	<td class='base'><select name='LDAP_TYPE'>
-		<option value='ADS' $selected{'LDAP_TYPE'}{'ADS'}>$Lang::tr{'advproxy LDAP ADS'}</option>
-		<option value='NDS' $selected{'LDAP_TYPE'}{'NDS'}>$Lang::tr{'advproxy LDAP NDS'}</option>
-		<option value='V2' $selected{'LDAP_TYPE'}{'V2'}>$Lang::tr{'advproxy LDAP V2'}</option>
-		<option value='V3' $selected{'LDAP_TYPE'}{'V3'}>$Lang::tr{'advproxy LDAP V3'}</option>
+		<option value='ADS' $selected{'LDAP_TYPE'}{'ADS'}>@{[ _('Active Directory') ]}</option>
+		<option value='NDS' $selected{'LDAP_TYPE'}{'NDS'}>@{[ _('Novell eDirectory') ]}</option>
+		<option value='V2' $selected{'LDAP_TYPE'}{'V2'}>@{[ _('LDAP Version 2') ]}</option>
+		<option value='V3' $selected{'LDAP_TYPE'}{'V3'}>@{[ _('LDAP Version 3') ]}</option>
 	</select></td>
 </tr>
 <tr>
-	<td width='20%' class='base'>$Lang::tr{'advproxy LDAP server'}:</td>
+	<td width='20%' class='base'>@{[ _('LDAP Server:') ]}</td>
 	<td width='40%'><input type='text' name='LDAP_SERVER' value='$proxysettings{'LDAP_SERVER'}' size='14' /></td>
-	<td width='20%' class='base'>$Lang::tr{'advproxy LDAP port'}:</td>
+	<td width='20%' class='base'>@{[ _('Port:') ]}</td>
 	<td><input type='text' name='LDAP_PORT' value='$proxysettings{'LDAP_PORT'}' size='3' /></td>
 </tr>
 </table>
 <hr size ='1'>
 <table width='100%'>
 <tr>
-	<td colspan='4'><b>$Lang::tr{'advproxy LDAP binddn settings'}</b></td>
+	<td colspan='4'><b>@{[ _('Bind DN Settings') ]}</b></td>
 </tr>
 <tr>
-	<td width='20%' class='base'>$Lang::tr{'advproxy LDAP binddn username'}:</td>
+	<td width='20%' class='base'>@{[ _('Bind DN Username:') ]}</td>
 	<td width='40%'><input type='text' name='LDAP_BINDDN_USER' value='$proxysettings{'LDAP_BINDDN_USER'}' size='37' /></td>
-	<td width='20%' class='base'>$Lang::tr{'advproxy LDAP binddn password'}:</td>
+	<td width='20%' class='base'>@{[ _('Bind DN Password:') ]}</td>
 	<td><input type='password' name='LDAP_BINDDN_PASS' value='$proxysettings{'LDAP_BINDDN_PASS'}' size='14' /></td>
 </tr>
 </table>
 <hr size ='1'>
 <table width='100%'>
 <tr>
-	<td colspan='4'><b>$Lang::tr{'advproxy LDAP group access control'}</b></td>
+	<td colspan='4'><b>@{[ _('Group Based Access Control') ]}</b></td>
 </tr>
 <tr>
-	<td width='20%' class='base'>$Lang::tr{'advproxy LDAP group required'}:</td>
+	<td width='20%' class='base'>@{[ _('Required Group:') ]}</td>
 	<td width='40%'><input type='text' name='LDAP_GROUP' value='$proxysettings{'LDAP_GROUP'}' size='37' /></td>
 	<td>&nbsp;</td>
 	<td>&nbsp;</td>
@@ -1978,41 +1978,41 @@ print <<END
 <hr size='1'>
 <table width='100%'>
 <tr>
-	<td colspan='4'><b>$Lang::tr{'advproxy RADIUS radius settings'}</b></td>
+	<td colspan='4'><b>@{[ _('Common RADIUS Settings') ]}</b></td>
 </tr>
 <tr>
-	<td width='25%' class='base'>$Lang::tr{'advproxy RADIUS server'}:</td>
+	<td width='25%' class='base'>@{[ _('RADIUS Server:') ]}</td>
 	<td width='20%'><input type='text' name='RADIUS_SERVER' value='$proxysettings{'RADIUS_SERVER'}' size='14' /></td>
-	<td width='25%' class='base'>$Lang::tr{'advproxy RADIUS port'}:</td>
+	<td width='25%' class='base'>@{[ _('Port:') ]}</td>
 	<td width='30%'><input type='text' name='RADIUS_PORT' value='$proxysettings{'RADIUS_PORT'}' size='3' /></td>
 </tr>
 <tr>
-	<td class='base'>$Lang::tr{'advproxy RADIUS identifier'}:</td>
+	<td class='base'>@{[ _('Identifier:') ]}</td>
 	<td><input type='text' name='RADIUS_IDENTIFIER' value='$proxysettings{'RADIUS_IDENTIFIER'}' size='14' /></td>
-	<td class='base'>$Lang::tr{'advproxy RADIUS secret'}:</td>
+	<td class='base'>@{[ _('Shared Secret:') ]}</td>
 	<td><input type='password' name='RADIUS_SECRET' value='$proxysettings{'RADIUS_SECRET'}' size='14' /></td>
 </tr>
 </table>
 <hr size ='1'>
 <table width='100%'>
 <tr>
-	<td colspan='4'><b>$Lang::tr{'advproxy RADIUS user based access restrictions'}</b></td>
+	<td colspan='4'><b>@{[ _('User Based Access Restrictions') ]}</b></td>
 </tr>
 <tr>
-	<td width='25%' class='base'>$Lang::tr{'advproxy enabled'}:</td>
+	<td width='25%' class='base'>@{[ _('Enabled:') ]}</td>
 	<td width='20%'><input type='checkbox' name='RADIUS_ENABLE_ACL' $checked{'RADIUS_ENABLE_ACL'}{'on'} /></td>
 	<td width='25%'>&nbsp;</td>
 	<td width='30%'>&nbsp;</td>
 </tr>
 <tr>
 	<td colspan='2'><input type='radio' name='RADIUS_USER_ACL' value='positive' $checked{'RADIUS_USER_ACL'}{'positive'} />
-	$Lang::tr{'advproxy RADIUS use positive access list'}:</td>
+	@{[ _('Use Positive Access Control:') ]}</td>
 	<td colspan='2'><input type='radio' name='RADIUS_USER_ACL' value='negative' $checked{'RADIUS_USER_ACL'}{'negative'} />
-	$Lang::tr{'advproxy RADIUS use negative access list'}:</td>
+	@{[ _('Use Negative Access Control:') ]}</td>
 </tr>
 <tr>
-	<td colspan='2'>$Lang::tr{'advproxy RADIUS authorized users'}</td>
-	<td colspan='2'>$Lang::tr{'advproxy RADIUS unauthorized users'}</td>
+	<td colspan='2'>@{[ _('Authorized Users (one per line)') ]}</td>
+	<td colspan='2'>@{[ _('Unauthorized Users (one per line)') ]}</td>
 </tr>
 <tr>
 	<td colspan='2'><textarea name='RADIUS_ALLOW_USERS' cols='32' rows='6' wrap='off'>
@@ -2119,10 +2119,10 @@ print <<END
 <table width='100%'>
 <tr>
 	<td>&nbsp;</td>
-	<td align='center'><input type='submit' name='ACTION' value='$Lang::tr{'save'}' /></td>
-	<td align='center'><input type='submit' name='ACTION' value='$Lang::tr{'proxy reconfigure'}' /></td>
-	<td align='center'><input type='submit' name='ACTION' value='$Lang::tr{'advproxy save and restart'}' /></td>
-	<td align='center'><input type='submit' name='ACTION' value='$Lang::tr{'advproxy clear cache'}' /></td>
+	<td align='center'><input type='submit' name='ACTION' value='@{[ _('Save') ]}' /></td>
+	<td align='center'><input type='submit' name='ACTION' value='@{[ _('Save and Reload') ]}' /></td>
+	<td align='center'><input type='submit' name='ACTION' value='@{[ _('Save and Restart') ]}' /></td>
+	<td align='center'><input type='submit' name='ACTION' value='@{[ _('Clear Cache') ]}' /></td>
 	<td>&nbsp;</td>
 </tr>
 
@@ -2130,7 +2130,7 @@ print <<END
 <br />
 <table width='100%'>
 <tr>
-	<td><img src='/blob.gif' align='top' alt='*' />&nbsp;<font class='base'>$Lang::tr{'required field'}</font></td>
+	<td><img src='/blob.gif' align='top' alt='*' />&nbsp;<font class='base'>@{[ _('Required Field') ]}</font></td>
 	<td align='right'>&nbsp;</td>
 </tr>
 </table>
@@ -2146,35 +2146,35 @@ END
 #  NCSA user management
 # ===================================================================
 
-&Header::openbox('100%', 'left', "$Lang::tr{'advproxy NCSA auth'}");
+&Header::openbox('100%', 'left', _('Local User Authentication'));
 print <<END
 <form method='post' action='$ENV{'SCRIPT_NAME'}'>
 <table width='100%'>
 <tr>
-	<td colspan='4'><b>$Lang::tr{'advproxy NCSA user management'}</b></td>
+	<td colspan='4'><b>@{[ _('User Management') ]}</b></td>
 </tr>
 <tr>
-	<td width='25%' class='base'>$Lang::tr{'advproxy NCSA username'}:</td>
+	<td width='25%' class='base'>@{[ _('Username:') ]}</td>
 	<td width='25%'><input type='text' name='NCSA_USERNAME' value='$proxysettings{'NCSA_USERNAME'}' size='12'
 END
 ;
-	if ($proxysettings{'ACTION'} eq $Lang::tr{'edit'}) { print " readonly='readonly' "; }
+	if ($proxysettings{'ACTION'} eq _('Edit')) { print " readonly='readonly' "; }
 	print <<END
 	 /></td>
-	<td width='25%' class='base'>$Lang::tr{'advproxy NCSA group'}:</td>
+	<td width='25%' class='base'>@{[ _('Group:') ]}</td>
 	<td class='base'>
 		<select name='NCSA_GROUP'>
-		<option value='standard' $selected{'NCSA_GROUP'}{'standard'}>$Lang::tr{'advproxy NCSA grp standard'}</option>
-		<option value='extended' $selected{'NCSA_GROUP'}{'extended'}>$Lang::tr{'advproxy NCSA grp extended'}</option>
-		<option value='disabled' $selected{'NCSA_GROUP'}{'disabled'}>$Lang::tr{'advproxy NCSA grp disabled'}</option>
+		<option value='standard' $selected{'NCSA_GROUP'}{'standard'}>@{[ _('Standard') ]}</option>
+		<option value='extended' $selected{'NCSA_GROUP'}{'extended'}>@{[ _('Extended') ]}</option>
+		<option value='disabled' $selected{'NCSA_GROUP'}{'disabled'}>@{[ _('Disabled') ]}</option>
 		</select>
 	</td>
 
 </tr>
 <tr>
-	<td class='base'>$Lang::tr{'advproxy NCSA password'}:</td>
+	<td class='base'>@{[ _('Password:') ]}</td>
 	<td><input type='password' name='NCSA_PASS' value='$proxysettings{'NCSA_PASS'}' size='14' /></td>
-	<td class='base'>$Lang::tr{'advproxy NCSA password confirm'}:</td>
+	<td class='base'>@{[ _('Password (confirm):') ]}</td>
 	<td><input type='password' name='NCSA_PASS_CONFIRM' value='$proxysettings{'NCSA_PASS_CONFIRM'}' size='14' /></td>
 </tr>
 </table>
@@ -2183,25 +2183,25 @@ END
 <tr>
 	<td>&nbsp;</td>
 	<td><input type='submit' name='SUBMIT' value='$ncsa_buttontext' /></td>
-	<td><input type='hidden' name='ACTION' value='$Lang::tr{'add'}' /></td>
+	<td><input type='hidden' name='ACTION' value='@{[ _('Add') ]}' /></td>
 	<td><input type='hidden' name='NCSA_MIN_PASS_LEN' value='$proxysettings{'NCSA_MIN_PASS_LEN'}'></td>
 END
 ;
-	if ($proxysettings{'ACTION'} eq $Lang::tr{'edit'}) {
-		print "<td><input type='reset' name='ACTION' value='$Lang::tr{'advproxy reset'}' /></td>\n";
+	if ($proxysettings{'ACTION'} eq _('Edit')) {
+		print "<td><input type='reset' name='ACTION' value='@{[ _('Reset', 'form') ]}' /></td>\n";
 	}
 
 print <<END
 	<td>&nbsp;</td>
 	<td>&nbsp;</td>
-	<td><input type='button' name='return2main' value='$Lang::tr{'advproxy back to main page'}' onClick='self.location.href="$ENV{'SCRIPT_NAME'}"'></td>
+	<td><input type='button' name='return2main' value='@{[ _('Back to Main Page') ]}' onClick='self.location.href="$ENV{'SCRIPT_NAME'}"'></td>
 </tr>
 </table>
 </form>
 <hr size='1'>
 <table width='100%'>
 <tr>
-	<td><b>$Lang::tr{'advproxy NCSA user accounts'}:</b></td>
+	<td><b>@{[ _('User Accounts:') ]}</b></td>
 </tr>
 </table>
 <table width='100%' align='center'>
@@ -2231,8 +2231,8 @@ if (-e $disgrp)
 if ( ! -z "$userdb" ) {
 	print <<END
 	<tr>
-		<td width='30%' class='boldbase' align='center'><b><i>$Lang::tr{'advproxy NCSA username'}</i></b></td>
-		<td width='30%' class='boldbase' align='center'><b><i>$Lang::tr{'advproxy NCSA group membership'}</i></b></td>
+		<td width='30%' class='boldbase' align='center'><b><i>@{[ _('Username') ]}</i></b></td>
+		<td width='30%' class='boldbase' align='center'><b><i>@{[ _('Group Membership') ]}</i></b></td>
 		<td class='boldbase' colspan='2' align='center'>&nbsp;</td>
 	</tr>
 END
@@ -2243,7 +2243,7 @@ END
 		$id++;
 		chomp($line);
 		@temp = split(/:/,$line);
-		if($proxysettings{'ACTION'} eq $Lang::tr{'edit'} && $proxysettings{'ID'} eq $line) {
+		if($proxysettings{'ACTION'} eq _('Edit') && $proxysettings{'ID'} eq $line) {
 			print "<tr bgcolor='$Header::colouryellow'>\n"; }
 		elsif ($id % 2) {
 			print "<tr bgcolor='$color{'color20'}'>\n"; }
@@ -2256,26 +2256,26 @@ END
 END
 ;
 		if ($temp[1] eq 'standard') {
-			print $Lang::tr{'advproxy NCSA grp standard'};
+			print _('Standard');
 		} elsif ($temp[1] eq 'extended') {
-			print $Lang::tr{'advproxy NCSA grp extended'};
+			print _('Extended');
 		} elsif ($temp[1] eq 'disabled') {
-			print $Lang::tr{'advproxy NCSA grp disabled'}; }
+			print _('Disabled'); }
 		print <<END
 		</td>
 		<td width='8%' align='center'>
 		<form method='post' name='frma$id' action='$ENV{'SCRIPT_NAME'}'>
-		<input type='image' name='$Lang::tr{'edit'}' src='/images/edit.gif' title='$Lang::tr{'edit'}' alt='$Lang::tr{'edit'}' />
+		<input type='image' name='@{[ _('Edit') ]}' src='/images/edit.gif' title='@{[ _('Edit') ]}' alt='@{[ _('Edit') ]}' />
 		<input type='hidden' name='ID' value='$line' />
-		<input type='hidden' name='ACTION' value='$Lang::tr{'edit'}' />
+		<input type='hidden' name='ACTION' value='@{[ _('Edit') ]}' />
 		</form>
 		</td>
 
 		<td width='8%' align='center'>
 		<form method='post' name='frmb$id' action='$ENV{'SCRIPT_NAME'}'>
-		<input type='image' name='$Lang::tr{'remove'}' src='/images/delete.gif' title='$Lang::tr{'remove'}' alt='$Lang::tr{'remove'}' />
+		<input type='image' name='@{[ _('Remove') ]}' src='/images/delete.gif' title='@{[ _('Remove') ]}' alt='@{[ _('Remove') ]}' />
 		<input type='hidden' name='ID' value='$temp[0]' />
-		<input type='hidden' name='ACTION' value='$Lang::tr{'remove'}' />
+		<input type='hidden' name='ACTION' value='@{[ _('Remove') ]}' />
 		</form>
 		</td>
 	</tr>
@@ -2288,18 +2288,18 @@ print <<END
 <br>
 <table>
 <tr>
-	<td class='boldbase'>&nbsp; <b>$Lang::tr{'legend'}:</b></td>
-	<td>&nbsp; &nbsp; <img src='/images/edit.gif' alt='$Lang::tr{'edit'}' /></td>
-	<td class='base'>$Lang::tr{'edit'}</td>
-	<td>&nbsp; &nbsp; <img src='/images/delete.gif' alt='$Lang::tr{'remove'}' /></td>
-	<td class='base'>$Lang::tr{'remove'}</td>
+	<td class='boldbase'>&nbsp; <b>@{[ _('Legend:') ]}</b></td>
+	<td>&nbsp; &nbsp; <img src='/images/edit.gif' alt='@{[ _('Edit') ]}' /></td>
+	<td class='base'>@{[ _('Edit') ]}</td>
+	<td>&nbsp; &nbsp; <img src='/images/delete.gif' alt='@{[ _('Remove') ]}' /></td>
+	<td class='base'>@{[ _('Remove') ]}</td>
 </tr>
 END
 ;
 } else {
 	print <<END
 	<tr>
-		<td><i>$Lang::tr{'advproxy NCSA no accounts'}</i></td>
+		<td><i>@{[ _('No User Accounts Available') ]}</i></td>
 	</tr>
 END
 ;
@@ -2454,9 +2454,9 @@ sub check_acls
 			$line = $_;
 			if (/^[^#]+\s+#\sSquids\sport/) { s/(^[^#]+)(\s+#\sSquids\sport)/$proxysettings{'PROXY_PORT'}\2/; $line=$_; }
 			s/#.*//g; s/\s+//g;
-			if (/.*-.*-.*/) { $errormessage = $Lang::tr{'advproxy errmsg invalid destination port'}; }
+			if (/.*-.*-.*/) { $errormessage = _('Invalid Destination Port'); }
 			@templist = split(/-/);
-			foreach (@templist) { unless (&General::validport($_)) { $errormessage = $Lang::tr{'advproxy errmsg invalid destination port'}; } }
+			foreach (@templist) { unless (&Network::check_port($_)) { $errormessage = _('Invalid Destination Port'); } }
 			$proxysettings{'PORTS_SAFE'} .= $line."\n";
 		}
 	}
@@ -2470,9 +2470,9 @@ sub check_acls
 		{
 			$line = $_;
 			s/#.*//g; s/\s+//g;
-			if (/.*-.*-.*/) { $errormessage = $Lang::tr{'advproxy errmsg invalid destination port'}; }
+			if (/.*-.*-.*/) { $errormessage = _('Invalid Destination Port'); }
 			@templist = split(/-/);
-			foreach (@templist) { unless (&General::validport($_)) { $errormessage = $Lang::tr{'advproxy errmsg invalid destination port'}; } }
+			foreach (@templist) { unless (&Network::check_port($_)) { $errormessage = _('Invalid Destination Port'); } }
 			$proxysettings{'PORTS_SSL'} .= $line."\n";
 		}
 	}
@@ -2486,7 +2486,7 @@ sub check_acls
 		if ($_)
 		{
 			if (/^\./) { $_ = '*'.$_; }
-			unless (&General::validwildcarddomainname($_)) { $errormessage = $Lang::tr{'advproxy errmsg invalid url'} . ": " . &Header::escape($_); }
+			unless (&Network::check_wildcard_domainname($_)) { $errormessage = _('Invalid URL:') . " " . &Header::escape($_); }
 			$proxysettings{'DST_NOCACHE'} .= $_."\n";
 		}
 	}
@@ -2498,7 +2498,7 @@ sub check_acls
 		s/^\s+//g; s/\s+$//g;
 		if ($_)
 		{
-			unless (&Network::check_subnet($_)) { $errormessage = $Lang::tr{'advproxy errmsg invalid ip or mask'} . ": $_"; }
+			unless (&Network::check_subnet($_)) { $errormessage = _('Invalid IP Address or Network Mask:') . " $_"; }
 			$proxysettings{'SRC_SUBNETS'} .= $_."\n";
 		}
 	}
@@ -2510,7 +2510,7 @@ sub check_acls
 		s/^\s+//g; s/\s+$//g;
 		if ($_)
 		{
-			unless (&General::validipormask($_)) { $errormessage = $Lang::tr{'advproxy errmsg invalid ip or mask'}; }
+			unless ((&Network::check_ip_address($_) || &Network::check_subnet($_))) { $errormessage = _('Invalid IP Address or Network Mask'); }
 			$proxysettings{'SRC_BANNED_IP'} .= $_."\n";
 		}
 	}
@@ -2522,7 +2522,7 @@ sub check_acls
 		s/^\s+//g; s/\s+$//g; s/-/:/g;
 		if ($_)
 		{
-			unless (&General::validmac($_)) { $errormessage = $Lang::tr{'advproxy errmsg invalid mac'}; }
+			unless (&Network::valid_mac($_)) { $errormessage = _('Invalid MAC Address'); }
 			$proxysettings{'SRC_BANNED_MAC'} .= $_."\n";
 		}
 	}
@@ -2534,7 +2534,7 @@ sub check_acls
 		s/^\s+//g; s/\s+$//g;
 		if ($_)
 		{
-			unless (&General::validipormask($_)) { $errormessage = $Lang::tr{'advproxy errmsg invalid ip or mask'}; }
+			unless ((&Network::check_ip_address($_) || &Network::check_subnet($_))) { $errormessage = _('Invalid IP Address or Network Mask'); }
 			$proxysettings{'SRC_UNRESTRICTED_IP'} .= $_."\n";
 		}
 	}
@@ -2546,7 +2546,7 @@ sub check_acls
 		s/^\s+//g; s/\s+$//g; s/-/:/g;
 		if ($_)
 		{
-			unless (&General::validmac($_)) { $errormessage = $Lang::tr{'advproxy errmsg invalid mac'}; }
+			unless (&Network::valid_mac($_)) { $errormessage = _('Invalid MAC Address'); }
 			$proxysettings{'SRC_UNRESTRICTED_MAC'} .= $_."\n";
 		}
 	}
@@ -2571,7 +2571,7 @@ sub check_acls
 			s/^\s+//g; s/\s+$//g;
 			if ($_)
 			{
-					unless (&General::validipormask($_)) { $errormessage = $Lang::tr{'advproxy errmsg wpad invalid ip or mask'}; }
+					unless ((&Network::check_ip_address($_) || &Network::check_subnet($_))) { $errormessage = _('WPAD: Invalid IP or subnet for excluded IP subnet'); }
 					$proxysettings{'DST_NOPROXY_IP'} .= $_."\n";
 			}
 	}
@@ -2585,7 +2585,7 @@ sub check_acls
 			if ($_)
 			{
 					if (/^\./) { $_ = '*'.$_; }
-					unless (&General::validwildcarddomainname($_)) { $errormessage = $Lang::tr{'advproxy errmsg invalid url'} . ": " . &Header::escape($_); }
+					unless (&Network::check_wildcard_domainname($_)) { $errormessage = _('Invalid URL:') . " " . &Header::escape($_); }
 					$proxysettings{'DST_NOPROXY_URL'} .= $_."\n";
 			}
 	}
@@ -2599,7 +2599,7 @@ sub check_acls
 			s/^\s+//g; s/\s+$//g;
 			if ($_) { $proxysettings{'NTLM_ALLOW_USERS'} .= $_."\n"; }
 		}
-		if ($proxysettings{'NTLM_ALLOW_USERS'} eq '') { $errormessage = $Lang::tr{'advproxy errmsg acl cannot be empty'}; }
+		if ($proxysettings{'NTLM_ALLOW_USERS'} eq '') { $errormessage = _('Access control list cannot be empty'); }
 	}
 
 	if (($proxysettings{'NTLM_ENABLE_ACL'} eq 'on') && ($proxysettings{'NTLM_USER_ACL'} eq 'negative'))
@@ -2611,7 +2611,7 @@ sub check_acls
 			s/^\s+//g; s/\s+$//g;
 			if ($_) { $proxysettings{'NTLM_DENY_USERS'} .= $_."\n"; }
 		}
-		if ($proxysettings{'NTLM_DENY_USERS'} eq '') { $errormessage = $Lang::tr{'advproxy errmsg acl cannot be empty'}; }
+		if ($proxysettings{'NTLM_DENY_USERS'} eq '') { $errormessage = _('Access control list cannot be empty'); }
 	}
 
 	if (($proxysettings{'IDENT_ENABLE_ACL'} eq 'on') && ($proxysettings{'IDENT_USER_ACL'} eq 'positive'))
@@ -2623,7 +2623,7 @@ sub check_acls
 			s/^\s+//g; s/\s+$//g;
 			if ($_) { $proxysettings{'IDENT_ALLOW_USERS'} .= $_."\n"; }
 		}
-		if ($proxysettings{'IDENT_ALLOW_USERS'} eq '') { $errormessage = $Lang::tr{'advproxy errmsg acl cannot be empty'}; }
+		if ($proxysettings{'IDENT_ALLOW_USERS'} eq '') { $errormessage = _('Access control list cannot be empty'); }
 	}
 
 	if (($proxysettings{'IDENT_ENABLE_ACL'} eq 'on') && ($proxysettings{'IDENT_USER_ACL'} eq 'negative'))
@@ -2635,7 +2635,7 @@ sub check_acls
 			s/^\s+//g; s/\s+$//g;
 			if ($_) { $proxysettings{'IDENT_DENY_USERS'} .= $_."\n"; }
 		}
-		if ($proxysettings{'IDENT_DENY_USERS'} eq '') { $errormessage = $Lang::tr{'advproxy errmsg acl cannot be empty'}; }
+		if ($proxysettings{'IDENT_DENY_USERS'} eq '') { $errormessage = _('Access control list cannot be empty'); }
 	}
 
 	if (($proxysettings{'RADIUS_ENABLE_ACL'} eq 'on') && ($proxysettings{'RADIUS_USER_ACL'} eq 'positive'))
@@ -2647,7 +2647,7 @@ sub check_acls
 			s/^\s+//g; s/\s+$//g;
 			if ($_) { $proxysettings{'RADIUS_ALLOW_USERS'} .= $_."\n"; }
 		}
-		if ($proxysettings{'RADIUS_ALLOW_USERS'} eq '') { $errormessage = $Lang::tr{'advproxy errmsg acl cannot be empty'}; }
+		if ($proxysettings{'RADIUS_ALLOW_USERS'} eq '') { $errormessage = _('Access control list cannot be empty'); }
 	}
 
 	if (($proxysettings{'RADIUS_ENABLE_ACL'} eq 'on') && ($proxysettings{'RADIUS_USER_ACL'} eq 'negative'))
@@ -2659,7 +2659,7 @@ sub check_acls
 			s/^\s+//g; s/\s+$//g;
 			if ($_) { $proxysettings{'RADIUS_DENY_USERS'} .= $_."\n"; }
 		}
-		if ($proxysettings{'RADIUS_DENY_USERS'} eq '') { $errormessage = $Lang::tr{'advproxy errmsg acl cannot be empty'}; }
+		if ($proxysettings{'RADIUS_DENY_USERS'} eq '') { $errormessage = _('Access control list cannot be empty'); }
 	}
 
 	@temp = split(/\n/,$proxysettings{'IDENT_HOSTS'});
@@ -2669,7 +2669,7 @@ sub check_acls
 		s/^\s+//g; s/\s+$//g;
 		if ($_)
 		{
-			unless (&General::validipormask($_)) { $errormessage = $Lang::tr{'advproxy errmsg invalid ip or mask'}; }
+			unless ((&Network::check_ip_address($_) || &Network::check_subnet($_))) { $errormessage = _('Invalid IP Address or Network Mask'); }
 			$proxysettings{'IDENT_HOSTS'} .= $_."\n";
 		}
 	}
@@ -2681,7 +2681,7 @@ sub check_acls
 		s/^\s+//g; s/\s+$//g;
 		if ($_)
 		{
-			unless (&General::validipormask($_)) { $errormessage = $Lang::tr{'advproxy errmsg invalid ip or mask'}; }
+			unless ((&Network::check_ip_address($_) || &Network::check_subnet($_))) { $errormessage = _('Invalid IP Address or Network Mask'); }
 			$proxysettings{'CRE_SVHOSTS'} .= $_."\n";
 		}
 	}
@@ -2699,7 +2699,7 @@ sub write_acls
 			print FILE "$green_cidr\n";
 		}
 
-		if (&Header::blue_used()) {
+		if (&Network::is_zone_available("blue")) {
 			print FILE "$blue_cidr\n";
 		}
 	} else { print FILE $proxysettings{'SRC_SUBNETS'}; }
@@ -2760,7 +2760,7 @@ sub write_acls
 				print FILE "$_\n";
 				close(FILE);
 			}
-			elsif (&General::validipormask($_))
+			elsif ((&Network::check_ip_address($_) || &Network::check_subnet($_)))
 			{
 				open(FILE, ">>$acl_dst_noauth_net");
 				flock(FILE, 2);
@@ -2809,7 +2809,7 @@ sub write_acls
 				print FILE "$_\n";
 				close(FILE);
 			}
-			elsif (&General::validipormask($_))
+			elsif ((&Network::check_ip_address($_) || &Network::check_subnet($_)))
 			{
 				open(FILE, ">>$acl_dst_nocache_net");
 				flock(FILE, 2);
@@ -2918,11 +2918,11 @@ END
 		print FILE "     (isInNet(host, \"$netsettings{'GREEN_NETADDRESS'}\", \"$netsettings{'GREEN_NETMASK'}\")) ||\n";
 	}
 
-	if (&Header::blue_used() && $netsettings{'BLUE_DEV'}) {
+	if (&Network::is_zone_available("blue") && $netsettings{'BLUE_DEV'}) {
 		print FILE "     (isInNet(host, \"$netsettings{'BLUE_NETADDRESS'}\", \"$netsettings{'BLUE_NETMASK'}\")) ||\n";
 	}
 
-	if (&Header::orange_used() && $netsettings{'ORANGE_DEV'}) {
+	if (&Network::is_zone_available("orange") && $netsettings{'ORANGE_DEV'}) {
 		print FILE "     (isInNet(host, \"$netsettings{'ORANGE_NETADDRESS'}\", \"$netsettings{'ORANGE_NETMASK'}\")) ||\n";
 	}
 

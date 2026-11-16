@@ -1,51 +1,51 @@
     $subfirewall->{'10.firewall'} = {
-				'caption' => $Lang::tr{'firewall rules'},
+				'caption' => _('Firewall Rules'),
 				'uri' => '/cgi-bin/firewall.cgi',
-				'title' => "$Lang::tr{'firewall rules'}",
+				'title' => _('Firewall Rules'),
 				'enabled' => 1,
 				};
 	$subfirewall->{'20.fwhost'} = {
-				'caption' => $Lang::tr{'fwhost menu'},
+				'caption' => _('Firewall Groups'),
 				'uri' => '/cgi-bin/fwhosts.cgi',
-				'title' => "$Lang::tr{'fwhost menu'}",
+				'title' => _('Firewall Groups'),
 				'enabled' => 1,
 				};
     $subfirewall->{'30.optionsfw'} = {
-				'caption' => $Lang::tr{'options fw'},
+				'caption' => _('Firewall Options'),
 				'uri' => '/cgi-bin/optionsfw.cgi',
-				'title' => "$Lang::tr{'options fw'}",
+				'title' => _('Firewall Options'),
 				'enabled' => 1,
 				};
-     $subfirewall->{'40.ids'} = {'caption' => $Lang::tr{'intrusion detection'},
+     $subfirewall->{'40.ids'} = {'caption' => _('Intrusion Prevention'),
                                 'uri' => '/cgi-bin/ids.cgi',
-                                'title' => "$Lang::tr{'intrusion detection system'}",
+                                'title' => _('Intrusion Prevention System'),
 				'enabled' => 1,
                                 };
-	$subfirewall->{'50.dnsbl'} = {'caption' => $Lang::tr{'dnsbl dns firewall'},
+	$subfirewall->{'50.dnsbl'} = {'caption' => _('DNS Firewall'),
                                 'uri' => '/cgi-bin/dnsbl.cgi',
-                                'title' => "$Lang::tr{'dnsbl dns firewall'}",
+                                'title' => _('DNS Firewall'),
 				'enabled' => 1,
                                 };
-	$subfirewall->{'60.ipblocklist'} = {'caption' => $Lang::tr{'ipblocklist'},
+	$subfirewall->{'60.ipblocklist'} = {'caption' => _('IP Address Blocklists'),
 				'uri' => '/cgi-bin/ipblocklist.cgi',
-				'title' => "$Lang::tr{'ipblocklist'}",
+				'title' => _('IP Address Blocklists'),
 				'enabled' => 1,
 				};
     $subfirewall->{'70.locationblock'} = {
-				'caption' => $Lang::tr{'locationblock'},
+				'caption' => _('Location Block'),
 				'uri' => '/cgi-bin/location-block.cgi',
-				'title' => $Lang::tr{'locationblock'},
+				'title' => _('Location Block'),
 				'enabled' => 1,
 				};
     $subfirewall->{'80.wireless'} = {
-				'caption' => $Lang::tr{'blue access'},
+				'caption' => _('Blue Access'),
 				'uri' => '/cgi-bin/wireless.cgi',
-				'title' => "$Lang::tr{'blue access'}",
+				'title' => _('Blue Access'),
 				'enabled' => 1,
 				 };			 
     $subfirewall->{'90.iptables'} = {
-				'caption' => $Lang::tr{'ipts'},
+				'caption' => _('iptables'),
 				'uri' => '/cgi-bin/iptables.cgi',
-				'title' => "$Lang::tr{'ipts'}",
+				'title' => _('iptables'),
 				'enabled' => 1,
 				};

@@ -74,10 +74,10 @@ my $logyear='';
 
 my @shortmonths = ( 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug',
 	'Sep', 'Oct', 'Nov', 'Dec' );
-my @longmonths = ( $Lang::tr{'january'}, $Lang::tr{'february'}, $Lang::tr{'march'},
-	$Lang::tr{'april'}, $Lang::tr{'may'}, $Lang::tr{'june'}, $Lang::tr{'july'}, $Lang::tr{'august'},
-	$Lang::tr{'september'}, $Lang::tr{'october'}, $Lang::tr{'november'},
-	$Lang::tr{'december'} );
+my @longmonths = ( _('January'), _('February'), _('March'),
+	_('April'), _('May'), _('June'), _('July'), _('August'),
+	_('September'), _('October'), _('November'),
+	_('December') );
 
 my @now = localtime(time);
 my $doy = $now[7];
@@ -102,7 +102,7 @@ if($now[4] < 10) {
 
 $start = -1;
 
-if ($ENV{'QUERY_STRING'} && $cgiparams{'ACTION'} ne $Lang::tr{'update'})
+if ($ENV{'QUERY_STRING'} && $cgiparams{'ACTION'} ne _('Update'))
 {
 	@temp = split(',',$ ENV{'QUERY_STRING'});
  	$start = $temp[0];
@@ -175,7 +175,7 @@ if ($day < 10) {
 
 &processevent;
 
-if ($cgiparams{'ACTION'} eq $Lang::tr{'export'})
+if ($cgiparams{'ACTION'} eq _('Export'))
 {
 	print "Content-type: text/plain\n\n";
 	print "IPFire URL filter log\r\n";
@@ -212,17 +212,17 @@ if ($cgiparams{'ACTION'} eq $Lang::tr{'export'})
 
 &Header::showhttpheaders();
 
-&Header::openpage($Lang::tr{'urlfilter log viewer'}, 1, '');
+&Header::openpage(_('URL Filter Log Viewer'), 1, '');
 
 &Header::openbigbox('100%', 'left', '', $errormessage);
 
 if ($errormessage) {
-	&Header::openbox('100%', 'left', $Lang::tr{'error messages'});
+	&Header::openbox('100%', 'left', _('Error Messages'));
 	print "<font class='base'>$errormessage&nbsp;</font>\n";
 	&Header::closebox();
 }
 
-&Header::openbox('100%', 'left', "$Lang::tr{'settings'}:");
+&Header::openbox('100%', 'left', "@{[ _('Settings:') ]}");
 
 $selected{'LOGTYPE'}{$cgiparams{'LOGTYPE'}} = "selected='selected'";
 
@@ -230,15 +230,15 @@ print <<END
 <form method='post' action="$ENV{'SCRIPT_NAME'}">
 <table width='100%'>
 <tr>
-	<td width='8%' class='base'>$Lang::tr{'section'}</td>
+	<td width='8%' class='base'>@{[ _('Section') ]}</td>
 	<td width='15%' class='base'>
 	<select name='LOGTYPE' size='1'>
-	<option value='urlfilter' $selected{'LOGTYPE'}{'urlfilter'} = "selected='selected'">$Lang::tr{'urlfilter url filter'}</option>
+	<option value='urlfilter' $selected{'LOGTYPE'}{'urlfilter'} = "selected='selected'">@{[ _('URL Filter') ]}</option>
 	<option value='squidGuard' $selected{'LOGTYPE'}{'squidGuard'} = "selected='selected'">squidGuard</option>
 	</select>
 	</td>
 
-	<td width='8%' class='base'>$Lang::tr{'month'}:</td>
+	<td width='8%' class='base'>@{[ _('Month:') ]}</td>
 	<td width='15%'>
 	<select name='MONTH'>
 END
@@ -253,7 +253,7 @@ for ($month = 0; $month < 12; $month++)
 print <<END
 	</select>
 	</td>
-	<td width='8%' class='base'>$Lang::tr{'day'}:</td>
+	<td width='8%' class='base'>@{[ _('Day:') ]}</td>
 	<td width='15%'>
 	<select name='DAY'>
 END
@@ -268,10 +268,10 @@ for ($day = 1; $day <= 31; $day++)
 print <<END
 	</select>
 	</td>
-	<td width='5%' align='center'><input type='submit' name='ACTION' title='$Lang::tr{'day before'}' value='&lt;&lt;' /></td>
-        <td width='5%' align='center'><input type='submit' name='ACTION' title='$Lang::tr{'day after'}' value='&gt;&gt;' /></td>
-	<td width='10%' align='center'><input type='submit' name='ACTION' value='$Lang::tr{'update'}' /></td>
-	<td width='10%' align='center'><input type='submit' name='ACTION' value='$Lang::tr{'export'}' /></td>
+	<td width='5%' align='center'><input type='submit' name='ACTION' title='@{[ _('Day Before') ]}' value='&lt;&lt;' /></td>
+        <td width='5%' align='center'><input type='submit' name='ACTION' title='@{[ _('Day After') ]}' value='&gt;&gt;' /></td>
+	<td width='10%' align='center'><input type='submit' name='ACTION' value='@{[ _('Update') ]}' /></td>
+	<td width='10%' align='center'><input type='submit' name='ACTION' value='@{[ _('Export') ]}' /></td>
 </tr>
 </table>
 </form>
@@ -280,7 +280,7 @@ END
 
 &Header::closebox();
 
-&Header::openbox('100%', 'left', $Lang::tr{'log'});
+&Header::openbox('100%', 'left', _('Log'));
 
 $lines = @log;
 
@@ -297,7 +297,7 @@ if ($start == 0) { $prev = -1; }
 
 if ($cgiparams{'LOGTYPE'} eq 'urlfilter')
 {
-	print "<b>$Lang::tr{'urlfilter log summary'} $longmonthstr $daystr: $lines</b><p>\n";
+	print "<b>@{[ sprintf(_('Total number of URL filter hits for %s: %s'), qq{$longmonthstr $daystr}, $lines) ]}</b><p>\n";
 }
 
 @slice = splice(@log, $start, $Header::viewsize);
@@ -317,11 +317,11 @@ if ($lines)
 	unless ($cgiparams{'LOGTYPE'} eq 'squidGuard')
 	{
 		print "<tr>\n";
-		print "<th align='center'><b>$Lang::tr{'urlfilter time'}</b></th>\n";
-		print "<th align='center'><b>$Lang::tr{'urlfilter category'}</b></th>\n";
-		print "<th align='center'><b>$Lang::tr{'urlfilter client'}</b></th>\n";
-		if ($filtersettings{'ENABLE_USERNAME_LOG'} eq 'on') { print "<th align='center'><b>$Lang::tr{'urlfilter username'}</b></th>\n"; }
-		print "<th align='center'><b>$Lang::tr{'urlfilter dst'}</b></th>\n";
+		print "<th align='center'><b>@{[ _('Time') ]}</b></th>\n";
+		print "<th align='center'><b>@{[ _('Category') ]}</b></th>\n";
+		print "<th align='center'><b>@{[ _('Client') ]}</b></th>\n";
+		if ($filtersettings{'ENABLE_USERNAME_LOG'} eq 'on') { print "<th align='center'><b>@{[ _('Username') ]}</b></th>\n"; }
+		print "<th align='center'><b>@{[ _('Destination') ]}</b></th>\n";
 		print "</tr>\n";
 	}
 
@@ -394,7 +394,7 @@ sub processevent
 		$filestr = "$logdir/squidGuard.log";
 		foreach $logarch (<$filestr.*.gz>)
 		{
-			open (LOG,"gzip -dc $logarch |");
+			open (LOG, "-|", "gzip", "-dc", $logarch);
 			foreach (<LOG>) {
 				($date,$time,$pid,@loginfo) = split(/ /);
 				($logyear,$logmonth,$logday) = split(/-/,$date);
@@ -413,7 +413,7 @@ sub processevent
 		foreach $logarch (<$logdir/*.gz>)
 		{
 			if ($logarch !~ /squidGuard\.log/) {
-				open (LOG,"gzip -dc $logarch |");
+				open (LOG, "-|", "gzip", "-dc", $logarch);
 				foreach (<LOG>) {
 					($date,$time,$pid,@loginfo) = split(/ /);
 					($logyear,$logmonth,$logday) = split(/-/,$date);
@@ -448,16 +448,16 @@ sub oldernewer
 
 	print "<td align='center' width='50%'>";
 	if ($prev != -1) {
-		print "<a href='$ENV{'SCRIPT_NAME'}?$prev,$cgiparams{'MONTH'},$cgiparams{'DAY'},$cgiparams{'LOGTYPE'}'>$Lang::tr{'older'}</a>"; }
+		print "<a href='$ENV{'SCRIPT_NAME'}?$prev,$cgiparams{'MONTH'},$cgiparams{'DAY'},$cgiparams{'LOGTYPE'}'>@{[ _('Older') ]}</a>"; }
 	else {
-		print "$Lang::tr{'older'}"; }
+		print _('Older'); }
 	print "</td>\n";
 
 	print "<td align='center' width='50%'>";
 	if ($next != -1) {
-		print "<a href='$ENV{'SCRIPT_NAME'}?$next,$cgiparams{'MONTH'},$cgiparams{'DAY'},$cgiparams{'LOGTYPE'}'>$Lang::tr{'newer'}</a>"; }
+		print "<a href='$ENV{'SCRIPT_NAME'}?$next,$cgiparams{'MONTH'},$cgiparams{'DAY'},$cgiparams{'LOGTYPE'}'>@{[ _('Newer') ]}</a>"; }
 	else {
-	        print "$Lang::tr{'newer'}"; }
+	        print _('Newer'); }
 	print "</td>\n";
 
 	print "</tr>";

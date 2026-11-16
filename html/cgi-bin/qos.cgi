@@ -101,27 +101,27 @@ $qossettings{'TOS'} = '';
 $qossettings{'CAKE_PROFILE'} = 'conservative';
 
 my %CAKE_PROFILES = (
-	"ethernet" => $Lang::tr{'cake profile ethernet 38'},
-	"ethernet ether-vlan" => $Lang::tr{'cake profile ethernet vlan 42'},
-	"raw" => $Lang::tr{'cake profile raw 0'},
-	"conservative" => $Lang::tr{'cake profile conservative 48'},
-	"docsis" => $Lang::tr{'cake profile docsis 18'},
-	"bridged-ptm" => $Lang::tr{'cake profile bridged-ptm 19'},
-	"pppoe-ptm" => $Lang::tr{'cake profile pppoe-ptm 27'},
-	"pppoe-llcsnap" => $Lang::tr{'cake profile pppoe-llcsnap 40'},
-	"pppoe-vcmux" => $Lang::tr{'cake profile pppoe-vcmux 32'},
-	"pppoa-llc" => $Lang::tr{'cake profile pppoa-llc 14'},
-	"pppoa-vcmux" => $Lang::tr{'cake profile pppoa-vcmux 10'},
-	"bridged-llcsnap" => $Lang::tr{'cake profile bridged-llcsnap 32'},
-	"bridged-vcmux" => $Lang::tr{'cake profile bridged-vcmux 24'},
-	"ipoa-llcsnap" => $Lang::tr{'cake profile ipoa-llcsnap 16'},
-	"ipoa-vcmux" => $Lang::tr{'cake profile ipoa-vcmux 8'},
+	"ethernet" => _('Ethernet (38 bytes)'),
+	"ethernet ether-vlan" => _('Ethernet With VLAN (42 bytes)'),
+	"raw" => _('Raw (no overhead compensation)'),
+	"conservative" => _('Conservative (should work on all connections, 48 bytes)'),
+	"docsis" => _('DOCSIS (18 bytes)'),
+	"bridged-ptm" => _('Bridged PTM (19 bytes)'),
+	"pppoe-ptm" => _('PPPoE PTM (27 bytes)'),
+	"pppoe-llcsnap" => _('PPPoE LLC SNAP (40 bytes)'),
+	"pppoe-vcmux" => _('PPPoE VC-MUX (32 bytes)'),
+	"pppoa-llc" => _('PPPoA LLC (14 bytes)'),
+	"pppoa-vcmux" => _('PPPoA VC-MUX (10 bytes)'),
+	"bridged-llcsnap" => _('Bridged LLC SNAP (32 bytes)'),
+	"bridged-vcmux" => _('Bridged VC-MUX (24 bytes)'),
+	"ipoa-llcsnap" => _('IP Over ATM LLC SNAP (16 bytes)'),
+	"ipoa-vcmux" => _('IP Over ATM VC-MUX (8 bytes)'),
 );
 
 &General::readhash("${General::swroot}/qos/settings", \%qossettings);
 &Header::getcgihash(\%qossettings);
 
-$qossettings{'RED_DEV'} = &General::get_red_interface();
+$qossettings{'RED_DEV'} = &Network::get_red_interface();
 
 my %color = ();
 my %mainsettings = ();
@@ -142,7 +142,7 @@ $selected{'CAKE_PROFILE'}{$qossettings{'CAKE_PROFILE'}} = 'selected';
 ############################################################################################################################
 ############################################################################################################################
 
-if ($qossettings{'DOCLASS'} eq $Lang::tr{'save'})
+if ($qossettings{'DOCLASS'} eq _('Save'))
 {
 	&validclass();
 	&validminbwdth();
@@ -155,10 +155,10 @@ END
 ;
 		close FILE;
 	} else {
-		$qossettings{'ACTION'} = $Lang::tr{'parentclass add'};
+		$qossettings{'ACTION'} = _('Add Parent Class');
 	}
 }
-elsif ($qossettings{'DOCLASS'} eq $Lang::tr{'edit'})
+elsif ($qossettings{'DOCLASS'} eq _('Edit'))
 {
 	open( FILE, "< $classfile" ) or die "Unable to read $classfile";
 	@classes = <FILE>;
@@ -187,7 +187,7 @@ elsif ($qossettings{'DOCLASS'} eq $Lang::tr{'edit'})
 	&Header::closepage();
 	exit
 }
-elsif ($qossettings{'DOCLASS'} eq $Lang::tr{'delete'})
+elsif ($qossettings{'DOCLASS'} eq _('Delete'))
 {
 	open( FILE, "< $classfile" ) or die "Unable to read $classfile";
 	@tmp = <FILE>;
@@ -202,24 +202,24 @@ elsif ($qossettings{'DOCLASS'} eq $Lang::tr{'delete'})
 		}
 	}
 	close FILE;
-	$message = "$Lang::tr{'Class'} $qossettings{'CLASS'} $Lang::tr{'Class was deleted'}";
+	$message = sprintf(_('Class %s with potential subclasses was deleted'), $qossettings{'CLASS'});
 }
 
 ############################################################################################################################
 ############################################################################################################################
 
-if ($qossettings{'DOLEVEL7'} eq $Lang::tr{'save'})
+if ($qossettings{'DOLEVEL7'} eq _('Save'))
 {
 	if ( $qossettings{'QIP'} ne '' ) {
-		if ((!&General::validipandmask($qossettings{'QIP'})) && (!&General::validip($qossettings{'QIP'}))) {
+		if ((!&Network::check_subnet($qossettings{'QIP'})) && (!&Network::check_ip_address($qossettings{'QIP'}))) {
 			$qossettings{'VALID'} = 'no';
-			$message = $Lang::tr{'The source IP address is invalid.'};
+			$message = _('The source IP address is invalid.');
 		}
 	}
 	if ( $qossettings{'DIP'} ne '' ) {
-		if ((!&General::validipandmask($qossettings{'DIP'})) && (!&General::validip($qossettings{'DIP'}))) {
+		if ((!&Network::check_subnet($qossettings{'DIP'})) && (!&Network::check_ip_address($qossettings{'DIP'}))) {
 			$qossettings{'VALID'} = 'no';
-			$message = $Lang::tr{'The destination IP address is invalid.'};
+			$message = _('The destination IP address is invalid.');
 		}
 	}
 	if ($qossettings{'CLASS'} >= 100 && $qossettings{'CLASS'} < 121) {
@@ -239,9 +239,9 @@ END
 ;
 		close FILE;
 	} else {
-		$qossettings{'ACTION'} = $Lang::tr{'Add Level7 rule'};
+		$qossettings{'ACTION'} = _('Add Level7 Rule');
 	}
-} elsif ($qossettings{'DOLEVEL7'} eq $Lang::tr{'delete'})
+} elsif ($qossettings{'DOLEVEL7'} eq _('Delete'))
 {
 	open( FILE, "< $level7file" ) or die "Unable to read $level7file";
 	@l7rules = <FILE>;
@@ -251,7 +251,7 @@ END
   	{
   		@l7ruleline = split( /\;/, $l7ruleentry );
   		if ( ($l7ruleline[0] eq $qossettings{'CLASS'}) && ($l7ruleline[2] eq $qossettings{'L7PROT'}))
-            {$message = "$Lang::tr{'Level7 Rule'} ($qossettings{'CLASS'} - $qossettings{'L7PROT'}) $Lang::tr{'was deleted'}.";}
+            {$message = sprintf(_('Level7 rule (%s) was deleted.'), "$qossettings{'CLASS'} - $qossettings{'L7PROT'}");}
       else
         { open( FILE, ">> $level7file" ) or die "Unable to read $level7file";
           print FILE $l7ruleentry;
@@ -259,7 +259,7 @@ END
         }
 	  }
 	open( FILE, "< $level7file" ) or &General::system("touch", "$level7file");close FILE;
-	} elsif ($qossettings{'DOLEVEL7'} eq $Lang::tr{'edit'})
+	} elsif ($qossettings{'DOLEVEL7'} eq _('Edit'))
 {
 	open( FILE, "< $level7file" ) or die "Unable to read $level7file";
 	@l7rules = <FILE>;
@@ -283,18 +283,18 @@ END
 ############################################################################################################################
 ############################################################################################################################
 
-if ($qossettings{'DOPORT'} eq $Lang::tr{'save'})
+if ($qossettings{'DOPORT'} eq _('Save'))
 {
 	if ( $qossettings{'QIP'} ne '' ) {
-		if ((!&General::validipandmask($qossettings{'QIP'})) && (!&General::validip($qossettings{'QIP'}))) {
+		if ((!&Network::check_subnet($qossettings{'QIP'})) && (!&Network::check_ip_address($qossettings{'QIP'}))) {
 			$qossettings{'VALID'} = 'no';
-			$message = $Lang::tr{'The source IP address is invalid.'};
+			$message = _('The source IP address is invalid.');
 		}
 	}
 	if ( $qossettings{'DIP'} ne '' ) {
-		if ((!&General::validipandmask($qossettings{'DIP'})) && (!&General::validip($qossettings{'DIP'}))) {
+		if ((!&Network::check_subnet($qossettings{'DIP'})) && (!&Network::check_ip_address($qossettings{'DIP'}))) {
 			$qossettings{'VALID'} = 'no';
-			$message = $Lang::tr{'The destination IP address is invalid.'};
+			$message = _('The destination IP address is invalid.');
 		}
 	}
 	if ($qossettings{'CLASS'} >= 100 && $qossettings{'CLASS'} < 121) {
@@ -314,9 +314,9 @@ END
 ;
 		close FILE;
 	} else {
-		$qossettings{'ACTION'} = $Lang::tr{'Add Port Rule'};
+		$qossettings{'ACTION'} = _('Add Port Rule');
 	}
-} elsif ($qossettings{'DOPORT'} eq $Lang::tr{'delete'})
+} elsif ($qossettings{'DOPORT'} eq _('Delete'))
 {
 	open( FILE, "< $portfile" ) or die "Unable to read $portfile";
 	@portrules = <FILE>;
@@ -331,8 +331,8 @@ END
 		}
 	}
 	close FILE;
-	$message = "$Lang::tr{'Port Rule'} ($qossettings{'CLASS'} - $qossettings{'PPROT'}) $Lang::tr{'was deleted'}.";
-}  elsif ($qossettings{'DOPORT'} eq $Lang::tr{'edit'})
+	$message = sprintf(_('Port rule (%s) was deleted.'), "$qossettings{'CLASS'} - $qossettings{'PPROT'}");
+}  elsif ($qossettings{'DOPORT'} eq _('Edit'))
 {
 	open( FILE, "< $portfile" ) or die "Unable to read $portfile";
 	@portrules = <FILE>;
@@ -356,7 +356,7 @@ END
 ############################################################################################################################
 ############################################################################################################################
 
-if ($qossettings{'DOTOS'} eq $Lang::tr{'save'})
+if ($qossettings{'DOTOS'} eq _('Save'))
 {
 	if ($qossettings{'CLASS'} >= 100 && $qossettings{'CLASS'} < 121) {
 		$qossettings{'DEVICE'} = $qossettings{'RED_DEV'};
@@ -374,7 +374,7 @@ END
 ;
 	close FILE;
 }
-elsif ($qossettings{'DOTOS'} eq $Lang::tr{'delete'})
+elsif ($qossettings{'DOTOS'} eq _('Delete'))
 {
 	open( FILE, "< $tosfile" ) or die "Unable to read $tosfile";
 	@tosrules = <FILE>;
@@ -389,8 +389,8 @@ elsif ($qossettings{'DOTOS'} eq $Lang::tr{'delete'})
 		}
 	}
 	close FILE;
-	$message = "$Lang::tr{'TOS Rule'} ($qossettings{'CLASS'} - $qossettings{'TOS'}) $Lang::tr{'was deleted'}.";
-} elsif ($qossettings{'DOTOS'} eq $Lang::tr{'edit'})
+	$message = sprintf(_('TOS rule (%s) was deleted.'), "$qossettings{'CLASS'} - $qossettings{'TOS'}");
+} elsif ($qossettings{'DOTOS'} eq _('Edit'))
 {
 	open( FILE, "< $tosfile" ) or die "Unable to read $tosfile";
 	@tosrules = <FILE>;
@@ -418,7 +418,7 @@ elsif ($qossettings{'DOTOS'} eq $Lang::tr{'delete'})
 ############################################################################################################################
 ############################################################################################################################
 
-if ($qossettings{'ACTION'} eq $Lang::tr{'start'})
+if ($qossettings{'ACTION'} eq _('Start'))
 {
 	$qossettings{'ENABLED'} = 'on';
 	&General::writehash("${General::swroot}/qos/settings", \%qossettings);
@@ -426,7 +426,7 @@ if ($qossettings{'ACTION'} eq $Lang::tr{'start'})
 	&General::system("/usr/local/bin/qosctrl", "start");
 	&General::system("logger", "-t", "ipfire", "QoS started");
 }
-elsif ($qossettings{'ACTION'} eq $Lang::tr{'stop'})
+elsif ($qossettings{'ACTION'} eq _('Stop'))
 {
 	$qossettings{'ENABLED'} = 'off';
 	&General::writehash("${General::swroot}/qos/settings", \%qossettings);
@@ -434,7 +434,7 @@ elsif ($qossettings{'ACTION'} eq $Lang::tr{'stop'})
 	&General::system("/usr/local/bin/qosctrl", "generate");
 	&General::system("logger", "-t", "ipfire", "QoS stopped");
 }
-elsif ($qossettings{'ACTION'} eq $Lang::tr{'restart'})
+elsif ($qossettings{'ACTION'} eq _('Restart'))
 {
 	if ($qossettings{'ENABLED'} eq 'on'){
 		&General::system("/usr/local/bin/qosctrl", "stop");
@@ -443,7 +443,7 @@ elsif ($qossettings{'ACTION'} eq $Lang::tr{'restart'})
 		&General::system("logger", "-t", "ipfire", "QoS restarted");
 	}
 }
-elsif ($qossettings{'ACTION'} eq $Lang::tr{'save'})
+elsif ($qossettings{'ACTION'} eq _('Save'))
 {
 	if ($qossettings{'DEF_INC_SPD'} eq '') {
 		$qossettings{'DEF_INC_SPD'} = int($qossettings{'INC_SPD'} * 0.9);
@@ -453,7 +453,7 @@ elsif ($qossettings{'ACTION'} eq $Lang::tr{'save'})
 	}
 	&General::writehash("${General::swroot}/qos/settings", \%qossettings);
 }
-elsif ($qossettings{'ACTION'} eq $Lang::tr{'template'} )
+elsif ($qossettings{'ACTION'} eq _('Preset') )
 {
 	if (($qossettings{'OUT_SPD'} > 0) && ($qossettings{'INC_SPD'} > 0)) {
 		my @UP;
@@ -547,10 +547,10 @@ END
 		&General::system("/usr/local/bin/qosctrl", "start");
 		&General::system("logger", "-t", "ipfire", "QoS started");
 	} else {
-		$message = $Lang::tr{'qos enter bandwidths'};
+		$message = _('You will need to enter your downstream and upstream bandwidth!');
 	}
 }
-elsif ($qossettings{'ACTION'} eq $Lang::tr{'status'} )
+elsif ($qossettings{'ACTION'} eq _('Status') )
 {
 	&Header::openbox('100%', 'left', 'QoS Status');
 	if ($qossettings{'ENABLED'} eq 'on'){
@@ -558,29 +558,29 @@ elsif ($qossettings{'ACTION'} eq $Lang::tr{'status'} )
 		my @output = &General::system_output("/usr/local/bin/qosctrl", "status");
 		$output = &Header::escape(join("", @output));
 		print "<pre>$output</pre>\n";
-	} else { print "$Lang::tr{'QoS not enabled'}"; }
+	} else { print _('QoS is not enabled!'); }
 	&Header::closebox();
 	&Header::closebigbox();
 	&Header::closepage();
 	exit
 }
-elsif ($qossettings{'ACTION'} eq $Lang::tr{'parentclass add'} )
+elsif ($qossettings{'ACTION'} eq _('Add Parent Class') )
 {
 	&parentclass();
 	&Header::closebigbox();
 	&Header::closepage();
 	exit
 }
-elsif ($qossettings{'ACTION'} eq $Lang::tr{'Add Rule'})
+elsif ($qossettings{'ACTION'} eq _('Add Rule'))
 {
-	&Header::openbox('100%', 'center', $Lang::tr{'Add Rule'});
+	&Header::openbox('100%', 'center', _('Add Rule'));
 	print <<END
 		<table>
-		<tr><td align='center'>$Lang::tr{'Choose Rule'}
+		<tr><td align='center'>@{[ _('Choose <u>one</u> of the following rules.') ]}
 		<tr><td align='center'>
-			<input type="button" onClick="swapVisibility('l7rule')" value='$Lang::tr{'Level7 Rule'}' />
-			<input type="button" onClick="swapVisibility('portrule')" value='$Lang::tr{'Port Rule'}' />
-			<input type="button" onClick="swapVisibility('tosrule')" value='$Lang::tr{'TOS rule'}' />
+			<input type="button" onClick="swapVisibility('l7rule')" value='@{[ _('Level7-Rule') ]}' />
+			<input type="button" onClick="swapVisibility('portrule')" value='@{[ _('Port-Rule') ]}' />
+			<input type="button" onClick="swapVisibility('tosrule')" value='@{[ _('TOS Rule') ]}' />
 		</table>
 END
 ;
@@ -610,14 +610,14 @@ END
 	&Header::closepage();
 	exit
 }
-if ($qossettings{'ACTIONBW'} eq "$Lang::tr{'modify'}" )
+if ($qossettings{'ACTIONBW'} eq _('Modify') )
 {
 	&changebandwidth();
 	&Header::closebigbox();
 	&Header::closepage();
 	exit
 }
-if ($qossettings{'ACTIONDEF'} eq "$Lang::tr{'modify'}" )
+if ($qossettings{'ACTIONDEF'} eq _('Modify') )
 {
 	&changedefclasses();
 	&Header::closebigbox();
@@ -627,10 +627,10 @@ if ($qossettings{'ACTIONDEF'} eq "$Lang::tr{'modify'}" )
 
 &General::readhash("${General::swroot}/qos/settings", \%qossettings);
 
-my $status = $Lang::tr{'stopped'};
+my $status = _('STOPPED');
 my $statuscolor = '#993333';
 if ( $qossettings{'ENABLED'} eq 'on' ) {
-  $status = $Lang::tr{'running'};
+  $status = _('RUNNING');
   $statuscolor = '#339933';
 }
 
@@ -639,7 +639,7 @@ if ( $netsettings{'RED_TYPE'} ne 'PPPOE' ) {
 }
 
 if ($errormessage) {
-	&Header::openbox('100%', 'left', $Lang::tr{'error messages'});
+	&Header::openbox('100%', 'left', _('Error Messages'));
 	print "<class name='base'>$errormessage\n";
 	print "&nbsp;</class>\n";
 	&Header::closebox();
@@ -665,9 +665,9 @@ END
 				<td colspan='2'><br></td>
 			</tr>
 		<tr><td width='100%' align='right' colspan='2'>
-		<input type='submit' name='ACTION' value="$Lang::tr{'start'}">
-		<input type='submit' name='ACTION' value="$Lang::tr{'stop'}">
-		<input type='submit' name='ACTION' value="$Lang::tr{'restart'}" ></td></tr></table></form>
+		<input type='submit' name='ACTION' value="@{[ _('Start') ]}">
+		<input type='submit' name='ACTION' value="@{[ _('Stop') ]}">
+		<input type='submit' name='ACTION' value="@{[ _('Restart') ]}" ></td></tr></table></form>
 END
 ;
 	if (($qossettings{'OUT_SPD'} ne '') && ($qossettings{'INC_SPD'} ne '')) {
@@ -677,9 +677,9 @@ END
     <form method='post' action='$ENV{'SCRIPT_NAME'}'>
 	  <table width='100%'>
 		<tr><td colspan='3'>&nbsp;
-		<tr><td width='50%' align='right'>$Lang::tr{'downlink speed'}: 	<td width='30%' align='left'>$qossettings{'INC_SPD'}
-		    <td width='20%' rowspan='2' align='center' valign='middle'><input type='submit' name='ACTIONBW' value='$Lang::tr{'modify'}' />
-		<tr><td width='50%' align='right'>$Lang::tr{'uplink speed'}: 	<td width='30%' align='left'>$qossettings{'OUT_SPD'}
+		<tr><td width='50%' align='right'>@{[ _('Downlink Speed (kbit/sec):') ]} 	<td width='30%' align='left'>$qossettings{'INC_SPD'}
+		    <td width='20%' rowspan='2' align='center' valign='middle'><input type='submit' name='ACTIONBW' value='@{[ _('Modify') ]}' />
+		<tr><td width='50%' align='right'>@{[ _('Uplink Speed (kbit/sec):') ]} 	<td width='30%' align='left'>$qossettings{'OUT_SPD'}
 		</table></form>
 END
 ;
@@ -691,9 +691,9 @@ END
 		<form method='post' action='$ENV{'SCRIPT_NAME'}'>
 		<table width='100%'>
 		<tr><td colspan='3'><hr />
-		<tr><td width='50%' align='right'>$Lang::tr{'downlink std class'}: 	<td width='30%' align='left'>$qossettings{'DEFCLASS_INC'}
-		    <td width='20%' rowspan='3' align='center' valign='middle'><input type='submit' name='ACTIONDEF' value='$Lang::tr{'modify'}' />
-		<tr><td width='50%' align='right'>$Lang::tr{'uplink std class'}: 	<td width='30%' align='left'>$qossettings{'DEFCLASS_OUT'}
+		<tr><td width='50%' align='right'>@{[ _('Downlink Standard Class:') ]} 	<td width='30%' align='left'>$qossettings{'DEFCLASS_INC'}
+		    <td width='20%' rowspan='3' align='center' valign='middle'><input type='submit' name='ACTIONDEF' value='@{[ _('Modify') ]}' />
+		<tr><td width='50%' align='right'>@{[ _('Uplink Standard Class:') ]} 	<td width='30%' align='left'>$qossettings{'DEFCLASS_OUT'}
 	 	<tr><td colspan='3' width='100%'><hr />
 		<tr><td colspan='3' width='100%' align='center'>
 		</table>
@@ -701,8 +701,8 @@ END
 		<form method='post' action='$ENV{'SCRIPT_NAME'}'>
 		<table width='100%' border='0'>
 			<tr><td width='100%' align='center'>
-			     <input type='submit' name='ACTION' value='$Lang::tr{'parentclass add'}' />
-			     <input type='submit' name='ACTION' value='$Lang::tr{'status'}' />
+			     <input type='submit' name='ACTION' value='@{[ _('Add Parent Class') ]}' />
+			     <input type='submit' name='ACTION' value='@{[ _('Status') ]}' />
 			</td></tr></table>
 	</form>
 END
@@ -724,10 +724,10 @@ if ( ($qossettings{'DEFCLASS_INC'} eq '') || ($qossettings{'DEFCLASS_OUT'} eq ''
 	exit
 }
 
-&Header::openbox('100%', 'center', "$qossettings{'RED_DEV'} $Lang::tr{'graph'}, $Lang::tr{'uplink'}");
+&Header::openbox('100%', 'center', "$qossettings{'RED_DEV'} @{[ _('Graph') ]}, @{[ _('Uplink') ]}");
 &Graphs::makegraphbox("qos.cgi",$qossettings{'RED_DEV'},"hour");
 &Header::closebox();
-&Header::openbox('100%', 'center', "$qossettings{'IMQ_DEV'} $Lang::tr{'graph'}, $Lang::tr{'downlink'}");
+&Header::openbox('100%', 'center', "$qossettings{'IMQ_DEV'} @{[ _('Graph') ]}, @{[ _('Downlink') ]}");
 &Graphs::makegraphbox("qos.cgi",$qossettings{'IMQ_DEV'},"hour");
 &Header::closebox();
 
@@ -741,12 +741,12 @@ if ( ($qossettings{'DEFCLASS_INC'} eq '') || ($qossettings{'DEFCLASS_OUT'} eq ''
 ############################################################################################################################
 
 sub changedefclasses {
-	&Header::openbox('100%', 'center', $Lang::tr{'std classes'});
+	&Header::openbox('100%', 'center', _('Standard Classes'));
 	print <<END
 		<form method='post' action='$ENV{'SCRIPT_NAME'}'>
 		<table width='100%'>
-		<tr><td width='100%' colspan='3'>$Lang::tr{'no filter pass'}
-		<tr><td width='33%' align='right'>$Lang::tr{'download'}:<td width='33%' align='left'><select name='DEFCLASS_INC'>
+		<tr><td width='100%' colspan='3'>@{[ _('Enter the standard class for non-filtered packets.') ]}
+		<tr><td width='33%' align='right'>@{[ _('Download:') ]}<td width='33%' align='left'><select name='DEFCLASS_INC'>
 END
 ;
 		for ( $c = 200 ; $c <= 220 ; $c++ )
@@ -757,7 +757,7 @@ END
 		}
 		print <<END
 		</select><td width='33%' align='center'>&nbsp;
-		<tr><td width='33%' align='right'>$Lang::tr{'upload'}:<td width='33%' align='left'><select name='DEFCLASS_OUT'>
+		<tr><td width='33%' align='right'>@{[ _('Upload:') ]}<td width='33%' align='left'><select name='DEFCLASS_OUT'>
 END
 ;
 		for ( $c = 100 ; $c <= 120 ; $c++ )
@@ -767,7 +767,7 @@ END
 			else { print "<option selected value='$c'>$c</option>\n"; }
 		}
 		print <<END
-		</select><td width='33%' align='center'><input type='submit' name='ACTION' value="$Lang::tr{'save'}" />
+		</select><td width='33%' align='center'><input type='submit' name='ACTION' value="@{[ _('Save') ]}" />
 		</table>
 		</form>
 END
@@ -776,27 +776,27 @@ END
 }
 
 sub changebandwidth {
-	&Header::openbox('100%', 'center', $Lang::tr{'bandwidthsettings'});
+	&Header::openbox('100%', 'center', _('Bandwidth Settings'));
 
 	if ($qossettings{'ENABLED'} eq 'on') {
-		print "$Lang::tr{'bandwidtherror'}";
-		print "<table width='100%'><tr><td align='center'><a href='/cgi-bin/qos.cgi'><img src='/images/back.png' alt='$Lang::tr{'back'}' title='$Lang::tr{'back'}' /></a></td></tr></table>";
+		print _('You cannot change the bandwidthsettings, with Qos being enabled. First disable Qos.<p>');
+		print "<table width='100%'><tr><td align='center'><a href='/cgi-bin/qos.cgi'><img src='/images/back.png' alt='@{[ _('Back') ]}' title='@{[ _('Back') ]}' /></a></td></tr></table>";
 	} else {
 		print <<END;
 			<form method='post' action='$ENV{'SCRIPT_NAME'}'>
 				<input type='hidden' name='DEF_OUT_SPD' value='' /><input type='hidden' name='DEF_INC_SPD' value='' />
 				<table width='100%'>
 					<tr>
-						<td width='100%' colspan='2'>$Lang::tr{'down and up speed'}</td>
+						<td width='100%' colspan='2'>@{[ _('Enter your Down- and Uplink-Speed <br /> and then press <i>Save</i>.') ]}</td>
 					</tr>
 					<tr>
-						<td width='50%' align='right'>$Lang::tr{'downlink speed'}:</td>
+						<td width='50%' align='right'>@{[ _('Downlink Speed (kbit/sec):') ]}</td>
 						<td width='50%' align='left'>
 							<input type='text' name='INC_SPD' maxlength='8' value="$qossettings{'INC_SPD'}" />
 						</td>
 					</tr>
 					<tr>
-						<td width='50%' align='right'>$Lang::tr{'uplink speed'}:</td>
+						<td width='50%' align='right'>@{[ _('Uplink Speed (kbit/sec):') ]}</td>
 						<td width='50%' align='left'>
 							<input type='text' name='OUT_SPD' maxlength='8' value="$qossettings{'OUT_SPD'}" />
 						</td>
@@ -807,7 +807,7 @@ sub changebandwidth {
 					</tr>
 
 					<tr>
-						<td width='50%' align='right'>$Lang::tr{'link-layer encapsulation'}:</td>
+						<td width='50%' align='right'>@{[ _('Link-Layer Encapsulation:') ]}</td>
 						<td width='50%' align='left'>
 							<select name="CAKE_PROFILE">
 END
@@ -829,14 +829,14 @@ END
 
 					<tr>
 						<td width='100%' align='center' colspan="2">
-							<input type='submit' name='ACTION' value="$Lang::tr{'template'}" />
-							<input type='submit' name='ACTION' value="$Lang::tr{'save'}" />
-							<input type='reset' name='ACTION' value="$Lang::tr{'reset'}" />
+							<input type='submit' name='ACTION' value="@{[ _('Preset') ]}" />
+							<input type='submit' name='ACTION' value="@{[ _('Save') ]}" />
+							<input type='reset' name='ACTION' value="@{[ _('Reset') ]}" />
 						</td>
 					</tr>
 				</table>
 			</form>
-			<font color='red'>$Lang::tr{'template warning'}</font>
+			<font color='red'>@{[ _('You have two options to set up Qos. The First, you press the save button and generate the classes and rules on your own. The second, you press the preset button and classes and rules will be set up by a template.') ]}</font>
 END
 	}
 
@@ -844,7 +844,7 @@ END
 }
 
 sub parentclass {
-	&Header::openbox('100%', 'center', $Lang::tr{'parentclass'});
+	&Header::openbox('100%', 'center', _('Parent Class'));
 	print <<END
 		<form method='post' action='$ENV{'SCRIPT_NAME'}'>
 		<table width='100%'>
@@ -858,8 +858,8 @@ END
 		print "<input type='hidden' name='DEVICE' value='$qossettings{'DEVICE'}' />";
 	}
 	print <<END
-		<tr><td width='100%' colspan='3'>$Lang::tr{'enter data'}
-		<tr><td width='33%' align='right'>$Lang::tr{'interface'}:
+		<tr><td width='100%' colspan='3'>@{[ _('Enter your settings <br /> and then press <i>Save</i>.') ]}
+		<tr><td width='33%' align='right'>@{[ _('Interface:') ]}
 		    <td width='33%' align='left'>
 END
 ;
@@ -877,7 +877,7 @@ END
 			<option value='$qossettings{'RED_DEV'}' $qossettings{'RED_DEV_SEL'}>$qossettings{'RED_DEV'}</option>
 			<option value='$qossettings{'IMQ_DEV'}' $qossettings{'IMQ_DEV_SEL'}>$qossettings{'IMQ_DEV'}</option></select>
 		    <td width='33%' align='center'>&nbsp;
-		<tr><td width='33%' align='right'>$Lang::tr{'Class'}:<td width='33%' align='left'>
+		<tr><td width='33%' align='right'>@{[ _('Class:') ]}<td width='33%' align='left'>
 END
 ;
 		if ( $qossettings{'EDIT'} eq 'yes' ) {
@@ -900,7 +900,7 @@ END
 		print <<END
 		</select>
 		<td width='33%' align='center'>&nbsp;
-		<tr><td width='33%' align='right'>$Lang::tr{'priority'}:<td width='33%' align='left'><select name='PRIO'>
+		<tr><td width='33%' align='right'>@{[ _('Priority:') ]}<td width='33%' align='left'><select name='PRIO'>
 END
 ;
 		for ( $c = 1 ; $c <= 7 ; $c++ )
@@ -913,10 +913,10 @@ END
 		print <<END
 		</select>
 		<td width='33%' align='center'>&nbsp;
-		<tr><td width='33%' align='right'>$Lang::tr{'guaranteed bandwidth'}:
+		<tr><td width='33%' align='right'>@{[ _('Guaranteed Bandwidth:') ]}
 		    <td width='33%' align='left'><input type='text' size='20' name='MINBWDTH' maxlength='8' required='1' value="$qossettings{'MINBWDTH'}" />
 		    <td width='33%' align='center'>&nbsp;
-		<tr><td width='33%' align='right'>$Lang::tr{'max bandwidth'}&nbsp;<img src='/blob.gif' alt='*' />:
+		<tr><td width='33%' align='right'>@{[ _('Maximum Bandwidth') ]}&nbsp;<img src='/blob.gif' alt='*' />:
 		    <td width='33%' align='left'><input type='text' size='20' name='MAXBWDTH' maxlength='8' required='1' value="$qossettings{'MAXBWDTH'}" />
 		    <td width='33%' align='center'>&nbsp;
 		<tr><td width='33%' align='right'>Burst:
@@ -925,11 +925,11 @@ END
 		<tr><td width='33%' align='right'>Ceilburst:
 		    <td width='33%' align='left'><input type='text' size='20' name='CBURST' maxlength='8' value="$qossettings{'CBURST'}" />
 		    <td width='33%' align='center'>&nbsp;
-		<tr><td width='33%' align='right'>$Lang::tr{'remark'}:
+		<tr><td width='33%' align='right'>@{[ _('Remark:') ]}
 		    <td width='66%' colspan='2' align='left'><input type='text' name='REMARK' size='40' maxlength='40' value="$qossettings{'REMARK'}" />
-		<tr><td width='33%' align='right'><img src='/blob.gif' alt='*' />&nbsp;$Lang::tr{'required field'}
+		<tr><td width='33%' align='right'><img src='/blob.gif' alt='*' />&nbsp;@{[ _('Required Field') ]}
 		    <td width='33%' align='left'>&nbsp;
-		    <td width='33%' align='center'><input type='submit' name='DOCLASS' value='$Lang::tr{'save'}' />&nbsp;<input type='reset' value='$Lang::tr{'reset'}' />
+		    <td width='33%' align='center'><input type='submit' name='DOCLASS' value='@{[ _('Save') ]}' />&nbsp;<input type='reset' value='@{[ _('Reset') ]}' />
 		</table></form>
 END
 ;
@@ -937,7 +937,7 @@ END
 }
 
 sub level7rule {
-	&Header::openbox('100%', 'center', $Lang::tr{'Level7 Rule'});
+	&Header::openbox('100%', 'center', _('Level7-Rule'));
 	print <<END
 		<form method='post' action='$ENV{'SCRIPT_NAME'}'>
 		<table width='100%'>
@@ -947,9 +947,9 @@ END
 		print "<tr><td colspan='3' align='center'><font color='red'>$message</font>";
 	}
 	print <<END
-		<tr><td colspan='3' width='100%'>$Lang::tr{'current class'}: $qossettings{'CLASS'}
-		<tr><td width='100%' colspan='3'>$Lang::tr{'enter data'}
-		<tr><td width='33%' align='right'>$Lang::tr{'protocol'}:
+		<tr><td colspan='3' width='100%'>@{[ _('Current Class:') ]} $qossettings{'CLASS'}
+		<tr><td width='100%' colspan='3'>@{[ _('Enter your settings <br /> and then press <i>Save</i>.') ]}
+		<tr><td width='33%' align='right'>@{[ _('Protocol:') ]}
 		    <td width='33%' align='left'><select name='L7PROT'>
 END
 ;
@@ -969,13 +969,13 @@ END
 		closedir DIR;
 	print <<END
 		    </select><td width='33%' align='center'>&nbsp;
-		<tr><td width='33%' align='right'>$Lang::tr{'source ip'}:
+		<tr><td width='33%' align='right'>@{[ _('Source IP:') ]}
 		    <td width='33%' align='left'><input type='text' name='QIP' maxlength='31' value='$qossettings{'QIP'}' />
 		    <td width='33%' align='center'>&nbsp;
-		<tr><td width='33%' align='right'>$Lang::tr{'destination ip'}:
+		<tr><td width='33%' align='right'>@{[ _('Destination IP:') ]}
 		    <td width='33%' align='left'><input type='text' name='DIP' maxlength='31' value='$qossettings{'DIP'}' />
-		    <td width='33%' align='center'><input type='hidden' name='CLASS' value='$qossettings{'CLASS'}' /><input type='submit' name='DOLEVEL7' value='$Lang::tr{'save'}' />
-		<tr><td colspan="3" align='center'><font color="red"><em>$Lang::tr{'qos warning'}</em></font>
+		    <td width='33%' align='center'><input type='hidden' name='CLASS' value='$qossettings{'CLASS'}' /><input type='submit' name='DOLEVEL7' value='@{[ _('Save') ]}' />
+		<tr><td colspan="3" align='center'><font color="red"><em>@{[ _('The rule <strong>must</strong> be saved, otherwise it will be discarded!') ]}</em></font>
 		</table></form>
 END
 ;
@@ -983,12 +983,12 @@ END
 }
 
 sub portrule {
-	&Header::openbox('100%', 'center', $Lang::tr{'Add Port Rule'});
+	&Header::openbox('100%', 'center', _('Add Port Rule'));
 	print <<END
 		<form method='post' action='$ENV{'SCRIPT_NAME'}'>
 		<table width='100%'>
-		<tr><td width='100%' colspan='3'>$Lang::tr{'enter data'}
-		<tr><td width='33%' align='right'>$Lang::tr{'protocol'}:
+		<tr><td width='100%' colspan='3'>@{[ _('Enter your settings <br /> and then press <i>Save</i>.') ]}
+		<tr><td width='33%' align='right'>@{[ _('Protocol:') ]}
 		    <td width='33%' align='left'><select name='PPROT'>
 END
 ;
@@ -1007,18 +1007,18 @@ END
 			}
 	print <<END
 		    </select><td width='33%' align='center'>&nbsp;
-		<tr><td width='33%' align='right'>$Lang::tr{'source port'}:
+		<tr><td width='33%' align='right'>@{[ _('Source Port:') ]}
 		    <td width='33%' align='left'><input type='text' name='QPORT' maxlength='11' value='$qossettings{'QPORT'}' />
 		    <td width='33%' align='center'>&nbsp;
-		<tr><td width='33%' align='right'>$Lang::tr{'destination port'}:
+		<tr><td width='33%' align='right'>@{[ _('Destination Port:') ]}
 		    <td width='33%' align='left'><input type='text' name='DPORT' maxlength='11' value='$qossettings{'DPORT'}' />
 		    <td width='33%' align='center'>&nbsp;
-		<tr><td width='33%' align='right'>$Lang::tr{'source ip'}:
+		<tr><td width='33%' align='right'>@{[ _('Source IP:') ]}
 		    <td width='33%' align='left'><input type='text' name='QIP' maxlength='31' value='$qossettings{'QIP'}' />
 		    <td width='33%' align='center'>&nbsp;
-		<tr><td width='33%' align='right'>$Lang::tr{'destination ip'}:
+		<tr><td width='33%' align='right'>@{[ _('Destination IP:') ]}
 		    <td width='33%' align='left'><input type='text' name='DIP' maxlength='31' value='$qossettings{'DIP'}' />
-		    <td width='33%' align='center'><input type='hidden' name='CLASS' value='$qossettings{'CLASS'}' /><input type='submit' name='DOPORT' value='$Lang::tr{'save'}' />
+		    <td width='33%' align='center'><input type='hidden' name='CLASS' value='$qossettings{'CLASS'}' /><input type='submit' name='DOPORT' value='@{[ _('Save') ]}' />
 		</table></form>
 END
 ;
@@ -1026,7 +1026,7 @@ END
 }
 
 sub tosrule {
-	&Header::openbox('100%', 'center', $Lang::tr{'TOS Rule'});
+	&Header::openbox('100%', 'center', _('TOS-Rule'));
 	if ($qossettings{'TOS'}) {
 		$checked{$qossettings{'TOS'}} = "checked";
 	}
@@ -1039,13 +1039,13 @@ END
 		print "<tr><td colspan='3' align='center'><font color='red'>$message</font>";
 	}
 	print <<END
-		<tr><td colspan='2' width='100%'>$Lang::tr{'current class'}: $qossettings{'CLASS'}
-		<tr><td width='100%' colspan='2'>$Lang::tr{'Enter TOS'}
-		<tr><td width='50%' align='left'>$Lang::tr{'min delay'} (8)		<td width='50%'><input type="radio" name="TOS" value="8" $checked[8] />
-		<tr><td width='50%' align='left'>$Lang::tr{'max throughput'} (4)		<td width='50%'><input type="radio" name="TOS" value="4" $checked[4] />
-		<tr><td width='50%' align='left'>$Lang::tr{'max reliability'} (2)	<td width='50%'><input type="radio" name="TOS" value="2" $checked[2] />
-		<tr><td width='50%' align='left'>$Lang::tr{'min costs'} (1)			<td width='50%'><input type="radio" name="TOS" value="1" $checked[1] />
-		<tr><td width='100%' align='right' colspan='2'><input type='hidden' name='CLASS' value='$qossettings{'CLASS'}' /><input type='submit' name='DOTOS' value='$Lang::tr{'save'}' />
+		<tr><td colspan='2' width='100%'>@{[ _('Current Class:') ]} $qossettings{'CLASS'}
+		<tr><td width='100%' colspan='2'>@{[ _('Activate or deactivate TOS-bits <br /> and then press <i>Save</i>.') ]}
+		<tr><td width='50%' align='left'>@{[ _('Minimum Delay') ]} (8)		<td width='50%'><input type="radio" name="TOS" value="8" $checked[8] />
+		<tr><td width='50%' align='left'>@{[ _('Maximum Throughput') ]} (4)		<td width='50%'><input type="radio" name="TOS" value="4" $checked[4] />
+		<tr><td width='50%' align='left'>@{[ _('Maximum Reliability') ]} (2)	<td width='50%'><input type="radio" name="TOS" value="2" $checked[2] />
+		<tr><td width='50%' align='left'>@{[ _('Minimum Costs') ]} (1)			<td width='50%'><input type="radio" name="TOS" value="1" $checked[1] />
+		<tr><td width='100%' align='right' colspan='2'><input type='hidden' name='CLASS' value='$qossettings{'CLASS'}' /><input type='submit' name='DOTOS' value='@{[ _('Save') ]}' />
 		</table></form>
 END
 ;
@@ -1072,18 +1072,18 @@ sub showclasses {
 	  		@classline = split( /\;/, $classentry );
 	  		if ( $classline[0] eq $qossettings{'DEV'} )
 	  		{
-	  		  &Header::openbox('100%', 'center', "$Lang::tr{'Class'}: $classline[1] $classline[8]");
+	  		  &Header::openbox('100%', 'center', "@{[ _('Class:') ]} $classline[1] $classline[8]");
 	  			print <<END
 				<table border='0' width='100%' cellspacing='0'>
-				<tr><td bgcolor='$color{'color20'}' width='10%' align='center'><b>$Lang::tr{'interface'}</b>
-				    <td bgcolor='$color{'color20'}' width='10%' align='center'><b>$Lang::tr{'Class'}</b>
-				    <td bgcolor='$color{'color20'}' width='10%' align='center'>$Lang::tr{'priority'}
-				    <td bgcolor='$color{'color20'}' width='10%' align='center'>$Lang::tr{'guaranteed bandwidth'}
-				    <td bgcolor='$color{'color20'}' width='10%' align='center'>$Lang::tr{'max bandwidth'}
+				<tr><td bgcolor='$color{'color20'}' width='10%' align='center'><b>@{[ _('Interface') ]}</b>
+				    <td bgcolor='$color{'color20'}' width='10%' align='center'><b>@{[ _('Class') ]}</b>
+				    <td bgcolor='$color{'color20'}' width='10%' align='center'>@{[ _('Priority') ]}
+				    <td bgcolor='$color{'color20'}' width='10%' align='center'>@{[ _('Guaranteed Bandwidth') ]}
+				    <td bgcolor='$color{'color20'}' width='10%' align='center'>@{[ _('Maximum Bandwidth') ]}
 				    <td bgcolor='$color{'color20'}' width='10%' align='center'>Burst
 				    <td bgcolor='$color{'color20'}' width='10%' align='center'>Ceil Burst
 				    <td bgcolor='$color{'color20'}' width='10%' align='center'>TOS
-				    <td bgcolor='$color{'color20'}' width='20%' align='center'>$Lang::tr{'action'}
+				    <td bgcolor='$color{'color20'}' width='20%' align='center'>@{[ _('Action') ]}
 				<tr><td align='center' bgcolor='$color{'color22'}'>$classline[0]</td>
 				    <td align='center' bgcolor='$color{'color22'}'>$classline[1]</td>
 				    <td align='center' bgcolor='$color{'color22'}'>$classline[2]</td>
@@ -1096,22 +1096,22 @@ sub showclasses {
 					<table border='0'><tr>
 					<td><form method='post' action='$ENV{'SCRIPT_NAME'}'>
 						<input type='hidden' name='CLASS' value='$classline[1]' />
-						<input type='hidden' name='ACTION' value='$Lang::tr{'Add Rule'}' />
-						<input type='image' alt='$Lang::tr{'Add Rule'}' title='$Lang::tr{'Add Rule'}' src='/images/addgreen.gif' />
+						<input type='hidden' name='ACTION' value='@{[ _('Add Rule') ]}' />
+						<input type='image' alt='@{[ _('Add Rule') ]}' title='@{[ _('Add Rule') ]}' src='/images/addgreen.gif' />
 					</form>
 					<td><form method='post' action='$ENV{'SCRIPT_NAME'}'>
 						<input type='hidden' name='CLASS' value='$classline[1]' />
-						<input type='hidden' name='DOCLASS' value='$Lang::tr{'edit'}' />
-						<input type='image' alt='$Lang::tr{'edit'}' title='$Lang::tr{'edit'}' src='/images/edit.gif' />
+						<input type='hidden' name='DOCLASS' value='@{[ _('Edit') ]}' />
+						<input type='image' alt='@{[ _('Edit') ]}' title='@{[ _('Edit') ]}' src='/images/edit.gif' />
 					</form>
 					<td><form method='post' action='$ENV{'SCRIPT_NAME'}'>
 						<input type='hidden' name='CLASS' value='$classline[1]' />
-						<input type='hidden' name='DOCLASS' value='$Lang::tr{'delete'}' />
-						<input type='image' alt='$Lang::tr{'delete'}' title='$Lang::tr{'delete'}' src='/images/delete.gif' />
+						<input type='hidden' name='DOCLASS' value='@{[ _('Delete') ]}' />
+						<input type='image' alt='@{[ _('Delete') ]}' title='@{[ _('Delete') ]}' src='/images/delete.gif' />
 					</form>
 					</table>
 				    </td>
-				<tr><td align='right' colspan='2'><b>$Lang::tr{'remark'}:</b>
+				<tr><td align='right' colspan='2'><b>@{[ _('Remark:') ]}</b>
 				    <td align='center' colspan='6'> $classline[8]
 				    <td align='right'><b>Queueing:</b> $classline[9]
 END
@@ -1124,21 +1124,21 @@ END
 	  					if ( $l7ruleline[0] eq $classline[1] )
 	  					{
 	  						print <<END
-				<tr><td align='right' colspan='2'><b>$Lang::tr{'Level7 Protocol'}:</b>
+				<tr><td align='right' colspan='2'><b>@{[ _('Level7-Protocol:') ]}</b>
 				    <td align='center' colspan='6'>$l7ruleline[2]
 				    <td align='right' >
 					<table border='0'><tr>
 					<td><form method='post' action='$ENV{'SCRIPT_NAME'}'>
 						<input type='hidden' name='CLASS' value='$l7ruleline[0]' />
 						<input type='hidden' name='L7PROT' value='$l7ruleline[2]' />
-						<input type='hidden' name='DOLEVEL7' value='$Lang::tr{'edit'}' />
-						<input type='image' alt='$Lang::tr{'edit'}' title='$Lang::tr{'edit'}' src='/images/edit.gif' />
+						<input type='hidden' name='DOLEVEL7' value='@{[ _('Edit') ]}' />
+						<input type='image' alt='@{[ _('Edit') ]}' title='@{[ _('Edit') ]}' src='/images/edit.gif' />
 					</form>
 					<td><form method='post' action='$ENV{'SCRIPT_NAME'}'>
 						<input type='hidden' name='CLASS' value='$l7ruleline[0]' />
 						<input type='hidden' name='L7PROT' value='$l7ruleline[2]' />
-						<input type='hidden' name='DOLEVEL7' value='$Lang::tr{'delete'}' />
-						<input type='image' alt='$Lang::tr{'delete'}' title='$Lang::tr{'delete'}' src='/images/delete.gif' />
+						<input type='hidden' name='DOLEVEL7' value='@{[ _('Delete') ]}' />
+						<input type='image' alt='@{[ _('Delete') ]}' title='@{[ _('Delete') ]}' src='/images/delete.gif' />
 					</form>
 					</table>
 END
@@ -1146,8 +1146,8 @@ END
 							if (($l7ruleline[3] ne "") || ($l7ruleline[4] ne "")){
 								print <<END
 				<tr><td align='center'>&nbsp;
-				    <td align='right' colspan='3'><b>$Lang::tr{'source ip'}:</b> $l7ruleline[3]
-				    <td align='right' colspan='3'><b>$Lang::tr{'destination ip'}:</b> $l7ruleline[4]
+				    <td align='right' colspan='3'><b>@{[ _('Source IP:') ]}</b> $l7ruleline[3]
+				    <td align='right' colspan='3'><b>@{[ _('Destination IP:') ]}</b> $l7ruleline[4]
 END
 ;
 							}
@@ -1167,21 +1167,21 @@ END
 				  		if ( $portruleline[0] eq $classline[1] )
 				  		{
 				  			print <<END
-				<tr><td align='right' colspan='2'><b>$Lang::tr{'Port Rule'}:</b>
+				<tr><td align='right' colspan='2'><b>@{[ _('Port-Rule:') ]}</b>
 				    <td align='center'>($portruleline[2])
 				    <td align='center' colspan='2'>
 END
 ;
 						if ($portruleline[4]) {
 							print <<END
-				    <i>$Lang::tr{'source port'}:</i> $portruleline[4]
+				    <i>@{[ _('Source Port:') ]}</i> $portruleline[4]
 END
 ;
 						}
 						print "<td align='center' colspan='2'>";
 						if ($portruleline[6]) {
 							print <<END
-				    <i>$Lang::tr{'destination port'}:</i> $portruleline[6]
+				    <i>@{[ _('Destination Port:') ]}</i> $portruleline[6]
 END
 ;
 						}
@@ -1196,8 +1196,8 @@ END
 						<input type='hidden' name='QPORT' value='$portruleline[4]' />
 						<input type='hidden' name='DIP' value='$portruleline[5]' />
 						<input type='hidden' name='DPORT' value='$portruleline[6]' />
-						<input type='hidden' name='DOPORT' value='$Lang::tr{'edit'}' />
-						<input type='image' alt='$Lang::tr{'edit'}' title='$Lang::tr{'edit'}' src='/images/edit.gif' />
+						<input type='hidden' name='DOPORT' value='@{[ _('Edit') ]}' />
+						<input type='image' alt='@{[ _('Edit') ]}' title='@{[ _('Edit') ]}' src='/images/edit.gif' />
 					</form>
 					<td><form method='post' action='$ENV{'SCRIPT_NAME'}'>
 						<input type='hidden' name='CLASS' value='$portruleline[0]' />
@@ -1206,8 +1206,8 @@ END
 						<input type='hidden' name='QPORT' value='$portruleline[4]' />
 						<input type='hidden' name='DIP' value='$portruleline[5]' />
 						<input type='hidden' name='DPORT' value='$portruleline[6]' />
-						<input type='hidden' name='DOPORT' value='$Lang::tr{'delete'}' />
-						<input type='image' alt='$Lang::tr{'delete'}' title='$Lang::tr{'delete'}' src='/images/delete.gif' />
+						<input type='hidden' name='DOPORT' value='@{[ _('Delete') ]}' />
+						<input type='image' alt='@{[ _('Delete') ]}' title='@{[ _('Delete') ]}' src='/images/delete.gif' />
 					</form>
 				    </table>
 END
@@ -1215,8 +1215,8 @@ END
 							if (($portruleline[3] ne "") || ($portruleline[5] ne "")){
 								print <<END
 				<tr><td align='center'>&nbsp;
-				    <td align='right' colspan='3'><b>$Lang::tr{'source ip'}:</b> $portruleline[3]
-				    <td align='right' colspan='3'><b>$Lang::tr{'destination ip'}:</b> $portruleline[5]
+				    <td align='right' colspan='3'><b>@{[ _('Source IP:') ]}</b> $portruleline[3]
+				    <td align='right' colspan='3'><b>@{[ _('Destination IP:') ]}</b> $portruleline[5]
 END
 ;
 							}
@@ -1237,13 +1237,13 @@ END
 END
 ;
 							if ( $tosruleline[2] eq "8") {
-								print "$Lang::tr{'min delay'}\n";
+								print "@{[ _('Minimum Delay') ]}\n";
 							} elsif ( $tosruleline[2] eq "4") {
-								print "$Lang::tr{'max throughput'}\n";
+								print "@{[ _('Maximum Throughput') ]}\n";
 							} elsif ( $tosruleline[2] eq "2") {
-								print "$Lang::tr{'max reliability'}\n";
+								print "@{[ _('Maximum Reliability') ]}\n";
 							} elsif ( $tosruleline[2] eq "1") {
-								print "$Lang::tr{'min costs'}\n";
+								print "@{[ _('Minimum Costs') ]}\n";
 							} else { print "&nbsp;\n"; }
 
 							print <<END
@@ -1254,15 +1254,15 @@ END
 								<input type='hidden' name='CLASS' value='$tosruleline[0]' />
 								<input type='hidden' name='DEV' value='$tosruleline[1]' />
 								<input type='hidden' name='TOS' value='$tosruleline[2]' />
-								<input type='hidden' name='DOTOS' value='$Lang::tr{'edit'}' />
-								<input type='image' alt='$Lang::tr{'edit'}' title='$Lang::tr{'edit'}' src='/images/edit.gif' />
+								<input type='hidden' name='DOTOS' value='@{[ _('Edit') ]}' />
+								<input type='image' alt='@{[ _('Edit') ]}' title='@{[ _('Edit') ]}' src='/images/edit.gif' />
 							</form>
 							<td><form method='post' action='$ENV{'SCRIPT_NAME'}'>
 								<input type='hidden' name='CLASS' value='$tosruleline[0]' />
 								<input type='hidden' name='DEV' value='$tosruleline[1]' />
 								<input type='hidden' name='TOS' value='$tosruleline[2]' />
-								<input type='hidden' name='DOTOS' value='$Lang::tr{'delete'}' />
-								<input type='image' alt='$Lang::tr{'delete'}' title='$Lang::tr{'delete'}' src='/images/delete.gif' />
+								<input type='hidden' name='DOTOS' value='@{[ _('Delete') ]}' />
+								<input type='image' alt='@{[ _('Delete') ]}' title='@{[ _('Delete') ]}' src='/images/delete.gif' />
 							</form>
 				    		</table>
 END
@@ -1290,7 +1290,7 @@ sub validminbwdth {
 		}
 		unless ( ( $qossettings{'MINBWDTH'} >= 1 ) && ( $qossettings{'MINBWDTH'} <= $qossettings{'SPD'} ) ) {
 			$qossettings{'VALID'} = 'no';
-			$message = "$Lang::tr{'false min bandwidth'}";
+			$message = _('Minimum bandwidth is false.');
 		}
 		$qossettings{'SPD'} = '';
 	}
@@ -1305,7 +1305,7 @@ sub validmaxbwdth {
 		}
 		unless ( ( $qossettings{'MAXBDWTH'} >= 0 ) && ($qossettings{'MAXBDWTH'} >= $qossettings{'MINBDWTH'}) &&( $qossettings{'MAXBDWTH'} <= $qossettings{'SPD'} ) ) {
 			$qossettings{'VALID'} = 'no';
-			$message = "$Lang::tr{'false max bandwidth'}";
+			$message = _('Maximum bandwidth is false.');
 		}
 		$qossettings{'SPD'} = '';
 	}
@@ -1316,12 +1316,12 @@ sub validclass {
 		if ( $qossettings{'DEVICE'} eq $qossettings{'RED_DEV'} ) {
 			if ($qossettings{'CLASS'} lt 100 || $qossettings{'CLASS'} ge 121) {
 				$qossettings{'VALID'} = 'no';
-				$message = "$Lang::tr{'false classnumber'}";
+				$message = _('The Class-Number does not match the interface.');
 			}
 		} elsif ( $qossettings{'DEVICE'} eq $qossettings{'IMQ_DEV'} ) {
 			if ($qossettings{'CLASS'} lt 200 || $qossettings{'CLASS'} ge 221) {
 				$qossettings{'VALID'} = 'no';
-				$message = "$Lang::tr{'The class number does not match the specified interface.'}";
+				$message = _('The class number does not match the specified interface.');
 			}
 		}
 		open( FILE, "< $classfile" ) or die "Unable to read $classfile";
@@ -1333,7 +1333,7 @@ sub validclass {
 	  		if ( $tmpline[1] eq $qossettings{'CLASS'} )
   			{
 				$qossettings{'VALID'} = 'no';
-				$message = "$Lang::tr{'false classnumber'}";
+				$message = _('The Class-Number does not match the interface.');
 				last
 			}
 		}

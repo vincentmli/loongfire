@@ -60,14 +60,14 @@ my $whois_server = "whois.arin.net";
 
 my $addr = CGI::param("ip") || "";
 
-if (&General::validip($addr)) {
+if (&Network::check_ip_address($addr)) {
 	# Write HTML page header...
-	&Header::openpage($Lang::tr{'ip info for'} . ' ' . $addr, 1, '');
+	&Header::openpage(sprintf(_('IP Information for %s'), $addr), 1, '');
 	&Header::openbigbox('100%', 'left');
 
 	my $iaddr = inet_aton($addr);
 	my $hostname = gethostbyaddr($iaddr, AF_INET);
-	if (!$hostname) { $hostname = $Lang::tr{'ptr lookup failed'}; }
+	if (!$hostname) { $hostname = _('Reverse Lookup Failed'); }
 
 	# Enumerate location information for IP address...
 	my $ccode = &Location::Functions::lookup_country_code($addr);
@@ -89,7 +89,7 @@ if (&General::validip($addr)) {
 		}
 		$asn = "AS" . $asn;
 	} else {
-		$asn = $Lang::tr{'asn lookup failed'};
+		$asn = _('AS Lookup Failed');
 	}
 
 	# Check if a whois server for the continent is known.
@@ -100,21 +100,21 @@ if (&General::validip($addr)) {
 
 	my $flag_icon = &Location::Functions::get_flag_icon($ccode);
 
-	&Header::openbox('100%', 'left', $Lang::tr{'ip basic info'});
+	&Header::openbox('100%', 'left', _('Basic IP Information'));
 
 	print <<END;
 		<center>
 			<table class="tbl" width='100%'>
 				<tr>
-					<td bgcolor='$color{'color22'}'><strong>$Lang::tr{'country'}</strong></td>
+					<td bgcolor='$color{'color22'}'><strong>@{[ _('Country') ]}</strong></td>
 					<td bgcolor='$color{'color22'}'>$cname <a href='country.cgi#$ccode'><img src="$flag_icon" border="0" align="absmiddle" alt="$cname" title="$cname" /></td>
 				</tr>
 				<tr>
-					<td bgcolor='$color{'color20'}'><strong>$Lang::tr{'ptr'}</strong></td>
+					<td bgcolor='$color{'color20'}'><strong>@{[ _('PTR') ]}</strong></td>
 					<td bgcolor='$color{'color20'}'>$hostname</td>
 				</tr>
 				<tr>
-					<td bgcolor='$color{'color22'}'><strong>$Lang::tr{'autonomous system'}</strong></td>
+					<td bgcolor='$color{'color22'}'><strong>@{[ _('Autonomous System') ]}</strong></td>
 					<td bgcolor='$color{'color22'}'>$asn $as_name</td>
 				</tr>
 END
@@ -145,7 +145,7 @@ END
 			print <<END;
 				<tr>
 					<td $col><strong>$network_flag_name</strong></td>
-					<td $col>$Lang::tr{'yes'}</td>
+					<td $col>@{[ _('Yes') ]}</td>
 				</tr>
 END
 		}
@@ -178,16 +178,16 @@ END
 			}
 			else
 			{
-				@lines = ( "$Lang::tr{'unable to contact'} $whois_server" );
+				@lines = ( "@{[ _('Unable to Contact') ]} $whois_server" );
 			}
 		}
 	}
 	else
 	{
-		@lines = ( "$Lang::tr{'unable to contact'} $whois_server" );
+		@lines = ( "@{[ _('Unable to Contact') ]} $whois_server" );
 	}
 
-	&Header::openbox('100%', 'left', $Lang::tr{'whois results from'} . " " . $whois_server);
+	&Header::openbox('100%', 'left', sprintf(_('WHOIS Results from %s'), $whois_server));
 
 	print "<pre>\n";
 	foreach my $line (@lines) {
@@ -197,13 +197,13 @@ END
 	&Header::closebox();
 } else {
 	# Open HTML page header in case of invalid IP addresses
-	&Header::openpage($Lang::tr{'ip info'}, 1, '');
+	&Header::openpage(_('IP Information'), 1, '');
 	&Header::openbigbox('100%', 'left');
 
-	&Header::openbox('100%', 'left', $Lang::tr{'invalid ip'});
+	&Header::openbox('100%', 'left', _('Invalid IP Address'));
 	print <<EOF;
 		<p style="text-align: center;">
-			$Lang::tr{'invalid ip'}
+			@{[ _('Invalid IP Address') ]}
 		</p>
 EOF
 	&Header::closebox();
@@ -213,7 +213,7 @@ print <<END
 <div align='center'>
 <table width='80%'>
 <tr>
-	<td align='center'><a href='$ENV{'HTTP_REFERER'}'><img src='/images/back.png' alt='$Lang::tr{'back'}' title='$Lang::tr{'back'}' /></a></td>
+	<td align='center'><a href='$ENV{'HTTP_REFERER'}'><img src='/images/back.png' alt='@{[ _('Back') ]}' title='@{[ _('Back') ]}' /></a></td>
 </tr>
 </table>
 </div>

@@ -84,17 +84,17 @@ my %colourhash = (
 
 ## Add/edit an entry to the ignore file.
 #
-if (($cgiparams{'WHITELIST'} eq $Lang::tr{'add'}) || ($cgiparams{'WHITELIST'} eq $Lang::tr{'update'})) {
+if (($cgiparams{'WHITELIST'} eq _('Add')) || ($cgiparams{'WHITELIST'} eq _('Update'))) {
 
 	# Check if any input has been performed.
 	if ($cgiparams{'IGNORE_ENTRY_ADDRESS'} ne '') {
 
 		# Check if the given input is no valid IP-address or IP-address with subnet, display an error message.
-		if ((!&General::validip($cgiparams{'IGNORE_ENTRY_ADDRESS'})) && (!&General::validipandmask($cgiparams{'IGNORE_ENTRY_ADDRESS'}))) {
-			$errormessage = "$Lang::tr{'guardian invalid address or subnet'}";
+		if ((!&Network::check_ip_address($cgiparams{'IGNORE_ENTRY_ADDRESS'})) && (!&Network::check_subnet($cgiparams{'IGNORE_ENTRY_ADDRESS'}))) {
+			$errormessage = _('Invalid host address or subnet.');
 		}
 	} else {
-		$errormessage = "$Lang::tr{'guardian empty input'}";
+		$errormessage = _('Empty input: Please enter a valid host address or subnet.');
 	}
 
 	# Go further if there was no error.
@@ -111,7 +111,7 @@ if (($cgiparams{'WHITELIST'} eq $Lang::tr{'add'}) || ($cgiparams{'WHITELIST'} eq
 		&General::readhasharray($IDS::ignored_file, \%ignored) if (-e $IDS::ignored_file);
 
 		# Check if we should edit an existing entry and got an ID.
-		if (($cgiparams{'WHITELIST'} eq $Lang::tr{'update'}) && ($cgiparams{'ID'})) {
+		if (($cgiparams{'WHITELIST'} eq _('Update')) && ($cgiparams{'ID'})) {
 			# Assin the provided id.
 			$id = $cgiparams{'ID'};
 
@@ -158,7 +158,7 @@ if (($cgiparams{'WHITELIST'} eq $Lang::tr{'add'}) || ($cgiparams{'WHITELIST'} eq
 ## Toggle Enabled/Disabled for an existing entry on the ignore list.
 #
 
-} elsif ($cgiparams{'WHITELIST'} eq $Lang::tr{'toggle enable disable'}) {
+} elsif ($cgiparams{'WHITELIST'} eq _('Enable or Disable')) {
 	my %ignored = ();
 
 	# Only go further, if an ID has been passed.
@@ -200,7 +200,7 @@ if (($cgiparams{'WHITELIST'} eq $Lang::tr{'add'}) || ($cgiparams{'WHITELIST'} eq
 
 ## Remove entry from ignore list.
 #
-} elsif ($cgiparams{'WHITELIST'} eq $Lang::tr{'remove'}) {
+} elsif ($cgiparams{'WHITELIST'} eq _('Remove')) {
 	my %ignored = ();
 
 	# Read-in ignoredfile.
@@ -229,7 +229,7 @@ if (($cgiparams{'WHITELIST'} eq $Lang::tr{'add'}) || ($cgiparams{'WHITELIST'} eq
 if (-e $IDS::ids_page_lock_file) {
 	# Lock the webpage and print notice about autoupgrade of the ruleset
 	# is in progess.
-	&working_notice("$Lang::tr{'ids ruleset autoupdate in progress'}");
+	&working_notice(_('Ruleset update in progress. Please wait until all operations have completed successfully...'));
 
 	# Loop and check if the file still exists.
 	while(-e $IDS::ids_page_lock_file) {
@@ -319,7 +319,7 @@ if ($cgiparams{'RULESET'}) {
 }
 
 # Save ruleset.
-if ($cgiparams{'RULESET'} eq $Lang::tr{'ids apply'}) {
+if ($cgiparams{'RULESET'} eq _('Apply')) {
 	# Get enabled providers.
 	my @enabled_providers = &IDS::get_enabled_providers();
 
@@ -420,25 +420,25 @@ if ($cgiparams{'RULESET'} eq $Lang::tr{'ids apply'}) {
 	&reload();
 
 # Download new ruleset.
-} elsif ($cgiparams{'PROVIDERS'} eq $Lang::tr{'ids force ruleset update'}) {
+} elsif ($cgiparams{'PROVIDERS'} eq _('Force Ruleset Update')) {
 	# Assign given provider handle.
 	my $provider = $cgiparams{'PROVIDER'};
 
 	# Check if the red device is active.
 	unless (-e "${General::swroot}/red/active") {
-		$errormessage = "$Lang::tr{'could not download latest updates'} - $Lang::tr{'system is offline'}";
+		$errormessage = "@{[ _('Could not download latest updates.') ]} - @{[ _('The system is offline.') ]}";
 	}
 
 	# Check if enought free disk space is availabe.
 	if(&IDS::checkdiskspace()) {
-		$errormessage = "$Lang::tr{'not enough disk space'}";
+		$errormessage = _('Not enough disk space');
 	}
 
 	# Check if any errors happend.
 	unless ($errormessage) {
 		# Lock the webpage and print notice about downloading
 		# a new ruleset.
-		&_open_working_notice("$Lang::tr{'ids download new ruleset'}");
+		&_open_working_notice(_('Downloading and unpacking new ruleset. Please wait until all operations have completed successfully...'));
 
 		# Call subfunction to download the ruleset.
 		my $return = &IDS::downloadruleset($provider);
@@ -447,9 +447,9 @@ if ($cgiparams{'RULESET'} eq $Lang::tr{'ids apply'}) {
 		if ($return) {
 			# Handle different return codes.
 			if ($return eq "not modified") {
-				$errormessage = "$provider - $Lang::tr{'ids ruleset is up to date'}";
+				$errormessage = "$provider - @{[ _('No update required - The ruleset is up to date.') ]}";
 			} else {
-				$errormessage = "$provider - $Lang::tr{'could not download latest updates'}: $return";
+				$errormessage = "$provider - @{[ _('Could not download latest updates.') ]}: $return";
 			}
 
 			# Call function to store the errormessage.
@@ -479,7 +479,7 @@ if ($cgiparams{'RULESET'} eq $Lang::tr{'ids apply'}) {
 	}
 
 # Reset a provider to it's defaults.
-} elsif ($cgiparams{'PROVIDERS'} eq "$Lang::tr{'ids reset provider'}") {
+} elsif ($cgiparams{'PROVIDERS'} eq _('Reset Provider')) {
 	# Get enabled providers.
 	my @enabled_providers = &IDS::get_enabled_providers();
 
@@ -487,7 +487,7 @@ if ($cgiparams{'RULESET'} eq $Lang::tr{'ids apply'}) {
 	my $provider = $cgiparams{'PROVIDER'};
 
 	# Lock the webpage and print message.
-	&working_notice("$Lang::tr{'ids apply ruleset changes'}");
+	&working_notice(_('The ruleset changes are being applied. Please wait until all operations have completed successfully...'));
 
 	# Get the name of the file which contains the used rulefiles for this provider.
 	my $used_rulefiles_file = &IDS::get_provider_used_rulesfiles_file($provider);
@@ -535,7 +535,7 @@ if ($cgiparams{'RULESET'} eq $Lang::tr{'ids apply'}) {
 	&reload();
 
 # Save IDS settings.
-} elsif ($cgiparams{'IDS'} eq $Lang::tr{'save'}) {
+} elsif ($cgiparams{'IDS'} eq _('Save')) {
 	my %oldidssettings;
 	my $reload_page;
 	my $monitored_zones = 0;
@@ -553,7 +553,7 @@ if ($cgiparams{'RULESET'} eq $Lang::tr{'ids apply'}) {
 	if ($cgiparams{'ENABLE_IDS'} eq "on") {
 		# Check if at least one provider is enabled. Otherwise abort and display an error.
 		unless(@enabled_providers) {
-			$errormessage = $Lang::tr{'ids no enabled ruleset provider'};
+			$errormessage = _('No enabled ruleset is available. Please activate or add one first.');
 		}
 
 		# Loop through the array of available interfaces.
@@ -570,43 +570,43 @@ if ($cgiparams{'RULESET'} eq $Lang::tr{'ids apply'}) {
 
 		# Check if at least one zone should be monitored, or show an error.
 		unless ($monitored_zones >= 1) {
-			$errormessage = $Lang::tr{'ids no network zone'};
+			$errormessage = _('Please select at least one network zone to be monitored');
 		}
 	}
 
 	# Check if the e-mail feature should be used.
 	if (($cgiparams{'ENABLE_EMAIL'} eq "on") || ($cgiparams{'ENABLE_REPORT_DAILY'} eq "on") ||
-	    ($cgiparams{'ENABLE_REPORT_WEEKLY'} eq "on") || ($cgiparams{'ENABLE_REPORT_MONTLY'} eq "on")) {
+	    ($cgiparams{'ENABLE_REPORT_WEEKLY'} eq "on") || ($cgiparams{'ENABLE_REPORT_MONTHLY'} eq "on")) {
 		# Check if a sender mail address has been provided.
 		unless($cgiparams{'EMAIL_SENDER'}) {
-			$errormessage = $Lang::tr{'ids no email sender'};
+			$errormessage = _('No Sender Email Address Specified');
 		}
 
 		# Check if the given sender mail address is valid.
 		if (&_validate_mail_address($cgiparams{'EMAIL_SENDER'})) {
-			$errormessage = "$cgiparams{'EMAIL_SENDER'} - $Lang::tr{'ids invalid mail address'}";
+			$errormessage = "$cgiparams{'EMAIL_SENDER'} - @{[ _('Is or contains an invalid mail address.') ]}";
 		}
 
 		# Check if at least one mail recipient has been given.
 		unless($cgiparams{'EMAIL_RECIPIENTS'}) {
-			$errormessage = $Lang::tr{'ids no email recipients'};
+			$errormessage = _('No Email Recipients Given');
 		}
 
 		# Check if the given recipient mail address or addresses are valid.
 		if (&_validate_mail_address($cgiparams{'EMAIL_RECIPIENTS'})) {
-			$errormessage = "$cgiparams{'EMAIL_RECIPIENTS'} - $Lang::tr{'ids invalid mail address'}";
+			$errormessage = "$cgiparams{'EMAIL_RECIPIENTS'} - @{[ _('Is or contains an invalid mail address.') ]}";
 		}
 
 		if (&_validate_mail_address($cgiparams{'EMAIL_RECIPIENTS_REPORT_DAILY'})) {
-			$errormessage = "$Lang::tr{'ids invalid mail address'}: $cgiparams{'EMAIL_RECIPIENTS_REPORT_DAILY'}";
+			$errormessage = "@{[ _('Is or contains an invalid mail address.') ]}: $cgiparams{'EMAIL_RECIPIENTS_REPORT_DAILY'}";
 		}
 
 		if (&_validate_mail_address($cgiparams{'EMAIL_RECIPIENTS_REPORT_WEEKLY'})) {
-			$errormessage = "$Lang::tr{'ids invalid mail address'}: $cgiparams{'EMAIL_RECIPIENTS_REPORT_WEEKLY'}";
+			$errormessage = "@{[ _('Is or contains an invalid mail address.') ]}: $cgiparams{'EMAIL_RECIPIENTS_REPORT_WEEKLY'}";
 		}
 
 		if (&_validate_mail_address($cgiparams{'EMAIL_RECIPIENTS_REPORT_MONTHLY'})) {
-			$errormessage = "$Lang::tr{'ids invalid mail address'}: $cgiparams{'EMAIL_RECIPIENTS_REPORT_MONTHLY'}";
+			$errormessage = "@{[ _('Is or contains an invalid mail address.') ]}: $cgiparams{'EMAIL_RECIPIENTS_REPORT_MONTHLY'}";
 		}
 	}
 
@@ -650,7 +650,7 @@ if ($cgiparams{'RULESET'} eq $Lang::tr{'ids apply'}) {
 	}
 
 # Toggle Enable/Disable autoupdate for a provider
-} elsif ($cgiparams{'AUTOUPDATE'} eq $Lang::tr{'toggle enable disable'}) {
+} elsif ($cgiparams{'AUTOUPDATE'} eq _('Enable or Disable')) {
 	my %used_providers = ();
 
 	# Only go further, if an ID has been passed.
@@ -683,7 +683,7 @@ if ($cgiparams{'RULESET'} eq $Lang::tr{'ids apply'}) {
 
 # Add/Edit a provider to the list of used providers.
 #
-} elsif (($cgiparams{'PROVIDERS'} eq "$Lang::tr{'add'}") || ($cgiparams{'PROVIDERS'} eq "$Lang::tr{'update'}")) {
+} elsif (($cgiparams{'PROVIDERS'} eq _('Add')) || ($cgiparams{'PROVIDERS'} eq _('Update'))) {
 	my %used_providers = ();
 
 	# Read-in providers settings file.
@@ -711,13 +711,13 @@ if ($cgiparams{'RULESET'} eq $Lang::tr{'ids apply'}) {
 	}
 
 	# Check if we are going to add a new provider.
-	if ($cgiparams{'PROVIDERS'} eq "$Lang::tr{'add'}") {
+	if ($cgiparams{'PROVIDERS'} eq _('Add')) {
 		# Loop through the hash of used providers.
 		foreach my $id ( keys %used_providers) {
 			# Check if the choosen provider is already in use.
 			if ($used_providers{$id}[0] eq "$provider") {
 				# Assign error message.
-				$errormessage = "$Lang::tr{'ids the choosen provider is already in use'}";
+				$errormessage = _('The chosen provider is already in use.');
 			}
 		}
 	}
@@ -728,12 +728,12 @@ if ($cgiparams{'RULESET'} eq $Lang::tr{'ids apply'}) {
 		if ($subscription_code) {
 			# Check if the code contains unallowed chars.
 			unless ($subscription_code =~ /^[a-z0-9]+$/) {
-				$errormessage = $Lang::tr{'invalid input for subscription code'};
+				$errormessage = _('Invalid Input for Subscription Code');
 			}
 		} else {
 			# Print an error message, that an subsription code is required for this
 			# provider.
-			$errormessage = $Lang::tr{'ids subscription code required'};
+			$errormessage = _('The selected ruleset requires a subscription code');
 		}
 	}
 
@@ -743,7 +743,7 @@ if ($cgiparams{'RULESET'} eq $Lang::tr{'ids apply'}) {
 		my $status;
 
 		# Check if we should edit an existing entry and got an ID.
-		if (($cgiparams{'PROVIDERS'} eq $Lang::tr{'update'}) && ($cgiparams{'ID'})) {
+		if (($cgiparams{'PROVIDERS'} eq _('Update')) && ($cgiparams{'ID'})) {
 			# Assin the provided id.
 			$id = $cgiparams{'ID'};
 
@@ -787,29 +787,29 @@ if ($cgiparams{'RULESET'} eq $Lang::tr{'ids apply'}) {
 		&General::writehasharray($IDS::providers_settings_file, \%used_providers);
 
 		# Check if a new provider will be added.
-		if ($cgiparams{'PROVIDERS'} eq $Lang::tr{'add'}) {
+		if ($cgiparams{'PROVIDERS'} eq _('Add')) {
 			# Check if the red device is active.
 			unless (-e "${General::swroot}/red/active") {
-				$errormessage = "$Lang::tr{'ids could not add provider'} - $Lang::tr{'system is offline'}";
+				$errormessage = "@{[ _('Could not add provider') ]} - @{[ _('The system is offline.') ]}";
 			}
 
 			# Check if enough free disk space is availabe.
 			if(&IDS::checkdiskspace()) {
-				$errormessage = "$Lang::tr{'ids could not add provider'} - $Lang::tr{'not enough disk space'}";
+				$errormessage = "@{[ _('Could not add provider') ]} - @{[ _('Not enough disk space') ]}";
 			}
 
 			# Check if any errors happend.
 			unless ($errormessage) {
 				# Lock the webpage and print notice about downloading
 				# a new ruleset.
-				&working_notice("$Lang::tr{'ids working'}");
+				&working_notice(_('Changes are being applied. Please wait until all operations have completed successfully...'));
 
 				# Download the ruleset.
 				my $return = &IDS::downloadruleset($provider);
 
 				# Check if the downloader returned a code.
 				if ($return) {
-					$errormessage = "$Lang::tr{'ids could not add provider'} - $Lang::tr{'ids unable to download the ruleset'}: $return";
+					$errormessage = "@{[ _('Could not add provider') ]} - @{[ _('Unable to Download the Ruleset:') ]} $return";
 
 					# Call function to store the errormessage.
 					&IDS::_store_error_message($errormessage);
@@ -850,7 +850,7 @@ if ($cgiparams{'RULESET'} eq $Lang::tr{'ids apply'}) {
 
 ## Toggle Enabled/Disabled for an existing provider.
 #
-} elsif ($cgiparams{'PROVIDERS'} eq $Lang::tr{'toggle enable disable'}) {
+} elsif ($cgiparams{'PROVIDERS'} eq _('Enable or Disable')) {
 	my %used_providers = ();
 	my $provider_includes_action;
 
@@ -934,7 +934,7 @@ if ($cgiparams{'RULESET'} eq $Lang::tr{'ids apply'}) {
 
 ## Remove provider from the list of used providers.
 #
-} elsif ($cgiparams{'PROVIDERS'} eq $Lang::tr{'remove'}) {
+} elsif ($cgiparams{'PROVIDERS'} eq _('Remove')) {
 	# Assign a nice human-readable variable.
 	my $id = $cgiparams{'ID'};
 
@@ -1002,13 +1002,13 @@ if ($cgiparams{'RULESET'} eq $Lang::tr{'ids apply'}) {
 	&reload();
 }
 
-&Header::openpage($Lang::tr{'intrusion detection system'}, 1, '');
+&Header::openpage(_('Intrusion Prevention System'), 1, '');
 
 &Header::openbigbox('100%', 'left', '', $errormessage);
 
 &show_display_error_message();
 
-if ($cgiparams{'RULESET'} eq "$Lang::tr{'ids customize ruleset'}" ) {
+if ($cgiparams{'RULESET'} eq _('Customize Ruleset') ) {
 	&show_customize_ruleset();
 } elsif ($cgiparams{'PROVIDERS'} ne "") {
 	&show_add_provider();
@@ -1024,7 +1024,7 @@ if ($cgiparams{'RULESET'} eq "$Lang::tr{'ids customize ruleset'}" ) {
 #
 sub show_display_error_message() {
 	if ($errormessage) {
-		&Header::openbox('100%', 'left', $Lang::tr{'error messages'});
+		&Header::openbox('100%', 'left', _('Error Messages'));
 			print "<class name='base'>$errormessage\n";
 			print "&nbsp;</class>\n";
 		&Header::closebox();
@@ -1093,7 +1093,7 @@ sub show_mainpage() {
 	&Header::opensection();
 
 	&Header::ServiceStatus({
-		$Lang::tr{'intrusion prevention system'} => {
+		_('Intrusion Prevention System') => {
 			"pidfile" => "/var/run/suricata.pid",
 		},
 	});
@@ -1109,7 +1109,7 @@ print <<END
 			<table class='form'>
 				<tr>
 					<td>
-						$Lang::tr{'ids enable'}
+						@{[ _('Enable Intrusion Prevention System') ]}
 					</td>
 
 					<td>
@@ -1119,7 +1119,7 @@ print <<END
 			</table>
 
 			<h6>
-				$Lang::tr{'ids monitored interfaces'}
+				@{[ _('Monitored Interfaces') ]}
 			</h6>
 
 			<table class="form">
@@ -1134,13 +1134,19 @@ END
 			# Convert current zone name to upper case.
 			my $zone_upper = uc($zone);
 
-			# Set zone name.
-			my $zone_name = $zone;
+			# Get the translated zone name.
+			my %zone_names = (
+				'green'  => _('GREEN'),
+				'blue'   => _('BLUE'),
+				'orange' => _('ORANGE'),
+				'red'    => _('RED'),
+				'ipsec'  => _('IPsec'),
+				'wg'     => _('WireGuard'),
+				'ovpn'   => _('OpenVPN'),
+			);
 
-			# Dirty hack to get the correct language string for the red zone.
-			if ($zone eq "red") {
-				$zone_name = "red1";
-			}
+			# Get the translated zone name (with fallback)
+			my $zone_name = $zone_names{$zone} || $zone_upper;
 
 			# Grab checkbox status from settings hash.
 			if ($idssettings{"ENABLE_IDS_$zone_upper"} eq "on") {
@@ -1155,7 +1161,7 @@ END
 			print <<END;
 				<tr>
 					<td>
-						&nbsp; &nbsp; <font color='$colourhash{$zone}'> $Lang::tr{$zone_name}</font>
+						&nbsp; &nbsp; <font color='$colourhash{$zone}'> $zone_name</font>
 					</td>
 
 					<td>
@@ -1169,13 +1175,13 @@ print <<END
 			</table>
 
 			<h6>
-				$Lang::tr{'ids email alerts'}
+				@{[ _('Email Alerts') ]}
 			</h6>
 
 			<table class="form">
 				<tr>
 					<td>
-						<label for='EMAIL_SENDER'>$Lang::tr{'ids email sender'}</label>
+						<label for='EMAIL_SENDER'>@{[ _('Sender Address') ]}</label>
 					</td>
 
 					<td>
@@ -1185,7 +1191,7 @@ print <<END
 
 				<tr>
 					<td>
-						<label for='EMAIL_RECIPIENTS'>$Lang::tr{'ids email recipients'}</label>
+						<label for='EMAIL_RECIPIENTS'>@{[ _('Recipients') ]}</label>
 					</td>
 
 					<td>
@@ -1200,7 +1206,7 @@ print <<END
 				<tr>
 					<td>
 						<label for="ENABLE_EMAIL">
-							$Lang::tr{'ids send email on alert'}
+							@{[ _('Send Email on Alert') ]}
 						</label>
 					</td>
 
@@ -1212,23 +1218,23 @@ print <<END
 				<tr>
 					<td>
 						<label for="EMAIL_ALERT_SEVERITY">
-							$Lang::tr{'ids email alert severity'}
+							@{[ _('Severity') ]}
 						</label>
 					</td>
 
 					<td>
 						<select name="EMAIL_ALERT_SEVERITY">
 							<option value="4" $selected{'EMAIL_ALERT_SEVERITY'}{'4'}>
-								$Lang::tr{'ids all including informational'}
+								@{[ _('All, Including Informational Alerts') ]}
 							</option>
 							<option value="3" $selected{'EMAIL_ALERT_SEVERITY'}{'3'}>
-								$Lang::tr{'ids high, medium and low severity'}
+								@{[ _('High, Medium, and Low Severity') ]}
 							</option>
 							<option value="2" $selected{'EMAIL_ALERT_SEVERITY'}{'2'}>
-								$Lang::tr{'ids high and medium severity'}
+								@{[ _('High and Medium Severity') ]}
 							</option>
 							<option value="1" $selected{'EMAIL_ALERT_SEVERITY'}{'1'}>
-								$Lang::tr{'ids high severity only'}
+								@{[ _('High Severity Only') ]}
 							</option>
 						</select>
 					</td>
@@ -1236,14 +1242,14 @@ print <<END
 			</table>
 
 			<h6>
-				$Lang::tr{'ids reports daily'}
+				@{[ _('Daily Report') ]}
 			</h6>
 
 			<table class="form">
 				<tr>
 					<td>
 						<label for="ENABLE_REPORT_DAILY">
-							$Lang::tr{'enable'}
+							@{[ _('Enable') ]}
 						</label>
 					</td>
 
@@ -1256,7 +1262,7 @@ print <<END
 				<tr>
 					<td>
 						<label for="EMAIL_RECIPIENTS_REPORT_DAILY">
-							$Lang::tr{'ids email recipients'}
+							@{[ _('Recipients') ]}
 						</label>
 					</td>
 
@@ -1268,14 +1274,14 @@ print <<END
 			</table>
 
 			<h6>
-				$Lang::tr{'ids reports weekly'}
+				@{[ _('Weekly Report') ]}
 			</h6>
 
 			<table class="form">
 				<tr>
 					<td>
 						<label for="ENABLE_REPORT_WEEKLY">
-							$Lang::tr{'enable'}
+							@{[ _('Enable') ]}
 						</label>
 					</td>
 
@@ -1288,7 +1294,7 @@ print <<END
 				<tr>
 					<td>
 						<label for="EMAIL_RECIPIENTS_REPORT_WEEKLY">
-							$Lang::tr{'ids email recipients'}
+							@{[ _('Recipients') ]}
 						</label>
 					</td>
 
@@ -1300,14 +1306,14 @@ print <<END
 			</table>
 
 			<h6>
-				$Lang::tr{'ids reports monthly'}
+				@{[ _('Monthly Report') ]}
 			</h6>
 
 			<table class="form">
 				<tr>
 					<td>
 						<label for="ENABLE_REPORT_MONTHLY">
-							$Lang::tr{'enable'}
+							@{[ _('Enable') ]}
 						</label>
 					</td>
 
@@ -1320,7 +1326,7 @@ print <<END
 				<tr>
 					<td>
 						<label for="EMAIL_RECIPIENTS_REPORT_MONTHLY">
-							$Lang::tr{'ids email recipients'}
+							@{[ _('Recipients') ]}
 						</label>
 					</td>
 
@@ -1334,7 +1340,7 @@ print <<END
 			<table class="form">
 				<tr class="action">
 					<td>
-						<input type='submit' name='IDS' value='$Lang::tr{'save'}' />
+						<input type='submit' name='IDS' value='@{[ _('Save') ]}' />
 					</td>
 				</tr>
 			</table>
@@ -1350,21 +1356,21 @@ END
 	if (-e "/var/log/rrd/collectd/localhost/iptables-mangle-IPS/ipt_bytes-BYPASSED.rrd"
 			&& -e "/var/log/rrd/collectd/localhost/iptables-mangle-IPS/ipt_bytes-SCANNED.rrd"
 			&& -e "/var/log/rrd/collectd/localhost/iptables-mangle-IPS/ipt_bytes-WHITELISTED.rrd") {
-		&Header::graph("$Lang::tr{'ips throughput'}", "ids.cgi", "ips-throughput", "day");
+		&Header::graph(_('Throughput'), "ids.cgi", "ips-throughput", "day");
 	}
 
 	#
 	# Used Ruleset Providers section.
 	#
-	&Header::openbox('100%', 'center', $Lang::tr{'ids rulesets'});
+	&Header::openbox('100%', 'center', _('Rulesets'));
 
 print <<END;
 	<table width='100%' border='0' class='tbl'>
 		<tr>
-			<th>$Lang::tr{'ids provider'}</td>
-			<th>$Lang::tr{'last updated'}</td>
-			<th align='center'>$Lang::tr{'ids autoupdates'}</td>
-			<th align='center' colspan='3'>$Lang::tr{'action'}</td>
+			<th>@{[ _('Ruleset Provider') ]}</td>
+			<th>@{[ _('Last Updated') ]}</td>
+			<th align='center'>@{[ _('Automatic Updates') ]}</td>
+			<th align='center' colspan='3'>@{[ _('Action') ]}</td>
 		</tr>
 END
 		my $line = 1;
@@ -1388,7 +1394,7 @@ END
 				# Handle providers which are not longer supported.
 				unless ($IDS::Ruleset::Providers{$provider}{'dl_url'}) {
 					$col = "bgcolor='$Header::colouryellow'";
-					$unsupported = $Lang::tr{'ids provider eol'};
+					$unsupported = _('(EOL)');
 				}
 
 				# Choose icons for the checkboxes.
@@ -1400,19 +1406,19 @@ END
 				# Check if the status is enabled and select the correct image and description.
 				if ($status eq 'enabled' ) {
 					$status_gif = 'on.gif';
-					$status_gdesc = $Lang::tr{'click to disable'};
+					$status_gdesc = _('Enabled (click to disable)');
 				} else {
 					$status_gif = 'off.gif';
-					$status_gdesc = $Lang::tr{'click to enable'};
+					$status_gdesc = _('Disabled (click to enable)');
 				}
 
 				# Check if the autoupdate status is enabled and select the correct image and description.
 				if ($autoupdate_status eq 'enabled') {
 					$autoupdate_status_gif = 'on.gif';
-					$autoupdate_status_gdesc = $Lang::tr{'click to disable'};
+					$autoupdate_status_gdesc = _('Enabled (click to disable)');
 				} else {
 					$autoupdate_status_gif = 'off.gif';
-					$autoupdate_status_gdesc = $Lang::tr{'click to enable'};
+					$autoupdate_status_gdesc = _('Disabled (click to enable)');
 				}
 
 print <<END;
@@ -1422,33 +1428,33 @@ print <<END;
 
 					<td align='center' $col>
 						<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-							<input type='hidden' name='AUTOUPDATE' value='$Lang::tr{'toggle enable disable'}' />
-							<input type='image' name='$Lang::tr{'toggle enable disable'}' src='/images/$autoupdate_status_gif' alt='$autoupdate_status_gdesc' title='$autoupdate_status_gdesc' />
+							<input type='hidden' name='AUTOUPDATE' value='@{[ _('Enable or Disable') ]}' />
+							<input type='image' name='@{[ _('Enable or Disable') ]}' src='/images/$autoupdate_status_gif' alt='$autoupdate_status_gdesc' title='$autoupdate_status_gdesc' />
 							<input type='hidden' name='ID' value='$id' />
 						</form>
 					</td>
 
 					<td align='center' $col>
 						<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-							<input type='hidden' name='PROVIDERS' value='$Lang::tr{'toggle enable disable'}'>
-							<input type='image' name='$Lang::tr{'toggle enable disable'}' src='/images/$status_gif' alt='$status_gdesc' title='$status_gdesc'>
+							<input type='hidden' name='PROVIDERS' value='@{[ _('Enable or Disable') ]}'>
+							<input type='image' name='@{[ _('Enable or Disable') ]}' src='/images/$status_gif' alt='$status_gdesc' title='$status_gdesc'>
 							<input type='hidden' name='ID' value='$id'>
 						</form>
 					</td>
 
 					<td align='center' $col>
 						<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-							<input type='hidden' name='PROVIDERS' value='$Lang::tr{'edit'}'>
-							<input type='image' name='$Lang::tr{'edit'}' src='/images/edit.gif' alt='$Lang::tr{'edit'}' title='$Lang::tr{'edit'}'>
+							<input type='hidden' name='PROVIDERS' value='@{[ _('Edit') ]}'>
+							<input type='image' name='@{[ _('Edit') ]}' src='/images/edit.gif' alt='@{[ _('Edit') ]}' title='@{[ _('Edit') ]}'>
 							<input type='hidden' name='ID' value='$id'>
 						</form>
 					</td>
 
 					<td align='center' $col>
 						<form method='post' name='$provider' action='$ENV{'SCRIPT_NAME'}'>
-							<input type='image' name='$Lang::tr{'remove'}' src='/images/delete.gif' title='$Lang::tr{'remove'}' alt='$Lang::tr{'remove'}'>
+							<input type='image' name='@{[ _('Remove') ]}' src='/images/delete.gif' title='@{[ _('Remove') ]}' alt='@{[ _('Remove') ]}'>
 							<input type='hidden' name='ID' value='$id'>
-							<input type='hidden' name='PROVIDERS' value='$Lang::tr{'remove'}'>
+							<input type='hidden' name='PROVIDERS' value='@{[ _('Remove') ]}'>
 						</form>
 					</td>
 				</tr>
@@ -1461,7 +1467,7 @@ END
 		} else {
 			# Print notice that currently no hosts are ignored.
 			print "<tr>\n";
-			print "<td class='base' colspan='6'>$Lang::tr{'guardian no entries'}</td>\n";
+			print "<td class='base' colspan='6'>@{[ _('No entries at the moment.') ]}</td>\n";
 			print "</tr>\n";
 		}
 
@@ -1477,11 +1483,11 @@ END
 
 	# Only show this button if a ruleset provider is configured.
 	if (%used_providers) {
-		print "<input type='submit' name='RULESET' value='$Lang::tr{'ids customize ruleset'}'>\n";
+		print "<input type='submit' name='RULESET' value='@{[ _('Customize Ruleset') ]}'>\n";
 	}
 
 print <<END;
-			<input type='submit' name='PROVIDERS' value='$Lang::tr{'ids add provider'}'>
+			<input type='submit' name='PROVIDERS' value='@{[ _('Add Provider') ]}'>
 		</div>
 	</form>
 END
@@ -1491,13 +1497,13 @@ END
 	#
 	# Whitelist / Ignorelist
 	#
-	&Header::openbox('100%', 'center', $Lang::tr{'ids ignored hosts'});
+	&Header::openbox('100%', 'center', _('Whitelisted Hosts'));
 
 	print <<END;
 	<table class='tbl'>
 		<tr>
-			<th>$Lang::tr{'ip address'}</td>
-			<th>$Lang::tr{'remark'}</td>
+			<th>@{[ _('IP Address') ]}</td>
+			<th>@{[ _('Remark') ]}</td>
 			<th colspan='3'></td>
 		</tr>
 END
@@ -1524,10 +1530,10 @@ END
 				# Check if the status is enabled and select the correct image and description.
 				if ($status eq 'enabled' ) {
 					$gif = 'on.gif';
-					$gdesc = $Lang::tr{'click to disable'};
+					$gdesc = _('Enabled (click to disable)');
 				} else {
 					$gif = 'off.gif';
-					$gdesc = $Lang::tr{'click to enable'};
+					$gdesc = _('Disabled (click to enable)');
 				}
 
 print <<END;
@@ -1537,25 +1543,25 @@ print <<END;
 
 					<td align='center' $col>
 						<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-							<input type='hidden' name='WHITELIST' value='$Lang::tr{'toggle enable disable'}'>
-							<input type='image' name='$Lang::tr{'toggle enable disable'}' src='/images/$gif' alt='$gdesc' title='$gdesc'>
+							<input type='hidden' name='WHITELIST' value='@{[ _('Enable or Disable') ]}'>
+							<input type='image' name='@{[ _('Enable or Disable') ]}' src='/images/$gif' alt='$gdesc' title='$gdesc'>
 							<input type='hidden' name='ID' value='$key'>
 						</form>
 					</td>
 
 					<td align='center' $col>
 						<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-							<input type='hidden' name='WHITELIST' value='$Lang::tr{'edit'}'>
-							<input type='image' name='$Lang::tr{'edit'}' src='/images/edit.gif' alt='$Lang::tr{'edit'}' title='$Lang::tr{'edit'}'>
+							<input type='hidden' name='WHITELIST' value='@{[ _('Edit') ]}'>
+							<input type='image' name='@{[ _('Edit') ]}' src='/images/edit.gif' alt='@{[ _('Edit') ]}' title='@{[ _('Edit') ]}'>
 							<input type='hidden' name='ID' value='$key'>
 						</form>
 					</td>
 
 					<td align='center' $col>
 						<form method='post' name='$key' action='$ENV{'SCRIPT_NAME'}'>
-							<input type='image' name='$Lang::tr{'remove'}' src='/images/delete.gif' title='$Lang::tr{'remove'}' alt='$Lang::tr{'remove'}'>
+							<input type='image' name='@{[ _('Remove') ]}' src='/images/delete.gif' title='@{[ _('Remove') ]}' alt='@{[ _('Remove') ]}'>
 							<input type='hidden' name='ID' value='$key'>
-							<input type='hidden' name='WHITELIST' value='$Lang::tr{'remove'}'>
+							<input type='hidden' name='WHITELIST' value='@{[ _('Remove') ]}'>
 						</form>
 						</td>
 					</tr>
@@ -1564,7 +1570,7 @@ END
 			} else {
 				# Print notice that currently no hosts are ignored.
 				print "<tr>\n";
-				print "<td class='base' colspan='5'>$Lang::tr{'guardian no entries'}</td>\n";
+				print "<td class='base' colspan='5'>@{[ _('No entries at the moment.') ]}</td>\n";
 				print "</tr>\n";
 			}
 
@@ -1585,27 +1591,27 @@ END
 
 		# Check if an ID (key) has been given, in this case an existing entry should be edited.
 		if ($cgiparams{'ID'} ne '') {
-			$buttontext = $Lang::tr{'update'};
-				print "<tr><td colspan='2'><h6>$Lang::tr{'update'}</h6></td></tr>\n";
+			$buttontext = _('Update');
+				print "<tr><td colspan='2'><h6>@{[ _('Update') ]}</h6></td></tr>\n";
 
 				# Grab address and remark for the given key.
 				$entry_address = $ignored{$cgiparams{'ID'}}[0];
 				$entry_remark = $ignored{$cgiparams{'ID'}}[1];
 			} else {
-				$buttontext = $Lang::tr{'add'};
-				print "<tr><td colspan='2'><h6>$Lang::tr{'dnsforward add a new entry'}</h6></td></tr>\n";
+				$buttontext = _('Add');
+				print "<tr><td colspan='2'><h6>@{[ _('Add a New Entry') ]}</h6></td></tr>\n";
 			}
 
 print <<END;
 				<tr>
-					<td>$Lang::tr{'ip address'}</td>
+					<td>@{[ _('IP Address') ]}</td>
 					<td>
 						<input type='text' name='IGNORE_ENTRY_ADDRESS' value='$entry_address' size='24' />
 					</td>
 				</tr>
 
 				<tr>
-					<td>$Lang::tr{'remark'}</td>
+					<td>@{[ _('Remark') ]}</td>
 					<td>
 						<input type='text' name=IGNORE_ENTRY_REMARK
 							value='@{[ &Header::escape($entry_remark) ]}' size='24' />
@@ -1630,8 +1636,8 @@ sub show_customize_ruleset() {
 	print"<script>\n";
 
 	# Java script variable declaration for show and hide.
-	print"var show = \"$Lang::tr{'ids show'}\"\;\n";
-	print"var hide = \"$Lang::tr{'ids hide'}\"\;\n";
+	print"var show = \"@{[ _('Show') ]}\"\;\n";
+	print"var hide = \"@{[ _('Hide') ]}\"\;\n";
 
 print <<END
 	// Tiny javascript function to show/hide the rules
@@ -1651,7 +1657,7 @@ print <<END
 	</script>
 END
 ;
-	&Header::openbox('100%', 'LEFT', "$Lang::tr{'intrusion detection system rules'}" );
+	&Header::openbox('100%', 'LEFT', _('Ruleset') );
 	print"<form method='POST' action='$ENV{'SCRIPT_NAME'}'>\n";
 
 	# Output display table for rule files
@@ -1676,7 +1682,7 @@ END
 		print"</td>\n";
 		print"<td class='base' width='90%'><b>$rulefile</b></td>\n";
 		print"<td class='base' width='5%' align='right'>\n";
-		print"<a href=\"javascript:showhide('$categoryname')\"><span id='span_$categoryname'>$Lang::tr{'ids show'}</span></a>\n";
+		print"<a href=\"javascript:showhide('$categoryname')\"><span id='span_$categoryname'>@{[ _('Show') ]}</span></a>\n";
 		print"</td>\n";
 		print"</tr>\n";
 
@@ -1746,8 +1752,8 @@ END
 <table width='100%'>
 <tr>
 	<td width='100%' align='right'>
-		<input type='submit' value='$Lang::tr{'fwhost back'}'>
-		<input type='submit' name='RULESET' value='$Lang::tr{'ids apply'}'>
+		<input type='submit' value='@{[ _('Back') ]}'>
+		<input type='submit' name='RULESET' value='@{[ _('Apply') ]}'>
 	</td>
 </tr>
 </table>
@@ -1850,7 +1856,7 @@ END
 ;
 
 	# Check if an existing provider should be edited.
-	if($cgiparams{'PROVIDERS'} eq "$Lang::tr{'edit'}") {
+	if($cgiparams{'PROVIDERS'} eq _('Edit')) {
 		# Check if autoupdate is enabled for this provider.
 		if ($used_providers{$cgiparams{'ID'}}[2] eq "enabled") {
 			# Set the checkbox to be checked.
@@ -1866,18 +1872,18 @@ END
 		# Display section to force an rules update and to reset the provider.
 		&show_additional_provider_actions();
 
-	} elsif ($cgiparams{'PROVIDERS'} eq "$Lang::tr{'ids add provider'}") {
+	} elsif ($cgiparams{'PROVIDERS'} eq _('Add Provider')) {
 		# Set the autoupdate to true as default.
 		$checked{'ENABLE_AUTOUPDATE'} = "checked='checked'";
 	}
 
-	&Header::openbox('100%', 'center', $Lang::tr{'ids provider settings'});
+	&Header::openbox('100%', 'center', _('Provider Settings'));
 
 print <<END
 	<form method='post' action='$ENV{'SCRIPT_NAME'}'>
 		<table width='100%' border='0'>
 			<tr>
-				<td colspan='2'><b>$Lang::tr{'ids provider'}</b></td>
+				<td colspan='2'><b>@{[ _('Ruleset Provider') ]}</b></td>
 			</tr>
 
 			<tr>
@@ -1889,7 +1895,7 @@ END
 					my $disabled;
 
 					# Check if we are in edit mode.
-					if ($cgiparams{'PROVIDERS'} eq "$Lang::tr{'edit'}") {
+					if ($cgiparams{'PROVIDERS'} eq _('Edit')) {
 						$disabled = "disabled";
 
 						# Add hidden input with the provider because the disable select does not provider
@@ -1917,7 +1923,7 @@ END
 							my $provider = $tmphash{$provider_name};
 
 							# Check if we are not in edit mode.
-							if ($cgiparams{'PROVIDERS'} ne "$Lang::tr{'edit'}") {
+							if ($cgiparams{'PROVIDERS'} ne _('Edit')) {
 								# Skip unsupported ruleset provider.
 								next unless(exists($IDS::Ruleset::Providers{$provider}{"dl_url"}));
 							}
@@ -1935,7 +1941,7 @@ print <<END
 				</td>
 
 				<td width='60%'>
-					<b><a id="website" target="_blank" href="#">$Lang::tr{'ids visit provider website'}</a></b>
+					<b><a id="website" target="_blank" href="#">@{[ _('Visit Provider Website') ]}</a></b>
 				</td>
 			</tr>
 
@@ -1948,7 +1954,7 @@ print <<END
 					<table border='0'>
 						<tr>
 							<td>
-								<b>$Lang::tr{'subscription code'}</b>
+								<b>@{[ _('Subscription Code') ]}</b>
 							</td>
 						</tr>
 
@@ -1967,26 +1973,26 @@ print <<END
 
 			<tr>
 				<td>
-					<input type='checkbox' name='ENABLE_AUTOUPDATE' $checked{'ENABLE_AUTOUPDATE'}>&nbsp;$Lang::tr{'ids enable automatic updates'}
+					<input type='checkbox' name='ENABLE_AUTOUPDATE' $checked{'ENABLE_AUTOUPDATE'}>&nbsp;@{[ _('Enable Automatic Updates') ]}
 				</td>
 
 				<td>
-					<input type='checkbox' name='MONITOR_TRAFFIC_ONLY' $checked{'MONITOR_TRAFFIC_ONLY'}>&nbsp;$Lang::tr{'ids monitor traffic only'}
+					<input type='checkbox' name='MONITOR_TRAFFIC_ONLY' $checked{'MONITOR_TRAFFIC_ONLY'}>&nbsp;@{[ _('Monitor Traffic Only') ]}
 				</td>
 			</tr>
 
 			<tr>
 				<td colspan='2' align='right'>
-					<input type='submit' value='$Lang::tr{'back'}'>
+					<input type='submit' value='@{[ _('Back') ]}'>
 END
 ;
 				# Check if a provider should be added or edited.
-				if ($cgiparams{'PROVIDERS'} eq "$Lang::tr{'edit'}") {
+				if ($cgiparams{'PROVIDERS'} eq _('Edit')) {
 					# Display button for updating the existing provider.
-					print "<input type='submit' name='PROVIDERS' value='$Lang::tr{'update'}'>\n";
+					print "<input type='submit' name='PROVIDERS' value='@{[ _('Update') ]}'>\n";
 				} else {
 					# Display button to add the new provider.
-					print "<input type='submit' name='PROVIDERS' value='$Lang::tr{'add'}'>\n";
+					print "<input type='submit' name='PROVIDERS' value='@{[ _('Add') ]}'>\n";
 				}
 print <<END
 				</td>
@@ -2033,8 +2039,8 @@ sub show_additional_provider_actions() {
 				<tr>
 					<td align='center'>
 						<input type='hidden' name='PROVIDER' value='$provider'>
-						<input type='submit' name='PROVIDERS' value='$Lang::tr{'ids reset provider'}' $disabled_reset>
-						<input type='submit' name='PROVIDERS' value='$Lang::tr{'ids force ruleset update'}' $disabled_update>
+						<input type='submit' name='PROVIDERS' value='@{[ _('Reset Provider') ]}' $disabled_reset>
+						<input type='submit' name='PROVIDERS' value='@{[ _('Force Ruleset Update') ]}' $disabled_update>
 					</td>
 				</tr>
 			</table>
@@ -2061,13 +2067,13 @@ sub working_notice ($) {
 sub _open_working_notice ($) {
 	my ($message) = @_;
 
-	&Header::openpage($Lang::tr{'intrusion detection system'}, 1, '');
+	&Header::openpage(_('Intrusion Prevention System'), 1, '');
 	&Header::openbigbox('100%', 'left', '', $errormessage);
 	&Header::openbox( 'Waiting', 1,);
 		print <<END;
 			<table>
 				<tr>
-					<td><img src='/images/indicator.gif' alt='$Lang::tr{'aktiv'}' /></td>
+					<td><img src='/images/indicator.gif' alt='@{[ _('Active') ]}' /></td>
 					<td>$message</td>
 				</tr>
 END
@@ -2095,7 +2101,7 @@ sub oinkmaster_web () {
 
 	# Lock the webpage and print message.
 	unless ($nolock) {
-		&_open_working_notice("$Lang::tr{'ids apply ruleset changes'}");
+		&_open_working_notice(_('The ruleset changes are being applied. Please wait until all operations have completed successfully...'));
 	}
 
         # Check if the files in rulesdir have the correct permissions.
@@ -2104,34 +2110,34 @@ sub oinkmaster_web () {
 	print "<tr><td><br><br></td></tr>\n";
 
         # Cleanup the rules directory before filling it with the new rulests.
-        &_add_to_notice("$Lang::tr{'ids remove rule structures'}");
+        &_add_to_notice(_('Remove Old Rule Structures...'));
         &IDS::_cleanup_rulesdir();
 
         # Loop through the array of enabled providers.
         foreach my $provider (@enabled_providers) {
-                &_add_to_notice("$Lang::tr{'ids extract ruleset'} $provider");
+                &_add_to_notice("@{[ _('Extracting Ruleset for Provider:') ]} $provider");
                 # Call the extractruleset function.
                 &IDS::extractruleset($provider);
         }
 
         # Call function to process the ruleset and do all modifications.
-        &_add_to_notice("$Lang::tr{'ids adjust ruleset'}");
+        &_add_to_notice(_('Adjust rules and add user defined customizations...'));
         &IDS::process_ruleset(@enabled_providers);
 
         # Call function to merge the classification files.
-        &_add_to_notice("$Lang::tr{'ids merge classifications'}");
+        &_add_to_notice(_('Merging Classifications...'));
         &IDS::merge_classifications(@enabled_providers);
 
         # Call function to merge the sid to message mapping files.
-        &_add_to_notice("$Lang::tr{'ids merge sid files'}");
+        &_add_to_notice(_('Merging Sid to Message Files...'));
         &IDS::merge_sid_msg(@enabled_providers);
 
         # Cleanup temporary directory.
-        &_add_to_notice("$Lang::tr{'ids cleanup tmp dir'}");
+        &_add_to_notice(_('Cleanup Temporary Directory...'));
         &IDS::cleanup_tmp_directory();
 
 	# Finished - print a notice.
-        &_add_to_notice("$Lang::tr{'ids finished'}");
+        &_add_to_notice(_('Finished...'));
 
 	# Close the working notice.
 	unless ($nolock) {
@@ -2242,10 +2248,20 @@ sub get_provider_name($) {
 	# Get the required translation string for the given provider handle.
 	my $tr_string = $IDS::Ruleset::Providers{$handle}{'tr_string'};
 
-	# Check if the translation string is available in the language files.
-	if ($Lang::tr{$tr_string}) {
-		# Use the translated string from the language file.
-		$provider_name = $Lang::tr{$tr_string};
+	# The translated names of the known providers.
+	my %provider_names = (
+		'registered user rules' => _('Talos VRT Rules for Registered Users'),
+		'subscripted user rules' => _('Talos VRT Rules With Subscription'),
+		'community rules' => _('Snort/VRT GPLv2 Community Rules'),
+		'emerging rules' => _('EmergingThreats.net Community Rules'),
+		'emerging pro rules' => _('EmergingThreats.net Pro Rules'),
+		'ipfire dbl' => _('IPFire DBL Domain Blocklists'),
+	);
+
+	# Check if a translation is available for the provider.
+	if ($provider_names{$tr_string}) {
+		# Use the translated string.
+		$provider_name = $provider_names{$tr_string};
 	} else {
 		# Fallback and use the provider summary from the providers file.
 		$provider_name = $IDS::Ruleset::Providers{$handle}{'summary'};
@@ -2315,7 +2331,7 @@ sub _validate_mail_address($) {
 	foreach my $addr (@temp) {
 		# If the address contains a '@' with at least one character before and after,
 		# we consider it valid.
-		return 1 unless ($address =~ m/.@./);
+		return 1 unless ($addr =~ m/.@./);
 	}
 
 	# Return nothing if the address is valid.

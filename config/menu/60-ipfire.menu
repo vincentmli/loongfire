@@ -3,18 +3,18 @@
 				  'title' => "XDP TCP DDoS",
 				  'enabled' => 1,
 				  };
-    $subipfire->{'25.xdpdns'} = {'caption' => $Lang::tr{'xdpdns domain'},
+    $subipfire->{'25.xdpdns'} = {'caption' => _('XDPDNS'),
                                 'uri' => '/cgi-bin/xdpdns.cgi',
-                                'title' => "$Lang::tr{'xdpdns domain'}",
+                                'title' => _('XDPDNS'),
                                 'enabled' => 1,
                                 };
-    $subipfire->{'26.xdpsni'} = {'caption' => $Lang::tr{'xdpsni domain'},
+    $subipfire->{'26.xdpsni'} = {'caption' => _('XDPSNI'),
                                 'uri' => '/cgi-bin/xdpsni.cgi',
-                                'title' => "$Lang::tr{'xdpsni domain'}",
+                                'title' => _('XDPSNI'),
                                 'enabled' => 1,
                                 };
-    $subipfire->{'99.help'} = {'caption' => $Lang::tr{'help'},
+    $subipfire->{'99.help'} = {'caption' => _('Help'),,
 				  'uri' => '/cgi-bin/help.cgi',
-				  'title' => "$Lang::tr{'help'}",
+				  'title' => _('Help'),,
 				  'enabled' => 1,
 				  };

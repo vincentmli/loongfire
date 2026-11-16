@@ -84,9 +84,9 @@ if ( $cgiparams{'ACTION'} eq 'add' )
 
   $cgiparams{'CLIENT_MAC'} =~ tr/-/:/;
 
-  unless( &General::validmac($cgiparams{'CLIENT_MAC'}) )
+  unless( &Network::valid_mac($cgiparams{'CLIENT_MAC'}) )
   {
-    $errormessage = $Lang::tr{'invalid mac address'};
+    $errormessage = _('Invalid MAC Address');
     goto ADDEXIT;
   }
 
@@ -94,7 +94,7 @@ if ( $cgiparams{'ACTION'} eq 'add' )
   {
     if ( lc($cgiparams{'CLIENT_MAC'}) eq lc($wol_devices[$i]{'MAC'}) )
     {
-      $errormessage = $Lang::tr{'duplicate mac'};
+      $errormessage = _('Duplicate MAC Address Entered');
       goto ADDEXIT;
     }
   }
@@ -120,9 +120,9 @@ if ( $cgiparams{'ACTION'} eq 'update' )
 
   $cgiparams{'CLIENT_MAC'} =~ tr/-/:/;
 
-  unless( &General::validmac($cgiparams{'CLIENT_MAC'}) )
+  unless( &Network::valid_mac($cgiparams{'CLIENT_MAC'}) )
   {
-    $errormessage = $Lang::tr{'invalid mac address'};
+    $errormessage = _('Invalid MAC Address');
     goto UPDATEEXIT;
   }
 
@@ -131,7 +131,7 @@ if ( $cgiparams{'ACTION'} eq 'update' )
     if ( $i == $cgiparams{'ID'} ) { next; }
     if ( lc($cgiparams{'CLIENT_MAC'}) eq lc($wol_devices[$i]{'MAC'}) )
     {
-      $errormessage = $Lang::tr{'duplicate mac'};
+      $errormessage = _('Duplicate MAC Address Entered');
       goto UPDATEEXIT;
     }
   }
@@ -158,7 +158,7 @@ if ( $cgiparams{'ACTION'} eq 'remove' )
 
 if ( ($cgiparams{'ACTION'} ne 'wakeup') || ($refresh ne 'yes') )
 {
-  &Header::openpage($Lang::tr{'WakeOnLan'}, 1, '');
+  &Header::openpage(_('Wake on Lan'), 1, '');
   &Header::openbigbox('100%', 'left', '', $errormessage);
 }
 
@@ -176,11 +176,11 @@ if ( $cgiparams{'ACTION'} eq 'wakeup' )
   # make a box with info, 'refresh' to normal screen after 3 seconds
   if ( $refresh eq 'yes' )
   {
-    &Header::openpage($Lang::tr{'WakeOnLan'}, 1, "<meta http-equiv='refresh' content='3; url=/cgi-bin/wakeonlan.cgi'>");
+    &Header::openpage(_('Wake on Lan'), 1, "<meta http-equiv='refresh' content='3; url=/cgi-bin/wakeonlan.cgi'>");
     &Header::openbigbox('100%', 'left');
   }
-  &Header::openbox('100%', 'left', $Lang::tr{'WakeOnLan'});
-  print "<p>$Lang::tr{'magic packet send to:'} $mac ($iface)</p>";
+  &Header::openbox('100%', 'left', _('Wake on Lan'));
+  print "<p>@{[ _('Magic Packet Send To:') ]} $mac ($iface)</p>";
   &Header::closebox();
 
   if ( $refresh eq 'yes' )
@@ -201,7 +201,7 @@ if ( $cgiparams{'ACTION'} eq 'wakeup' )
 if ( $errormessage )
 {
   # some error from add / update
-  &Header::openbox('100%', 'left', $Lang::tr{'error messages'});
+  &Header::openbox('100%', 'left', _('Error Messages'));
   print "<class name='base'>$errormessage\n";
   print "&nbsp;</class>\n";
   &Header::closebox();
@@ -210,53 +210,53 @@ if ( $errormessage )
 print "<form method='post' action='$ENV{'SCRIPT_NAME'}'>\n";
 
 $selected{'CLIENT_IFACE'}{$cgiparams{'CLIENT_IFACE'}} = "selected='selected'";
-my $buttontext = $Lang::tr{'add'};
+my $buttontext = _('Add');
 if ( $cgiparams{'ACTION'} eq 'edit' )
 {
-  &Header::openbox('100%', 'left', "$Lang::tr{'edit device'}");
-  $buttontext = $Lang::tr{'update'};
+  &Header::openbox('100%', 'left', _('Edit Device'));
+  $buttontext = _('Update');
   $cgiparams{'CLIENT_MAC'} = $wol_devices[$cgiparams{'ID'}]{'MAC'};
   $selected{'CLIENT_IFACE'}{$wol_devices[$cgiparams{'ID'}]{'IFace'}} = "selected='selected'";
   $cgiparams{'CLIENT_COMMENT'} = $wol_devices[$cgiparams{'ID'}]{'Comment'};
 }
 elsif ( $cgiparams{'ACTION'} eq 'update' )
 {
-  &Header::openbox('100%', 'left', "$Lang::tr{'edit device'}");
-  $buttontext = $Lang::tr{'update'};
+  &Header::openbox('100%', 'left', _('Edit Device'));
+  $buttontext = _('Update');
 }
 else
 {
-  &Header::openbox('100%', 'left', "$Lang::tr{'add device'}");
+  &Header::openbox('100%', 'left', _('Add Device'));
 }
 
 print <<END
 <table width='100%'>
 <tr>
-  <td width='15%' class='base'>$Lang::tr{'mac address'}:&nbsp;<img src='/blob.gif' alt='*' /></td>
+  <td width='15%' class='base'>@{[ _('MAC Address:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
   <td width='40%'><input type='text' name='CLIENT_MAC' value='$cgiparams{'CLIENT_MAC'}' size='25' /></td>
-  <td width='10%' class='base'>$Lang::tr{'interface'}:&nbsp;</td>
+  <td width='10%' class='base'>@{[ _('Interface:') ]}&nbsp;</td>
   <td align='left'>
     <select name='CLIENT_IFACE'>
 END
 ;
 
-print "<option value='green' $selected{'CLIENT_IFACE'}{'green'}>$Lang::tr{'green'}</option>";
+print "<option value='green' $selected{'CLIENT_IFACE'}{'green'}>@{[ _('GREEN') ]}</option>";
 if (&haveBlueNet())
 {
-  print "<option value='blue' $selected{'CLIENT_IFACE'}{'blue'}>$Lang::tr{'blue'}</option>";
+  print "<option value='blue' $selected{'CLIENT_IFACE'}{'blue'}>@{[ _('BLUE') ]}</option>";
 }
 if (&haveOrangeNet())
 {
-  print "<option value='orange' $selected{'CLIENT_IFACE'}{'orange'}>$Lang::tr{'orange'}</option>";
+  print "<option value='orange' $selected{'CLIENT_IFACE'}{'orange'}>@{[ _('ORANGE') ]}</option>";
 }
 # red for some testing purposes only
-# print "<option value='red' $selected{'CLIENT_IFACE'}{'red'}>$Lang::tr{'red'}</option>";
+# print "<option value='red' $selected{'CLIENT_IFACE'}{'red'}>@{[ _('Internet') ]}</option>";
 print <<END
     </select>
   </td>
 </tr>
 <tr>
-  <td width='15%' class='base'>$Lang::tr{'remark'}:</td>
+  <td width='15%' class='base'>@{[ _('Remark:') ]}</td>
   <td colspan='4' align='left'><input type='text' name='CLIENT_COMMENT' value='$cgiparams{'CLIENT_COMMENT'}' size='40' /></td>
 </tr>
 </table>
@@ -264,7 +264,7 @@ print <<END
 <hr />
 <table width='100%'>
 <tr>
-  <td class='base' valign='top'><img src='/blob.gif' alt='*' />$Lang::tr{'required field'}</td>
+  <td class='base' valign='top'><img src='/blob.gif' alt='*' />@{[ _('Required Field') ]}</td>
   <td width='40%' align='right'>
 END
 ;
@@ -289,19 +289,25 @@ print "</form>\n";
 # now list already configured devivces
 #
 #######################################
-&Header::openbox('100%', 'left', "$Lang::tr{'current devices'}");
+&Header::openbox('100%', 'left', _('Current Devices'));
 
 print <<END
 <table width='100%' class='tbl'>
 <tr>
-<th align='center' width='20%'><b>$Lang::tr{'mac address'}</b></th>
-<th align='center' width='10%'><b>$Lang::tr{'interface'}</b></th>
-<th align='center' width='60%'><b>$Lang::tr{'remark'}</b></th>
-<th align='center' colspan='2'><b>$Lang::tr{'action'}</b></th>
+<th align='center' width='20%'><b>@{[ _('MAC Address') ]}</b></th>
+<th align='center' width='10%'><b>@{[ _('Interface') ]}</b></th>
+<th align='center' width='60%'><b>@{[ _('Remark') ]}</b></th>
+<th align='center' colspan='2'><b>@{[ _('Action') ]}</b></th>
 <th></th>
 </tr>
 END
 ;
+my %iface_names = (
+	'green'  => _('GREEN'),
+	'blue'   => _('BLUE'),
+	'orange' => _('ORANGE'),
+	'red'    => _('Internet'),
+);
 my $col="";
 for $i ( 0 .. $#wol_devices )
 {
@@ -327,7 +333,7 @@ for $i ( 0 .. $#wol_devices )
 
   print <<END
 <td align='center' $col>$wol_mac</td>
-<td align='center' $col>$Lang::tr{"$wol_iface"}</td>
+<td align='center' $col>$iface_names{$wol_iface}</td>
 <td align='left' $col>$wol_txt</td>
 <td align='center' $col>
 END
@@ -343,7 +349,7 @@ END
   print <<END
 <form method='post' name='frma$i' action='$ENV{'SCRIPT_NAME'}'>
 <input type='hidden' name='ACTION' value='wakeup' />
-<input type='image' name='wakeup' src='/images/wakeup.gif' alt='$Lang::tr{'wol wakeup'}' title='$Lang::tr{'wol wakeup'}' />
+<input type='image' name='wakeup' src='/images/wakeup.gif' alt='@{[ _('WakeUp') ]}' title='@{[ _('WakeUp') ]}' />
 <input type='hidden' name='ID' value='$i' />
 </form>
 END
@@ -354,14 +360,14 @@ END
 <td align='center' $col>
   <form method='post' name='frmb$i' action='$ENV{'SCRIPT_NAME'}'>
   <input type='hidden' name='ACTION' value='edit' />
-  <input type='image' name='$Lang::tr{'edit'}' src='/images/edit.gif' alt='$Lang::tr{'edit'}' title='$Lang::tr{'edit'}' />
+  <input type='image' name='@{[ _('Edit') ]}' src='/images/edit.gif' alt='@{[ _('Edit') ]}' title='@{[ _('Edit') ]}' />
   <input type='hidden' name='ID' value='$i' />
   </form>
 </td>
 <td align='center' $col>
   <form method='post' name='frmc$i' action='$ENV{'SCRIPT_NAME'}'>
   <input type='hidden' name='ACTION' value='remove' />
-  <input type='image' name='$Lang::tr{'remove'}' src='/images/delete.gif' alt='$Lang::tr{'remove'}' title='$Lang::tr{'remove'}' />
+  <input type='image' name='@{[ _('Remove') ]}' src='/images/delete.gif' alt='@{[ _('Remove') ]}' title='@{[ _('Remove') ]}' />
   <input type='hidden' name='ID' value='$i' />
   </form>
 </td>
@@ -400,7 +406,7 @@ sub ReadConfig
     chomp($line);               # remove newline
     my @temp = split(/\,/,$line,5);
     if ( $temp[1] eq '' ) { next; }
-    unless(&General::validmac($temp[1])) { next; }
+    unless(&Network::valid_mac($temp[1])) { next; }
 
     push @wol_devices, { ID => $temp[0], MAC => $temp[1], IFace => $temp[2], Comment => $temp[4] };
   }
@@ -418,7 +424,7 @@ sub WriteConfig
 
   for $i ( 0 .. $#wol_devices )
   {
-    unless(&General::validmac($wol_devices[$i]{'MAC'})) { next; }
+    unless(&Network::valid_mac($wol_devices[$i]{'MAC'})) { next; }
     unshift (@tmp_clients, uc($wol_devices[$i]{'MAC'}).",$wol_devices[$i]{'IFace'},,$wol_devices[$i]{'Comment'}");
   }
 

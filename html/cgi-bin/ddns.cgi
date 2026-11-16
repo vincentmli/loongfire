@@ -92,7 +92,7 @@ close (FILE);
 #
 # Save General Settings.
 #
-if ($settings{'ACTION'} eq $Lang::tr{'save'}) {
+if ($settings{'ACTION'} eq _('Save')) {
 	# Open /var/ipfire/ddns/settings for writing.
 	open(FILE, ">$settingsfile") or die "Unable to open $settingsfile.";
 
@@ -114,7 +114,7 @@ if ($settings{'ACTION'} eq $Lang::tr{'save'}) {
 #
 # Toggle enable/disable field.  Field is in second position
 #
-if ($settings{'ACTION'} eq $Lang::tr{'toggle enable disable'}) {
+if ($settings{'ACTION'} eq _('Enable or Disable')) {
 	# Open /var/ipfire/ddns/config for writing.
 	open(FILE, ">$datafile") or die "Unable to open $datafile.";
 
@@ -152,7 +152,7 @@ if ($settings{'ACTION'} eq $Lang::tr{'toggle enable disable'}) {
 	close(FILE);
 
 	# Write out logging notice.
-	&General::log($Lang::tr{'ddns hostname modified'});
+	&General::log(_('Dynamic DNS Hostname Modified'));
 
 	# Update ddns config file.
 	&GenerateDDNSConfigFile();
@@ -161,22 +161,22 @@ if ($settings{'ACTION'} eq $Lang::tr{'toggle enable disable'}) {
 #
 # Add new accounts, or edit existing ones.
 #
-if (($settings{'ACTION'} eq $Lang::tr{'add'}) || ($settings{'ACTION'} eq $Lang::tr{'update'})) {
+if (($settings{'ACTION'} eq _('Add')) || ($settings{'ACTION'} eq _('Update'))) {
 	# Check if a hostname has been given.
 	if ($settings{'HOSTNAME'} eq '') {
-		$errormessage = $Lang::tr{'hostname not set'};
+		$errormessage = _('Hostname not set.');
 	}
 
 	# Check if a valid domainname has been provided.
-	if (!&General::validdomainname($settings{'HOSTNAME'})) {
-		$errormessage = $Lang::tr{'invalid domain name'};
+	if (!&Network::check_domainname($settings{'HOSTNAME'})) {
+		$errormessage = _('Invalid domain name.');
 	}
 
 	# Check if the choosen provider supports token based authentication.
 	if ($settings{'SERVICE'} ~~ @token_provider) {
 		# Check if a token has been given.
 		unless ($settings{'TOKEN'}) {
-			$errormessage = $Lang::tr{'token not set'};
+			$errormessage = _('No Token has been given.');
 		}
 
 		# Automatically set the username to token.
@@ -186,13 +186,13 @@ if (($settings{'ACTION'} eq $Lang::tr{'add'}) || ($settings{'ACTION'} eq $Lang::
 	} else {
 		# Check if a username has been sent.
 		if ($settings{'LOGIN'} eq '') {
-			$errormessage = $Lang::tr{'username not set'};
+			$errormessage = _('Username not set.');
 		}
 
 		# Check if a password has been typed in.
 		# freedns.afraid.org does not require this field.
 		if (($settings{'PASSWORD'} eq '') && ($settings{'SERVICE'} ne 'freedns.afraid.org') && ($settings{'SERVICE'} ne 'regfish.com')) {
-			$errormessage = $Lang::tr{'password not set'};
+			$errormessage = _('Password not set.');
 		}
 	}
 
@@ -218,7 +218,7 @@ if (($settings{'ACTION'} eq $Lang::tr{'add'}) || ($settings{'ACTION'} eq $Lang::
 		}
 
 		# Handle adding new accounts.
-		if ($settings{'ACTION'} eq $Lang::tr{'add'}) {
+		if ($settings{'ACTION'} eq _('Add')) {
 			# Open /var/ipfire/ddns/config for writing.
 			open(FILE, ">>$datafile") or die "Unable to open $datafile.";
 
@@ -232,10 +232,10 @@ if (($settings{'ACTION'} eq $Lang::tr{'add'}) || ($settings{'ACTION'} eq $Lang::
 			close(FILE);
 
 			# Write out notice to logfile.
-			&General::log($Lang::tr{'ddns hostname added'});
+			&General::log(_('Dynamic DNS Hostname Added'));
 
 		# Handle account edditing.
-		} elsif ($settings{'ACTION'} eq $Lang::tr{'update'}) {
+		} elsif ($settings{'ACTION'} eq _('Update')) {
 			# Open /var/ipfire/ddns/config for writing.
 			open(FILE, ">$datafile") or die "Unable to open $datafile.";
 
@@ -260,7 +260,7 @@ if (($settings{'ACTION'} eq $Lang::tr{'add'}) || ($settings{'ACTION'} eq $Lang::
 			close(FILE);
 
 			# Write out notice to logfile.
-			&General::log($Lang::tr{'ddns hostname modified'});
+			&General::log(_('Dynamic DNS Hostname Modified'));
 		}
 		# Clear settings hash.
 		%settings = '';
@@ -273,7 +273,7 @@ if (($settings{'ACTION'} eq $Lang::tr{'add'}) || ($settings{'ACTION'} eq $Lang::
 #
 # Remove existing accounts.
 #
-if ($settings{'ACTION'} eq $Lang::tr{'remove'}) {
+if ($settings{'ACTION'} eq _('Remove')) {
 	# Open /var/ipfire/ddns/config for writing.
 	open(FILE, ">$datafile") or die "Unable to open $datafile.";
 
@@ -299,7 +299,7 @@ if ($settings{'ACTION'} eq $Lang::tr{'remove'}) {
 	close(FILE);
 
 	# Write out notice to logfile.
-	&General::log($Lang::tr{'ddns hostname removed'});
+	&General::log(_('Dynamic DNS Hostname Removed'));
 
 	# Update ddns config file.
 	&GenerateDDNSConfigFile();
@@ -308,7 +308,7 @@ if ($settings{'ACTION'} eq $Lang::tr{'remove'}) {
 #
 # Read items for editing.
 #
-if ($settings{'ACTION'} eq $Lang::tr{'edit'}) {
+if ($settings{'ACTION'} eq _('Edit')) {
 	my $id = 0;
 	my @temp;
 
@@ -350,7 +350,7 @@ if ($settings{'ACTION'} eq $Lang::tr{'edit'}) {
 #
 # Handle forced updates.
 #
-if ($settings{'ACTION'} eq $Lang::tr{'instant update'}) {
+if ($settings{'ACTION'} eq _('Instant Update')) {
     &General::system(@ddnsprog) == 0 or die "@ddnsprog failed: $?\n";
 }
 
@@ -363,7 +363,7 @@ if (!$settings{'ACTION'}) {
 	$settings{'ID'} = '';
 }
 
-&Header::openpage($Lang::tr{'dynamic dns'}, 1, '');
+&Header::openpage(_('Dynamic DNS'), 1, '');
 
 ### Java Script ###
 print"<script>\n";
@@ -432,12 +432,12 @@ $checked{'ENABLED'}{$settings{'ENABLED'}} = "checked='checked'";
 
 # Show box for errormessages..
 if ($errormessage) {
-    &Header::openbox('100%', 'left', $Lang::tr{'error messages'});
+    &Header::openbox('100%', 'left', _('Error Messages'));
     print "<font class='base'>$errormessage&nbsp;</font>";
     &Header::closebox();
 }
 
-&Header::openbox('100%', 'left', $Lang::tr{'settings'});
+&Header::openbox('100%', 'left', _('Settings'));
 
 ##
 # Section for general ddns setup.
@@ -445,15 +445,15 @@ print <<END
 <form method='post' action='$ENV{'SCRIPT_NAME'}'>
 <table width='100%'>
 	<tr>
-		<td class='base'>$Lang::tr{'dyn dns source choice'}</td>
+		<td class='base'>@{[ _('Dynamic DNS provider(s) will receive an IP address for this IPFire from:') ]}</td>
 	</tr>
 	<tr>
 		<td class='base'><input type='radio' name='BEHINDROUTER' value='RED_IP' $checked{'BEHINDROUTER'}{'RED_IP'} />
-		$Lang::tr{'use ipfire red ip'}</td>
+		@{[ _('The classical RED IP used by IPFire during connection') ]}</td>
 	</tr>
 	<tr>
 		<td class='base'><input type='radio' name='BEHINDROUTER' value='FETCH_IP' $checked{'BEHINDROUTER'}{'FETCH_IP'} />
-		$Lang::tr{'fetch ip from'}</td>
+		@{[ _('Guess the real public IP with help of an external server') ]}</td>
 	</tr>
 </table>
 <br />
@@ -461,7 +461,7 @@ print <<END
 
 <table width='100%'>
 	<tr>
-		<td align='right' valign='top' class='base'><input type='submit' name='ACTION' value='$Lang::tr{'save'}' /></td>
+		<td align='right' valign='top' class='base'><input type='submit' name='ACTION' value='@{[ _('Save') ]}' /></td>
 	</tr>
 </table>
 </form>
@@ -474,16 +474,16 @@ END
 # Section to add or edit an existing entry.
 
 # Default is add.
-my $buttontext = $Lang::tr{'add'};
+my $buttontext = _('Add');
 
 # Change buttontext and headline if we edit an account.
-if ($settings{'ACTION'} eq $Lang::tr{'edit'}) {
+if ($settings{'ACTION'} eq _('Edit')) {
 	# Rename button and print headline for updating.
-	$buttontext = $Lang::tr{'update'};
-	&Header::openbox('100%', 'left', $Lang::tr{'edit an existing host'});
+	$buttontext = _('Update');
+	&Header::openbox('100%', 'left', _('Edit an Existing Host'));
 } else {
 	# Otherwise use default button text and show headline for adding a new account.
-	&Header::openbox('100%', 'left', $Lang::tr{'add a host'});
+	&Header::openbox('100%', 'left', _('Add a Host'));
 }
 
 print <<END
@@ -491,7 +491,7 @@ print <<END
 <input type='hidden' name='ID' value='$settings{'ID'}' />
 <table width='100%'>
 	<tr>
-		<td width='25%' class='base'>$Lang::tr{'service'}:</td>
+		<td width='25%' class='base'>@{[ _('Service:') ]}</td>
 		<td width='25%'>
 END
 ;
@@ -515,19 +515,19 @@ END
 
 		print"</select></td>\n";
 print <<END
-		<td width='20%' class='base'>$Lang::tr{'hostname'}:</td>
+		<td width='20%' class='base'>@{[ _('Hostname:') ]}</td>
 		<td width='30%'><input type='text' name='HOSTNAME' value='$settings{'HOSTNAME'}' /></td>
 	</tr>
 
 	<tr>
-		<td class='base'>$Lang::tr{'enabled'}</td>
+		<td class='base'>@{[ _('Enabled:') ]}</td>
 		<td><input type='checkbox' name='ENABLED' $checked{'ENABLED'}{'on'} /></td>
 
-		<td class='username'>$Lang::tr{'username'}</td>
+		<td class='username'>@{[ _('Username:') ]}</td>
 		<td class='username'><input type='text' name='LOGIN'
 			value='@{[ &Header::escape($settings{'LOGIN'}) ]}' /></td>
 
-		<td class='token' style='display:none'>$Lang::tr{'token'}</td>
+		<td class='token' style='display:none'>@{[ _('Token:') ]}</td>
 		<td class='token' style='display:none'><input type='text' name='TOKEN'
 			value='@{[ &Header::escape($settings{'TOKEN'}) ]}' /></td>
 	</tr>
@@ -535,7 +535,7 @@ print <<END
 	<tr class='password'>
 		<td class='base'></td>
 		<td></td>
-		<td class='base'>$Lang::tr{'password'}</td>
+		<td class='base'>@{[ _('Password:') ]}</td>
 		<td><input type='password' name='PASSWORD' value='@{[ &Header::escape($settings{'PASSWORD'}) ]}' /></td>
 	</tr>
 </table>
@@ -567,14 +567,14 @@ my $id = 0;
 my $toggle_enabled;
 
 if (@current) {
-	&Header::openbox('100%', 'left', $Lang::tr{'current hosts'});
+	&Header::openbox('100%', 'left', _('Current Hosts'));
 
 	print <<END;
 <table width='100%' class='tbl'>
 	<tr>
-		<th width='30%' align='center' class='boldbase'><b>$Lang::tr{'service'}</b></th>
-		<th width='50%' align='center' class='boldbase'><b>$Lang::tr{'hostname'}</b></th>
-		<th width='20%' colspan='3' class='boldbase' align='center'><b>$Lang::tr{'action'}</b></th>
+		<th width='30%' align='center' class='boldbase'><b>@{[ _('Service') ]}</b></th>
+		<th width='50%' align='center' class='boldbase'><b>@{[ _('Hostname') ]}</b></th>
+		<th width='20%' colspan='3' class='boldbase' align='center'><b>@{[ _('Action') ]}</b></th>
 	</tr>
 END
 
@@ -599,18 +599,18 @@ END
 
 		if ($temp[7] eq "on") {
 			$gif = 'on.gif';
-			$gdesc = $Lang::tr{'click to disable'};
+			$gdesc = _('Enabled (click to disable)');
 
 			# Check if the given hostname is a FQDN before doing a nslookup.
-			if (&General::validfqdn($hostname)) {
-				$sync = (&General::DyndnsServiceSync ($ip,$temp[1], $temp[2]) ? "<font color='green'>": "<font color='red'>") ;
+			if (&Network::check_fqdn($hostname)) {
+				$sync = (&HTTPClient::DyndnsServiceSync ($ip,$temp[1], $temp[2]) ? "<font color='green'>": "<font color='red'>") ;
 			}
 
 			$toggle_enabled = 'off';
 		} else {
 			$sync = "<font color='blue'>";
 			$gif = 'off.gif';
-			$gdesc = $Lang::tr{'click to enable'};
+			$gdesc = _('Disabled (click to enable)');
 			$toggle_enabled = 'on';
 		}
 
@@ -645,20 +645,20 @@ END
 	<td align='center' $col><form method='post' action='$ENV{'SCRIPT_NAME'}'>
 		<input type='hidden' name='ID' value='$id'>
 		<input type='hidden' name='ENABLED' value='$toggle_enabled'>
-		<input type='hidden' name='ACTION' value='$Lang::tr{'toggle enable disable'}' />
-		<input type='image' name='$Lang::tr{'toggle enable disable'}' src='/images/$gif' alt='$gdesc' title='$gdesc' />
+		<input type='hidden' name='ACTION' value='@{[ _('Enable or Disable') ]}' />
+		<input type='image' name='@{[ _('Enable or Disable') ]}' src='/images/$gif' alt='$gdesc' title='$gdesc' />
 	</form></td>
 
 	<td align='center' $col><form method='post' action='$ENV{'SCRIPT_NAME'}'>
 		<input type='hidden' name='ID' value='$id'>
-		<input type='hidden' name='ACTION' value='$Lang::tr{'edit'}' />
-		<input type='image' name='$Lang::tr{'edit'}' src='/images/edit.gif' alt='$Lang::tr{'edit'}' title='$Lang::tr{'edit'}' />
+		<input type='hidden' name='ACTION' value='@{[ _('Edit') ]}' />
+		<input type='image' name='@{[ _('Edit') ]}' src='/images/edit.gif' alt='@{[ _('Edit') ]}' title='@{[ _('Edit') ]}' />
 	</form></td>
 
 	<td align='center' $col><form method='post' action='$ENV{'SCRIPT_NAME'}'>
 		<input type='hidden' name='ID' value='$id'>
-		<input type='hidden' name='ACTION' value='$Lang::tr{'remove'}' />
-		<input type='image' name='$Lang::tr{'remove'}' src='/images/delete.gif' alt='$Lang::tr{'remove'}' title='$Lang::tr{'remove'}' />
+		<input type='hidden' name='ACTION' value='@{[ _('Remove') ]}' />
+		<input type='image' name='@{[ _('Remove') ]}' src='/images/delete.gif' alt='@{[ _('Remove') ]}' title='@{[ _('Remove') ]}' />
 	</form></td>
 </tr>
 END
@@ -669,20 +669,20 @@ END
 </table>
 <table width='100%'>
 	<tr>
-		<td class='boldbase'>&nbsp;<b>$Lang::tr{'legend'}:&nbsp;</b></td>
-		<td><img src='/images/on.gif' alt='$Lang::tr{'click to disable'}' /></td>
-		<td class='base'>$Lang::tr{'click to disable'}</td>
+		<td class='boldbase'>&nbsp;<b>@{[ _('Legend:') ]}&nbsp;</b></td>
+		<td><img src='/images/on.gif' alt='@{[ _('Enabled (click to disable)') ]}' /></td>
+		<td class='base'>@{[ _('Enabled (click to disable)') ]}</td>
 		<td>&nbsp;&nbsp;</td>
-		<td><img src='/images/off.gif' alt='$Lang::tr{'click to enable'}' /></td>
-		<td class='base'>$Lang::tr{'click to enable'}</td>
+		<td><img src='/images/off.gif' alt='@{[ _('Disabled (click to enable)') ]}' /></td>
+		<td class='base'>@{[ _('Disabled (click to enable)') ]}</td>
 		<td>&nbsp;&nbsp;</td>
-		<td><img src='/images/edit.gif' alt='$Lang::tr{'edit'}' /></td>
-		<td class='base'>$Lang::tr{'edit'}</td>
+		<td><img src='/images/edit.gif' alt='@{[ _('Edit') ]}' /></td>
+		<td class='base'>@{[ _('Edit') ]}</td>
 		<td>&nbsp;&nbsp;</td>
-		<td><img src='/images/delete.gif' alt='$Lang::tr{'remove'}' /></td>
-		<td class='base'>$Lang::tr{'remove'}</td>
+		<td><img src='/images/delete.gif' alt='@{[ _('Remove') ]}' /></td>
+		<td class='base'>@{[ _('Remove') ]}</td>
 		<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-			<td align='right' width='30%'><input type='submit' name='ACTION' value='$Lang::tr{'instant update'}' /></td>
+			<td align='right' width='30%'><input type='submit' name='ACTION' value='@{[ _('Instant Update') ]}' /></td>
 		</form>
 	</tr>
 </table>

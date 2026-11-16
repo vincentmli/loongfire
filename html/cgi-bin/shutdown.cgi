@@ -61,21 +61,21 @@ $cgiparams{'ACTION'} = '';
 
 if ($cgiparams{'ACTION'} eq "SHUTDOWN") {
 	$death = 1;
-	&General::log($Lang::tr{'shutting down ipfire'});
+	&General::log(_('Shutting Down IPFire'));
 	&General::system('/usr/local/bin/ipfirereboot', 'down');
 } elsif ($cgiparams{'ACTION'} eq "REBOOT") {
 	$rebirth = 1;
-	&General::log($Lang::tr{'rebooting ipfire'});
+	&General::log(_('Rebooting IPFire'));
 	&General::system('/usr/local/bin/ipfirereboot', 'boot');
 } elsif ($cgiparams{'ACTION'} eq "REBOOT_FSCK") {
 	$rebirth = 1;
-	&General::log($Lang::tr{'rebooting ipfire fsck'});
+	&General::log(_('Rebooting IPFire, forcing filesystem check'));
 	&General::system('/usr/local/bin/ipfirereboot', 'bootfs');
 }
 
 if ($death == 0 && $rebirth == 0) {
 
-	&Header::openpage($Lang::tr{'shutdown control'}, 1, $extraHead);
+	&Header::openpage(_('Shutdown Control'), 1, $extraHead);
 
 	&Header::openbigbox('100%', 'left');
 	&Header::openbox('100%', 'left');
@@ -84,9 +84,9 @@ if ($death == 0 && $rebirth == 0) {
 <form method="post" action="$ENV{'SCRIPT_NAME'}">
 	<table id="controls">
 	<tr>
-		<td><button type="submit" name="ACTION" value="SHUTDOWN">$Lang::tr{'shutdown'}</button></td>
-		<td><button type="submit" name="ACTION" value="REBOOT">$Lang::tr{'reboot'}</button></td>
-		<td><button type="submit" name="ACTION" value="REBOOT_FSCK">$Lang::tr{'reboot fsck'}</button></td>
+		<td><button type="submit" name="ACTION" value="SHUTDOWN">@{[ _('Shutdown') ]}</button></td>
+		<td><button type="submit" name="ACTION" value="REBOOT">@{[ _('Reboot') ]}</button></td>
+		<td><button type="submit" name="ACTION" value="REBOOT_FSCK">@{[ _('Reboot & Run &lsquo;fsck&rsquo;') ]}</button></td>
 	</tr>
 	</table>
 </form>
@@ -99,11 +99,11 @@ END
 	my $title='';
 	my $refresh = "<meta http-equiv='refresh' content='5; URL=/cgi-bin/index.cgi' />";
 	if ($death) {
-		$title = $Lang::tr{'shutting down'};
-		$message = $Lang::tr{'ipfire has now shutdown'};
+		$title = _('Shutting Down');
+		$message = _('IPFire is shutting down now.');
 	} else {
-		$title = $Lang::tr{'rebooting'};
-		$message = $Lang::tr{'ipfire has now rebooted'};
+		$title = _('Rebooting');
+		$message = _('IPFire is rebooting now.');
 	}
 	&Header::openpage($title, 0, $refresh);
 

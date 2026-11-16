@@ -132,7 +132,7 @@ if ($sambasettings{'ACTION'} eq 'userdelete'){&General::system("/usr/local/bin/s
 ############################################################################################################################
 ##################################### Schreiben settings und bersetzen fr smb.conf #######################################
 
-if ($sambasettings{'ACTION'} eq $Lang::tr{'save'}) {
+if ($sambasettings{'ACTION'} eq _('Save')) {
 	&General::writehash("${General::swroot}/samba/settings", \%sambasettings);
 
 	# Write configuration to file
@@ -146,7 +146,7 @@ if ($sambasettings{'ACTION'} eq $Lang::tr{'save'}) {
 
 if ($errormessage)
 	{
-	&Header::openbox('100%', 'left', $Lang::tr{'error messages'});
+	&Header::openbox('100%', 'left', _('Error Messages'));
 	print "<class name='base'>$errormessage\n";
 	print "&nbsp;</class>\n";
 	&Header::closebox();
@@ -156,7 +156,7 @@ if ($message) {
 	$message = &Header::escape($message);
 	$message =~ s/\n/<br>/g;
 
-	&Header::openbox('100%', 'left', $Lang::tr{'messages'});
+	&Header::openbox('100%', 'left', _('Messages'));
 	print "$message\n";
 	&Header::closebox();
 }
@@ -183,15 +183,15 @@ $selected{'MAPTOGUEST'}{$sambasettings{'MAPTOGUEST'}} = "selected='selected'";
 &Header::opensection();
 
 &Header::ServiceStatus({
-	$Lang::tr{'netbios nameserver daemon'} => {
+	_('NetBIOS Nameserver Daemon') => {
 		"process" => "nmbd",
 	},
 
-	$Lang::tr{'smb daemon'} => {
+	_('SMB Daemon') => {
 		"process" => "smbd",
 	},
 
-	$Lang::tr{'winbind daemon'} => {
+	_('Winbind Daemon') => {
 		"process" => "winbindd",
 	},
 });
@@ -203,21 +203,21 @@ print <<END;
 		<td width="33%" align="center">
 			<form method="POST" action="$ENV{'SCRIPT_NAME'}">
 				<input type="hidden" name="ACTION" value="smbstart">
-				<input type="submit" value="$Lang::tr{'enable'}">
+				<input type="submit" value="@{[ _('Enable') ]}">
 			</form>
 		</td>
 
 		<td width="33%" align="center">
 			<form method="POST" action="$ENV{'SCRIPT_NAME'}">
 				<input type="hidden" name="ACTION" value="smbstop">
-				<input type="submit" value="$Lang::tr{'disable'}">
+				<input type="submit" value="@{[ _('Disable') ]}">
 			</form>
 		</td>
 
 		<td width="33%" align="center">
 			<form method="POST" action="$ENV{'SCRIPT_NAME'}">
 				<input type="hidden" name="ACTION" value="smbrestart">
-				<input type="submit" value="$Lang::tr{'restart'}">
+				<input type="submit" value="@{[ _('Restart') ]}">
 			</form>
 		</td>
 	</table>
@@ -225,45 +225,45 @@ END
 
 &Header::closesection();
 
-&Header::openbox('100%', 'center', $Lang::tr{'samba'});
+&Header::openbox('100%', 'center', _('Samba'));
 
 print <<END
 	<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-		<h6>$Lang::tr{'basic options'}</h6>
+		<h6>@{[ _('Basic Options') ]}</h6>
 
 		<table class="form">
 			<tr>
-				<td>$Lang::tr{'workgroup'}</td>
+				<td>@{[ _('Workgroup') ]}</td>
 				<td>
 					<input type='text' name='WORKGRP' value='$sambasettings{'WORKGRP'}' size="30" />
 				</td>
 			</tr>
 		</table>
 
-		<h6>$Lang::tr{'security options'}</h6>
+		<h6>@{[ _('Security Options') ]}</h6>
 
 		<table class="form">
 			<tr>
-				<td>$Lang::tr{'security'}</td>
+				<td>@{[ _('Security') ]}</td>
 				<td>
 					<select name='ROLE'>
-						<option value='standalone' $selected{'ROLE'}{'standalone'}>$Lang::tr{'samba server role standalone'}</option>
-						<option value='member' $selected{'ROLE'}{'member'}>$Lang::tr{'samba server role member'}</option>
+						<option value='standalone' $selected{'ROLE'}{'standalone'}>@{[ _('Standalone') ]}</option>
+						<option value='member' $selected{'ROLE'}{'member'}>@{[ _('Domain Member') ]}</option>
 					</select>
 				</td>
 			</tr>
 			<tr>
-				<td>$Lang::tr{'encryption'}</td>
+				<td>@{[ _('Encryption:') ]}</td>
 				<td>
 					<select name='ENCRYPTION'>
-						<option value='optional' $selected{'ENCRYPTION'}{'optional'}>$Lang::tr{'optional'}</option>
-						<option value='desired' $selected{'ENCRYPTION'}{'desired'}>$Lang::tr{'desired'}</option>
-						<option value='required' $selected{'ENCRYPTION'}{'required'}>$Lang::tr{'required'}</option>
+						<option value='optional' $selected{'ENCRYPTION'}{'optional'}>@{[ _('Optional') ]}</option>
+						<option value='desired' $selected{'ENCRYPTION'}{'desired'}>@{[ _('Desired') ]}</option>
+						<option value='required' $selected{'ENCRYPTION'}{'required'}>@{[ _('Required') ]}</option>
 					</select>
 				</td>
 			</tr>
 			<tr>
-				<td>$Lang::tr{'map to guest'}</td>
+				<td>@{[ _('Map to Guest') ]}</td>
 				<td>
 					<select name='MAPTOGUEST'>
 						<option value='Bad User' $selected{'MAPTOGUEST'}{'Bad User'}>Bad User</option>
@@ -273,17 +273,17 @@ print <<END
 			</tr>
 		</table>
 
-		<h6>$Lang::tr{'network options'}</h6>
+		<h6>@{[ _('Network Options') ]}</h6>
 
 		<table class="form">
 			<tr>
-				<td>$Lang::tr{'remote announce'}</td>
+				<td>@{[ _('Remote Announce') ]}</td>
 				<td>
 					<input type='text' name='REMOTEANNOUNCE' value='$sambasettings{'REMOTEANNOUNCE'}' size="30" />
 				</td>
 			</tr>
 			<tr>
-				<td>$Lang::tr{'remote browse sync'}</td>
+				<td>@{[ _('Remote Browse Sync') ]}</td>
 				<td>
 					<input type='text' name='REMOTESYNC' value='$sambasettings{'REMOTESYNC'}' size="30" />
 				</td>
@@ -291,8 +291,8 @@ print <<END
 
 			<tr class="action">
 				<td colspan="2">
-					<input type='hidden' name='ACTION' value="$Lang::tr{'save'}">
-					<input type='submit' value="$Lang::tr{'save'}">
+					<input type='hidden' name='ACTION' value="@{[ _('Save') ]}">
+					<input type='submit' value="@{[ _('Save') ]}">
 				</td>
 			</tr>
 		</table>
@@ -305,12 +305,12 @@ END
 ########################################## Benutzerverwaltung fr Usersecurity #############################################
 
 if ($sambasettings{'ROLE'} eq 'standalone') {
-	&Header::openbox('100%', 'center', $Lang::tr{'user management'});
+	&Header::openbox('100%', 'center', _('User Management'));
 
 	print <<END;
 		<table class="tbl" width='100%' cellspacing='0'>
 			<tr>
-				<th align='left'>$Lang::tr{'user'}</th>
+				<th align='left'>@{[ _('User') ]}</th>
 				<th colspan='3' width='5%'></th>
 			</tr>
 END
@@ -340,7 +340,7 @@ END
 					<form method='post' action='$ENV{'SCRIPT_NAME'}'>
 						<input type='hidden' name='NAME' value='$userline[0]' />
 						<input type='hidden' name='ACTION' value='smbuserenable' />
-						<input type='image' alt='$Lang::tr{'activate'}' title='$Lang::tr{'activate'}' src='/images/off.gif' />
+						<input type='image' alt='@{[ _('Activate') ]}' title='@{[ _('Activate') ]}' src='/images/off.gif' />
 					</form>
 				</td>
 END
@@ -350,7 +350,7 @@ END
 					<form method='post' action='$ENV{'SCRIPT_NAME'}'>
 						<input type='hidden' name='NAME' value='$userline[0]' />
 						<input type='hidden' name='ACTION' value='smbuserdisable' />
-						<input type='image' alt='$Lang::tr{'deactivate'}' title='$Lang::tr{'deactivate'}' src='/images/on.gif' />
+						<input type='image' alt='@{[ _('Deactivate') ]}' title='@{[ _('Deactivate') ]}' src='/images/on.gif' />
 					</form>
 				</td>
 END
@@ -365,7 +365,7 @@ END
 					<form method='post' action='$ENV{'SCRIPT_NAME'}'>
 						<input type='hidden' name='NAME' value='$userline[0]' />
 						<input type='hidden' name='ACTION' value='userchangepw' />
-						<input type='image' alt='$Lang::tr{'edit'}' title='$Lang::tr{'edit'}' src='/images/edit.gif' />
+						<input type='image' alt='@{[ _('Edit') ]}' title='@{[ _('Edit') ]}' src='/images/edit.gif' />
 					</form>
 				</td>
 END
@@ -376,7 +376,7 @@ END
 				<form method='post' action='$ENV{'SCRIPT_NAME'}'>
 					<input type='hidden' name='NAME' value='$userline[0]' />
 					<input type='hidden' name='ACTION' value='userdelete' />
-					<input type='image' alt='$Lang::tr{'delete'}' title='$Lang::tr{'delete'}' src='/images/delete.gif' />
+					<input type='image' alt='@{[ _('Delete') ]}' title='@{[ _('Delete') ]}' src='/images/delete.gif' />
 				</form>
 			</td>
 		</tr>
@@ -394,7 +394,7 @@ END
 				<td align='center'>
 					<form method='post' action='$ENV{'SCRIPT_NAME'}'>
 						<input type='hidden' name='ACTION' value='useradd'>
-						<input type='submit' value='$Lang::tr{'add user'}'>
+						<input type='submit' value='@{[ _('Add User') ]}'>
 					</form>
 				</td>
 			</tr>
@@ -410,16 +410,16 @@ END
 			<form method='post' action='$ENV{'SCRIPT_NAME'}'>
 				<table width='100%' cellspacing='0'>
 					<tr bgcolor='$color{'color20'}'>
-						<td colspan='2' align='left'><b>$Lang::tr{'change passwords'}</b></td>
+						<td colspan='2' align='left'><b>@{[ _('Change Passwords') ]}</b></td>
 					</tr>
 					<tr>
-						<td align='left'>$Lang::tr{'username'}</td>
+						<td align='left'>@{[ _('Username:') ]}</td>
 						<td>
 							<input type='text' name='USERNAME' value='$username' size='30' readonly='readonly' />
 						</td>
 					</tr>
 					<tr>
-						<td align='left'>$Lang::tr{'password'}</td>
+						<td align='left'>@{[ _('Password:') ]}</td>
 						<td>
 							<input type='password' name='PASSWORD' value='$password' size='30' />
 						</td>
@@ -427,7 +427,7 @@ END
 					<tr>
 						<td colspan='2' align='center'>
 							<input type='hidden' name='ACTION' value='smbchangepw'>
-							<input type='submit' value='$Lang::tr{'save'}'>
+							<input type='submit' value='@{[ _('Save') ]}'>
 						</td>
 					</tr>
 				</table>
@@ -449,16 +449,16 @@ END
 			<form method='post' action='$ENV{'SCRIPT_NAME'}'>
 				<table width='100%' cellspacing='0'>
 					<tr bgcolor='$color{'color20'}'>
-						<td colspan='2' align='left'><b>$Lang::tr{'add user'}</b></td>
+						<td colspan='2' align='left'><b>@{[ _('Add User') ]}</b></td>
 					</tr>
 					<tr>
-						<td align='left'>$Lang::tr{'username'}</td>
+						<td align='left'>@{[ _('Username:') ]}</td>
 						<td>
 							<input type='text' name='USERNAME' value='$username' size='30' />
 						</td>
 					</tr>
 					<tr>
-						<td align='left'>$Lang::tr{'password'}</td>
+						<td align='left'>@{[ _('Password:') ]}</td>
 						<td>
 							<input type='password' name='PASSWORD' value='$password' size='30' />
 						</td>
@@ -466,7 +466,7 @@ END
 					<tr>
 						<td colspan='2' align='center'>
 							<input type='hidden' name='ACTION' value='smbuseradd'>
-							<input type='submit' value='$Lang::tr{'save'}'>
+							<input type='submit' value='@{[ _('Save') ]}'>
 						</td>
 					</tr>
 				</table>
@@ -478,7 +478,7 @@ END
 }
 
 if ($sambasettings{'ROLE'} eq "member") {
-	&Header::openbox('100%', 'center', $Lang::tr{'samba join a domain'});
+	&Header::openbox('100%', 'center', _('Join a Domain'));
 
 	my $AD_DOMAINNAME = uc($mainsettings{'DOMAINNAME'});
 
@@ -490,7 +490,7 @@ if ($sambasettings{'ROLE'} eq "member") {
 			<tbody>
 				<tr>
 					<td width="40%">
-						$Lang::tr{'domain'}
+						@{[ _('Domain') ]}
 					</td>
 					<td>
 						$AD_DOMAINNAME
@@ -498,7 +498,7 @@ if ($sambasettings{'ROLE'} eq "member") {
 				</tr>
 				<tr>
 					<td width="40%">
-						$Lang::tr{'administrator username'}
+						@{[ _('Administrator Username') ]}
 					</td>
 					<td>
 						<input type="text" name="USERNAME" size="30">
@@ -506,7 +506,7 @@ if ($sambasettings{'ROLE'} eq "member") {
 				</tr>
 				<tr>
 					<td width="40%">
-						$Lang::tr{'administrator password'}
+						@{[ _('Administrator Password') ]}
 					</td>
 					<td>
 						<input type="password" name="PASSWORD" size="30">
@@ -515,7 +515,7 @@ if ($sambasettings{'ROLE'} eq "member") {
 				<tr>
 					<td></td>
 					<td>
-						<input type="submit" value="$Lang::tr{'samba join domain'}">
+						<input type="submit" value="@{[ _('Join Domain') ]}">
 					</td>
 				</tr>
 			</tbody>
@@ -529,12 +529,12 @@ END
 ############################################################################################################################
 ############################################### Verwalten von Freigaben ####################################################
 
-&Header::openbox('100%', 'center', $Lang::tr{'shares'});
+&Header::openbox('100%', 'center', _('Shares'));
 
 print <<END;
 	<table class="tbl" width='100%' cellspacing='0'>
 		<tr>
-			<th align='left'>$Lang::tr{'sharename'}</th>
+			<th align='left'>@{[ _('Share Name') ]}</th>
 			<th colspan='2' width="5%" align='center'></th>
 		</tr>
 END
@@ -555,17 +555,17 @@ foreach my $shareentry (sort @shares) {
 		<tr>
 			<td align='left' $col>$shareentry</td>
 			<td $col>
-				<form method='post' action='$ENV{'SCRIPT_NAME'}#$Lang::tr{'manage shares'}'>
+				<form method='post' action='$ENV{'SCRIPT_NAME'}#@{[ _('Manage Shares') ]}'>
 					<input type='hidden' name='NAME' value='$shareentry' />
 					<input type='hidden' name='ACTION' value='sharechange' />
-					<input type='image' alt='$Lang::tr{'edit'}' title='$Lang::tr{'edit'}' src='/images/edit.gif' />
+					<input type='image' alt='@{[ _('Edit') ]}' title='@{[ _('Edit') ]}' src='/images/edit.gif' />
 				</form>
 			</td>
 			<td $col>
-				<form method='post' action='$ENV{'SCRIPT_NAME'}#$Lang::tr{'manage shares'}'>
+				<form method='post' action='$ENV{'SCRIPT_NAME'}#@{[ _('Manage Shares') ]}'>
 					<input type='hidden' name='NAME' value='$shareentry' />
 					<input type='hidden' name='ACTION' value='smbsharedel' />
-					<input type='image' alt='$Lang::tr{'delete'}' title='$Lang::tr{'delete'}' src='/images/delete.gif' />
+					<input type='image' alt='@{[ _('Delete') ]}' title='@{[ _('Delete') ]}' src='/images/delete.gif' />
 				</form>
 			</td>
 		</tr>
@@ -584,7 +584,7 @@ print <<END;
 			<td align='center'>
 				<form method='POST' action='$ENV{'SCRIPT_NAME'}'>
 					<input type='hidden' name='ACTION' value='shareadd'>
-					<input type='submit' value='$Lang::tr{'add share'}'>
+					<input type='submit' value='@{[ _('Add Share') ]}'>
 				</form>
 			</td>
 		</tr>
@@ -598,7 +598,7 @@ if ($sambasettings{'ACTION'} eq 'shareadd') {
 		<form method='POST' action='$ENV{'SCRIPT_NAME'}'>
 			<table width='100%' cellspacing='0'>
 				<tr bgcolor='$color{'color20'}'>
-					<td align='left'><b>$Lang::tr{'add share'}</b></td>
+					<td align='left'><b>@{[ _('Add Share') ]}</b></td>
 				</tr>
 				<tr>
 					<td align='center'>
@@ -608,7 +608,7 @@ if ($sambasettings{'ACTION'} eq 'shareadd') {
 				<tr>
 					<td align='center'>
 						<input type='hidden' name='ACTION' value='smbshareadd'>
-						<input type='submit' value='$Lang::tr{'save'}'>
+						<input type='submit' value='@{[ _('Save') ]}'>
 					</td>
 				</tr>
 			</table>
@@ -627,7 +627,7 @@ if ($sambasettings{'ACTION'} eq 'sharechange') {
 
 			<table width='100%' cellspacing='0'>
 				<tr bgcolor='$color{'color20'}'>
-					<td align='left'><b>$Lang::tr{'edit share'}</b></td>
+					<td align='left'><b>@{[ _('Edit Share') ]}</b></td>
 				</tr>
 				<tr>
 					<td align='center'>
@@ -637,7 +637,7 @@ if ($sambasettings{'ACTION'} eq 'sharechange') {
 				<tr>
 					<td align='center'>
 						<input type='hidden' name='ACTION' value='smbsharechange'>
-						<input type='submit' value='$Lang::tr{'save'}'>
+						<input type='submit' value='@{[ _('Save') ]}'>
 					</td>
 				</tr>
 			</table>
@@ -650,7 +650,7 @@ END
 ############################################################################################################################
 ############################################### Anzeige des Sambastatus ####################################################
 
-&Header::openbox('100%', 'left', $Lang::tr{'status'});
+&Header::openbox('100%', 'left', _('Status'));
 
 my $status = qx(/usr/local/bin/sambactrl smbstatus);
 $status = &Header::escape($status);
@@ -672,35 +672,28 @@ END
 sub config
 {
 my $file = shift;
-my @allarray = `grep -n '^\\[' $file`;
-my @linesarray = ();
-my @namearray = ();
 my %hash = ();
-my $options = ();
-my $EOF = qx(cat $file | wc -l);
-foreach my $allarrayentry (@allarray)
- {
- my @allarrayline = split( /\:/, $allarrayentry );
- push(@linesarray,$allarrayline[0]);$allarrayline[1]=~s/\[//g;$allarrayline[1]=~s/\]//g;push(@namearray,$allarrayline[1]);
- }
-	for(my $i = 0; $i <= $#namearray; $i++)
+my $name;
+
+open(my $fh, "<", $file) or return %hash;
+while (my $line = <$fh>)
+	{
+	# A new section starts here
+	if ( $line =~ /^\[/ )
 		{
-		chomp $namearray[$i];
-		$namearray[$i]=~s/\[//g;$namearray[$i]=~s/\]//g;
-		if ( $i eq $#namearray )
-			{
-			my $lineend = $EOF-$linesarray[$i]+1;
-			$options=qx(tail -$lineend $file);
-			}
-		else
-			{
-			my $linestart = $EOF-$linesarray[$i]+1;
-			my $lineend =  $linesarray[$i+1]-$linesarray[$i];
-			$options=qx(tail -$linestart $file | head -$lineend);
-			}
-		$hash{$namearray[$i]} = "$options";
-		#print"<pre>$namearray[$i]\n$options\n</pre>"; # enable only for debuging
+		($name) = split( /\:/, $line );
+		chomp $name;
+		$name=~s/\[//g;$name=~s/\]//g;
+		$hash{$name} = "";
 		}
+
+	# Skip anything before the first section
+	next unless ( defined $name );
+
+	$hash{$name} .= $line;
+	}
+close($fh);
+
 return(%hash);
 }
 

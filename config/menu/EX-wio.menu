@@ -1,6 +1,6 @@
 	$substatus->{'55.wio'} = {
-				'caption' => "$Lang::tr{'wio'}",
+				'caption' => _('Who Is Online?'),
 				'uri' => '/cgi-bin/wio.cgi',
-				'title' => "$Lang::tr{'wio'}",
+				'title' => _('Who Is Online?'),
 				'enabled' => 1,
 			  };

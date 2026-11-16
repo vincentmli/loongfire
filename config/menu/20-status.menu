@@ -1,84 +1,84 @@
     $substatus->{'10.systemstatus'} = {
-				 'caption' => $Lang::tr{'system'},
+				 'caption' => _('System'),
 				 'uri' => '/cgi-bin/system.cgi',
-				 'title' => "$Lang::tr{'system'}",
+				 'title' => _('System'),
 				 'enabled' => 1,
 				 };
     $substatus->{'20.memory'} = {
-				'caption' => $Lang::tr{'memory'},
+				'caption' => _('Memory'),
 				'uri' => '/cgi-bin/memory.cgi',
-				'title' => "$Lang::tr{'memory'}",
+				'title' => _('Memory'),
 				'enabled' => 1,
 				};
     $substatus->{'30.services'} = {
-				'caption' => $Lang::tr{'services'},
+				'caption' => _('Services'),
 				'uri' => '/cgi-bin/services.cgi',
-				'title' => "$Lang::tr{'services'}",
+				'title' => _('Services'),
 				'enabled' => 1,
 				};
     $substatus->{'40.media'} = {
-				'caption' => $Lang::tr{'media'},
+				'caption' => _('Media'),
 				'uri' => '/cgi-bin/media.cgi',
-				'title' => "$Lang::tr{'media'}",
+				'title' => _('Media'),
 				'enabled' => 1,
 				};
     $substatus->{'50.networkred'} = {
-				'caption' => "$Lang::tr{'network red'}",
+				'caption' => _('Network (external)'),
 				'uri' => '/cgi-bin/netexternal.cgi',
-				'title' => "$Lang::tr{'network red'}",
+				'title' => _('Network (external)'),
 				'enabled' => 1,
 			  };
     $substatus->{'51.networkinternal'} = {
-				'caption' => "$Lang::tr{'network internal'}",
+				'caption' => _('Network (internal)'),
 				'uri' => '/cgi-bin/netinternal.cgi',
-				'title' => "$Lang::tr{'network internal'}",
+				'title' => _('Network (internal)'),
 				'enabled' => 1,
 			  };
     $substatus->{'52.networkother'} = {
-				'caption' => "$Lang::tr{'network other'}",
+				'caption' => _('Network (other)'),
 				'uri' => '/cgi-bin/netother.cgi',
-				'title' => "$Lang::tr{'network other'}",
+				'title' => _('Network (other)'),
 				'enabled' => 1,
 			  };
 	$substatus->{'53.networkovpn'} = {
-				'caption' => "$Lang::tr{'vpn statistic rw'}",
+				'caption' => _('OpenVPN: Roadwarrior Statistics'),
 				'uri' => '/cgi-bin/netovpnrw.cgi',
-				'title' => "$Lang::tr{'vpn statistic rw'}",
+				'title' => _('OpenVPN: Roadwarrior Statistics'),
 				'enabled' => 1,
 			  };
 	$substatus->{'54.networkovpnsrv'} = {
-				'caption' => "$Lang::tr{'vpn statistic n2n'}",
+				'caption' => _('OpenVPN: Net-to-Net Statistics'),
 				'uri' => '/cgi-bin/netovpnsrv.cgi',
-				'title' => "$Lang::tr{'vpn statistic n2n'}",
+				'title' => _('OpenVPN: Net-to-Net Statistics'),
 				'enabled' => 1,
 			  };
     $substatus->{'60.hardwaregraphs'} = {
-				'caption' => "$Lang::tr{'hardware graphs'}",
+				'caption' => _('Hardware Graphs'),
 				'uri' => '/cgi-bin/hardwaregraphs.cgi',
-				'title' => "$Lang::tr{'hardware graphs'}",
+				'title' => _('Hardware Graphs'),
 				'enabled' => 1,
 			  };
     $substatus->{'71.connections'} = {
-				'caption' => $Lang::tr{'connections'},
+				'caption' => _('Connections'),
 				'uri' => '/cgi-bin/connections.cgi',
-				'title' => "$Lang::tr{'connections'}",
+				'title' => _('Connections'),
 				'enabled' => 1,
 				};
     $substatus->{'72.nettraf'} = {
-				'caption' => $Lang::tr{'sstraffic'},
+				'caption' => _('Net-Traffic'),
 				'uri' => '/cgi-bin/traffic.cgi',
-				'title' => "$Lang::tr{'sstraffic'}",
+				'title' => _('Net-Traffic'),
 				'enabled' => 1,
 			  };
     $substatus->{'73.qos'} = {
-				'caption' => $Lang::tr{'qos graphs'},
+				'caption' => _('Qos Graphs'),
 				'uri' => '/cgi-bin/qosgraphs.cgi',
-				'title' => "$Lang::tr{'qos graphs'}",
+				'title' => _('Qos Graphs'),
 				'enabled' => 1,
 				};
-    $substatus->{'74.modem-status'} = {'caption' => $Lang::tr{'modem status'},
+    $substatus->{'74.modem-status'} = {'caption' => _('Modem Status'),
 				  'uri' => '/cgi-bin/modem-status.cgi',
-				  'title' => $Lang::tr{'modem status'},
+				  'title' => _('Modem Status'),
 				  'enabled' => 0,
 				  };
     $substatus->{'75.atm-status'} = {'caption' => 'Atm-status',
@@ -86,8 +86,8 @@
 				  'title' => 'Atm-status',
 				  'enabled' => (`find /sys/class/atm/*/device 2>/dev/null` ? 1 : 0),
 				  };
-    $substatus->{'76.mdstat'} = {'caption' => $Lang::tr{'mdstat'},
+    $substatus->{'76.mdstat'} = {'caption' => _('Mdstat'),
 				  'uri' => '/cgi-bin/mdstat.cgi',
-				  'title' => $Lang::tr{'mdstat'},
+				  'title' => _('Mdstat'),
 				  'enabled' => 1,
 				  };

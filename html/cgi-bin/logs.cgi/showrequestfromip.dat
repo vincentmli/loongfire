@@ -28,10 +28,10 @@ my $errormessage = '';
 
 my @shortmonths = ( 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug',
 	'Sep', 'Oct', 'Nov', 'Dec' );
-my @longmonths = ( $Lang::tr{'january'}, $Lang::tr{'february'}, $Lang::tr{'march'},
-	$Lang::tr{'april'}, $Lang::tr{'may'}, $Lang::tr{'june'}, $Lang::tr{'july'}, $Lang::tr{'august'},
-	$Lang::tr{'september'}, $Lang::tr{'october'}, $Lang::tr{'november'},
-	$Lang::tr{'december'} );
+my @longmonths = ( _('January'), _('February'), _('March'),
+	_('April'), _('May'), _('June'), _('July'), _('August'),
+	_('September'), _('October'), _('November'),
+	_('December') );
 
 my @now = localtime();
 my $dow = $now[6];
@@ -49,7 +49,7 @@ $logsettings{'LOGVIEW_REVERSE'} = 'off';
 &General::readhash("${General::swroot}/logging/settings", \%logsettings);
 
 my $start = -1;
-if ($ENV{'QUERY_STRING'} && $cgiparams{'ACTION'} ne $Lang::tr{'update'})
+if ($ENV{'QUERY_STRING'} && $cgiparams{'ACTION'} ne _('Update'))
 {
 	my @temp = split(',',$ENV{'QUERY_STRING'});
 	$start = $temp[0];
@@ -142,7 +142,7 @@ if ($datediff==0) {
 }
 
 if (!(open (FILE,($filestr =~ /.gz$/ ? "gzip -dc $filestr |" : $filestr)))) {
-	$errormessage = "$Lang::tr{'date not in logs'}: $filestr $Lang::tr{'could not be opened'}";
+	$errormessage = sprintf(_('No (or only partial) logs exist for the day queried: %s could not be opened.'), $filestr);
 	$skip=1;
 	# Note: This is in case the log does not exist for that date
 }
@@ -175,7 +175,7 @@ if ($multifile) {
 		$filestr = "$filestr.gz" if -f "$filestr.gz";
 	}
 	if (!(open (FILE,($filestr =~ /.gz$/ ? "gzip -dc $filestr |" : $filestr)))) {
-		$errormessage="$Lang::tr{'date not in logs'}: $filestr $Lang::tr{'could not be opened'}";
+		$errormessage=sprintf(_('No (or only partial) logs exist for the day queried: %s could not be opened.'), $filestr);
 		$skip=1;
 	}
 	if (!$skip) {
@@ -194,22 +194,22 @@ if ($multifile) {
 }
 
 &Header::showhttpheaders();
-&Header::openpage($Lang::tr{'firewall log ip'}, 1, '');
+&Header::openpage(_('Firewall Log (IP)'), 1, '');
 &Header::openbigbox('100%', 'left', '', $errormessage);
 
 if ($errormessage) {
-	&Header::openbox('100%', 'left', $Lang::tr{'error messages'});
+	&Header::openbox('100%', 'left', _('Error Messages'));
 	print "<font class='base'>$errormessage&nbsp;</font>\n";
 	&Header::closebox();
 }
 
-&Header::openbox('100%', 'left', "$Lang::tr{'settings'}:");
+&Header::openbox('100%', 'left', "@{[ _('Settings:') ]}");
 
 print <<END
 <form method='post' action='$ENV{'SCRIPT_NAME'}'>
 <table width='100%'>
 <tr>
-	<td width='10%' class='base'>$Lang::tr{'month'}:&nbsp;</td>
+	<td width='10%' class='base'>@{[ _('Month:') ]}&nbsp;</td>
 	<td width='10%'>
 	<select name='MONTH'>
 END
@@ -225,7 +225,7 @@ for ($month = 0; $month < 12; $month++)
 print <<END
 	</select>
 	</td>
-	<td width='10%' class='base' align='right'>&nbsp;$Lang::tr{'day'}:&nbsp;</td>
+	<td width='10%' class='base' align='right'>&nbsp;@{[ _('Day:') ]}&nbsp;</td>
 	<td width='40%'>
 	<select name='DAY'>
 END
@@ -240,10 +240,10 @@ for ($day = 1; $day <= 31; $day++)
 print <<END
 </select>
 </td>
-<td width='5%'  align='center'><input type='submit' name='ACTION' title='$Lang::tr{'day before'}' value='&lt;&lt;' /></td>
-<td width='5%'  align='center'><input type='submit' name='ACTION' title='$Lang::tr{'day after'}' value='&gt;&gt;' /></td>
-<td width='10%' align='center'><input type='submit' name='ACTION' value='$Lang::tr{'update'}' /></td>
-<tr><td width='15%'>$Lang::tr{'source ip'}</td><td><input type='text' name='ip' value='$cgiparams{ip}'size='15'></td></tr>
+<td width='5%'  align='center'><input type='submit' name='ACTION' title='@{[ _('Day Before') ]}' value='&lt;&lt;' /></td>
+<td width='5%'  align='center'><input type='submit' name='ACTION' title='@{[ _('Day After') ]}' value='&gt;&gt;' /></td>
+<td width='10%' align='center'><input type='submit' name='ACTION' value='@{[ _('Update') ]}' /></td>
+<tr><td width='15%'>@{[ _('Source IP') ]}</td><td><input type='text' name='ip' value='$cgiparams{ip}'size='15'></td></tr>
 </tr>
 </table>
 </form>
@@ -252,8 +252,8 @@ END
 
 &Header::closebox();
 
-&Header::openbox('100%', 'left', $Lang::tr{'firewall log ip'});
-print "<p><b>$Lang::tr{'firewall hits'} $longmonthstr $daystr: $lines</b></p>";
+&Header::openbox('100%', 'left', _('Firewall Log (IP)'));
+print "<p><b>@{[ sprintf(_('Total number of firewall hits for %s: %s'), qq{$longmonthstr $daystr}, $lines) ]}</b></p>";
 
 if ($start == -1) {
 	$start = $lines - ${Header::viewsize};
@@ -273,14 +273,14 @@ if ($lines != 0) { &oldernewer(); }
 print <<END
 <table width='100%'>
 <tr>
-<td width='10%' align='center' class='boldbase'><b>$Lang::tr{'time'}</b></td>
-<td width='13%' align='center' class='boldbase'><b>$Lang::tr{'chain'}</b></td>
-<td width='5%' align='center' class='boldbase'><b>$Lang::tr{'iface'}</b></td>
-<td width='5%' align='center' class='boldbase'><b>$Lang::tr{'proto'}</b></td>
-<td width='16%' align='center' class='boldbase'><b>$Lang::tr{'source'}</b></td>
-<td width='10%' align='center' class='boldbase'><b>$Lang::tr{'src port'}</b></td>
-<td width='16%' align='center' class='boldbase'><b>$Lang::tr{'destination'}</b></td>
-<td width='16%' align='center' class='boldbase'><b>$Lang::tr{'dst port'}</b></td>
+<td width='10%' align='center' class='boldbase'><b>@{[ _('Time') ]}</b></td>
+<td width='13%' align='center' class='boldbase'><b>@{[ _('Chain') ]}</b></td>
+<td width='5%' align='center' class='boldbase'><b>@{[ _('Iface') ]}</b></td>
+<td width='5%' align='center' class='boldbase'><b>@{[ _('Proto') ]}</b></td>
+<td width='16%' align='center' class='boldbase'><b>@{[ _('Source') ]}</b></td>
+<td width='10%' align='center' class='boldbase'><b>@{[ _('Src Port') ]}</b></td>
+<td width='16%' align='center' class='boldbase'><b>@{[ _('Destination') ]}</b></td>
+<td width='16%' align='center' class='boldbase'><b>@{[ _('Dst Port') ]}</b></td>
 </tr>
 END
 ;
@@ -357,7 +357,7 @@ END
 
 &oldernewer();
 
-	print"<table width='100%'><tr><td align='center'><a href='/cgi-bin/logs.cgi/firewalllogip.dat'><img src='/images/back.png' alt='$Lang::tr{'back'}' title='$Lang::tr{'back'}' /></a></td></tr></table>";
+	print"<table width='100%'><tr><td align='center'><a href='/cgi-bin/logs.cgi/firewalllogip.dat'><img src='/images/back.png' alt='@{[ _('Back') ]}' title='@{[ _('Back') ]}' /></a></td></tr></table>";
 
 &Header::closebox();
 
@@ -375,19 +375,19 @@ END
 
 	print "<td align='center' width='50%'>";
 	if ($prev != -1) {
-		print "<a href='/cgi-bin/logs.cgi/showrequestfromip.dat?$prev,$cgiparams{'MONTH'},$cgiparams{'DAY'},$cgiparams{ip}'>$Lang::tr{'older'}</a>";
+		print "<a href='/cgi-bin/logs.cgi/showrequestfromip.dat?$prev,$cgiparams{'MONTH'},$cgiparams{'DAY'},$cgiparams{ip}'>@{[ _('Older') ]}</a>";
 	}
 	else {
-		print "$Lang::tr{'older'}";
+		print _('Older');
 	}
 	print "</td>\n";
 
 	print "<td align='center' width='50%'>";
 	if ($next != -1) {
-		print "<a href='/cgi-bin/logs.cgi/showrequestfromip.dat?$next,$cgiparams{'MONTH'},$cgiparams{'DAY'},$cgiparams{ip}'>$Lang::tr{'newer'}</a>";
+		print "<a href='/cgi-bin/logs.cgi/showrequestfromip.dat?$next,$cgiparams{'MONTH'},$cgiparams{'DAY'},$cgiparams{ip}'>@{[ _('Newer') ]}</a>";
 	}
 	else {
-		print "$Lang::tr{'newer'}";
+		print _('Newer');
 	}
 	print "</td>\n";
 

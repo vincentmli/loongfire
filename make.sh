@@ -380,9 +380,9 @@ prepareenv() {
 	mkdir -p "${BUILD_DIR}/usr/src/doc"
 	mkdir -p "${BUILD_DIR}/usr/src/html"
 	mkdir -p "${BUILD_DIR}/usr/src/images"
-	mkdir -p "${BUILD_DIR}/usr/src/langs"
 	mkdir -p "${BUILD_DIR}/usr/src/lfs"
 	mkdir -p "${BUILD_DIR}/usr/src/log"
+	mkdir -p "${BUILD_DIR}/usr/src/po"
 	mkdir -p "${BUILD_DIR}/usr/src/src"
 
 	# Make BUILD_DIR a mountpoint
@@ -414,8 +414,8 @@ prepareenv() {
 	mount --bind -o ro	"${BASEDIR}/config"		"${BUILD_DIR}/usr/src/config"
 	mount --bind -o ro	"${BASEDIR}/doc"		"${BUILD_DIR}/usr/src/doc"
 	mount --bind -o ro	"${BASEDIR}/html"		"${BUILD_DIR}/usr/src/html"
-	mount --bind -o ro	"${BASEDIR}/langs"		"${BUILD_DIR}/usr/src/langs"
 	mount --bind -o ro	"${BASEDIR}/lfs"		"${BUILD_DIR}/usr/src/lfs"
+	mount --bind -o ro	"${BASEDIR}/po"			"${BUILD_DIR}/usr/src/po"
 	mount --bind -o ro	"${BASEDIR}/src"		"${BUILD_DIR}/usr/src/src"
 
 	# Mount the log directory
@@ -2685,28 +2685,12 @@ uploadsrc)
 	exit 0
 	;;
 lang)
-	echo -ne "Checking the translations for missing or obsolete strings..."
-	chmod 755 $BASEDIR/tools/{check_strings.pl,sort_strings.pl,check_langs.sh}
-	$BASEDIR/tools/sort_strings.pl en
-	$BASEDIR/tools/sort_strings.pl de
-	$BASEDIR/tools/sort_strings.pl fr
-	$BASEDIR/tools/sort_strings.pl es
-	$BASEDIR/tools/sort_strings.pl pl
-	$BASEDIR/tools/sort_strings.pl ru
-	$BASEDIR/tools/sort_strings.pl nl
-	$BASEDIR/tools/sort_strings.pl tr
-	$BASEDIR/tools/sort_strings.pl it
-	$BASEDIR/tools/check_strings.pl en > $BASEDIR/doc/language_issues.en
-	$BASEDIR/tools/check_strings.pl de > $BASEDIR/doc/language_issues.de
-	$BASEDIR/tools/check_strings.pl fr > $BASEDIR/doc/language_issues.fr
-	$BASEDIR/tools/check_strings.pl es > $BASEDIR/doc/language_issues.es
-	$BASEDIR/tools/check_strings.pl pl > $BASEDIR/doc/language_issues.pl
-	$BASEDIR/tools/check_strings.pl ru > $BASEDIR/doc/language_issues.ru
-	$BASEDIR/tools/check_strings.pl nl > $BASEDIR/doc/language_issues.nl
-	$BASEDIR/tools/check_strings.pl tr > $BASEDIR/doc/language_issues.tr
-	$BASEDIR/tools/check_strings.pl it > $BASEDIR/doc/language_issues.it
-	$BASEDIR/tools/check_langs.sh > $BASEDIR/doc/language_missings
-	print_status DONE
+        echo -ne "Updating the translations of the web user interface..."
+        if (cd "${BASEDIR}" && tools/update-po); then
+                print_status DONE
+        else
+                print_status FAIL
+        fi
 
 	echo -ne "Updating language lists..."
 	update_language_list ${BASEDIR}/src/installer/po

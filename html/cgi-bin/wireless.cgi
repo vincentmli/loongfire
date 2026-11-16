@@ -78,12 +78,12 @@ if ($cgiparams{'ACTION'} eq 'add')
 
 		if ($temp[1] ne '' && $cgiparams{'SOURCE_IP'} eq $temp[1] && $cgiparams{'EDITING'} ne $key)
 		{
-			$errormessage = $Lang::tr{'duplicate ip'};
+			$errormessage = _('Duplicate IP Address Entered');
 			goto ADDERROR;
 		}
 		if ($temp[2] ne '' && lc($cgiparams{'SOURCE_MAC'}) eq lc($temp[2]) && $cgiparams{'EDITING'} ne $key)
 		{
-			$errormessage = $Lang::tr{'duplicate mac'};
+			$errormessage = _('Duplicate MAC Address Entered');
 			goto ADDERROR;
 		}
 	}
@@ -92,9 +92,9 @@ if ($cgiparams{'ACTION'} eq 'add')
 	{
 		$cgiparams{'SOURCE_IP'} = 'NONE';
 	} else {
-		unless(&General::validipormask($cgiparams{'SOURCE_IP'}))
+		unless((&Network::check_ip_address($cgiparams{'SOURCE_IP'}) || &Network::check_subnet($cgiparams{'SOURCE_IP'})))
 		{
-			$errormessage = $Lang::tr{'invalid fixed ip address'};
+			$errormessage = _('Invalid Fixed IP Address');
 			goto ADDERROR;
 		}
 	}
@@ -102,9 +102,9 @@ if ($cgiparams{'ACTION'} eq 'add')
 	{
 		$cgiparams{'SOURCE_MAC'} = 'NONE';
 	} else {
-		unless(&General::validmac($cgiparams{'SOURCE_MAC'}))
+		unless(&Network::valid_mac($cgiparams{'SOURCE_MAC'}))
 		{
-			$errormessage = $Lang::tr{'invalid fixed mac address'};
+			$errormessage = _('Invalid Fixed MAC Address');
 		}
 	}
 
@@ -132,7 +132,7 @@ ADDERROR:
 		}
 		close(FILE);
 		undef %cgiparams;
-		&General::log($Lang::tr{'wireless config added'});
+		&General::log(_('Wireless Config Added'));
 		&General::system('/usr/local/bin/wirelessctrl');
 	}
 ADDEXIT:
@@ -156,7 +156,7 @@ if ($cgiparams{'ACTION'} eq 'edit')
 			$cgiparams{'SOURCE_MAC'} = '' if $cgiparams{'SOURCE_MAC'} eq 'NONE';
 		}
 	}
-	&General::log($Lang::tr{'wireless config changed'});
+	&General::log(_('Wireless Config Changed'));
 	&General::system('/usr/local/bin/wirelessctrl');
 }
 
@@ -177,7 +177,7 @@ if ($cgiparams{'ACTION'} eq 'remove' || $cgiparams{'ACTION'} eq 'toggle')
 		}
 	}
 	close(FILE);
-	&General::log($Lang::tr{'wireless config changed'});
+	&General::log(_('Wireless Config Changed'));
 	&General::system('/usr/local/bin/wirelessctrl');
 }
 
@@ -187,12 +187,12 @@ $checked{'ENABLED'}{'on'} = '';
 $checked{'ENABLED'}{$cgiparams{'ENABLED'}} = "checked='checked'";
 
 
-&Header::openpage($Lang::tr{'wireless configuration'}, 1, '');
+&Header::openpage(_('Wireless Configuration'), 1, '');
 
 &Header::openbigbox('100%', 'left', '', $errormessage);
 
 if ($errormessage) {
-	&Header::openbox('100%', 'left', $Lang::tr{'error messages'});
+	&Header::openbox('100%', 'left', _('Error Messages'));
 	print "<class name='base'>$errormessage\n";
 	print "&nbsp;</class>\n";
 	&Header::closebox();
@@ -200,28 +200,28 @@ if ($errormessage) {
 
 print "<form method='post' action='$ENV{'SCRIPT_NAME'}'>\n";
 
-my $buttontext = $Lang::tr{'add'};
+my $buttontext = _('Add');
 if ($cgiparams{'ACTION'} eq 'edit') {
-	&Header::openbox('100%', 'left', "$Lang::tr{'edit device'}");
-	$buttontext = $Lang::tr{'update'};
+	&Header::openbox('100%', 'left', _('Edit Device'));
+	$buttontext = _('Update');
 } else {
-	&Header::openbox('100%', 'left', "$Lang::tr{'add device'}");
+	&Header::openbox('100%', 'left', _('Add Device'));
 }
 
 print <<END
 <table width='100%'>
 <tr>
-<td width='25%' class='base'>$Lang::tr{'source ip'}:&nbsp;<img src='/blob.gif' alt='*' /></td>
+<td width='25%' class='base'>@{[ _('Source IP:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
 <td width='25%' ><input type='text' name='SOURCE_IP' value='$cgiparams{'SOURCE_IP'}' size='25' /></td>
-<td width='25%' class='base' align='right'>$Lang::tr{'enabled'}&nbsp;</td>
+<td width='25%' class='base' align='right'>@{[ _('Enabled:') ]}&nbsp;</td>
 <td width='25%'><input type='checkbox' name='ENABLED' $checked{'ENABLED'}{'on'} /></td>
 </tr>
 <tr>
-<td width='25%' class='base'>$Lang::tr{'source'} $Lang::tr{'mac address'}:&nbsp;<img src='/blob.gif' alt='*' /></td>
+<td width='25%' class='base'>@{[ _('Source') ]} @{[ _('MAC Address:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
 <td colspan='3'><input type='text' name='SOURCE_MAC' value='$cgiparams{'SOURCE_MAC'}' size='25' /></td>
 </tr>
 <tr>
-<td width='25%' class='base'>$Lang::tr{'remark'}:</td>
+<td width='25%' class='base'>@{[ _('Remark:') ]}</td>
 <td colspan='3'><input type='text' name='REMARK' value='$cgiparams{'REMARK'}' size='40' /></td>
 </tr>
 </table>
@@ -229,7 +229,7 @@ print <<END
 <hr>
 <table width='100%'>
 <tr>
-    <td class='base' valign='top'><img src='/blob.gif' alt='*' /> $Lang::tr{'required field'}</td>
+    <td class='base' valign='top'><img src='/blob.gif' alt='*' /> @{[ _('Required Field') ]}</td>
     <td width='40%' align='right'>
       <input type='hidden' name='ACTION' value='add' />
       <input type='submit' name='SUBMIT' value='$buttontext' />
@@ -249,7 +249,7 @@ if ($cgiparams{'ACTION'} eq 'edit') {
 
 print "</form>\n";
 
-&Header::openbox('100%', 'left', "$Lang::tr{'devices on blue'}");
+&Header::openbox('100%', 'left', _('Devices on BLUE'));
 print <<END
 <div align='center'>
 END
@@ -261,11 +261,11 @@ close (FILE);
 print <<END
 <table width='100%' class='tbl'>
 <tr>
-<th align='center' width='20%'><b>$Lang::tr{'hostname'}</b></th>
-<th align='center' width='20%'><b>$Lang::tr{'source ip'}</b></th>
-<th align='center' width='20%'><b>$Lang::tr{'mac address'}</b></t>
-<th align='center' width='35%'><b>$Lang::tr{'remark'}</b></th>
-<th align='center' colspan='3'><b>$Lang::tr{'action'}</b></th>
+<th align='center' width='20%'><b>@{[ _('Hostname') ]}</b></th>
+<th align='center' width='20%'><b>@{[ _('Source IP') ]}</b></th>
+<th align='center' width='20%'><b>@{[ _('MAC Address') ]}</b></t>
+<th align='center' width='35%'><b>@{[ _('Remark') ]}</b></th>
+<th align='center' colspan='3'><b>@{[ _('Action') ]}</b></th>
 </tr>
 END
 ;
@@ -328,8 +328,8 @@ foreach my $line (@current)
 		}
 	}
 
-	if ($temp[3] eq 'on') { $gif = 'on.gif'; $toggle='off'; $gdesc=$Lang::tr{'click to disable'};}
-		else { $gif = 'off.gif'; $toggle='on'; $gdesc=$Lang::tr{'click to enable'};}
+	if ($temp[3] eq 'on') { $gif = 'on.gif'; $toggle='off'; $gdesc=_('Enabled (click to disable)');}
+		else { $gif = 'off.gif'; $toggle='on'; $gdesc=_('Disabled (click to enable)');}
 
 	my $remark    = &Header::escape($temp[4]);
 	my $col="";
@@ -351,7 +351,7 @@ foreach my $line (@current)
 print<<END
 <td align='center' $col>
 	<form method='post' name='frma$id' action='$ENV{'SCRIPT_NAME'}'>
-	<input type='image' name='$Lang::tr{'toggle enable disable'}' src='/images/$gif' alt='$gdesc' title='$gdesc' />
+	<input type='image' name='@{[ _('Enable or Disable') ]}' src='/images/$gif' alt='$gdesc' title='$gdesc' />
 	<input type='hidden' name='ACTION' value='toggle'}' />
 	<input type='hidden' name='ID' value='$id' />
 	<input type='hidden' name='ENABLE' value='$toggle' />
@@ -361,7 +361,7 @@ print<<END
 <td align='center' $col>
 	<form method='post' name='frmb$id' action='$ENV{'SCRIPT_NAME'}'>
 	<input type='hidden' name='ACTION' value='edit' />
-	<input type='image' name='$Lang::tr{'edit'}' src='/images/edit.gif' alt='$Lang::tr{'edit'}' title='$Lang::tr{'edit'}' />
+	<input type='image' name='@{[ _('Edit') ]}' src='/images/edit.gif' alt='@{[ _('Edit') ]}' title='@{[ _('Edit') ]}' />
 	<input type='hidden' name='ID' value='$id' />
 	</form>
 </td>
@@ -369,7 +369,7 @@ print<<END
 <td align='center' $col>
 	<form method='post' name='frmc$id' action='$ENV{'SCRIPT_NAME'}'>
 	<input type='hidden' name='ACTION' value='remove' />
-	<input type='image' name='$Lang::tr{'remove'}' src='/images/delete.gif' alt='$Lang::tr{'remove'}' title='$Lang::tr{'remove'}' />
+	<input type='image' name='@{[ _('Remove') ]}' src='/images/delete.gif' alt='@{[ _('Remove') ]}' title='@{[ _('Remove') ]}' />
 	<input type='hidden' name='ID' value='$id' />
 	</form>
 </td>
@@ -406,14 +406,14 @@ sub printblueleases
 		($a[3]<=>$b[3]);
 	}
 
-	&Header::openbox('100%', 'left', "$Lang::tr{'current dhcp leases on blue'}");
+	&Header::openbox('100%', 'left', _('Current DHCP Leases on BLUE'));
 	print <<END
 <table width='100%' class='tbl'>
 <tr>
-<th width='25%' align='center'><b>$Lang::tr{'ip address'}</b></th>
-<th width='25%' align='center'><b>$Lang::tr{'mac address'}</b></th>
-<th width='20%' align='center'><b>$Lang::tr{'hostname'}</b></th>
-<th width='30%' align='center'><b>$Lang::tr{'lease expires'} (local time d/m/y)</b></th>
+<th width='25%' align='center'><b>@{[ _('IP Address') ]}</b></th>
+<th width='25%' align='center'><b>@{[ _('MAC Address') ]}</b></th>
+<th width='20%' align='center'><b>@{[ _('Hostname') ]}</b></th>
+<th width='30%' align='center'><b>@{[ _('Lease Expires') ]} (local time d/m/y)</b></th>
 <th></th>
 </tr>
 END
@@ -447,9 +447,7 @@ END
 			$hostname =~ s/\"//g;
 		} elsif ($line eq "}") {
 			# Select records in Blue subnet
-			if ( &General::IpInSubnet ( $ip,
-				$netsettings{"BLUE_NETADDRESS"},
-				$netsettings{"BLUE_NETMASK"} ) ) {
+			if ( &Network::ip_address_in_network($ip, $netsettings{"BLUE_NETADDRESS"} . "/" . $netsettings{"BLUE_NETMASK"}) ) {
 				@record = ('IPADDR',$ip,'ENDTIME',$endtime,'ETHER',$ether,'HOSTNAME',$hostname);
 				$record = {};                           	# create a reference to empty hash
 				%{$record} = @record;                   	# populate that hash with @record
@@ -482,7 +480,7 @@ END
 		;
 
 		if ($entries{$key}->{ENDTIME} eq 'never') {
-			print "$Lang::tr{'no time limit'}";
+			print _('Unlimited Time');
 		} else {
 			my ($sec, $min, $hour, $mday, $mon, $year, $wday, $yday, $dst);
 			($sec, $min, $hour, $mday, $mon, $year, $wday, $yday, $dst) = localtime ($entries{$key}->{ENDTIME});
@@ -496,7 +494,7 @@ END
 		}
 
 		if ( $hostname eq '' ) {
-			$hostname = $Lang::tr{'device'};
+			$hostname = _('Device');
 		}
 
 		print <<END
@@ -505,10 +503,10 @@ END
 	<input type='hidden' name='ACTION' value='add' />
 	<input type='hidden' name='SOURCE_IP' value='' />
 	<input type='hidden' name='SOURCE_MAC' value='$entries{$key}->{ETHER}' />
-	<input type='hidden' name='REMARK' value='$hostname $Lang::tr{'added from dhcp lease list'}' />
+	<input type='hidden' name='REMARK' value='$hostname @{[ _('Added From DHCP Lease List') ]}' />
 	<input type='hidden' name='ENABLED' value='on' />
 	<input type='hidden' name='EDITING' value='no' />
-	<input type='image' name='$Lang::tr{'add device'}' src='/images/addblue.gif' alt='$Lang::tr{'add device'}' title='$Lang::tr{'add device'}' />
+	<input type='image' name='@{[ _('Add Device') ]}' src='/images/addblue.gif' alt='@{[ _('Add Device') ]}' title='@{[ _('Add Device') ]}' />
 	</form>
 </td></tr>
 END

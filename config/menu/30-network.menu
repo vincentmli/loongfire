@@ -1,88 +1,88 @@
-    $subnetwork->{'10.netconf'} = {'caption' => "$Lang::tr{'net config'}",
+    $subnetwork->{'10.netconf'} = {'caption' => _('Network Configuration'),
 			        'uri' => '/cgi-bin/netconfig.cgi',
-			        'title' => "$Lang::tr{'net config'}",
+			        'title' => _('Network Configuration'),
 			        'enabled' => 0,
 			        };
-	$subnetwork->{'11.zoneconf'} = {'caption' => "$Lang::tr{'zoneconf title'}",
+	$subnetwork->{'11.zoneconf'} = {'caption' => _('Zone Configuration'),
 			        'uri' => '/cgi-bin/zoneconf.cgi',
-			        'title' => "$Lang::tr{'zoneconf title'}",
+			        'title' => _('Zone Configuration'),
 			        'enabled' => 1,
 			        };
     $subnetwork->{'12.dns'} = {
-                                  'caption' => $Lang::tr{'dns title'},
+                                  'caption' => _('Domain Name System'),
                                   'uri' => '/cgi-bin/dns.cgi',
-                                  'title' => "$Lang::tr{'dns title'}",
+                                  'title' => _('Domain Name System'),
                                   'enabled' => 1,
                                   };
-    $subnetwork->{'20.proxy'} = {'caption' => "$Lang::tr{'web proxy'}",
+    $subnetwork->{'20.proxy'} = {'caption' => _('Web Proxy'),
 			        'uri' => '/cgi-bin/proxy.cgi',
-			        'title' => "$Lang::tr{'web proxy'}",
+			        'title' => _('Web Proxy'),
 			        'enabled' => 1,
 			        };
-    $subnetwork->{'21.urlfilter'} = {'caption' => $Lang::tr{'url filter'},
+    $subnetwork->{'21.urlfilter'} = {'caption' => _('URL Filter'),
 			        'uri' => '/cgi-bin/urlfilter.cgi',
-			        'title' => $Lang::tr{'url filter'},
+			        'title' => _('URL Filter'),
 			        'enabled' => 1,
 			        };
-    $subnetwork->{'22.updxlrator'} = {'caption' => $Lang::tr{'update accelerator'},
+    $subnetwork->{'22.updxlrator'} = {'caption' => _('Update Accelerator'),
 			        'uri' => '/cgi-bin/updatexlrator.cgi',
-			        'title' => $Lang::tr{'update accelerator'},
+			        'title' => _('Update Accelerator'),
 			        'enabled' => 1,
 			        };
-    $subnetwork->{'30.dhcp'} = {'caption' => $Lang::tr{'dhcp server'},
+    $subnetwork->{'30.dhcp'} = {'caption' => _('DHCP Server'),
 				 'uri' => '/cgi-bin/dhcp.cgi',
-				 'title' => "$Lang::tr{'dhcp server'}",
+				 'title' => _('DHCP Server'),
 				 'enabled' => 1,
 				 };
-    $subnetwork->{'31.lldp'} = {'caption' => $Lang::tr{'lldp'},
-                                'uri' => '/cgi-bin/lldp.cgi',
-                                'title' => "$Lang::tr{'lldp'}",
-                                'enabled' => 1,
-                                };
-	$subnetwork->{'32.captive'} = {'caption' => $Lang::tr{'Captive'},
+    $subnetwork->{'31.lldp'} = {'caption' => _('Link Layer Discovery Protocol'),
+				 'uri' => '/cgi-bin/lldp.cgi',
+				 'title' => _('Link Layer Discovery Protocol'),
+				 'enabled' => 1,
+				 };
+	$subnetwork->{'32.captive'} = {'caption' => _('Captive Portal'),
 			        'uri' => '/cgi-bin/captive.cgi',
-			        'title' => $Lang::tr{'Captive'},
+			        'title' => _('Captive Portal'),
 			        'enabled' => 1,
 			        };
     $subnetwork->{'40.scheduler'} = {
-				 'caption' => $Lang::tr{'connscheduler'},
+				 'caption' => _('Connection Scheduler'),
 				 'uri' => '/cgi-bin/connscheduler.cgi',
-				 'title' => "$Lang::tr{'connscheduler'}",
+				 'title' => _('Connection Scheduler'),
 				 'enabled' => 1,
 				 };
     $subnetwork->{'50.hosts'} = {
-				 'caption' => $Lang::tr{'edit hosts'},
+				 'caption' => _('Edit Hosts'),
 				 'uri' => '/cgi-bin/hosts.cgi',
-				 'title' => "$Lang::tr{'edit hosts'}",
+				 'title' => _('Edit Hosts'),
 				 'enabled' => 1,
 				 };
     $subnetwork->{'52.dnsforward'} = {
-                                  'caption' => $Lang::tr{'dnsforward'},
+                                  'caption' => _('DNS Forwarding'),
                                   'uri' => '/cgi-bin/dnsforward.cgi',
-                                  'title' => "$Lang::tr{'dnsforward'}",
+                                  'title' => _('DNS Forwarding'),
                                   'enabled' => 1
                                   };
     $subnetwork->{'60.routes'} = {
-				 'caption' => $Lang::tr{'static routes'},
+				 'caption' => _('Static Routes'),
 				 'uri' => '/cgi-bin/routing.cgi',
-				 'title' => "$Lang::tr{'static routes'}",
+				 'title' => _('Static Routes'),
 				 'enabled' => 1,
 				 };
     $subnetwork->{'70.aliases'} = {
-				  'caption' => $Lang::tr{'aliases'},
+				  'caption' => _('Aliases'),
 				  'uri' => '/cgi-bin/aliases.cgi',
-				  'title' => "$Lang::tr{'aliases'}",
+				  'title' => _('Aliases'),
 				  'enabled' => (`grep "RED_TYPE=STATIC" /var/ipfire/ethernet/settings` ? 1 : 0),
 				  };
     $subnetwork->{'80.macadressmenu'} = {
-				  'caption' => $Lang::tr{'mac address menu'},
+				  'caption' => _('Assign MAC Address'),
 				  'uri' => '/cgi-bin/mac.cgi',
-				  'title' => "$Lang::tr{'mac address menu'}",
+				  'title' => _('Assign MAC Address'),
 				  'enabled' => 1,
 				  };
     $subnetwork->{'90.wakeonlan'} = {
-				  'caption' => $Lang::tr{'WakeOnLan'},
+				  'caption' => _('Wake on Lan'),
 				  'uri' => '/cgi-bin/wakeonlan.cgi',
-				  'title' => "$Lang::tr{'WakeOnLan'}",
+				  'title' => _('Wake on Lan'),
 				  'enabled' => 1,
 				  };

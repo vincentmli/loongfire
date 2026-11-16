@@ -25,5 +25,4 @@
 stop_service ${NAME}
 make_backup ${NAME}
 remove_files
-/usr/local/bin/update-lang-cache
 exit 0

@@ -37,16 +37,16 @@ require "${General::swroot}/lang.pl";
 require "${General::swroot}/header.pl";
 
 my %session_times = (
-	3600		=> $Lang::tr{'one hour'},
-	14400		=> $Lang::tr{'four hours'},
-	28800		=> $Lang::tr{'eight hours'},
-	43200		=> $Lang::tr{'twelve hours'},
-	86400		=> $Lang::tr{'24 hours'},
-	604800		=> $Lang::tr{'one week'},
-	1209600		=> $Lang::tr{'two weeks'},
-	2592000 	=> $Lang::tr{'one month'},
-	31536000	=> $Lang::tr{'one year'},
-	0		=> "- $Lang::tr{'unlimited'} -",
+	3600		=> _('One Hour'),
+	14400		=> _('4 Hours'),
+	28800		=> _('8 Hours'),
+	43200		=> _('12 Hours'),
+	86400		=> _('24 Hours'),
+	604800		=> _('One Week'),
+	1209600		=> _('Two Weeks'),
+	2592000 	=> _('One Month'),
+	31536000	=> _('One Year'),
+	0		=> "- @{[ _('Unlimited') ]} -",
 );
 
 my %selected = ();
@@ -92,7 +92,7 @@ if ($cgiparams{'ACTION'} eq "export-coupons") {
 
 &Header::showhttpheaders();
 
-if ($cgiparams{'ACTION'} eq $Lang::tr{'save'}) {
+if ($cgiparams{'ACTION'} eq _('Save')) {
 	my $file = $cgiparams{'logo'};
 	if ($file) {
 		chomp $file;
@@ -109,7 +109,7 @@ if ($cgiparams{'ACTION'} eq $Lang::tr{'save'}) {
 		my $file_info = $magic->info_from_filename($logotmp);
 		my $file_mime_type = $file_info->{mime_type};
 		if ($file_mime_type ne "image/png" && $file_mime_type ne "image/jpeg") {
-			$errormessage = $Lang::tr{'Captive wrong type'}." - ".$file_mime_type;
+			$errormessage = _('Uploaded file has wrong file type')." - ".$file_mime_type;
 			# Remove temporary logo file if there was an error.
 			unlink $logotmp;
 		}
@@ -147,14 +147,14 @@ if ($cgiparams{'ACTION'} eq $Lang::tr{'save'}) {
 	}
 }
 
-if ($cgiparams{'ACTION'} eq "$Lang::tr{'Captive delete logo'}") {
+if ($cgiparams{'ACTION'} eq _('Delete Logo')) {
 	unlink $logo;
 }
 
-if ($cgiparams{'ACTION'} eq "$Lang::tr{'Captive generate coupons'}") {
+if ($cgiparams{'ACTION'} eq _('Generate Coupons')) {
 	#check valid remark
 	if ($cgiparams{'REMARK'} ne '' && !&validremark($cgiparams{'REMARK'})){
-		$errormessage=$Lang::tr{'fwhost err remark'};
+		$errormessage=_('Invalid remark. Allowed characters: Upper- and lowercase letters, digits, space, dash, braces, semicolon, pipe and dot.');
 	}
 
 	if (!$errormessage) {
@@ -246,18 +246,18 @@ if ($cgiparams{'ACTION'} eq 'delete-client') {
 }
 
 #open webpage, print header and open box
-&Header::openpage($Lang::tr{'Captive'}, 1, '');
+&Header::openpage(_('Captive Portal'), 1, '');
 &Header::openbigbox();
 
 # If an error message exists, show a box with the error message
 if ($errormessage) {
-	&Header::openbox('100%', 'left', $Lang::tr{'error messages'});
+	&Header::openbox('100%', 'left', _('Error Messages'));
 	print $errormessage;
 	&Header::closebox();
 }
 
 # Prints the config box on the website
-&Header::openbox('100%', 'left', $Lang::tr{'Captive config'});
+&Header::openbox('100%', 'left', _('Settings'));
 print <<END
 	<form method='post' action='$ENV{'SCRIPT_NAME'}' enctype="multipart/form-data">\n
 		<table width='100%' border="0">
@@ -286,8 +286,8 @@ if ($netsettings{'GREEN_DEV'}){
 	print <<END;
 		<tr>
 			<td width='30%'>
-				$Lang::tr{'Captive active on'}
-				<font color='$Header::colourgreen'>$Lang::tr{'green'}</font>
+				@{[ _('Activated On') ]}
+				<font color='$Header::colourgreen'>@{[ _('GREEN') ]}</font>
 			</td>
 			<td>
 				<input type='checkbox' name='ENABLE_GREEN' $checked{'ENABLE_GREEN'}{'on'} />
@@ -300,8 +300,8 @@ if ($netsettings{'BLUE_DEV'}){
 	print <<END;
 		<tr>
 			<td width='30%'>
-				$Lang::tr{'Captive active on'}
-				<font color='$Header::colourblue'>$Lang::tr{'blue'}</font>
+				@{[ _('Activated On') ]}
+				<font color='$Header::colourblue'>@{[ _('BLUE') ]}</font>
 			</td>
 			<td>
 				<input type='checkbox' name='ENABLE_BLUE' $checked{'ENABLE_BLUE'}{'on'} />
@@ -313,12 +313,12 @@ END
 print<<END
 	<tr>
 		<td>
-			$Lang::tr{'Captive authentication'}
+			@{[ _('Type of Access') ]}
 		</td>
 		<td>
 			<select name='AUTH'>
-				<option value="TERMS"  $selected{'AUTH'}{'TERMS'} >$Lang::tr{'Captive terms'}</option>
-				<option value="COUPON" $selected{'AUTH'}{'COUPON'}>$Lang::tr{'Captive coupon'}</option>
+				<option value="TERMS"  $selected{'AUTH'}{'TERMS'} >@{[ _('Terms &amp; Conditions') ]}</option>
+				<option value="COUPON" $selected{'AUTH'}{'COUPON'}>@{[ _('Coupon') ]}</option>
 			</select>
 		</td>
 	</tr>
@@ -334,7 +334,7 @@ if ($settings{'AUTH'} eq 'TERMS') {
 
 	print <<END;
 		<tr>
-			<td>$Lang::tr{'Captive client session expiry time'}</td>
+			<td>@{[ _('Session Expiry Time') ]}</td>
 			<td>
 				<select name="SESSION_TIME">
 END
@@ -358,30 +358,30 @@ print<<END;
 	<tr>
 		<td colspan="2">
 			<br>
-			<strong>$Lang::tr{'Captive branding'}</strong>
+			<strong>@{[ _('Branding') ]}</strong>
 		</td>
 	</tr>
 	<tr>
 		<td>
-			$Lang::tr{'Captive title'}
+			@{[ _('Title of Login Page') ]}
 		</td>
 		<td>
 			<input type='text' name='TITLE' value="@{[ &Header::escape($settings{'TITLE'}) ]}" size='40'>
 		</td>
 	</tr>
 	<tr>
-		<td>$Lang::tr{'Captive brand color'}</td>
+		<td>@{[ _('Brand Color') ]}</td>
 		<td>
 			<input type="color" name="COLOR" value="$settings{'COLOR'}">
 		</td>
 	</tr>
 	<tr>
 		<td>
-			$Lang::tr{'Captive upload logo'}
+			@{[ _('Upload Logo') ]}
 		</td>
 		<td>
 			<input type="file" name="logo">
-			<br>$Lang::tr{'Captive upload logo recommendations'}
+			<br>@{[ _('(PNG or JPEG, recommended 1280x720 pixels)') ]}
 		</td>
 	</tr>
 END
@@ -389,10 +389,10 @@ END
 if (-e $logo) {
 	print <<END;
 		<tr>
-			<td>$Lang::tr{'Captive logo uploaded'}</td>
+			<td>@{[ _('Logo Uploaded') ]}</td>
 			<td>
-				$Lang::tr{'yes'}&nbsp;
-				<input type='submit' name='ACTION' value="$Lang::tr{'Captive delete logo'}"/>
+				@{[ _('Yes') ]}&nbsp;
+				<input type='submit' name='ACTION' value="@{[ _('Delete Logo') ]}"/>
 			</td>
 		</tr>
 END
@@ -401,7 +401,7 @@ END
 my $terms = &getterms();
 print <<END;
 	<tr>
-		<td>$Lang::tr{'Captive terms'}</td>
+		<td>@{[ _('Terms &amp; Conditions') ]}</td>
 		<td>
 			<textarea cols="50" rows="10" name="TERMS">@{[ &Header::escape($terms) ]}</textarea>
 		</td>
@@ -409,7 +409,7 @@ print <<END;
 	<tr>
 		<td></td>
 		<td align='right'>
-			<input type='submit' name='ACTION' value="$Lang::tr{'save'}"/>
+			<input type='submit' name='ACTION' value="@{[ _('Save') ]}"/>
 		</td>
 	</tr>
 	</table></form>
@@ -446,7 +446,7 @@ sub gencode(){
 }
 
 sub coupons() {
-	&Header::openbox('100%', 'left', $Lang::tr{'Captive generate coupons'});
+	&Header::openbox('100%', 'left', _('Generate Coupons'));
 
 	$selected{'SESSION_TIME'} = ();
 	foreach my $session_time (keys %session_times) {
@@ -459,7 +459,7 @@ sub coupons() {
 			<table border='0' width='100%'>
 				<tr>
 					<td width='30%'>
-						$Lang::tr{'Captive vouchervalid'}
+						@{[ _('Allowed time for this coupon') ]}
 					</td>
 					<td width='70%'>
 						<select name="SESSION_TIME">
@@ -478,13 +478,13 @@ END
 					</td>
 				</tr>
 				<tr>
-					<td>$Lang::tr{'remark'}</td>
+					<td>@{[ _('Remark') ]}</td>
 					<td>
 						<input type='text' name='REMARK' size=40>
 					</td>
 				</tr>
 				<tr>
-					<td>$Lang::tr{'Captive generated coupon no'}</td>
+					<td>@{[ _('Number of Coupons') ]}</td>
 					<td>
 						<select name="COUNT">
 							<option value="1">1</option>
@@ -506,7 +506,7 @@ END
 			</table>
 
 			<div align="right">
-				<input type="submit" name="ACTION" value="$Lang::tr{'Captive generate coupons'}">
+				<input type="submit" name="ACTION" value="@{[ _('Generate Coupons') ]}">
 			</div>
 		</form>
 END
@@ -542,22 +542,22 @@ sub show_coupons() {
 	&General::readhasharray($coupons, \%couponhash) if (-e $coupons);
 
 	#if there are already generated but unsused coupons, print a table
-	&Header::openbox('100%', 'left', $Lang::tr{'Captive issued coupons'});
+	&Header::openbox('100%', 'left', _('Issued Coupons'));
 
 	print <<END;
 		<table class='tbl' border='0'>
 			<tr>
 				<th align='center' width='15%'>
-					$Lang::tr{'Captive coupon'}
+					@{[ _('Coupon') ]}
 				</th>
-				<th align='center' width='15%'>$Lang::tr{'Captive expiry time'}</th>
-				<th align='center' width='65%'>$Lang::tr{'remark'}</th>
-				<th align='center' width='5%'>$Lang::tr{'delete'}</th>
+				<th align='center' width='15%'>@{[ _('Expiry Time') ]}</th>
+				<th align='center' width='65%'>@{[ _('Remark') ]}</th>
+				<th align='center' width='5%'>@{[ _('Delete') ]}</th>
 			</tr>
 END
 
 	foreach my $key (keys %couponhash) {
-		my $expirytime = $Lang::tr{'Captive nolimit'};
+		my $expirytime = _('Unlimited');
 		if ($couponhash{$key}[2] > 0) {
 			$expirytime = &General::format_time($couponhash{$key}[2]);
 		}
@@ -581,7 +581,7 @@ END
 				</td>
 				<td $col align="center">
 					<form method='post'>
-						<input type='image' src='/images/delete.gif' align='middle' alt='$Lang::tr{'delete'}' title='$Lang::tr{'delete'}' />
+						<input type='image' src='/images/delete.gif' align='middle' alt='@{[ _('Delete') ]}' title='@{[ _('Delete') ]}' />
 						<input type='hidden' name='ACTION' value='delete-coupon' />
 						<input type='hidden' name='key' value='$couponhash{$key}[0]' />
 					</form>
@@ -597,7 +597,7 @@ END
 		<div align="right">
 			<form method="POST">
 				<input type="hidden" name="ACTION" value="export-coupons">
-				<input type="submit" value="$Lang::tr{'Captive export coupons'}">
+				<input type="submit" value="@{[ _('Export Coupons') ]}">
 			</form>
 		</div>
 END
@@ -612,17 +612,17 @@ sub show_clients() {
 	my $count=0;
 	my $col;
 
-	&Header::openbox('100%', 'left', $Lang::tr{'Captive clients'});
+	&Header::openbox('100%', 'left', _('Clients'));
 
 	print <<END;
 		<table class='tbl' width='100%'>
 			<tr>
-				<th align='center' width='15%'>$Lang::tr{'Captive coupon'}</th>
-				<th align='center' width='15%'>$Lang::tr{'Captive activated'}</th>
-				<th align='center' width='15%'>$Lang::tr{'Captive expiry time'}</th>
-				<th align='center' width='10%'>$Lang::tr{'Captive mac'}</th>
-				<th align='center' width='43%'>$Lang::tr{'remark'}</th>
-				<th align='center' width='5%'>$Lang::tr{'delete'}</th>
+				<th align='center' width='15%'>@{[ _('Coupon') ]}</th>
+				<th align='center' width='15%'>@{[ _('Activated') ]}</th>
+				<th align='center' width='15%'>@{[ _('Expiry Time') ]}</th>
+				<th align='center' width='10%'>@{[ _('MAC Address') ]}</th>
+				<th align='center' width='43%'>@{[ _('Remark') ]}</th>
+				<th align='center' width='5%'>@{[ _('Delete') ]}</th>
 			</tr>
 END
 	&cleanup_expired_coupons();
@@ -634,7 +634,7 @@ END
 		#calculate endtime from clientshash
 		my $endtime;
 		if ($clientshash{$key}[3] eq '0'){
-			$endtime=$Lang::tr{'Captive nolimit'};
+			$endtime=_('Unlimited');
 		} else {
 			$endtime = sub{sprintf '%02d.%02d.%04d %02d:%02d', $_[3], $_[4]+1, $_[5]+1900, $_[2], $_[1]  }->(localtime($clientshash{$key}[2]+$clientshash{$key}[3]));
 		}
@@ -645,7 +645,7 @@ END
 			$col="bgcolor='$color{'color22'}'";
 		}
 
-		my $coupon = ($clientshash{$key}[4] eq "LICENSE") ? $Lang::tr{'Captive terms short'} : $clientshash{$key}[4];
+		my $coupon = ($clientshash{$key}[4] eq "LICENSE") ? _('T&Cs') : $clientshash{$key}[4];
 
 		print <<END;
 			<tr>
@@ -656,7 +656,7 @@ END
 				<td $col align="center">$clientshash{$key}[5]</td>
 				<td $col align="center">
 					<form method='post'>
-						<input type='image' src='/images/delete.gif' align='middle' alt='$Lang::tr{'delete'}' title='$Lang::tr{'delete'}' />
+						<input type='image' src='/images/delete.gif' align='middle' alt='@{[ _('Delete') ]}' title='@{[ _('Delete') ]}' />
 						<input type='hidden' name='ACTION' value='delete-client' />
 						<input type='hidden' name='key' value='$clientshash{$key}[0]' />
 					</form>
@@ -697,8 +697,8 @@ sub generate_pdf() {
 	my $timestamp = sprintf("D:%04d%02d%02d%02d%02d%02d+00;00", $year+1900, $mon+1, $mday, $hour, $min, $sec);
 
 	$pdf->info(
-		"Creator"      => $Lang::tr{'Captive portal'},
-		"Title"        => $Lang::tr{'Captive portal coupons'},
+		"Creator"      => _('IPFire Captive Portal'),
+		"Title"        => _('Captive Portal Coupons'),
 		"CreationDate" => $timestamp,
 		"ModDate"      => $timestamp,
 	);
@@ -789,9 +789,9 @@ sub generate_pdf() {
 
 			if ($settings{'TITLE'}) {
 				$f_headline->text_center(decode("utf8", &Header::escape($settings{'TITLE'})));
-				$f_subheadline->text_center(decode("utf8", $Lang::tr{'Captive WiFi coupon'}));
+				$f_subheadline->text_center(decode("utf8", _('WiFi Coupon')));
 			} else {
-				$f_headline->text_center(decode("utf8", $Lang::tr{'Captive WiFi coupon'}));
+				$f_headline->text_center(decode("utf8", _('WiFi Coupon')));
 			}
 
 			# Coupon
@@ -803,9 +803,9 @@ sub generate_pdf() {
 			$f_lifetime->translate($cx, $cy - ($y + $h - $cy) / 4);
 			if ($expiry_time > 0) {
 				my $lifetime = &General::format_time($expiry_time);
-				$f_lifetime->text_center(decode("utf8", $Lang::tr{'Captive valid for'} . " " . $lifetime));
+				$f_lifetime->text_center(decode("utf8", _('Valid For') . " " . $lifetime));
 			} else {
-				$f_lifetime->text_center(decode("utf8", $Lang::tr{'Captive nolimit'}));
+				$f_lifetime->text_center(decode("utf8", _('Unlimited')));
 			}
 
 			# Add watermark

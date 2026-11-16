@@ -32,16 +32,9 @@ $proxysettings{'NCSA_MIN_PASS_LEN'} = 6;
 ### Initialize environment
 &readhash("${General::swroot}/main/settings", \%mainsettings);
 &readhash("${General::swroot}/proxy/advanced/settings", \%proxysettings);
-$language = $mainsettings{'LANGUAGE'};
 
 ### Initialize language
-if ($language =~ /^(\w+)$/) {$language = $1;}
- #
- # Uncomment this to force a certain language:
- # $language='en';
- #
-require "${General::swroot}/langs/en.pl";
-require "${General::swroot}/langs/${language}.pl";
+require "${General::swroot}/lang.pl";
 
 my $userdb = "$General::swroot/proxy/advanced/ncsa/passwd";
 
@@ -51,33 +44,33 @@ my $success = 0;
 
 &getcgihash(\%cgiparams);
 
-if ($cgiparams{'SUBMIT'} eq $tr{'advproxy chgwebpwd change password'})
+if ($cgiparams{'SUBMIT'} eq _('Change Password'))
 {
 	if ($cgiparams{'USERNAME'} eq '')
 	{
-		$errormessage = $tr{'advproxy errmsg no username'};
+		$errormessage = _('Username cannot be empty');
 		goto ERROR;
 	}
 	if (($cgiparams{'OLD_PASSWORD'} eq '') || ($cgiparams{'NEW_PASSWORD_1'} eq '') || ($cgiparams{'NEW_PASSWORD_2'} eq ''))
 	{
-		$errormessage = $tr{'advproxy errmsg no password'};
+		$errormessage = _('Password cannot be empty');
 		goto ERROR;
 	}
 	if (!($cgiparams{'NEW_PASSWORD_1'} eq $cgiparams{'NEW_PASSWORD_2'}))
 	{
-		$errormessage = $tr{'advproxy errmsg passwords different'};
+		$errormessage = _('Passwords don\'t match');
 		goto ERROR;
 	}
 	if (length($cgiparams{'NEW_PASSWORD_1'}) < $proxysettings{'NCSA_MIN_PASS_LEN'})
 	{
-		$errormessage = $tr{'advproxy errmsg password length 1'}.$proxysettings{'NCSA_MIN_PASS_LEN'}.$tr{'advproxy errmsg password length 2'};
+		$errormessage = sprintf(_('Password must have at least %d characters'), $proxysettings{'NCSA_MIN_PASS_LEN'});
 		goto ERROR;
 	}
 
 	# If the htpasswd verification status is 0 then update the database
 	# otherwise respond with an error message.
 	if (&General::system("/usr/bin/htpasswd", "-bv", "$userdb", "$cgiparams{'USERNAME'}", "$cgiparams{'OLD_PASSWORD'}") != 0) {
-		$errormessage = $tr{'advproxy errmsg invalid user/password'};
+		$errormessage = _('Error in Username and/or Password');
 		goto ERROR;
 	} else {
 		&General::system("/usr/bin/htpasswd", "-bB", "-C 10", "$userdb", "$cgiparams{'USERNAME'}", "$cgiparams{'NEW_PASSWORD_1'}");
@@ -115,7 +108,7 @@ print <<END
 		<tr>
 			<td nowrap bgcolor="#993333" align="center" >
 			<font face="trebuchet ms, helvetica, sans-serif" color="#FFFFFF" size="4">
-			<b>$tr{'advproxy chgwebpwd change web password'}</b>
+			<b>@{[ _('C h a n g e &nbsp; w e b &nbsp; a c c e s s &nbsp; p a s s w o r d') ]}</b>
 			</font>
 			</td>
 		</tr>
@@ -125,7 +118,7 @@ print <<END
 				<tr>
 					<td nowrap bgcolor="#FFFFFF" align="left">
 					<font face="trebuchet ms, helvetica, sans-serif" color="#666666" size="2">
-					<b>$tr{'advproxy chgwebpwd username'}:</b>
+					<b>@{[ _('Username:') ]}</b>
 					</font>
 					</td>
 					<td ><input type="text" name="USERNAME" value="$cgiparams{'USERNAME'}" size="30"></td>
@@ -133,7 +126,7 @@ print <<END
 				<tr>
 					<td nowrap bgcolor="#FFFFFF" align="left">
 					<font face="trebuchet ms, helvetica, sans-serif" color="#666666" size="2">
-					<b>$tr{'advproxy chgwebpwd old password'}:</b>
+					<b>@{[ _('Current Password:') ]}</b>
 					</font>
 					</td>
 					<td><input type="password" name="OLD_PASSWORD" value="$cgiparams{'OLD_PASSWORD'}" size="30"></td>
@@ -141,7 +134,7 @@ print <<END
 				<tr>
 					<td nowrap bgcolor="#FFFFFF" align="left">
 					<font face="trebuchet ms, helvetica, sans-serif" color="#666666" size="2">
-					<b>$tr{'advproxy chgwebpwd new password'}:</b>
+					<b>@{[ _('New Password:') ]}</b>
 					</font>
 					</td>
 					<td><input type="password" name="NEW_PASSWORD_1" value="$cgiparams{'NEW_PASSWORD_1'}" size="30"></td>
@@ -149,7 +142,7 @@ print <<END
 				<tr>
 					<td nowrap bgcolor="#FFFFFF" align="left">
 					<font face="trebuchet ms, helvetica, sans-serif" color="#666666" size="2">
-					<b>$tr{'advproxy chgwebpwd new password confirm'}:</b>
+					<b>@{[ _('New Password (confirm):') ]}</b>
 					</font>
 					</td>
 					<td><input type="password" name="NEW_PASSWORD_2" value="$cgiparams{'NEW_PASSWORD_2'}" size="30"></td>
@@ -157,7 +150,7 @@ print <<END
 				</table>
 				<table width="100%" cellspacing="7" cellpadding="7">
 				<tr>
-					<td align="center"><br><input type='submit' name='SUBMIT' value="$tr{'advproxy chgwebpwd change password'}"></td>
+					<td align="center"><br><input type='submit' name='SUBMIT' value="@{[ _('Change Password') ]}"></td>
 				</tr>
 				</table>
 			</td>
@@ -171,7 +164,7 @@ if ($errormessage)
 	<tr>
 		<td nowrap bgcolor="#FF0000" align="center">
 		<font face="trebuchet ms, helvetica, sans-serif" color="#FFFFFF" size="2">
-		<b>$tr{'advproxy chgwebpwd ERROR'}</b> $errormessage
+		<b>@{[ _('E R R O R :') ]}</b> $errormessage
 		</font>
 		</td>
 	</tr>
@@ -185,7 +178,7 @@ if ($success)
 	<tr>
 		<td nowrap bgcolor="#00C000" align="center">
 		<font face="trebuchet ms, helvetica, sans-serif" color="#FFFFFF" size="2">
-		<b>$tr{'advproxy chgwebpwd SUCCESS'}</b> $tr{'advproxy errmsg change success'}
+		<b>@{[ _('S U C C E S S :') ]}</b> @{[ _('Password for Web Access Successfully Changed') ]}
 		</font>
 		</td>
 	</tr>
