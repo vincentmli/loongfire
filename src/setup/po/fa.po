@@ -1,7 +1,7 @@
 # SOME DESCRIPTIVE TITLE.
 # Copyright (C) YEAR The IPFire Project (www.ipfire.org)
 # This file is distributed under the same license as the PACKAGE package.
-# 
+#
 # Translators:
 # hashem ghavami <hashem.wolf@gmail.com>, 2014
 # Khalil Delavaran <khalil.delavaran@gmail.com>, 2014-2015
@@ -9,15 +9,17 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IPFire Project\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2014-08-21 15:12+0000\n"
-"PO-Revision-Date: 2017-09-23 20:09+0000\n"
-"Last-Translator: Khalil Delavaran <khalil.delavaran@gmail.com>\n"
-"Language-Team: Persian (http://www.transifex.com/mstremer/ipfire/language/fa/)\n"
+"POT-Creation-Date: 2026-10-06 16:28+0000\n"
+"PO-Revision-Date: 2026-10-07 08:58+0000\n"
+"Last-Translator: Anonymous <noreply@weblate.org>\n"
+"Language-Team: Persian <https://translate.ipfire.org/projects/ipfire-2/setup/"
+"fa/>\n"
+"Language: fa\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Language: fa\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
+"X-Generator: Weblate 2026.9.1\n"
 
 #: dhcp.c:50
 msgid "Start address:"
@@ -27,11 +29,11 @@ msgstr "آغاز آدرس:"
 msgid "End address:"
 msgstr "پایان آدرس:"
 
-#: dhcp.c:52 networking.c:717
+#: dhcp.c:52
 msgid "Primary DNS:"
 msgstr "نخستین DNS:"
 
-#: dhcp.c:53 networking.c:723
+#: dhcp.c:53
 msgid "Secondary DNS:"
 msgstr "دومین DNS:"
 
@@ -48,10 +50,9 @@ msgid "Domain name suffix:"
 msgstr "پسوند نام دامنه:"
 
 #: dhcp.c:86 dhcp.c:93 dhcp.c:101 domainname.c:34 hostname.c:37 keymap.c:70
-#: misc.c:40 misc.c:52 netstuff.c:377 netstuff.c:566 netstuff.c:704
-#: networking.c:134 networking.c:255 networking.c:291 networking.c:346
-#: networking.c:442 networking.c:552 networking.c:603 networking.c:610
-#: networking.c:713 timezone.c:63
+#: misc.c:33 netstuff.c:427 netstuff.c:594 netstuff.c:732 networking.c:123
+#: networking.c:236 networking.c:272 networking.c:327 networking.c:418
+#: networking.c:525 networking.c:576 networking.c:583 timezone.c:63
 msgid "Unable to open settings file"
 msgstr "نمی توان فایل پیکربندی را باز کرد"
 
@@ -67,18 +68,18 @@ msgstr "سرویس دهنده DHcp  با داده و تنظیمات وارد ش�
 msgid "Enabled"
 msgstr "پویا شد"
 
-#: dhcp.c:142 domainname.c:43 hostname.c:47 keymap.c:86 main.c:99 main.c:172
-#: main.c:174 netstuff.c:157 netstuff.c:733 netstuff.c:756 networking.c:163
-#: networking.c:269 networking.c:305 networking.c:409 networking.c:560
-#: networking.c:642 networking.c:653 networking.c:746 passwords.c:89
-#: timezone.c:78
+#: dhcp.c:142 domainname.c:43 hostname.c:47 keymap.c:86 main.c:102 main.c:169
+#: main.c:171 netstuff.c:199 netstuff.c:761 netstuff.c:784 networking.c:135
+#: networking.c:156 networking.c:176 networking.c:196 networking.c:250
+#: networking.c:286 networking.c:390 networking.c:533 networking.c:615
+#: networking.c:626 passwords.c:89 timezone.c:78
 msgid "OK"
 msgstr "بله"
 
-#: dhcp.c:143 domainname.c:43 hostname.c:47 keymap.c:86 netstuff.c:158
-#: netstuff.c:673 netstuff.c:733 netstuff.c:756 networking.c:305
-#: networking.c:410 networking.c:560 networking.c:653 networking.c:746
-#: passwords.c:89 timezone.c:78
+#: dhcp.c:143 domainname.c:43 hostname.c:47 keymap.c:86 netstuff.c:200
+#: netstuff.c:701 netstuff.c:761 netstuff.c:784 networking.c:286
+#: networking.c:391 networking.c:533 networking.c:626 passwords.c:89
+#: timezone.c:78
 msgid "Cancel"
 msgstr "نمی خواهم"
 
@@ -86,7 +87,9 @@ msgstr "نمی خواهم"
 msgid ""
 "The following fields are invalid:\n"
 "\n"
-msgstr "شاخص های زیر اشتباه هستند:\n\n"
+msgstr ""
+"شاخص های زیر اشتباه هستند:\n"
+"\n"
 
 #: dhcp.c:159
 msgid "Start address"
@@ -96,11 +99,11 @@ msgstr "آغاز آدرس"
 msgid "End address"
 msgstr "پایان آدرس"
 
-#: dhcp.c:173 networking.c:755
+#: dhcp.c:173
 msgid "Primary DNS"
 msgstr "نخستین DNS"
 
-#: dhcp.c:182 networking.c:764
+#: dhcp.c:182
 msgid "Secondary DNS"
 msgstr "دومین DNS"
 
@@ -112,7 +115,7 @@ msgstr "مدت اجاره پیش پندار"
 msgid "Max. lease time"
 msgstr "بیشینه مدت پیش پندار"
 
-#: domainname.c:42 main.c:70
+#: domainname.c:42 main.c:74
 msgid "Domain name"
 msgstr "نام دامنه"
 
@@ -132,7 +135,7 @@ msgstr "نام دامنه نمی تواند فاصله داشته باشد."
 msgid "Domain name may only contain letters, numbers, hyphens and periods."
 msgstr "نام دامنه ممکن است شامل حروف، اعداد، خط فاصله و دوره های باشذ"
 
-#: hostname.c:46 main.c:69
+#: hostname.c:46 main.c:73
 msgid "Hostname"
 msgstr "نام هاست"
 
@@ -152,7 +155,7 @@ msgstr "نام هاست نمیتواند فاصله داشته باشد."
 msgid "Hostname may only contain letters, numbers and hyphens."
 msgstr "نام هاست ممکن است شامل حروف، اعداد و خط فاصله باشد."
 
-#: keymap.c:84 main.c:67
+#: keymap.c:84 main.c:71
 msgid "Keyboard mapping"
 msgstr "نگاشت کیبورد"
 
@@ -160,377 +163,333 @@ msgstr "نگاشت کیبورد"
 msgid "Choose the type of keyboard you are using from the list below."
 msgstr "نوع کی بورد خود را از لیست زیر گزینش کنید."
 
-#: main.c:68 timezone.c:77
+#: main.c:72 timezone.c:77
 msgid "Timezone"
 msgstr "منطقه زمانی"
 
-#: main.c:71 networking.c:110 networking.c:115 networking.c:447
+#: main.c:75 networking.c:100 networking.c:105
 msgid "Networking"
 msgstr "شبکه بندی"
 
-#: main.c:72 misc.c:147
-msgid "ISDN"
-msgstr "ISDN"
-
-#: main.c:73
+#: main.c:76
 msgid "'root' password"
 msgstr "گذر واژه 'root'"
 
-#: main.c:74
+#: main.c:77
 msgid "'admin' password"
 msgstr "گذر واژه 'admin'"
 
-#: main.c:90
+#: main.c:93
 msgid "              <Tab>/<Alt-Tab> between elements   |  <Space> selects"
 msgstr "              <Tab>/<Alt-Tab> میان عنصری   |  <Space> گزینش"
 
-#: main.c:97
+#: main.c:100
 msgid "Section menu"
 msgstr "برش منو"
 
-#: main.c:98
+#: main.c:101
 msgid "Select the item you wish to configure."
 msgstr "اینترفیسی که قصد پیکربندی دوباره آنرا دارید گزینش کنید."
 
-#: main.c:99
+#: main.c:102
 msgid "Quit"
 msgstr "برون رفت"
 
-#: main.c:172
+#: main.c:169
 msgid "Setup is complete."
 msgstr "برپا سازی به پایان رسید."
 
-#: main.c:174 netstuff.c:733 networking.c:560 networking.c:653
+#: main.c:171 netstuff.c:761 networking.c:533 networking.c:626
 msgid "Warning"
 msgstr "گوشزد"
 
-#: main.c:175
-msgid ""
-"Initial setup was not entirely complete. You must ensure that Setup is "
-"properly finished by running setup again at the shell."
-msgstr "راه اندازی به پایان نرسیده است. شما با اجرای دوباره راه اندازی در خط فرمان باید مطمئن شوید که راه اندازی پایان یافته است."
+#: main.c:172
+msgid "Initial setup was not entirely complete. You must ensure that Setup is properly finished by running setup again at the shell."
+msgstr ""
+"راه اندازی به پایان نرسیده است. شما با اجرای دوباره راه اندازی در خط فرمان "
+"باید مطمئن شوید که راه اندازی پایان یافته است."
 
-#: misc.c:62
-#, c-format
-msgid "Unable to write %s/main/hostname.conf"
-msgstr "نمی توان %s/main/hostname.conf را نوشت."
-
-#: misc.c:71
-msgid "Unable to open main hosts file."
-msgstr "نمی توان فایل هاست های اصلی را باز کرد."
-
-#: misc.c:76
-msgid "Unable to write /etc/hosts."
-msgstr "نمی توان در /etc/hosts نوشت."
-
-#: misc.c:117
-msgid "Unable to write /etc/hosts.deny."
-msgstr "نمی توان در /etc/hosts.deny نوشت."
-
-#: misc.c:125
-msgid "Unable to write /etc/hosts.allow."
-msgstr "نمی توان در /etc/hosts.allow نوشت."
-
-#: misc.c:136
+#: misc.c:44
 msgid "Unable to set hostname."
 msgstr "نمی توان نام هاست را پیکربندی کرد."
 
-#: misc.c:147
-msgid "Scanning and configuring ISDN devices."
-msgstr "پویش و پیکربندی دستگاه های ISDN."
-
-#: misc.c:148
-msgid "Unable to scan for ISDN devices."
-msgstr "نمی توان دستگاههای ISDN را پویش کرد."
-
-#: netstuff.c:86
+#: netstuff.c:97
 #, c-format
 msgid "Interface - %s"
 msgstr "اینترفیس - %s"
 
-#: netstuff.c:91
+#: netstuff.c:102
 #, c-format
 msgid "Enter the IP address information for the %s interface."
 msgstr "داده های آدرس IP برای اینترفیس %s را بنویسید."
 
-#: netstuff.c:103
+#: netstuff.c:123
 msgid "Static"
 msgstr "ایستا"
 
-#: netstuff.c:104
+#: netstuff.c:124
 msgid "DHCP"
 msgstr "DHCP"
 
-#: netstuff.c:105
+#: netstuff.c:125
 msgid "PPP DIALUP (PPPoE, modem, ATM ...)"
 msgstr "شماره گیری PPP (PPOE, modem, ATM ...)"
 
-#: netstuff.c:113
+#: netstuff.c:133
 msgid "DHCP Hostname:"
 msgstr "نام هاست DHCP:"
 
-#: netstuff.c:115
+#: netstuff.c:135
 msgid "Force DHCP MTU:"
 msgstr "DHCP MTU به زور:"
 
-#: netstuff.c:134
+#: netstuff.c:137
+msgid "Rapid Commit:"
+msgstr ""
+
+#: netstuff.c:161
 msgid "IP address:"
 msgstr "آدرس IP:"
 
-#: netstuff.c:146
+#: netstuff.c:173
 msgid "Network mask:"
 msgstr "ماسک شبکه:"
 
-#: netstuff.c:173 networking.c:749
+#: netstuff.c:187
+msgid "Gateway:"
+msgstr ""
+
+#: netstuff.c:215
 msgid "The following fields are invalid:"
 msgstr "شاخص های زیر اشتباه هستند"
 
-#: netstuff.c:183
+#: netstuff.c:225
 msgid "IP address"
 msgstr "آدرس IP"
 
-#: netstuff.c:189
+#: netstuff.c:231
 msgid "Network mask"
 msgstr "ماسک شبکه"
 
-#: netstuff.c:198
+#: netstuff.c:237
+msgid "Gateway"
+msgstr ""
+
+#: netstuff.c:247
 msgid "DHCP hostname"
 msgstr "نام هاست DHCP"
 
-#: netstuff.c:396 netstuff.c:709
+#: netstuff.c:446 netstuff.c:737
 msgid "Unset"
 msgstr "تنظیم نشده"
 
-#: netstuff.c:669
+#: netstuff.c:697
 #, c-format
 msgid "Please choose a networkcard for the following interface - %s."
 msgstr "خواهشمند است یک کارت شبکه برای اینترفیس %s زیر گزینش کنید."
 
-#: netstuff.c:672
+#: netstuff.c:700
 msgid "Extended Network Menu"
 msgstr "منوی گسترده شبکه"
 
-#: netstuff.c:673 networking.c:520
+#: netstuff.c:701 networking.c:493
 msgid "Select"
 msgstr "گزینش"
 
-#: netstuff.c:673
+#: netstuff.c:701
 msgid "Identify"
 msgstr "شناختن"
 
-#: netstuff.c:678
+#: netstuff.c:706
 msgid "Device Identification"
 msgstr "شناسایی دستگاه"
 
-#: netstuff.c:678
+#: netstuff.c:706
 msgid "The lights on the selected port should flash now for 10 seconds..."
 msgstr "چراغ های پورت گزینش شده، هم اکنون باید برای 10 ثانیه چشمک بزنند..."
 
-#: netstuff.c:679
+#: netstuff.c:707
 msgid "Identification is not supported by this interface."
 msgstr "این اینترفیس شناسایی را پشتیبانی نمی کند."
 
-#: netstuff.c:691
+#: netstuff.c:719
 msgid "There are no unassigned interfaces on your system."
 msgstr "هیچ رابط اختصاص داده نشده بر روی سیستم شما وجود ندارد."
 
-#: netstuff.c:732
+#: netstuff.c:760
 #, c-format
 msgid "Do you really want to remove the assigned %s interface?"
 msgstr "آیا شما واقعا می خواهید اینترفیس %s  اختصاص داده شده را پاک کنید؟"
 
-#: netstuff.c:755
+#: netstuff.c:783
 msgid "Select network driver"
 msgstr "گزینش راه انداز شبکه"
 
-#: netstuff.c:755
+#: netstuff.c:783
 msgid "Set additional module parameters"
 msgstr "پیکربندی پارامترهای افزوده ماژول"
 
-#: netstuff.c:762
+#: netstuff.c:790
 msgid "Loading module..."
 msgstr "بارگذاری ماژول..."
 
-#: netstuff.c:777
+#: netstuff.c:805
 msgid "Unable to load driver module."
 msgstr "نمی توان راه انداز ماژول را بارگذاری کرد."
 
-#: netstuff.c:780
+#: netstuff.c:808
 msgid "Module name cannot be blank."
 msgstr "نام ماژول نمی تواند پوچ باشد."
 
-#: networking.c:110
+#: networking.c:100
 msgid "Stopping network..."
 msgstr "از کار انداختن شبکه..."
 
-#: networking.c:115
+#: networking.c:105
 msgid "Restarting network..."
 msgstr "شروع دوباره شبکه..."
 
-#: networking.c:146
-msgid "No GREEN interface assigned."
-msgstr "به اینترفیس سبز میزانی داده نشده است."
-
-#: networking.c:152
-msgid "Missing an IP address on GREEN."
-msgstr "آدرس IP بر روی سبز یافت نشد."
-
-#: networking.c:163
+#: networking.c:135 networking.c:156 networking.c:176 networking.c:196
 msgid "Error"
 msgstr "ایراد"
 
-#: networking.c:163
+#: networking.c:135 networking.c:156 networking.c:176 networking.c:196
 msgid "Ignore"
 msgstr "نادیده گرفتن"
 
-#: networking.c:164
+#: networking.c:136
+msgid "No GREEN interface assigned."
+msgstr "به اینترفیس سبز میزانی داده نشده است."
+
+#: networking.c:145
+msgid "Missing an IP address on GREEN."
+msgstr "آدرس IP بر روی سبز یافت نشد."
+
+#: networking.c:157
 msgid "No RED interface assigned."
 msgstr "برای اینترفیس قرمز میزانی داده نشده است."
 
-#: networking.c:173
+#: networking.c:166
 msgid "Missing an IP address on RED."
 msgstr "آدرس IP بر روی قرمز یافت نشد."
 
-#: networking.c:183
+#: networking.c:177
 msgid "No ORANGE interface assigned."
 msgstr "برای اینترفیس نارنجی میزانی داده نشده است."
 
-#: networking.c:189
+#: networking.c:186
 msgid "Missing an IP address on ORANGE."
 msgstr "آدرس IP بر روی نارنجی یافت نشد."
 
-#: networking.c:199
+#: networking.c:197
 msgid "No BLUE interface assigned."
 msgstr "برای اینترفیس آبی میزانی داده نشده است."
 
-#: networking.c:205
+#: networking.c:206
 msgid "Missing an IP address on BLUE."
 msgstr "آدرس IP بر روی آبی یافت نشد."
 
-#: networking.c:217
-msgid "Misssing DNS."
-msgstr "DNS یافت نشد."
-
-#: networking.c:224
-msgid "Missing Default Gateway."
-msgstr "Gateway پیش پندار یافت نشد."
-
-#: networking.c:237 networking.c:304
+#: networking.c:219 networking.c:285
 msgid "Network configuration type"
 msgstr "چگونگی پیکربندی شبکه"
 
-#: networking.c:238 networking.c:409
+#: networking.c:220 networking.c:390
 msgid "Drivers and card assignments"
 msgstr "راه انداز ها و تکالیف کارت ها"
 
-#: networking.c:239 networking.c:640
+#: networking.c:221 networking.c:613
 msgid "Address settings"
 msgstr "پیکربندی آدرس"
 
-#: networking.c:240 networking.c:743
-msgid "DNS and Gateway settings"
-msgstr "پیکربندی DNS و Gateway"
-
-#: networking.c:260
+#: networking.c:241
 msgid "When configuration is complete, a network restart will be required."
 msgstr "وقتی پیکربندی کامل شد سرویس شبکه در صورت نیاز راه اندازی مجدد خواهد شد"
 
-#: networking.c:267
+#: networking.c:248
 #, c-format
 msgid ""
 "Current config: %s\n"
 "\n"
 "%s"
-msgstr "پیکربندی جاری: %s\n\n%s"
+msgstr ""
+"پیکربندی جاری: %s\n"
+"\n"
+"%s"
 
-#: networking.c:268
+#: networking.c:249
 msgid "Network configuration menu"
 msgstr "منوی پیکربندی شبکه"
 
-#: networking.c:269 networking.c:520 networking.c:642
+#: networking.c:250 networking.c:493 networking.c:615
 msgid "Done"
 msgstr "پایان"
 
-#: networking.c:300
+#: networking.c:281
 #, c-format
-msgid ""
-"Select the network configuration for %s. The following configuration types "
-"list those interfaces which have ethernet attached. If you change this "
-"setting, a network restart will be required, and you will have to "
-"reconfigure the network driver assignments."
-msgstr "پیکربندی شبکه برای %s را گزینش کنید. لیست روش های پیکربندی زیر آن اینترفیس ها، وقتیکه به شبکه متصل شده اند. اگر شما پیکربندی را دگرگون سازید، یک شبکه نیاز به خاموش روشن دارد، و شما راه انداز شبکه اختصاص داده شده را دوباره پیکربندی کنید."
+msgid "Select the network configuration for %s. The following configuration types list those interfaces which have ethernet attached. If you change this setting, a network restart will be required, and you will have to reconfigure the network driver assignments."
+msgstr ""
+"پیکربندی شبکه برای %s را گزینش کنید. لیست روش های پیکربندی زیر آن اینترفیس ها"
+"، وقتیکه به شبکه متصل شده اند. اگر شما پیکربندی را دگرگون سازید، یک شبکه "
+"نیاز به خاموش روشن دارد، و شما راه انداز شبکه اختصاص داده شده را دوباره "
+"پیکربندی کنید."
 
-#: networking.c:307
+#: networking.c:288
 #, c-format
 msgid ""
 "Not enough netcards for your choice.\n"
 "\n"
 "Needed: %d - Available: %d\n"
-msgstr "کارتهای شبکه برای گزینش شما کافی نیست.\n\nنیازمند: %d - در دسترس: %d\n"
+msgstr ""
+"کارتهای شبکه برای گزینش شما کافی نیست.\n"
+"\n"
+"نیازمند: %d - در دسترس: %d\n"
 
-#: networking.c:359
+#: networking.c:340
 msgid ""
 "Configure network drivers, and which interface each card is assigned to. The current configuration is as follows:\n"
 "\n"
-msgstr "پیکربندی راه اندازهای شبکه، که به اینترفیس هر کارت اختصاص داده شده است. پیکربندی کنونی در زیر آمده است:\n\n"
+msgstr ""
+"پیکربندی راه اندازهای شبکه، که به اینترفیس هر کارت اختصاص داده شده است. "
+"پیکربندی کنونی در زیر آمده است:\n"
+"\n"
 
-#: networking.c:408
+#: networking.c:389
 msgid "Do you wish to change these settings?"
 msgstr "ایا قصد دارید این تنظیمات تغییر دهید؟"
 
-#: networking.c:447
-msgid "Restarting non-local network..."
-msgstr "شروع دوباره شبکه..."
-
-#: networking.c:464
+#: networking.c:437
 msgid ""
 "Please choose the interface you wish to change.\n"
 "\n"
-msgstr "خواهشمند است اینترفیسی را که می خواهید دگرگون سازید را گزینش کنید.\n\n"
+msgstr ""
+"خواهشمند است اینترفیسی را که می خواهید دگرگون سازید را گزینش کنید.\n"
+"\n"
 
-#: networking.c:519
+#: networking.c:492
 msgid "Assigned Cards"
 msgstr "کارت های واگذار شده"
 
-#: networking.c:520
+#: networking.c:493
 msgid "Remove"
 msgstr "پاک کردن"
 
-#: networking.c:556 networking.c:649
+#: networking.c:529 networking.c:622
 #, c-format
-msgid ""
-"If you change this IP address, and you are logged in remotely, your "
-"connection to the %s machine will be broken, and you will have to reconnect "
-"on the new IP. This is a risky operation, and should only be attempted if "
-"you have physical access to the machine, should something go wrong."
-msgstr "اگر شما این IP را تغییر دهید، و شما از راه ریموت وارد شده باشید، اتصال شما به سیستم %s شکسته می شود، و شما با IP جدید دوباره وصل شوید. این کار شما، ریسک دارد، و فقط باید دسترسی فیزیکی به سیستم داشته باشید، این کار شما اشتباه است."
+msgid "If you change this IP address, and you are logged in remotely, your connection to the %s machine will be broken, and you will have to reconnect on the new IP. This is a risky operation, and should only be attempted if you have physical access to the machine, should something go wrong."
+msgstr ""
+"اگر شما این IP را تغییر دهید، و شما از راه ریموت وارد شده باشید، اتصال شما "
+"به سیستم %s شکسته می شود، و شما با IP جدید دوباره وصل شوید. این کار شما، "
+"ریسک دارد، و فقط باید دسترسی فیزیکی به سیستم داشته باشید، این کار شما اشتباه "
+"است."
 
-#: networking.c:641
+#: networking.c:614
 msgid "Select the interface you wish to reconfigure."
 msgstr "اینترفیس که قصد پیکربندی مجدد را دارید انتخاب کنید"
 
-#: networking.c:729
-msgid "Default gateway:"
-msgstr "Gateway پیش پندار:"
-
-#: networking.c:744
-msgid ""
-"Enter the DNS and gateway information. These settings are used only with "
-"Static IP (and DHCP if DNS set) on the RED interface."
-msgstr "اطلاعات gateway و DNS را بنویسید. این پیکربندی ها فقط با IP استاتیک (و DHCP اگر DNS نوشته شده باشد) بر روی اینترفیس قرمز بکار می روند."
-
-#: networking.c:773
-msgid "Default gateway"
-msgstr "Gateway پیش پندار"
-
-#: networking.c:780
-msgid "Secondary DNS specified without a Primary DNS"
-msgstr "دومین DNS بدون پیکربندی نخستین DNS"
-
 #: passwords.c:33
-msgid ""
-"Enter the 'root' user password. Login as this user for commandline access."
-msgstr "رمز عبور کاربر ریشه را وارد کنید.این کاربر سطح دسترسی خط فرمان را فراهم میکند"
+msgid "Enter the 'root' user password. Login as this user for commandline access."
+msgstr ""
+"رمز عبور کاربر ریشه را وارد کنید.این کاربر سطح دسترسی خط فرمان را فراهم میکند"
 
 #: passwords.c:38 passwords.c:61
 msgid "Setting password"
@@ -546,10 +505,10 @@ msgstr "ایراد در پیکربندی گذواژه 'root'."
 
 #: passwords.c:53
 #, c-format
-msgid ""
-"Enter %s 'admin' user password. This is the user to use for logging into the"
-" %s web administration pages."
-msgstr "گذرواژه کاربر 'admin' %s را بنویسید. این کاربر برای ورود به برگه مدیریت وب %s می باشد."
+msgid "Enter %s 'admin' user password. This is the user to use for logging into the %s web administration pages."
+msgstr ""
+"گذرواژه کاربر 'admin' %s را بنویسید. این کاربر برای ورود به برگه مدیریت وب "
+"%s می باشد."
 
 #: passwords.c:60
 #, c-format

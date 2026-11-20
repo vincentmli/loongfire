@@ -1,7 +1,7 @@
 # SOME DESCRIPTIVE TITLE.
 # Copyright (C) YEAR The IPFire Project (www.ipfire.org)
 # This file is distributed under the same license as the PACKAGE package.
-# 
+#
 # Translators:
 # Alexander Savchenko, 2016
 # Andrei Skipin <skian2007@yandex.ru>, 2014
@@ -12,15 +12,19 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IPFire Project\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2014-08-21 15:12+0000\n"
-"PO-Revision-Date: 2017-09-20 09:45+0000\n"
-"Last-Translator: ellviss <kpe1501@gmail.com>\n"
-"Language-Team: Russian (http://www.transifex.com/mstremer/ipfire/language/ru/)\n"
+"POT-Creation-Date: 2026-10-06 16:28+0000\n"
+"PO-Revision-Date: 2026-10-07 08:58+0000\n"
+"Last-Translator: Anonymous <noreply@weblate.org>\n"
+"Language-Team: Russian <https://translate.ipfire.org/projects/ipfire-2/setup/"
+"ru/>\n"
+"Language: ru\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Language: ru\n"
-"Plural-Forms: nplurals=4; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : n%10==0 || (n%10>=5 && n%10<=9) || (n%100>=11 && n%100<=14)? 2 : 3);\n"
+"Plural-Forms: nplurals=4; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
+"n%10<=4 && (n%100<12 || n%100>14) ? 1 : n%10==0 || (n%10>=5 && n%10<=9) || "
+"(n%100>=11 && n%100<=14)? 2 : 3);\n"
+"X-Generator: Weblate 2026.9.1\n"
 
 #: dhcp.c:50
 msgid "Start address:"
@@ -30,11 +34,11 @@ msgstr "Начальный адрес:"
 msgid "End address:"
 msgstr "Конечный адрес:"
 
-#: dhcp.c:52 networking.c:717
+#: dhcp.c:52
 msgid "Primary DNS:"
 msgstr "Первичный DNS:"
 
-#: dhcp.c:53 networking.c:723
+#: dhcp.c:53
 msgid "Secondary DNS:"
 msgstr "Вторичный DNS:"
 
@@ -51,10 +55,9 @@ msgid "Domain name suffix:"
 msgstr "Суффикс доменного имени:"
 
 #: dhcp.c:86 dhcp.c:93 dhcp.c:101 domainname.c:34 hostname.c:37 keymap.c:70
-#: misc.c:40 misc.c:52 netstuff.c:377 netstuff.c:566 netstuff.c:704
-#: networking.c:134 networking.c:255 networking.c:291 networking.c:346
-#: networking.c:442 networking.c:552 networking.c:603 networking.c:610
-#: networking.c:713 timezone.c:63
+#: misc.c:33 netstuff.c:427 netstuff.c:594 netstuff.c:732 networking.c:123
+#: networking.c:236 networking.c:272 networking.c:327 networking.c:418
+#: networking.c:525 networking.c:576 networking.c:583 timezone.c:63
 msgid "Unable to open settings file"
 msgstr "Невозможно открыть файл настроек"
 
@@ -70,18 +73,18 @@ msgstr "Настройте сервер DHCP, указав необходимы�
 msgid "Enabled"
 msgstr "Включено"
 
-#: dhcp.c:142 domainname.c:43 hostname.c:47 keymap.c:86 main.c:99 main.c:172
-#: main.c:174 netstuff.c:157 netstuff.c:733 netstuff.c:756 networking.c:163
-#: networking.c:269 networking.c:305 networking.c:409 networking.c:560
-#: networking.c:642 networking.c:653 networking.c:746 passwords.c:89
-#: timezone.c:78
+#: dhcp.c:142 domainname.c:43 hostname.c:47 keymap.c:86 main.c:102 main.c:169
+#: main.c:171 netstuff.c:199 netstuff.c:761 netstuff.c:784 networking.c:135
+#: networking.c:156 networking.c:176 networking.c:196 networking.c:250
+#: networking.c:286 networking.c:390 networking.c:533 networking.c:615
+#: networking.c:626 passwords.c:89 timezone.c:78
 msgid "OK"
 msgstr "ОК"
 
-#: dhcp.c:143 domainname.c:43 hostname.c:47 keymap.c:86 netstuff.c:158
-#: netstuff.c:673 netstuff.c:733 netstuff.c:756 networking.c:305
-#: networking.c:410 networking.c:560 networking.c:653 networking.c:746
-#: passwords.c:89 timezone.c:78
+#: dhcp.c:143 domainname.c:43 hostname.c:47 keymap.c:86 netstuff.c:200
+#: netstuff.c:701 netstuff.c:761 netstuff.c:784 networking.c:286
+#: networking.c:391 networking.c:533 networking.c:626 passwords.c:89
+#: timezone.c:78
 msgid "Cancel"
 msgstr "Отмена"
 
@@ -89,7 +92,9 @@ msgstr "Отмена"
 msgid ""
 "The following fields are invalid:\n"
 "\n"
-msgstr "Следующие поля некорректные:\n\n"
+msgstr ""
+"Следующие поля некорректные:\n"
+"\n"
 
 #: dhcp.c:159
 msgid "Start address"
@@ -99,11 +104,11 @@ msgstr "Первый адрес"
 msgid "End address"
 msgstr "Последний адрес"
 
-#: dhcp.c:173 networking.c:755
+#: dhcp.c:173
 msgid "Primary DNS"
 msgstr "Первичный DNS"
 
-#: dhcp.c:182 networking.c:764
+#: dhcp.c:182
 msgid "Secondary DNS"
 msgstr "Вторичный DNS"
 
@@ -115,7 +120,7 @@ msgstr "Аренда по умолчанию"
 msgid "Max. lease time"
 msgstr "Максимальная аренда (минут)"
 
-#: domainname.c:42 main.c:70
+#: domainname.c:42 main.c:74
 msgid "Domain name"
 msgstr "Имя домена"
 
@@ -135,7 +140,7 @@ msgstr "Имя домена не может содержать пробелов.
 msgid "Domain name may only contain letters, numbers, hyphens and periods."
 msgstr "Доменное имя может содержать только буквы, цифры, дефисы и точки."
 
-#: hostname.c:46 main.c:69
+#: hostname.c:46 main.c:73
 msgid "Hostname"
 msgstr "Имя узла"
 
@@ -155,7 +160,7 @@ msgstr "Имя узла не может содержать пробелы."
 msgid "Hostname may only contain letters, numbers and hyphens."
 msgstr "Имя узла может содержать только буквы, цифры и дефисы."
 
-#: keymap.c:84 main.c:67
+#: keymap.c:84 main.c:71
 msgid "Keyboard mapping"
 msgstr "Раскладка клавиатуры"
 
@@ -163,377 +168,332 @@ msgstr "Раскладка клавиатуры"
 msgid "Choose the type of keyboard you are using from the list below."
 msgstr "Выберите тип используемой клавиатуры из списка ниже."
 
-#: main.c:68 timezone.c:77
+#: main.c:72 timezone.c:77
 msgid "Timezone"
 msgstr "Часовой пояс"
 
-#: main.c:71 networking.c:110 networking.c:115 networking.c:447
+#: main.c:75 networking.c:100 networking.c:105
 msgid "Networking"
 msgstr "Сеть"
 
-#: main.c:72 misc.c:147
-msgid "ISDN"
-msgstr "ISDN"
-
-#: main.c:73
+#: main.c:76
 msgid "'root' password"
 msgstr "Пароль 'root'"
 
-#: main.c:74
+#: main.c:77
 msgid "'admin' password"
 msgstr "Пароль 'admin'"
 
-#: main.c:90
+#: main.c:93
 msgid "              <Tab>/<Alt-Tab> between elements   |  <Space> selects"
 msgstr "<Tab>/<Alt-Tab> переход между элементами   |  <Пробел> выбор"
 
-#: main.c:97
+#: main.c:100
 msgid "Section menu"
 msgstr "Меню выбора"
 
-#: main.c:98
+#: main.c:101
 msgid "Select the item you wish to configure."
 msgstr "Выберите пункт меню для настройки"
 
-#: main.c:99
+#: main.c:102
 msgid "Quit"
 msgstr "Выход"
 
-#: main.c:172
+#: main.c:169
 msgid "Setup is complete."
 msgstr "Установка завершена"
 
-#: main.c:174 netstuff.c:733 networking.c:560 networking.c:653
+#: main.c:171 netstuff.c:761 networking.c:533 networking.c:626
 msgid "Warning"
 msgstr "Предупреждение"
 
-#: main.c:175
-msgid ""
-"Initial setup was not entirely complete. You must ensure that Setup is "
-"properly finished by running setup again at the shell."
-msgstr "Начальная устрановка не завершена. Вы дожны убедиться что установка закончилась прежде чем запускать её снова из консоли."
+#: main.c:172
+msgid "Initial setup was not entirely complete. You must ensure that Setup is properly finished by running setup again at the shell."
+msgstr ""
+"Начальная устрановка не завершена. Вы дожны убедиться что установка "
+"закончилась прежде чем запускать её снова из консоли."
 
-#: misc.c:62
-#, c-format
-msgid "Unable to write %s/main/hostname.conf"
-msgstr "Недоступна запись в %s/main/hostname.conf"
-
-#: misc.c:71
-msgid "Unable to open main hosts file."
-msgstr "Не удаётся открыть основной hosts файл."
-
-#: misc.c:76
-msgid "Unable to write /etc/hosts."
-msgstr "Недоступна запись в /etc/hosts."
-
-#: misc.c:117
-msgid "Unable to write /etc/hosts.deny."
-msgstr "Недоступна запись в /etc/hosts.deny."
-
-#: misc.c:125
-msgid "Unable to write /etc/hosts.allow."
-msgstr "Недоступна запись в /etc/hosts.allow."
-
-#: misc.c:136
+#: misc.c:44
 msgid "Unable to set hostname."
 msgstr "Не удается указать имя хоста."
 
-#: misc.c:147
-msgid "Scanning and configuring ISDN devices."
-msgstr "Сканирование и конфигурирование ISDN устройств."
-
-#: misc.c:148
-msgid "Unable to scan for ISDN devices."
-msgstr "Не удаётся просканировать ISDN устройства."
-
-#: netstuff.c:86
+#: netstuff.c:97
 #, c-format
 msgid "Interface - %s"
 msgstr "Интерфейс - %s"
 
-#: netstuff.c:91
+#: netstuff.c:102
 #, c-format
 msgid "Enter the IP address information for the %s interface."
 msgstr "Укажите IP адрес для %s интерфейса."
 
-#: netstuff.c:103
+#: netstuff.c:123
 msgid "Static"
 msgstr "Статический"
 
-#: netstuff.c:104
+#: netstuff.c:124
 msgid "DHCP"
 msgstr "DHCP-сервер"
 
-#: netstuff.c:105
+#: netstuff.c:125
 msgid "PPP DIALUP (PPPoE, modem, ATM ...)"
 msgstr "PPP DIALUP (PPPoE, модем, ATM ...)"
 
-#: netstuff.c:113
+#: netstuff.c:133
 msgid "DHCP Hostname:"
 msgstr "Имя хоста DHCP:"
 
-#: netstuff.c:115
+#: netstuff.c:135
 msgid "Force DHCP MTU:"
 msgstr "Форсировать DHCP MTU:"
 
-#: netstuff.c:134
+#: netstuff.c:137
+msgid "Rapid Commit:"
+msgstr ""
+
+#: netstuff.c:161
 msgid "IP address:"
 msgstr "IP-адрес:"
 
-#: netstuff.c:146
+#: netstuff.c:173
 msgid "Network mask:"
 msgstr "Сетевая маска:"
 
-#: netstuff.c:173 networking.c:749
+#: netstuff.c:187
+msgid "Gateway:"
+msgstr ""
+
+#: netstuff.c:215
 msgid "The following fields are invalid:"
 msgstr "Следующие поля неверны:"
 
-#: netstuff.c:183
+#: netstuff.c:225
 msgid "IP address"
 msgstr "IP-адрес"
 
-#: netstuff.c:189
+#: netstuff.c:231
 msgid "Network mask"
 msgstr "Сетевая маска"
 
-#: netstuff.c:198
+#: netstuff.c:237
+msgid "Gateway"
+msgstr ""
+
+#: netstuff.c:247
 msgid "DHCP hostname"
 msgstr "Имя хоста DHCP"
 
-#: netstuff.c:396 netstuff.c:709
+#: netstuff.c:446 netstuff.c:737
 msgid "Unset"
 msgstr "Не установлено"
 
-#: netstuff.c:669
+#: netstuff.c:697
 #, c-format
 msgid "Please choose a networkcard for the following interface - %s."
 msgstr "Пожалуйста, выберете сетевую карту для следующего интерфейса - %s."
 
-#: netstuff.c:672
+#: netstuff.c:700
 msgid "Extended Network Menu"
 msgstr "Расширенное сетевое меню"
 
-#: netstuff.c:673 networking.c:520
+#: netstuff.c:701 networking.c:493
 msgid "Select"
 msgstr "Выберите"
 
-#: netstuff.c:673
+#: netstuff.c:701
 msgid "Identify"
 msgstr "Идентифицировать"
 
-#: netstuff.c:678
+#: netstuff.c:706
 msgid "Device Identification"
 msgstr "Определение устройства"
 
-#: netstuff.c:678
+#: netstuff.c:706
 msgid "The lights on the selected port should flash now for 10 seconds..."
 msgstr "Лампочка на выбранном порту будет светить на протяжении 10 секкунд..."
 
-#: netstuff.c:679
+#: netstuff.c:707
 msgid "Identification is not supported by this interface."
 msgstr "Идентификация не доступна на данном интерфейсе"
 
-#: netstuff.c:691
+#: netstuff.c:719
 msgid "There are no unassigned interfaces on your system."
 msgstr "Не осталось ненастроенных интерфейсов в вашей системе."
 
-#: netstuff.c:732
+#: netstuff.c:760
 #, c-format
 msgid "Do you really want to remove the assigned %s interface?"
 msgstr "Вы действительно хотите удалить назначенный %s интерфейс?"
 
-#: netstuff.c:755
+#: netstuff.c:783
 msgid "Select network driver"
 msgstr "Выберите сетевой драйвер"
 
-#: netstuff.c:755
+#: netstuff.c:783
 msgid "Set additional module parameters"
 msgstr "Указать дополнительные параметры модуля."
 
-#: netstuff.c:762
+#: netstuff.c:790
 msgid "Loading module..."
 msgstr "Модуль загружается..."
 
-#: netstuff.c:777
+#: netstuff.c:805
 msgid "Unable to load driver module."
 msgstr "Невозможно загрузить драйвер модуля."
 
-#: netstuff.c:780
+#: netstuff.c:808
 msgid "Module name cannot be blank."
 msgstr "Имя модуля не может быть пустым."
 
-#: networking.c:110
+#: networking.c:100
 msgid "Stopping network..."
 msgstr "Остановка сети.."
 
-#: networking.c:115
+#: networking.c:105
 msgid "Restarting network..."
 msgstr "Перезапуск сети..."
 
-#: networking.c:146
-msgid "No GREEN interface assigned."
-msgstr "Не назначен ЗЕЛЁНЫЙ интерфейс."
-
-#: networking.c:152
-msgid "Missing an IP address on GREEN."
-msgstr "Не назначен адрес на GREEN интерфейсе"
-
-#: networking.c:163
+#: networking.c:135 networking.c:156 networking.c:176 networking.c:196
 msgid "Error"
 msgstr "Ошибка"
 
-#: networking.c:163
+#: networking.c:135 networking.c:156 networking.c:176 networking.c:196
 msgid "Ignore"
 msgstr "Игнорировать"
 
-#: networking.c:164
+#: networking.c:136
+msgid "No GREEN interface assigned."
+msgstr "Не назначен ЗЕЛЁНЫЙ интерфейс."
+
+#: networking.c:145
+msgid "Missing an IP address on GREEN."
+msgstr "Не назначен адрес на GREEN интерфейсе"
+
+#: networking.c:157
 msgid "No RED interface assigned."
 msgstr "Не указан КРАСНЫЙ интерфейс."
 
-#: networking.c:173
+#: networking.c:166
 msgid "Missing an IP address on RED."
 msgstr "Не назначен адрес на RED интерфейсе"
 
-#: networking.c:183
+#: networking.c:177
 msgid "No ORANGE interface assigned."
 msgstr "Не указан ОРАНЖЕВЫЙ интерфейс."
 
-#: networking.c:189
+#: networking.c:186
 msgid "Missing an IP address on ORANGE."
 msgstr "Не назначен адрес на ORANGE интерфейсе"
 
-#: networking.c:199
+#: networking.c:197
 msgid "No BLUE interface assigned."
 msgstr "Не указан СИНИЙ интерфейс."
 
-#: networking.c:205
+#: networking.c:206
 msgid "Missing an IP address on BLUE."
 msgstr "Не назначен адрес на BLUE интерфейсе"
 
-#: networking.c:217
-msgid "Misssing DNS."
-msgstr "Отсутствует DNS."
-
-#: networking.c:224
-msgid "Missing Default Gateway."
-msgstr "Отсутствует шлюз по умолчанию."
-
-#: networking.c:237 networking.c:304
+#: networking.c:219 networking.c:285
 msgid "Network configuration type"
 msgstr "Тип конфигурации сети"
 
-#: networking.c:238 networking.c:409
+#: networking.c:220 networking.c:390
 msgid "Drivers and card assignments"
 msgstr "Назначение карт и драйверов"
 
-#: networking.c:239 networking.c:640
+#: networking.c:221 networking.c:613
 msgid "Address settings"
 msgstr "Настройки адреса"
 
-#: networking.c:240 networking.c:743
-msgid "DNS and Gateway settings"
-msgstr "Настройка DNS и Шлюза"
-
-#: networking.c:260
+#: networking.c:241
 msgid "When configuration is complete, a network restart will be required."
 msgstr "Когда конфигурация завершиться, необходимо будет перезагрузить сеть."
 
-#: networking.c:267
+#: networking.c:248
 #, c-format
 msgid ""
 "Current config: %s\n"
 "\n"
 "%s"
-msgstr "Текущая Конфигурация: %s\n\n%s"
+msgstr ""
+"Текущая Конфигурация: %s\n"
+"\n"
+"%s"
 
-#: networking.c:268
+#: networking.c:249
 msgid "Network configuration menu"
 msgstr "Меню настройки сети"
 
-#: networking.c:269 networking.c:520 networking.c:642
+#: networking.c:250 networking.c:493 networking.c:615
 msgid "Done"
 msgstr "Успешно завершено."
 
-#: networking.c:300
+#: networking.c:281
 #, c-format
-msgid ""
-"Select the network configuration for %s. The following configuration types "
-"list those interfaces which have ethernet attached. If you change this "
-"setting, a network restart will be required, and you will have to "
-"reconfigure the network driver assignments."
-msgstr "Выберете сеть для конфиругации для %s. Данный список типов подключения предназначен для ethernet. Если вы измените настройки , то сеть будет требовать перезагрузки, и вам надо будет переконфигурировать в соответсвии с сетевыми настройками."
+msgid "Select the network configuration for %s. The following configuration types list those interfaces which have ethernet attached. If you change this setting, a network restart will be required, and you will have to reconfigure the network driver assignments."
+msgstr ""
+"Выберете сеть для конфиругации для %s. Данный список типов подключения "
+"предназначен для ethernet. Если вы измените настройки , то сеть будет "
+"требовать перезагрузки, и вам надо будет переконфигурировать в соответсвии с "
+"сетевыми настройками."
 
-#: networking.c:307
+#: networking.c:288
 #, c-format
 msgid ""
 "Not enough netcards for your choice.\n"
 "\n"
 "Needed: %d - Available: %d\n"
-msgstr "Нет более доступных сетевых карт.\n\nНеобходимо: %d - Доступно: %d\n"
+msgstr ""
+"Нет более доступных сетевых карт.\n"
+"\n"
+"Необходимо: %d - Доступно: %d\n"
 
-#: networking.c:359
+#: networking.c:340
 msgid ""
 "Configure network drivers, and which interface each card is assigned to. The current configuration is as follows:\n"
 "\n"
-msgstr "Сконфигурируйте сетевые платы, и какой интерфес сопоставлен к конкрутному адаптеру. Текущая конфигурация следующая:\n\n"
+msgstr ""
+"Сконфигурируйте сетевые платы, и какой интерфес сопоставлен к конкрутному "
+"адаптеру. Текущая конфигурация следующая:\n"
+"\n"
 
-#: networking.c:408
+#: networking.c:389
 msgid "Do you wish to change these settings?"
 msgstr "Вы уверены что хотите изменить эти настройки?"
 
-#: networking.c:447
-msgid "Restarting non-local network..."
-msgstr "Перезапуск внешней сети"
-
-#: networking.c:464
+#: networking.c:437
 msgid ""
 "Please choose the interface you wish to change.\n"
 "\n"
 msgstr "Выберете интерфейс для реконфигурации.\n"
 
-#: networking.c:519
+#: networking.c:492
 msgid "Assigned Cards"
 msgstr "Назначение сетевых карт"
 
-#: networking.c:520
+#: networking.c:493
 msgid "Remove"
 msgstr "Удалить"
 
-#: networking.c:556 networking.c:649
+#: networking.c:529 networking.c:622
 #, c-format
-msgid ""
-"If you change this IP address, and you are logged in remotely, your "
-"connection to the %s machine will be broken, and you will have to reconnect "
-"on the new IP. This is a risky operation, and should only be attempted if "
-"you have physical access to the machine, should something go wrong."
-msgstr "Если вы измените данный IP адресс, и вы подключены удалённо, ваше соединение с  %s компьютером будет разорвано , и вы должны подключитсья по новому адресу IP. Это не безопасная операция и выдолжны иметь возмонжость подключитсья к машине визически если что-то пойдет не так."
+msgid "If you change this IP address, and you are logged in remotely, your connection to the %s machine will be broken, and you will have to reconnect on the new IP. This is a risky operation, and should only be attempted if you have physical access to the machine, should something go wrong."
+msgstr ""
+"Если вы измените данный IP адресс, и вы подключены удалённо, ваше соединение "
+"с  %s компьютером будет разорвано , и вы должны подключитсья по новому "
+"адресу IP. Это не безопасная операция и выдолжны иметь возмонжость "
+"подключитсья к машине визически если что-то пойдет не так."
 
-#: networking.c:641
+#: networking.c:614
 msgid "Select the interface you wish to reconfigure."
 msgstr "Выберете интерфейс для реконфигурации"
 
-#: networking.c:729
-msgid "Default gateway:"
-msgstr "Шлюз по умолчанию:"
-
-#: networking.c:744
-msgid ""
-"Enter the DNS and gateway information. These settings are used only with "
-"Static IP (and DHCP if DNS set) on the RED interface."
-msgstr "Введите адреса DNS и шлюза. Эти настройки будут применены только для Static IP(или DHCP если DNS настроен) на интерфейсе RED."
-
-#: networking.c:773
-msgid "Default gateway"
-msgstr "Шлюз по умолчанию"
-
-#: networking.c:780
-msgid "Secondary DNS specified without a Primary DNS"
-msgstr "Вторичный DNS назначен без назначения первичного DNS"
-
 #: passwords.c:33
-msgid ""
-"Enter the 'root' user password. Login as this user for commandline access."
-msgstr "Введите пароль для пользователя 'root'. Этот пользователь используется для доступа к консоли."
+msgid "Enter the 'root' user password. Login as this user for commandline access."
+msgstr ""
+"Введите пароль для пользователя 'root'. Этот пользователь используется для "
+"доступа к консоли."
 
 #: passwords.c:38 passwords.c:61
 msgid "Setting password"
@@ -549,10 +509,10 @@ msgstr "Проблема с указанием пароля  для пользо
 
 #: passwords.c:53
 #, c-format
-msgid ""
-"Enter %s 'admin' user password. This is the user to use for logging into the"
-" %s web administration pages."
-msgstr "Введите пароль для пользователя %s 'admin'. Этот пользователь используется для администрирования через %s web."
+msgid "Enter %s 'admin' user password. This is the user to use for logging into the %s web administration pages."
+msgstr ""
+"Введите пароль для пользователя %s 'admin'. Этот пользователь используется "
+"для администрирования через %s web."
 
 #: passwords.c:60
 #, c-format

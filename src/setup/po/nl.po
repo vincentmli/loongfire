@@ -1,22 +1,24 @@
 # SOME DESCRIPTIVE TITLE.
 # Copyright (C) YEAR The IPFire Project (www.ipfire.org)
 # This file is distributed under the same license as the PACKAGE package.
-# 
+#
 # Translators:
 # Jacques Hylkema <j.hylkema@intronics.nl>, 2015
 msgid ""
 msgstr ""
 "Project-Id-Version: IPFire Project\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2014-08-21 15:12+0000\n"
-"PO-Revision-Date: 2017-09-20 09:45+0000\n"
-"Last-Translator: Jacques Hylkema <j.hylkema@intronics.nl>\n"
-"Language-Team: Dutch (http://www.transifex.com/mstremer/ipfire/language/nl/)\n"
+"POT-Creation-Date: 2026-10-06 16:28+0000\n"
+"PO-Revision-Date: 2026-10-07 08:58+0000\n"
+"Last-Translator: Anonymous <noreply@weblate.org>\n"
+"Language-Team: Dutch <https://translate.ipfire.org/projects/ipfire-2/setup/"
+"nl/>\n"
+"Language: nl\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Language: nl\n"
-"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+"X-Generator: Weblate 2026.9.1\n"
 
 #: dhcp.c:50
 msgid "Start address:"
@@ -26,11 +28,11 @@ msgstr "Start adres:"
 msgid "End address:"
 msgstr "Eind adres:"
 
-#: dhcp.c:52 networking.c:717
+#: dhcp.c:52
 msgid "Primary DNS:"
 msgstr "Primaire DNS:"
 
-#: dhcp.c:53 networking.c:723
+#: dhcp.c:53
 msgid "Secondary DNS:"
 msgstr "Secundaire DNS:"
 
@@ -47,10 +49,9 @@ msgid "Domain name suffix:"
 msgstr "Domein naam achtervoegsel:"
 
 #: dhcp.c:86 dhcp.c:93 dhcp.c:101 domainname.c:34 hostname.c:37 keymap.c:70
-#: misc.c:40 misc.c:52 netstuff.c:377 netstuff.c:566 netstuff.c:704
-#: networking.c:134 networking.c:255 networking.c:291 networking.c:346
-#: networking.c:442 networking.c:552 networking.c:603 networking.c:610
-#: networking.c:713 timezone.c:63
+#: misc.c:33 netstuff.c:427 netstuff.c:594 netstuff.c:732 networking.c:123
+#: networking.c:236 networking.c:272 networking.c:327 networking.c:418
+#: networking.c:525 networking.c:576 networking.c:583 timezone.c:63
 msgid "Unable to open settings file"
 msgstr "Kon instellingen bestand niet openen"
 
@@ -66,18 +67,18 @@ msgstr "Configureer de DHCP server door de instellingen in te voeren."
 msgid "Enabled"
 msgstr "Ingeschakeld"
 
-#: dhcp.c:142 domainname.c:43 hostname.c:47 keymap.c:86 main.c:99 main.c:172
-#: main.c:174 netstuff.c:157 netstuff.c:733 netstuff.c:756 networking.c:163
-#: networking.c:269 networking.c:305 networking.c:409 networking.c:560
-#: networking.c:642 networking.c:653 networking.c:746 passwords.c:89
-#: timezone.c:78
+#: dhcp.c:142 domainname.c:43 hostname.c:47 keymap.c:86 main.c:102 main.c:169
+#: main.c:171 netstuff.c:199 netstuff.c:761 netstuff.c:784 networking.c:135
+#: networking.c:156 networking.c:176 networking.c:196 networking.c:250
+#: networking.c:286 networking.c:390 networking.c:533 networking.c:615
+#: networking.c:626 passwords.c:89 timezone.c:78
 msgid "OK"
 msgstr "Oke"
 
-#: dhcp.c:143 domainname.c:43 hostname.c:47 keymap.c:86 netstuff.c:158
-#: netstuff.c:673 netstuff.c:733 netstuff.c:756 networking.c:305
-#: networking.c:410 networking.c:560 networking.c:653 networking.c:746
-#: passwords.c:89 timezone.c:78
+#: dhcp.c:143 domainname.c:43 hostname.c:47 keymap.c:86 netstuff.c:200
+#: netstuff.c:701 netstuff.c:761 netstuff.c:784 networking.c:286
+#: networking.c:391 networking.c:533 networking.c:626 passwords.c:89
+#: timezone.c:78
 msgid "Cancel"
 msgstr "Annuleren"
 
@@ -85,7 +86,9 @@ msgstr "Annuleren"
 msgid ""
 "The following fields are invalid:\n"
 "\n"
-msgstr "De volgende velden zijn ongeldig:\n\n"
+msgstr ""
+"De volgende velden zijn ongeldig:\n"
+"\n"
 
 #: dhcp.c:159
 msgid "Start address"
@@ -95,11 +98,11 @@ msgstr "Start adres"
 msgid "End address"
 msgstr "Eind adres"
 
-#: dhcp.c:173 networking.c:755
+#: dhcp.c:173
 msgid "Primary DNS"
 msgstr "Primaire DNS"
 
-#: dhcp.c:182 networking.c:764
+#: dhcp.c:182
 msgid "Secondary DNS"
 msgstr "Secundaire DNS"
 
@@ -111,7 +114,7 @@ msgstr "Standaard lease tijd"
 msgid "Max. lease time"
 msgstr "Maximum lease tijd"
 
-#: domainname.c:42 main.c:70
+#: domainname.c:42 main.c:74
 msgid "Domain name"
 msgstr "Domein naam"
 
@@ -129,9 +132,11 @@ msgstr "Domein naam kan geen spaties bevatten."
 
 #: domainname.c:53
 msgid "Domain name may only contain letters, numbers, hyphens and periods."
-msgstr "Domein naam mag uitsluitend letters, nummers, koppeltekens en punten bevatten."
+msgstr ""
+"Domein naam mag uitsluitend letters, nummers, koppeltekens en punten "
+"bevatten."
 
-#: hostname.c:46 main.c:69
+#: hostname.c:46 main.c:73
 msgid "Hostname"
 msgstr "hostnaam"
 
@@ -151,7 +156,7 @@ msgstr "Hostnaam kan geen spaties bevatten."
 msgid "Hostname may only contain letters, numbers and hyphens."
 msgstr " Hostnaam mag uitsluitend letters, nummers en koppeltekens bevatten."
 
-#: keymap.c:84 main.c:67
+#: keymap.c:84 main.c:71
 msgid "Keyboard mapping"
 msgstr "Toetsenbord indeling"
 
@@ -159,377 +164,337 @@ msgstr "Toetsenbord indeling"
 msgid "Choose the type of keyboard you are using from the list below."
 msgstr "Kies het toetsenbord type dat je gebruikt uit onderstaande lijst."
 
-#: main.c:68 timezone.c:77
+#: main.c:72 timezone.c:77
 msgid "Timezone"
 msgstr "Tijdzone"
 
-#: main.c:71 networking.c:110 networking.c:115 networking.c:447
+#: main.c:75 networking.c:100 networking.c:105
 msgid "Networking"
 msgstr "Netwerken"
 
-#: main.c:72 misc.c:147
-msgid "ISDN"
-msgstr "ISDN"
-
-#: main.c:73
+#: main.c:76
 msgid "'root' password"
 msgstr "'root' wachtwoord"
 
-#: main.c:74
+#: main.c:77
 msgid "'admin' password"
 msgstr "'admin' wachtwoord"
 
-#: main.c:90
+#: main.c:93
 msgid "              <Tab>/<Alt-Tab> between elements   |  <Space> selects"
 msgstr "<Tab>/<Alt-Tab> tussen onderdelen | <Space> selecteer"
 
-#: main.c:97
+#: main.c:100
 msgid "Section menu"
 msgstr "Sectie menu"
 
-#: main.c:98
+#: main.c:101
 msgid "Select the item you wish to configure."
 msgstr "Selecteer het onderdeel dat je wil configureren."
 
-#: main.c:99
+#: main.c:102
 msgid "Quit"
 msgstr "Stoppen"
 
-#: main.c:172
+#: main.c:169
 msgid "Setup is complete."
 msgstr "Installatie is gereed."
 
-#: main.c:174 netstuff.c:733 networking.c:560 networking.c:653
+#: main.c:171 netstuff.c:761 networking.c:533 networking.c:626
 msgid "Warning"
 msgstr "Waarschuwing"
 
-#: main.c:175
-msgid ""
-"Initial setup was not entirely complete. You must ensure that Setup is "
-"properly finished by running setup again at the shell."
-msgstr "Initiële configuratie was niet voltooid. Je moet ervoor zorgen dat de installatie wordt voltooid door 'setup' opnieuw uit te voeren vanaf de shell."
+#: main.c:172
+msgid "Initial setup was not entirely complete. You must ensure that Setup is properly finished by running setup again at the shell."
+msgstr ""
+"Initiële configuratie was niet voltooid. Je moet ervoor zorgen dat de "
+"installatie wordt voltooid door 'setup' opnieuw uit te voeren vanaf de shell."
 
-#: misc.c:62
-#, c-format
-msgid "Unable to write %s/main/hostname.conf"
-msgstr "Kon %s/main/hostname.conf niet wegschrijven"
-
-#: misc.c:71
-msgid "Unable to open main hosts file."
-msgstr "Kon het hosts bestand niet openen."
-
-#: misc.c:76
-msgid "Unable to write /etc/hosts."
-msgstr "Kon /etc/hosts niet wegschrijven."
-
-#: misc.c:117
-msgid "Unable to write /etc/hosts.deny."
-msgstr "Kon /etc/hosts.deny niet wegschrijven."
-
-#: misc.c:125
-msgid "Unable to write /etc/hosts.allow."
-msgstr "Kon /etc/hosts.allow niet wegschrijven."
-
-#: misc.c:136
+#: misc.c:44
 msgid "Unable to set hostname."
 msgstr "Kon de hostnaam niet instellen."
 
-#: misc.c:147
-msgid "Scanning and configuring ISDN devices."
-msgstr "Scannen en configureren van ISDN apparaten."
-
-#: misc.c:148
-msgid "Unable to scan for ISDN devices."
-msgstr "Kon ISDN apparaten niet scannen."
-
-#: netstuff.c:86
+#: netstuff.c:97
 #, c-format
 msgid "Interface - %s"
 msgstr "Interface - %s"
 
-#: netstuff.c:91
+#: netstuff.c:102
 #, c-format
 msgid "Enter the IP address information for the %s interface."
 msgstr "Voer de IP adres gegevens in voor de %s interface."
 
-#: netstuff.c:103
+#: netstuff.c:123
 msgid "Static"
 msgstr "Statisch"
 
-#: netstuff.c:104
+#: netstuff.c:124
 msgid "DHCP"
 msgstr "DHCP"
 
-#: netstuff.c:105
+#: netstuff.c:125
 msgid "PPP DIALUP (PPPoE, modem, ATM ...)"
 msgstr "PPP DIALUP (PPPoE, modem, ATM ...)"
 
-#: netstuff.c:113
+#: netstuff.c:133
 msgid "DHCP Hostname:"
 msgstr "DHCP Hostnaam:"
 
-#: netstuff.c:115
+#: netstuff.c:135
 msgid "Force DHCP MTU:"
 msgstr "Forceer DHCP MTU:"
 
-#: netstuff.c:134
+#: netstuff.c:137
+msgid "Rapid Commit:"
+msgstr ""
+
+#: netstuff.c:161
 msgid "IP address:"
 msgstr "IP adres:"
 
-#: netstuff.c:146
+#: netstuff.c:173
 msgid "Network mask:"
 msgstr "Netwerk masker:"
 
-#: netstuff.c:173 networking.c:749
+#: netstuff.c:187
+msgid "Gateway:"
+msgstr ""
+
+#: netstuff.c:215
 msgid "The following fields are invalid:"
 msgstr "De volgende velden zijn ongeldig:"
 
-#: netstuff.c:183
+#: netstuff.c:225
 msgid "IP address"
 msgstr "IP adres"
 
-#: netstuff.c:189
+#: netstuff.c:231
 msgid "Network mask"
 msgstr "Netwerk masker"
 
-#: netstuff.c:198
+#: netstuff.c:237
+msgid "Gateway"
+msgstr ""
+
+#: netstuff.c:247
 msgid "DHCP hostname"
 msgstr "DHCP hostnaam"
 
-#: netstuff.c:396 netstuff.c:709
+#: netstuff.c:446 netstuff.c:737
 msgid "Unset"
 msgstr "Niet ingesteld"
 
-#: netstuff.c:669
+#: netstuff.c:697
 #, c-format
 msgid "Please choose a networkcard for the following interface - %s."
 msgstr "Kies een netwerkkaart voor de volgende interface - %s."
 
-#: netstuff.c:672
+#: netstuff.c:700
 msgid "Extended Network Menu"
 msgstr "Uitgebreid Netwerk Menu"
 
-#: netstuff.c:673 networking.c:520
+#: netstuff.c:701 networking.c:493
 msgid "Select"
 msgstr "Selecteer"
 
-#: netstuff.c:673
+#: netstuff.c:701
 msgid "Identify"
 msgstr "Identificeer"
 
-#: netstuff.c:678
+#: netstuff.c:706
 msgid "Device Identification"
 msgstr "Apparaat identificatie"
 
-#: netstuff.c:678
+#: netstuff.c:706
 msgid "The lights on the selected port should flash now for 10 seconds..."
-msgstr "De lampjes op de geselecteerde netwerkkaart zouden nu 10 seconden moeten flikkeren..."
+msgstr ""
+"De lampjes op de geselecteerde netwerkkaart zouden nu 10 seconden moeten "
+"flikkeren..."
 
-#: netstuff.c:679
+#: netstuff.c:707
 msgid "Identification is not supported by this interface."
 msgstr "Identificatie wordt niet ondersteund door deze netwerkkaart."
 
-#: netstuff.c:691
+#: netstuff.c:719
 msgid "There are no unassigned interfaces on your system."
 msgstr "Er zijn geen niet-toegewezen netwerkkaarten in je systeem"
 
-#: netstuff.c:732
+#: netstuff.c:760
 #, c-format
 msgid "Do you really want to remove the assigned %s interface?"
 msgstr "Wil je de toegewezen %s interface echt verwijderen?"
 
-#: netstuff.c:755
+#: netstuff.c:783
 msgid "Select network driver"
 msgstr "Selecteer netwerk stuurprogramma"
 
-#: netstuff.c:755
+#: netstuff.c:783
 msgid "Set additional module parameters"
 msgstr "Stel additionele module parameters in"
 
-#: netstuff.c:762
+#: netstuff.c:790
 msgid "Loading module..."
 msgstr "Bezig met laden van module..."
 
-#: netstuff.c:777
+#: netstuff.c:805
 msgid "Unable to load driver module."
 msgstr "Kan driver module niet laden."
 
-#: netstuff.c:780
+#: netstuff.c:808
 msgid "Module name cannot be blank."
 msgstr "Module naam mag niet leeg zijn."
 
-#: networking.c:110
+#: networking.c:100
 msgid "Stopping network..."
 msgstr "Bezig met stoppen van netwerk..."
 
-#: networking.c:115
+#: networking.c:105
 msgid "Restarting network..."
 msgstr "Bezig met herstarten van netwerk..."
 
-#: networking.c:146
-msgid "No GREEN interface assigned."
-msgstr "Geen GROENE interface toegewezen."
-
-#: networking.c:152
-msgid "Missing an IP address on GREEN."
-msgstr "Geen IP adres toegewezen aan GROEN."
-
-#: networking.c:163
+#: networking.c:135 networking.c:156 networking.c:176 networking.c:196
 msgid "Error"
 msgstr "Fout"
 
-#: networking.c:163
+#: networking.c:135 networking.c:156 networking.c:176 networking.c:196
 msgid "Ignore"
 msgstr "Negeer"
 
-#: networking.c:164
+#: networking.c:136
+msgid "No GREEN interface assigned."
+msgstr "Geen GROENE interface toegewezen."
+
+#: networking.c:145
+msgid "Missing an IP address on GREEN."
+msgstr "Geen IP adres toegewezen aan GROEN."
+
+#: networking.c:157
 msgid "No RED interface assigned."
 msgstr "Geen RODE interface toegewezen."
 
-#: networking.c:173
+#: networking.c:166
 msgid "Missing an IP address on RED."
 msgstr "Geen IP adres toegewezen aan ROOD."
 
-#: networking.c:183
+#: networking.c:177
 msgid "No ORANGE interface assigned."
 msgstr "Geen ORANJE interface toegewezen."
 
-#: networking.c:189
+#: networking.c:186
 msgid "Missing an IP address on ORANGE."
 msgstr "Geen IP adres toegewezen aan ORANJE"
 
-#: networking.c:199
+#: networking.c:197
 msgid "No BLUE interface assigned."
 msgstr "Geen BLAUWE interface toegewezen."
 
-#: networking.c:205
+#: networking.c:206
 msgid "Missing an IP address on BLUE."
 msgstr "Geen IP adres toegewezen aan BLAUW."
 
-#: networking.c:217
-msgid "Misssing DNS."
-msgstr "DNS gegevens ontbreken."
-
-#: networking.c:224
-msgid "Missing Default Gateway."
-msgstr "Standaard gateway ontbreekt."
-
-#: networking.c:237 networking.c:304
+#: networking.c:219 networking.c:285
 msgid "Network configuration type"
 msgstr "Netwerk configuratie type"
 
-#: networking.c:238 networking.c:409
+#: networking.c:220 networking.c:390
 msgid "Drivers and card assignments"
 msgstr "Drivers en kaart toewijzingen"
 
-#: networking.c:239 networking.c:640
+#: networking.c:221 networking.c:613
 msgid "Address settings"
 msgstr "Adres instellingen"
 
-#: networking.c:240 networking.c:743
-msgid "DNS and Gateway settings"
-msgstr "DNS en Gateway instellingen"
-
-#: networking.c:260
+#: networking.c:241
 msgid "When configuration is complete, a network restart will be required."
 msgstr "Nadat de configuratie is voltooid, moet het netwerk worden herstart."
 
-#: networking.c:267
+#: networking.c:248
 #, c-format
 msgid ""
 "Current config: %s\n"
 "\n"
 "%s"
-msgstr "Huidige configuratie: %s\n\n%s"
+msgstr ""
+"Huidige configuratie: %s\n"
+"\n"
+"%s"
 
-#: networking.c:268
+#: networking.c:249
 msgid "Network configuration menu"
 msgstr "Netwerk configuratie menu"
 
-#: networking.c:269 networking.c:520 networking.c:642
+#: networking.c:250 networking.c:493 networking.c:615
 msgid "Done"
 msgstr "Gereed"
 
-#: networking.c:300
+#: networking.c:281
 #, c-format
-msgid ""
-"Select the network configuration for %s. The following configuration types "
-"list those interfaces which have ethernet attached. If you change this "
-"setting, a network restart will be required, and you will have to "
-"reconfigure the network driver assignments."
-msgstr "Selecteer de netwerk configuratie voor %s. De volgende configuratie types laten alleen de netwerkkaarten zien die op ethernet zijn aangesloten. Als je dit wijzigt, moet het netwerk worden herstart en moet je de netwerk driver toewijzingen opnieuw configureren."
+msgid "Select the network configuration for %s. The following configuration types list those interfaces which have ethernet attached. If you change this setting, a network restart will be required, and you will have to reconfigure the network driver assignments."
+msgstr ""
+"Selecteer de netwerk configuratie voor %s. De volgende configuratie types "
+"laten alleen de netwerkkaarten zien die op ethernet zijn aangesloten. Als je "
+"dit wijzigt, moet het netwerk worden herstart en moet je de netwerk driver "
+"toewijzingen opnieuw configureren."
 
-#: networking.c:307
+#: networking.c:288
 #, c-format
 msgid ""
 "Not enough netcards for your choice.\n"
 "\n"
 "Needed: %d - Available: %d\n"
-msgstr "Er zijn onvoldoende netwerkkaarten aanwezig voor je keuze.\n\nBenodigd: %d - Beschikbaar: %d\n"
+msgstr ""
+"Er zijn onvoldoende netwerkkaarten aanwezig voor je keuze.\n"
+"\n"
+"Benodigd: %d - Beschikbaar: %d\n"
 
-#: networking.c:359
+#: networking.c:340
 msgid ""
 "Configure network drivers, and which interface each card is assigned to. The current configuration is as follows:\n"
 "\n"
-msgstr "Configureer netwerk drivers, en welke netwerkkaart aan welke interface is toegewezen. De huidige configuratie is het volgende:\n\n"
+msgstr ""
+"Configureer netwerk drivers, en welke netwerkkaart aan welke interface is "
+"toegewezen. De huidige configuratie is het volgende:\n"
+"\n"
 
-#: networking.c:408
+#: networking.c:389
 msgid "Do you wish to change these settings?"
 msgstr "Wil je deze instellingen wijzigen?"
 
-#: networking.c:447
-msgid "Restarting non-local network..."
-msgstr "Bezig met herstarten van het niet-lokale netwerk..."
-
-#: networking.c:464
+#: networking.c:437
 msgid ""
 "Please choose the interface you wish to change.\n"
 "\n"
-msgstr "Kies de interface die je wil wijzigen.\n\n"
+msgstr ""
+"Kies de interface die je wil wijzigen.\n"
+"\n"
 
-#: networking.c:519
+#: networking.c:492
 msgid "Assigned Cards"
 msgstr "Toegewezen kaarten"
 
-#: networking.c:520
+#: networking.c:493
 msgid "Remove"
 msgstr "Verwijder"
 
-#: networking.c:556 networking.c:649
+#: networking.c:529 networking.c:622
 #, c-format
-msgid ""
-"If you change this IP address, and you are logged in remotely, your "
-"connection to the %s machine will be broken, and you will have to reconnect "
-"on the new IP. This is a risky operation, and should only be attempted if "
-"you have physical access to the machine, should something go wrong."
-msgstr "Als je dit IP adres wijzigt en je bent op afstand ingelogd, dan zal je connectie naar de %s machine worden onderbroken en moet je opnieuw inloggen op het nieuwe IP adres. Dit is een risicovolle operatie die alleen zou moeten worden uitgevoerd als je fysieke toegang tot de machine hebt, mocht er iets misgaan."
+msgid "If you change this IP address, and you are logged in remotely, your connection to the %s machine will be broken, and you will have to reconnect on the new IP. This is a risky operation, and should only be attempted if you have physical access to the machine, should something go wrong."
+msgstr ""
+"Als je dit IP adres wijzigt en je bent op afstand ingelogd, dan zal je "
+"connectie naar de %s machine worden onderbroken en moet je opnieuw inloggen "
+"op het nieuwe IP adres. Dit is een risicovolle operatie die alleen zou "
+"moeten worden uitgevoerd als je fysieke toegang tot de machine hebt, mocht "
+"er iets misgaan."
 
-#: networking.c:641
+#: networking.c:614
 msgid "Select the interface you wish to reconfigure."
 msgstr "Selecteer de interface die je wil herconfigureren."
 
-#: networking.c:729
-msgid "Default gateway:"
-msgstr "Standaard gateway:"
-
-#: networking.c:744
-msgid ""
-"Enter the DNS and gateway information. These settings are used only with "
-"Static IP (and DHCP if DNS set) on the RED interface."
-msgstr "Voer de DNS en gatway informatie in. Deze instellingen worden alleen gebruikt indien een statisch IP adres (en DHCP indien DNS is ingesteld) voor de RODE interface is ingesteld."
-
-#: networking.c:773
-msgid "Default gateway"
-msgstr "Standaard gateway"
-
-#: networking.c:780
-msgid "Secondary DNS specified without a Primary DNS"
-msgstr "Er is een secundaire DNS ingesteld zonder dat een primaire DNS is ingesteld"
-
 #: passwords.c:33
-msgid ""
-"Enter the 'root' user password. Login as this user for commandline access."
-msgstr "Voer het 'root' wachtwoord in. Log als deze gebruiker in voor commando regel toegang."
+msgid "Enter the 'root' user password. Login as this user for commandline access."
+msgstr ""
+"Voer het 'root' wachtwoord in. Log als deze gebruiker in voor commando regel "
+"toegang."
 
 #: passwords.c:38 passwords.c:61
 msgid "Setting password"
@@ -545,10 +510,10 @@ msgstr "Probleem bij instellen van 'root' wachtwoord."
 
 #: passwords.c:53
 #, c-format
-msgid ""
-"Enter %s 'admin' user password. This is the user to use for logging into the"
-" %s web administration pages."
-msgstr "Voer het %s 'admin' gebruiker wachtwoord in. Dit is de gebruiker om mee in te loggen op de %s web administratie interface."
+msgid "Enter %s 'admin' user password. This is the user to use for logging into the %s web administration pages."
+msgstr ""
+"Voer het %s 'admin' gebruiker wachtwoord in. Dit is de gebruiker om mee in "
+"te loggen op de %s web administratie interface."
 
 #: passwords.c:60
 #, c-format

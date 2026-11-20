@@ -1,7 +1,7 @@
 # SOME DESCRIPTIVE TITLE.
 # Copyright (C) YEAR The IPFire Project (www.ipfire.org)
 # This file is distributed under the same license as the PACKAGE package.
-# 
+#
 # Translators:
 # Michael Tremer <michael.tremer@ipfire.org>, 2014
 # Stefan Schantl <stefan.schantl@ipfire.org>, 2014
@@ -10,15 +10,17 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IPFire Project\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2014-08-21 15:12+0000\n"
-"PO-Revision-Date: 2017-09-20 09:45+0000\n"
-"Last-Translator: Sun Tiger\n"
-"Language-Team: German (http://www.transifex.com/mstremer/ipfire/language/de/)\n"
+"POT-Creation-Date: 2026-10-06 16:28+0000\n"
+"PO-Revision-Date: 2026-10-07 08:58+0000\n"
+"Last-Translator: Bernhard Bitsch <bernhard.bitsch@ipfire.org>\n"
+"Language-Team: German <https://translate.ipfire.org/projects/ipfire-2/setup/"
+"de/>\n"
+"Language: de\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Language: de\n"
-"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+"X-Generator: Weblate 2026.9.1\n"
 
 #: dhcp.c:50
 msgid "Start address:"
@@ -28,31 +30,32 @@ msgstr "Startadresse:"
 msgid "End address:"
 msgstr "Endadresse:"
 
-#: dhcp.c:52 networking.c:717
+#: dhcp.c:52
 msgid "Primary DNS:"
 msgstr "Primärer DNS:"
 
-#: dhcp.c:53 networking.c:723
+#: dhcp.c:53
 msgid "Secondary DNS:"
 msgstr "Sekundärer DNS:"
 
 #: dhcp.c:54
 msgid "Default lease (mins):"
-msgstr "Vorgegebene Gültigkeitsdauer (min):"
+msgstr "Standard-Gültigkeitsdauer (min):"
 
 #: dhcp.c:55
 msgid "Max lease (mins):"
 msgstr "Maximale Gültigkeitsdauer (min):"
 
 #: dhcp.c:56
+#, fuzzy
 msgid "Domain name suffix:"
 msgstr "Domänenname:"
 
 #: dhcp.c:86 dhcp.c:93 dhcp.c:101 domainname.c:34 hostname.c:37 keymap.c:70
-#: misc.c:40 misc.c:52 netstuff.c:377 netstuff.c:566 netstuff.c:704
-#: networking.c:134 networking.c:255 networking.c:291 networking.c:346
-#: networking.c:442 networking.c:552 networking.c:603 networking.c:610
-#: networking.c:713 timezone.c:63
+#: misc.c:33 netstuff.c:427 netstuff.c:594 netstuff.c:732 networking.c:123
+#: networking.c:236 networking.c:272 networking.c:327 networking.c:418
+#: networking.c:525 networking.c:576 networking.c:583 timezone.c:63
+#, fuzzy
 msgid "Unable to open settings file"
 msgstr "Einstellungs-Datei konnte nicht geöffnet werden"
 
@@ -62,24 +65,24 @@ msgstr "DHCP-Serverkonfiguration"
 
 #: dhcp.c:116
 msgid "Configure the DHCP server by entering the settings information."
-msgstr "Konfigurieren Sie den DHCP-Server durch Eingabe der Einstellungen:"
+msgstr "Konfigurieren Sie den DHCP-Server durch Eingabe der Einstellungen."
 
 #: dhcp.c:125
 msgid "Enabled"
 msgstr "Aktiviert"
 
-#: dhcp.c:142 domainname.c:43 hostname.c:47 keymap.c:86 main.c:99 main.c:172
-#: main.c:174 netstuff.c:157 netstuff.c:733 netstuff.c:756 networking.c:163
-#: networking.c:269 networking.c:305 networking.c:409 networking.c:560
-#: networking.c:642 networking.c:653 networking.c:746 passwords.c:89
-#: timezone.c:78
+#: dhcp.c:142 domainname.c:43 hostname.c:47 keymap.c:86 main.c:102 main.c:169
+#: main.c:171 netstuff.c:199 netstuff.c:761 netstuff.c:784 networking.c:135
+#: networking.c:156 networking.c:176 networking.c:196 networking.c:250
+#: networking.c:286 networking.c:390 networking.c:533 networking.c:615
+#: networking.c:626 passwords.c:89 timezone.c:78
 msgid "OK"
 msgstr "OK"
 
-#: dhcp.c:143 domainname.c:43 hostname.c:47 keymap.c:86 netstuff.c:158
-#: netstuff.c:673 netstuff.c:733 netstuff.c:756 networking.c:305
-#: networking.c:410 networking.c:560 networking.c:653 networking.c:746
-#: passwords.c:89 timezone.c:78
+#: dhcp.c:143 domainname.c:43 hostname.c:47 keymap.c:86 netstuff.c:200
+#: netstuff.c:701 netstuff.c:761 netstuff.c:784 networking.c:286
+#: networking.c:391 networking.c:533 networking.c:626 passwords.c:89
+#: timezone.c:78
 msgid "Cancel"
 msgstr "Abbrechen"
 
@@ -87,7 +90,9 @@ msgstr "Abbrechen"
 msgid ""
 "The following fields are invalid:\n"
 "\n"
-msgstr "Die folgenden Eingaben sind ungültig:\n\n"
+msgstr ""
+"Die folgenden Eingaben sind ungültig:\n"
+"\n"
 
 #: dhcp.c:159
 msgid "Start address"
@@ -97,11 +102,11 @@ msgstr "Startadresse"
 msgid "End address"
 msgstr "Endadresse"
 
-#: dhcp.c:173 networking.c:755
+#: dhcp.c:173
 msgid "Primary DNS"
 msgstr "Primärer DNS"
 
-#: dhcp.c:182 networking.c:764
+#: dhcp.c:182
 msgid "Secondary DNS"
 msgstr "Sekundärer DNS"
 
@@ -113,7 +118,7 @@ msgstr "Vorgegebene Gültigkeitsdauer"
 msgid "Max. lease time"
 msgstr "Maximale Gültigkeitsdauer"
 
-#: domainname.c:42 main.c:70
+#: domainname.c:42 main.c:74
 msgid "Domain name"
 msgstr "Domänenname"
 
@@ -131,9 +136,11 @@ msgstr "Der Domänenname darf keine Leerzeichen enthalten."
 
 #: domainname.c:53
 msgid "Domain name may only contain letters, numbers, hyphens and periods."
-msgstr "Der Domänenname darf nur Buchstaben, Ziffern, Bindestriche oder Punkte enthalten."
+msgstr ""
+"Der Domänenname darf nur Buchstaben, Ziffern, Bindestriche oder Punkte "
+"enthalten."
 
-#: hostname.c:46 main.c:69
+#: hostname.c:46 main.c:73
 msgid "Hostname"
 msgstr "Hostname"
 
@@ -153,7 +160,7 @@ msgstr "Der Hostname darf keine Leerzeichen enthalten."
 msgid "Hostname may only contain letters, numbers and hyphens."
 msgstr "Der Hostname darf nur Buchstaben, Ziffern oder Bindestriche enthalten."
 
-#: keymap.c:84 main.c:67
+#: keymap.c:84 main.c:71
 msgid "Keyboard mapping"
 msgstr "Tastaturbelegung"
 
@@ -161,377 +168,340 @@ msgstr "Tastaturbelegung"
 msgid "Choose the type of keyboard you are using from the list below."
 msgstr "Bitte wählen Sie aus der Liste das gewünschte Tastatur-Layout aus."
 
-#: main.c:68 timezone.c:77
+#: main.c:72 timezone.c:77
 msgid "Timezone"
 msgstr "Zeitzone"
 
-#: main.c:71 networking.c:110 networking.c:115 networking.c:447
+#: main.c:75 networking.c:100 networking.c:105
 msgid "Networking"
 msgstr "Netzwerk"
 
-#: main.c:72 misc.c:147
-msgid "ISDN"
-msgstr "ISDN"
-
-#: main.c:73
+#: main.c:76
 msgid "'root' password"
 msgstr "'root'-Passwort"
 
-#: main.c:74
+#: main.c:77
 msgid "'admin' password"
 msgstr "'admin'-Passwort"
 
-#: main.c:90
+#: main.c:93
 msgid "              <Tab>/<Alt-Tab> between elements   |  <Space> selects"
-msgstr "<Tab>/<Alt-Tab> wechselt die Auswahl | <Space> wählt aus"
+msgstr "              <Tab>/<Alt-Tab> wechselt die Auswahl | <Space> wählt aus"
 
-#: main.c:97
+#: main.c:100
 msgid "Section menu"
 msgstr "Hauptmenü"
 
-#: main.c:98
+#: main.c:101
 msgid "Select the item you wish to configure."
 msgstr "Wählen Sie den Bereich aus, den Sie konfigurieren möchten."
 
-#: main.c:99
+#: main.c:102
 msgid "Quit"
 msgstr "Beenden"
 
-#: main.c:172
+#: main.c:169
 msgid "Setup is complete."
 msgstr "Das Setup ist jetzt fertiggestellt."
 
-#: main.c:174 netstuff.c:733 networking.c:560 networking.c:653
+#: main.c:171 netstuff.c:761 networking.c:533 networking.c:626
 msgid "Warning"
 msgstr "Warnung"
 
-#: main.c:175
-msgid ""
-"Initial setup was not entirely complete. You must ensure that Setup is "
-"properly finished by running setup again at the shell."
-msgstr "Das erste Setup wurde nicht vollständig durchgeführt. Sie müssen Setup vollständig beenden; dies können Sie durch Ausführen von Setup in der Shell nachholen."
+#: main.c:172
+msgid "Initial setup was not entirely complete. You must ensure that Setup is properly finished by running setup again at the shell."
+msgstr ""
+"Das erste Setup wurde nicht vollständig durchgeführt. Sie müssen Setup "
+"vollständig beenden; dies können Sie durch Ausführen von Setup in der Shell "
+"nachholen."
 
-#: misc.c:62
-#, c-format
-msgid "Unable to write %s/main/hostname.conf"
-msgstr "Schreiben von %s/main/hostname.conf fehlgeschlagen."
-
-#: misc.c:71
-msgid "Unable to open main hosts file."
-msgstr "Öffnen der primären hosts-Datei fehlgeschlagen."
-
-#: misc.c:76
-msgid "Unable to write /etc/hosts."
-msgstr "Schreiben von /etc/hosts fehlgeschlagen."
-
-#: misc.c:117
-msgid "Unable to write /etc/hosts.deny."
-msgstr "Schreiben von /etc/hosts.deny fehlgeschlagen."
-
-#: misc.c:125
-msgid "Unable to write /etc/hosts.allow."
-msgstr "Schreiben von /etc/hosts.allow fehlgeschlagen."
-
-#: misc.c:136
+#: misc.c:44
 msgid "Unable to set hostname."
 msgstr "Kann Hostnamen nicht setzen."
 
-#: misc.c:147
-msgid "Scanning and configuring ISDN devices."
-msgstr "Suche und konfiguriere ISDN Geräte."
-
-#: misc.c:148
-msgid "Unable to scan for ISDN devices."
-msgstr "Konnte ISDN Scan nicht durchführen."
-
-#: netstuff.c:86
+#: netstuff.c:97
 #, c-format
 msgid "Interface - %s"
 msgstr "Interface - %s"
 
-#: netstuff.c:91
+#: netstuff.c:102
 #, c-format
 msgid "Enter the IP address information for the %s interface."
-msgstr "Geben Sie die IP-Adressinformationen für die folgende Schnittstelle ein - %s."
+msgstr ""
+"Geben Sie die IP-Adressinformationen für die folgende Schnittstelle ein - %s."
 
-#: netstuff.c:103
+#: netstuff.c:123
 msgid "Static"
 msgstr "Statisch"
 
-#: netstuff.c:104
+#: netstuff.c:124
 msgid "DHCP"
 msgstr "DHCP"
 
-#: netstuff.c:105
+#: netstuff.c:125
 msgid "PPP DIALUP (PPPoE, modem, ATM ...)"
 msgstr "PPP-Einwahl (PPPoE, Modem, ATM...)"
 
-#: netstuff.c:113
+#: netstuff.c:133
 msgid "DHCP Hostname:"
 msgstr "DHCP-Hostname:"
 
-#: netstuff.c:115
+#: netstuff.c:135
 msgid "Force DHCP MTU:"
 msgstr "DHCP MTU erzwingen:"
 
-#: netstuff.c:134
+#: netstuff.c:137
+msgid "Rapid Commit:"
+msgstr ""
+
+#: netstuff.c:161
 msgid "IP address:"
 msgstr "IP-Adresse:"
 
-#: netstuff.c:146
+#: netstuff.c:173
 msgid "Network mask:"
 msgstr "Netzmaske:"
 
-#: netstuff.c:173 networking.c:749
+#: netstuff.c:187
+msgid "Gateway:"
+msgstr ""
+
+#: netstuff.c:215
 msgid "The following fields are invalid:"
 msgstr "Die folgenden Felder sind ungültig:"
 
-#: netstuff.c:183
+#: netstuff.c:225
 msgid "IP address"
 msgstr "IP-Adresse"
 
-#: netstuff.c:189
+#: netstuff.c:231
 msgid "Network mask"
 msgstr "Netzmaske"
 
-#: netstuff.c:198
+#: netstuff.c:237
+msgid "Gateway"
+msgstr ""
+
+#: netstuff.c:247
 msgid "DHCP hostname"
 msgstr "DHCP-Hostname"
 
-#: netstuff.c:396 netstuff.c:709
+#: netstuff.c:446 netstuff.c:737
 msgid "Unset"
 msgstr "Entfernen"
 
-#: netstuff.c:669
+#: netstuff.c:697
 #, c-format
 msgid "Please choose a networkcard for the following interface - %s."
-msgstr "Bitte wählen Sie eine Netzwerkkarte für das folgende Interface aus - %s."
+msgstr ""
+"Bitte wählen Sie eine Netzwerkkarte für das folgende Interface aus - %s."
 
-#: netstuff.c:672
+#: netstuff.c:700
 msgid "Extended Network Menu"
 msgstr "Erweitertes Netzwerkmenü"
 
-#: netstuff.c:673 networking.c:520
+#: netstuff.c:701 networking.c:493
 msgid "Select"
 msgstr "Auswählen"
 
-#: netstuff.c:673
+#: netstuff.c:701
 msgid "Identify"
 msgstr "Identifizieren"
 
-#: netstuff.c:678
+#: netstuff.c:706
 msgid "Device Identification"
 msgstr "Geräteidentifizierung"
 
-#: netstuff.c:678
+#: netstuff.c:706
 msgid "The lights on the selected port should flash now for 10 seconds..."
 msgstr "Der ausgewählte Port sollte nun für 10 Sekunden blinken..."
 
-#: netstuff.c:679
+#: netstuff.c:707
 msgid "Identification is not supported by this interface."
 msgstr "Dieser Netzwerkport unterstützt die Identifikation leider nicht."
 
-#: netstuff.c:691
+#: netstuff.c:719
 msgid "There are no unassigned interfaces on your system."
 msgstr "Keine noch nicht zugewiesenen Schnittstellen auf dem System vorhanden."
 
-#: netstuff.c:732
+#: netstuff.c:760
 #, c-format
 msgid "Do you really want to remove the assigned %s interface?"
 msgstr "Möchten Sie die ausgewählte Schnittstelle %s wirklich entfernen?"
 
-#: netstuff.c:755
+#: netstuff.c:783
 msgid "Select network driver"
-msgstr "Kann die Netzwerkkarte nicht automatisch erkennen. Geben Sie den Modulnamen und eventuelle Parameter für die Netzwerkkarte an."
+msgstr "Wählen Sie einen Netzwerktreiber"
 
-#: netstuff.c:755
+#: netstuff.c:783
 msgid "Set additional module parameters"
 msgstr "Optionale Modulparameter"
 
-#: netstuff.c:762
+#: netstuff.c:790
 msgid "Loading module..."
 msgstr "Lade Module..."
 
-#: netstuff.c:777
+#: netstuff.c:805
 msgid "Unable to load driver module."
 msgstr "Das Laden des Treibermoduls schlug fehl."
 
-#: netstuff.c:780
+#: netstuff.c:808
 msgid "Module name cannot be blank."
 msgstr "Der Modulname darf nicht leer sein."
 
-#: networking.c:110
+#: networking.c:100
 msgid "Stopping network..."
 msgstr "Stoppe Netzwerk..."
 
-#: networking.c:115
+#: networking.c:105
 msgid "Restarting network..."
 msgstr "Starte Netzwerk neu..."
 
-#: networking.c:146
-msgid "No GREEN interface assigned."
-msgstr "Keine GRÜNE Schnittstelle zugewiesen."
-
-#: networking.c:152
-msgid "Missing an IP address on GREEN."
-msgstr "Fehlende IP auf der grünen Schnittstelle!"
-
-#: networking.c:163
+#: networking.c:135 networking.c:156 networking.c:176 networking.c:196
 msgid "Error"
 msgstr "Error"
 
-#: networking.c:163
+#: networking.c:135 networking.c:156 networking.c:176 networking.c:196
 msgid "Ignore"
 msgstr "Ignorieren"
 
-#: networking.c:164
+#: networking.c:136
+msgid "No GREEN interface assigned."
+msgstr "Keine GRÜNE Schnittstelle zugewiesen."
+
+#: networking.c:145
+msgid "Missing an IP address on GREEN."
+msgstr "Fehlende IP auf der grünen Schnittstelle."
+
+#: networking.c:157
 msgid "No RED interface assigned."
 msgstr "Keine rote Schnittstelle zugewiesen."
 
-#: networking.c:173
+#: networking.c:166
 msgid "Missing an IP address on RED."
-msgstr "Fehlende IP auf der roten Schnittstelle!"
+msgstr "Fehlende IP auf der roten Schnittstelle."
 
-#: networking.c:183
+#: networking.c:177
 msgid "No ORANGE interface assigned."
 msgstr "Keine orange Schnittstelle zugewiesen."
 
-#: networking.c:189
+#: networking.c:186
 msgid "Missing an IP address on ORANGE."
-msgstr "Fehlende IP auf der orangen Schnittstelle!"
+msgstr "Fehlende IP auf der orangen Schnittstelle."
 
-#: networking.c:199
+#: networking.c:197
 msgid "No BLUE interface assigned."
 msgstr "Keine blaue Schnittstelle zugewiesen."
 
-#: networking.c:205
+#: networking.c:206
 msgid "Missing an IP address on BLUE."
-msgstr "Fehlende IP auf der blauen Schnittstelle!"
+msgstr "Fehlende IP auf der blauen Schnittstelle."
 
-#: networking.c:217
-msgid "Misssing DNS."
-msgstr "Fehlende DNS Information."
-
-#: networking.c:224
-msgid "Missing Default Gateway."
-msgstr "Fehlender Standardgateway."
-
-#: networking.c:237 networking.c:304
+#: networking.c:219 networking.c:285
 msgid "Network configuration type"
 msgstr "Typ der Netzwerkkonfiguration"
 
-#: networking.c:238 networking.c:409
+#: networking.c:220 networking.c:390
 msgid "Drivers and card assignments"
 msgstr "Netzwerkkartenzuordnungen"
 
-#: networking.c:239 networking.c:640
+#: networking.c:221 networking.c:613
 msgid "Address settings"
 msgstr "Adresseinstellungen"
 
-#: networking.c:240 networking.c:743
-msgid "DNS and Gateway settings"
-msgstr "DNS- und Gatewayeinstellungen"
-
-#: networking.c:260
+#: networking.c:241
 msgid "When configuration is complete, a network restart will be required."
-msgstr "Nach Abschluss der Konfiguration muss das Netzwerk neu gestartet werden."
+msgstr ""
+"Nach Abschluss der Konfiguration muss das Netzwerk neu gestartet werden."
 
-#: networking.c:267
+#: networking.c:248
 #, c-format
 msgid ""
 "Current config: %s\n"
 "\n"
 "%s"
-msgstr "Aktuelle Konfiguration: %s\n\n%s"
+msgstr ""
+"Aktuelle Konfiguration: %s\n"
+"\n"
+"%s"
 
-#: networking.c:268
+#: networking.c:249
 msgid "Network configuration menu"
 msgstr "Netzwerkkonfigurationsmenü"
 
-#: networking.c:269 networking.c:520 networking.c:642
+#: networking.c:250 networking.c:493 networking.c:615
 msgid "Done"
 msgstr "Fertig"
 
-#: networking.c:300
+#: networking.c:281
 #, c-format
-msgid ""
-"Select the network configuration for %s. The following configuration types "
-"list those interfaces which have ethernet attached. If you change this "
-"setting, a network restart will be required, and you will have to "
-"reconfigure the network driver assignments."
-msgstr "Wählen Sie die Netzwerkkonfiguration für %s aus. Die folgenden Konfigurationstypen listen diejenigen Schnittstellen auf, die am Ethernet angeschlossen sind. Wenn Sie diese Einstellung ändern, muss das Netzwerk neu gestartet werden und Sie müssen die Netzwerktreiber neu zuweisen."
+msgid "Select the network configuration for %s. The following configuration types list those interfaces which have ethernet attached. If you change this setting, a network restart will be required, and you will have to reconfigure the network driver assignments."
+msgstr ""
+"Wählen Sie die Netzwerkkonfiguration für %s aus. Die folgenden "
+"Konfigurationstypen listen diejenigen Schnittstellen auf, die am Ethernet "
+"angeschlossen sind. Wenn Sie diese Einstellung ändern, muss das Netzwerk neu "
+"gestartet werden und Sie müssen die Netzwerktreiber neu zuweisen."
 
-#: networking.c:307
+#: networking.c:288
 #, c-format
 msgid ""
 "Not enough netcards for your choice.\n"
 "\n"
 "Needed: %d - Available: %d\n"
-msgstr "Nicht genügend Schnittstellen für Ihre Auswahl vorhanden.\n\nBenötigt: %d - Vorhanden: %d\n"
+msgstr ""
+"Nicht genügend Schnittstellen für Ihre Auswahl vorhanden.\n"
+"\n"
+"Benötigt: %d - Vorhanden: %d\n"
 
-#: networking.c:359
+#: networking.c:340
 msgid ""
 "Configure network drivers, and which interface each card is assigned to. The current configuration is as follows:\n"
 "\n"
-msgstr "Konfigurieren Sie die Netzwerktreiber und geben Sie an, welcher Schnittstelle jede Karte zugewiesen ist. Die aktuelle Konfiguration ist wie folgt:\n\n"
+msgstr ""
+"Konfigurieren Sie die Netzwerktreiber und geben Sie an, welcher "
+"Schnittstelle jede Karte zugewiesen ist. Die aktuelle Konfiguration ist wie "
+"folgt:\n"
+"\n"
 
-#: networking.c:408
+#: networking.c:389
 msgid "Do you wish to change these settings?"
 msgstr "Möchten Sie diese Einstellungen ändern?"
 
-#: networking.c:447
-msgid "Restarting non-local network..."
-msgstr "Starte Nicht-Lokale Netzwerke neu..."
-
-#: networking.c:464
+#: networking.c:437
 msgid ""
 "Please choose the interface you wish to change.\n"
 "\n"
-msgstr "Wählen Sie die Schnittstelle aus, die Sie konfigurieren möchten.\n\n"
+msgstr ""
+"Wählen Sie die Schnittstelle aus, die Sie konfigurieren möchten.\n"
+"\n"
 
-#: networking.c:519
+#: networking.c:492
 msgid "Assigned Cards"
 msgstr "Zugewiesene Netzwerkkarten"
 
-#: networking.c:520
+#: networking.c:493
 msgid "Remove"
 msgstr "Entfernen"
 
-#: networking.c:556 networking.c:649
+#: networking.c:529 networking.c:622
 #, c-format
-msgid ""
-"If you change this IP address, and you are logged in remotely, your "
-"connection to the %s machine will be broken, and you will have to reconnect "
-"on the new IP. This is a risky operation, and should only be attempted if "
-"you have physical access to the machine, should something go wrong."
-msgstr "Wenn Sie diese IP-Adresse ändern, während Sie über den Fernwartungszugang zugreifen, wird die Verbindung zum %s-Rechner abbrechen. Sie müssen dann eine Verbindung zur neuen IP-Adresse aufbauen. Dies ist ein riskanter Vorgang, der nur versucht werden sollte, wenn Sie physikalischen Zugriff auf den Rechner haben, für den Fall, dass etwas schief geht."
+msgid "If you change this IP address, and you are logged in remotely, your connection to the %s machine will be broken, and you will have to reconnect on the new IP. This is a risky operation, and should only be attempted if you have physical access to the machine, should something go wrong."
+msgstr ""
+"Wenn Sie diese IP-Adresse ändern, während Sie über den Fernwartungszugang "
+"zugreifen, wird die Verbindung zum %s-Rechner abbrechen. Sie müssen dann "
+"eine Verbindung zur neuen IP-Adresse aufbauen. Dies ist ein riskanter "
+"Vorgang, der nur versucht werden sollte, wenn Sie physikalischen Zugriff auf "
+"den Rechner haben, für den Fall, dass etwas schief geht."
 
-#: networking.c:641
+#: networking.c:614
 msgid "Select the interface you wish to reconfigure."
 msgstr "Wählen Sie die Schnittstelle aus, die Sie neu konfigurieren möchten."
 
-#: networking.c:729
-msgid "Default gateway:"
-msgstr "Standard-Gateway:"
-
-#: networking.c:744
-msgid ""
-"Enter the DNS and gateway information. These settings are used only with "
-"Static IP (and DHCP if DNS set) on the RED interface."
-msgstr "Geben Sie die DNS- und Gateway-Informationen ein. Diese Einstellungen werden nur bei einer statischen IP an der ROTEN Schnittstelle benutzt (und DHCP, falls DNS eingetragen wurde)."
-
-#: networking.c:773
-msgid "Default gateway"
-msgstr "Standard-Gateway"
-
-#: networking.c:780
-msgid "Secondary DNS specified without a Primary DNS"
-msgstr "Sekundären DNS angegeben ohne primären DNS"
-
 #: passwords.c:33
-msgid ""
-"Enter the 'root' user password. Login as this user for commandline access."
-msgstr "Geben Sie das Passwort für den Benutzer 'root' ein. Melden Sie sich als dieser Benutzer an, um Zugriff auf die Befehlszeile zu erhalten."
+msgid "Enter the 'root' user password. Login as this user for commandline access."
+msgstr ""
+"Geben Sie das Passwort für den Benutzer 'root' ein. Melden Sie sich als "
+"dieser Benutzer an, um Zugriff auf die Befehlszeile zu erhalten."
 
 #: passwords.c:38 passwords.c:61
 msgid "Setting password"
@@ -547,10 +517,10 @@ msgstr "Setzen des 'root'-Passworts fehlgeschlagen."
 
 #: passwords.c:53
 #, c-format
-msgid ""
-"Enter %s 'admin' user password. This is the user to use for logging into the"
-" %s web administration pages."
-msgstr "Geben Sie das Passwort für den %s-Administrator 'admin' ein. Das ist der Benutzer, mit dem Sie sich an den %s-Webadministrationsseiten anmelden."
+msgid "Enter %s 'admin' user password. This is the user to use for logging into the %s web administration pages."
+msgstr ""
+"Geben Sie das Passwort für den %s-Administrator 'admin' ein. Das ist der "
+"Benutzer, mit dem Sie sich an den %s-Webadministrationsseiten anmelden."
 
 #: passwords.c:60
 #, c-format
@@ -584,4 +554,6 @@ msgstr "Das Passwort darf keine Leerzeichen enthalten."
 
 #: timezone.c:77
 msgid "Choose the timezone you are in from the list below."
-msgstr "Bitte wählen Sie die Zeitzone in der Sie sich befinden aus dem untenstehenden Menü aus."
+msgstr ""
+"Bitte wählen Sie die Zeitzone in der Sie sich befinden aus dem "
+"untenstehenden Menü aus."
