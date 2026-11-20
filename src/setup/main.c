@@ -60,7 +60,12 @@ int main(int argc, char *argv[])
 	}
 	findkey(kv, "LANGUAGE", lang);
 
-	setlocale(LC_ALL, lang);
+	// The language might not be the name of a locale (e.g. "de") and gettext
+	// does not translate anything in the C locale. In that case we fall back
+	// to a locale that exists and let gettext pick the language from LANGUAGE.
+	if (!setlocale(LC_ALL, lang))
+		setlocale(LC_ALL, "en_US.utf8");
+
 	setenv("LANGUAGE", lang, 1);
 
 	sections[0] = _("Keyboard mapping");
