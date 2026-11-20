@@ -20,7 +20,7 @@ if [ -d "/sys/firmware/efi" ]; then
 fi
 
 # Load default console font
-setfont latarcyrheb-sun16
+setfont LatArCyrHeb-16
 
 # Silence the kernel
 echo >/proc/sys/kernel/printk "1 4 1 7"

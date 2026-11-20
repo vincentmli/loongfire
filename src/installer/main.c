@@ -217,7 +217,7 @@ static char* center_string(const char* str, int width) {
 }
 
 #define DEFAULT_LANG "en_US.utf8"
-#define NUM_LANGS 13
+#define NUM_LANGS 16
 
 static struct lang {
 	const char* code;
@@ -230,11 +230,14 @@ static struct lang {
 	{ "fa_IR.utf8", "فارسی (Persian)" },
 	{ "fr_FR.utf8", "Français (French)" },
 	{ "hr_HR.utf8", "Hrvatski (Croatian)" },
+	{ "hu_HU.utf8", "Magyar (Hungarian)" },
 	{ "it_IT.utf8", "Italiano (Italian)" },
 	{ "nl_NL.utf8", "Nederlands (Dutch)" },
 	{ "pl_PL.utf8", "Polski (Polish)" },
-	{ "pt_PT.utf8", "Portuguese (Brasil)" },
+	{ "pt_BR.utf8", "Português (Portuguese)" },
+	{ "ro_RO.utf8", "Română (Romanian)" },
 	{ "ru_RU.utf8", "Русский (Russian)" },
+	{ "sv_SE.utf8", "Svenska (Swedish)" },
 	{ "tr_TR.utf8", "Türkçe (Turkish)" },
 	{ NULL, NULL },
 };

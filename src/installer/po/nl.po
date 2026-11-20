@@ -8,53 +8,50 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IPFire Project\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2024-04-05 12:15+0000\n"
-"PO-Revision-Date: 2017-09-20 08:56+0000\n"
-"Last-Translator: Jacques Hylkema <j.hylkema@intronics.nl>\n"
-"Language-Team: Dutch (http://www.transifex.com/mstremer/ipfire/language/"
-"nl/)\n"
+"POT-Creation-Date: 2026-10-06 16:28+0000\n"
+"PO-Revision-Date: 2026-10-07 08:59+0000\n"
+"Last-Translator: Anonymous <noreply@weblate.org>\n"
+"Language-Team: Dutch <https://translate.ipfire.org/projects/ipfire-2/"
+"installer/nl/>\n"
 "Language: nl\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+"X-Generator: Weblate 2026.9.1\n"
 
-#: main.c:80 main.c:181 main.c:436 main.c:714 main.c:741 main.c:961
+#: main.c:79 main.c:404 main.c:662 main.c:688 main.c:895
 msgid "OK"
 msgstr "Oke"
 
-#: main.c:81 main.c:493 main.c:520 main.c:549 main.c:656 main.c:666 main.c:714
-#: main.c:741
+#: main.c:80 main.c:461 main.c:488 main.c:517 main.c:605 main.c:615 main.c:662
+#: main.c:688
 msgid "Cancel"
 msgstr "Annuleren"
 
-#: main.c:178
-msgid "I accept this license"
-msgstr "Ik accepteer deze licentie"
-
-#: main.c:415
+#: main.c:384
 msgid "Warning: Unattended installation will start in 10 seconds..."
 msgstr ""
 "Waarschuwing: Installatie zonder toezicht zal binnen 10 seconden starten..."
 
-#: main.c:435
+#: main.c:403
 msgid "Language selection"
 msgstr "Taal selectie"
 
-#: main.c:435
+#: main.c:403
 msgid "Select the language you wish to use for the installation."
 msgstr "Selecteer de taal die je wil gebruiken voor de installatie."
 
-#: main.c:450
+#: main.c:418
 msgid "Unattended mode"
 msgstr "Zonder toezicht modus"
 
-#: main.c:452
+#: main.c:420
 msgid "<Tab>/<Alt-Tab> between elements | <Space> selects | <F12> next screen"
 msgstr ""
 "<Tab>/<Alt-Tab> tussen onderdelen | <Space> selecteer | <F12> volgend scherm"
 
-#: main.c:459
+#: main.c:427
 #, c-format
 msgid ""
 "Welcome to the %s installation program.\n"
@@ -66,18 +63,18 @@ msgstr ""
 "Kiezen van Annuleren op een van de volgende schermen zal de computer opnieuw "
 "laten starten."
 
-#: main.c:461
+#: main.c:429
 msgid "Start installation"
 msgstr "Start installatie"
 
-#: main.c:482
+#: main.c:450
 #, c-format
 msgid "The installer will now try downloading the installation image."
 msgstr ""
 "Het installatie programma zal nu proberen het installatiebestand te "
 "downloaden."
 
-#: main.c:485
+#: main.c:453
 #, c-format
 msgid ""
 "No source drive could be found.\n"
@@ -88,26 +85,23 @@ msgstr ""
 "\n"
 "Je kan proberen het benodigde installatie bestand te downloaden."
 
-#: main.c:489
-msgid ""
-"Please make sure to connect your machine to a network and the installer will "
-"try connect to acquire an IP address."
+#: main.c:457
+msgid "Please make sure to connect your machine to a network and the installer will try connect to acquire an IP address."
 msgstr ""
 "Verbindt uw machine aan een netwerk en het installatie programma zal "
 "proberen een IP adres te verkrijgen."
 
-#: main.c:493
+#: main.c:461
 msgid "Download installation image"
 msgstr "Download installatie bestand"
 
-#: main.c:506
+#: main.c:474
 msgid "Trying to start networking (DHCP)..."
 msgstr "Bezig met starten van het netwerk (DHCP)..."
 
-#: main.c:517
+#: main.c:485
 msgid ""
-"Networking could not be started but is required to go on with the "
-"installation.\n"
+"Networking could not be started but is required to go on with the installation.\n"
 "\n"
 "Please connect your machine to a network with a DHCP server and retry."
 msgstr ""
@@ -116,20 +110,20 @@ msgstr ""
 "\n"
 "Koppel je machine aan een netwerk met een DHCP server en probeer opnieuw."
 
-#: main.c:520 main.c:549
+#: main.c:488 main.c:517
 msgid "Retry"
 msgstr "Opnieuw"
 
-#: main.c:534
+#: main.c:502
 msgid "Downloading installation image..."
 msgstr "Bezig met downloaden van het installatie bestand..."
 
-#: main.c:543
+#: main.c:511
 #, c-format
 msgid "BLAKE2 checksum mismatch"
 msgstr "BLAKE2 checksum verschil"
 
-#: main.c:546
+#: main.c:514
 #, c-format
 msgid ""
 "The installation image could not be downloaded.\n"
@@ -142,7 +136,7 @@ msgstr ""
 "\n"
 "%s"
 
-#: main.c:564
+#: main.c:532
 #, c-format
 msgid ""
 "Could not mount %s to %s:\n"
@@ -151,26 +145,17 @@ msgstr ""
 "Kon %s niet aankoppelen naar %s:\n"
 "%s\n"
 
-#: main.c:579
-msgid "License Agreement"
-msgstr "Licentie overeenkomst"
-
-#: main.c:580
-msgid "License not accepted!"
-msgstr "Licentie niet geaccepteerd!"
-
-#: main.c:602
+#: main.c:551
 msgid "No hard disk found."
 msgstr "Geen harde schijf gevonden."
 
-#: main.c:623
+#: main.c:572
 msgid "Disk Selection"
 msgstr "Schijf selectie"
 
-#: main.c:624
+#: main.c:573
 msgid ""
-"Select the disk(s) you want to install IPFire on. First those will be "
-"partitioned, and then the partitions will have a filesystem put on them.\n"
+"Select the disk(s) you want to install IPFire on. First those will be partitioned, and then the partitions will have a filesystem put on them.\n"
 "\n"
 "ALL DATA ON THE DISK WILL BE DESTROYED."
 msgstr ""
@@ -180,7 +165,7 @@ msgstr ""
 "\n"
 "ALLE HUIDIGE GEGEVENS OP DE SCHIJF ZULLEN WORDEN VERNIETIGD. "
 
-#: main.c:635
+#: main.c:584
 msgid ""
 "No disk has been selected.\n"
 "\n"
@@ -190,7 +175,7 @@ msgstr ""
 "\n"
 "Selecteer een of meerdere schijven waarop je IPFire op wil installeren."
 
-#: main.c:653
+#: main.c:602
 #, c-format
 msgid ""
 "The installation program will now prepare the chosen harddisk:\n"
@@ -206,19 +191,18 @@ msgstr ""
 "\n"
 "Ga je ermee accoord om door te gaan?"
 
-#: main.c:655
+#: main.c:604
 msgid "Disk Setup"
 msgstr "Schijf configuratie"
 
-#: main.c:656 main.c:666
+#: main.c:605 main.c:615
 msgid "Delete all data"
 msgstr "Verwijder alle gegevens"
 
-#: main.c:663
+#: main.c:612
 #, c-format
 msgid ""
-"The installation program will now set up a RAID configuration on the "
-"selected harddisks:\n"
+"The installation program will now set up a RAID configuration on the selected harddisks:\n"
 "\n"
 "  %s\n"
 "  %s\n"
@@ -233,113 +217,100 @@ msgstr ""
 "\n"
 "Ga je ermee accoord om door te gaan?"
 
-#: main.c:665
+#: main.c:614
 msgid "RAID Setup"
 msgstr "RAID configuratie"
 
-#: main.c:676
+#: main.c:625
 msgid "Your disk configuration is currently not supported."
 msgstr "Je schijf configuratie wordt momenteel niet ondersteund."
 
-#: main.c:696
+#: main.c:645
 msgid "ext4 Filesystem"
 msgstr "ext4 bestandssysteem"
 
-#: main.c:697
-msgid "ext4 Filesystem without journal"
-msgstr "ext4 bestandssysteem zonder journaal"
-
-#: main.c:698
+#: main.c:646
 msgid "XFS Filesystem"
 msgstr "XFS bestandssysteem"
 
-#: main.c:699
+#: main.c:647
 msgid "BTRFS Filesystem (EXPERIMENTAL)"
 msgstr ""
 
-#: main.c:713
+#: main.c:661
 msgid "Filesystem Selection"
 msgstr "Bestandssysteem selectie"
 
-#: main.c:713
+#: main.c:661
 msgid "Please choose your filesystem:"
 msgstr "Kies uw bestandssysteem:"
 
-#: main.c:726
+#: main.c:673
 msgid "Your harddisk is too small."
 msgstr "Je harde schijf is te klein."
 
-#: main.c:742
-msgid ""
-"Your harddisk is very small, but you can continue without a swap partition."
+#: main.c:689
+msgid "Your harddisk is very small, but you can continue without a swap partition."
 msgstr ""
 "Je harde schijf is erg klein, maar je kan doorgaan zonder een swap partitie."
 
-#: main.c:751
+#: main.c:698
 msgid "Building RAID..."
 msgstr "Opbouwen RAID..."
 
-#: main.c:755
+#: main.c:702
 msgid "Unable to build the RAID."
 msgstr "Kon RAID niet opbouwen."
 
-#: main.c:767
+#: main.c:714
 msgid "Partitioning disk..."
 msgstr "Bezig met partitioneren van de schijf"
 
-#: main.c:771
+#: main.c:718
 msgid "Unable to partition the disk."
 msgstr "Kon schijf niet partitioneren."
 
-#: main.c:778
+#: main.c:725
 msgid "Creating filesystems..."
 msgstr "Bezig met creëren bestandssystemen"
 
-#: main.c:782
+#: main.c:729
 msgid "Unable to create filesystems."
 msgstr "Kon bestandssystemen niet creëren."
 
-#: main.c:788
+#: main.c:735
 msgid "Unable to mount filesystems."
 msgstr "Kon bestandssystemen niet aankoppelen."
 
-#: main.c:799
+#: main.c:746
 msgid "Installing the system..."
 msgstr "Bezig met de installatie van het systeem..."
 
-#: main.c:800
+#: main.c:747
 msgid "Unable to install the system."
 msgstr "Kon het systeem niet installeren."
 
-#: main.c:816
-msgid "Installing the language cache..."
-msgstr "Bezig met installeren van de taal-cache..."
-
-#: main.c:817
-msgid "Unable to install the language cache."
-msgstr "Kon de taal-cache niet installeren."
-
-#: main.c:823
+#: main.c:763
 msgid "Trigger udev to redetect partitions..."
 msgstr ""
 
-#: main.c:824
+#: main.c:764
 msgid "Error triggering udev to redetect partitions."
 msgstr ""
 
-#: main.c:829
+#: main.c:769
 msgid "Installing the bootloader..."
 msgstr "Bezig met installeren van de bootloader"
 
-#: main.c:836 main.c:852
+#: main.c:776 main.c:792
 msgid "Unable to open /etc/default/grub for writing."
 msgstr "Kan /etc/default/grub niet openen met schrijfrechten"
 
-#: main.c:862
+#: main.c:802
 msgid "Unable to install the bootloader."
 msgstr "Kon de bootloader niet installeren."
 
-#: main.c:879
+#: main.c:813
 msgid ""
 "A backup file has been found on the installation image.\n"
 "\n"
@@ -349,32 +320,32 @@ msgstr ""
 "\n"
 "Wil je deze backup terugzetten?"
 
-#: main.c:880
+#: main.c:814
 msgid "Yes"
 msgstr "Ja"
 
-#: main.c:880
+#: main.c:814
 msgid "No"
 msgstr "Nee"
 
-#: main.c:887
+#: main.c:821
 msgid "An error occured when the backup file was restored."
 msgstr "Er is een fout opgetreden bij het terugzetten van de backup."
 
-#: main.c:900
+#: main.c:834
 msgid "Running post-install script..."
 msgstr "Uitvoeren post-install script..."
 
-#: main.c:901
+#: main.c:835
 msgid "Post-install script failed."
 msgstr "Fout bij uitvoeren van Post-install script"
 
-#: main.c:907
+#: main.c:841
 #, fuzzy
 msgid "Umounting filesystems..."
 msgstr "Bezig met creëren bestandssystemen"
 
-#: main.c:913
+#: main.c:847
 #, fuzzy, c-format
 msgid ""
 "Could not umount all filesystems successfully:\n"
@@ -384,22 +355,16 @@ msgstr ""
 "Kon %s niet aankoppelen naar %s:\n"
 "%s\n"
 
-#: main.c:941
-msgid ""
-"Unattended installation has finished. The system will be shutting down in a "
-"moment..."
+#: main.c:875
+msgid "Unattended installation has finished. The system will be shutting down in a moment..."
 msgstr ""
 
-#: main.c:945
+#: main.c:879
 #, c-format
 msgid ""
 "%s was successfully installed!\n"
 "\n"
-"Please remove any installation mediums from this system and hit the reboot "
-"button. Once the system has restarted you will be asked to setup networking "
-"and system passwords. After that, you should point your web browser at "
-"https://%s:444 (or what ever you name your %s) for the web configuration "
-"console."
+"Please remove any installation mediums from this system and hit the reboot button. Once the system has restarted you will be asked to setup networking and system passwords. After that, you should point your web browser at https://%s:444 (or what ever you name your %s) for the web configuration console."
 msgstr ""
 "%s was met succes geïnstalleerd!\n"
 "\n"
@@ -408,17 +373,14 @@ msgstr ""
 "te stellen. Daarna moet je in je webbrowser navigeren naar https://%s:444 "
 "(of hoe je %s hebt genoemd) voor de web configuratie console."
 
-#: main.c:950
+#: main.c:884
 msgid "Congratulations!"
 msgstr "Gefeliciteerd!"
 
-#: main.c:950
+#: main.c:884
 msgid "Reboot"
 msgstr "Herstarten"
 
-#: main.c:961
+#: main.c:895
 msgid "Setup has failed. Press Ok to reboot."
 msgstr "Installatie is mislukt. Druk op OK om te herstarten."
-
-#~ msgid "ReiserFS Filesystem"
-#~ msgstr "ReiserFS bestandssysteem"

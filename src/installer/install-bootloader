@@ -91,6 +91,7 @@ function grub_update_config() {
 
 function grub_install() {
 	local device="${1}"
+	local nvram="${2:-true}"
 
 	echo "Installing GRUB on ${device}..."
 
@@ -134,9 +135,16 @@ function grub_install() {
 
 				args="${args} --efi-directory=/boot/efi"
 
+				# Always install to EFI/ipfire. GRUB would otherwise name
+				# the directory after GRUB_DISTRIBUTOR which changes with
+				# every release and the existing boot entries would keep
+				# starting an old image.
+				args="${args} --bootloader-id=ipfire"
+
 				# Don't try to modify the BIOS when we are
-				# not running on EFI right now
-				if [ ! -d "/sys/firmware/efi" ]; then
+				# not running on EFI right now or if we have
+				# been asked not to
+				if [ ! -d "/sys/firmware/efi" ] || [ "${nvram}" != "true" ]; then
 					args="${args} --no-nvram"
 				fi
 				;;
@@ -147,7 +155,7 @@ function grub_install() {
 		local removable
 		for removable in "" "--removable"; do
 			if grub-install ${GRUB_INSTALL_ARGS} ${args} \
-					${removable} "${device}" &>/dev/null; then
+					${removable} "${device}" >&2; then
 				installed="true"
 			fi
 
@@ -194,7 +202,10 @@ function main() {
 	if device_is_mdraid "${device}"; then
 		local slave
 		for slave in $(mdraid_get_slaves "${device}"); do
-			grub_install "${slave}" || return $?
+			# The EFI system partition is a partition on the array and
+			# efibootmgr cannot create a boot entry for that. The disk
+			# boots using the removable path instead.
+			grub_install "${slave}" "false" || return $?
 		done
 
 	# Handle normal block devices

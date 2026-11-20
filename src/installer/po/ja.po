@@ -8,51 +8,48 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IPFire Project\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2024-04-05 12:15+0000\n"
-"PO-Revision-Date: 2017-09-20 08:56+0000\n"
-"Last-Translator: Ronny Heinrich <heinrich@matsumoto-wadokueikyoushitsu.com>\n"
-"Language-Team: Japanese (http://www.transifex.com/mstremer/ipfire/language/"
-"ja/)\n"
+"POT-Creation-Date: 2026-10-06 16:28+0000\n"
+"PO-Revision-Date: 2026-10-07 08:59+0000\n"
+"Last-Translator: Anonymous <noreply@weblate.org>\n"
+"Language-Team: Japanese <https://translate.ipfire.org/projects/ipfire-2/"
+"installer/ja/>\n"
 "Language: ja\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
+"X-Generator: Weblate 2026.9.1\n"
 
-#: main.c:80 main.c:181 main.c:436 main.c:714 main.c:741 main.c:961
+#: main.c:79 main.c:404 main.c:662 main.c:688 main.c:895
 msgid "OK"
 msgstr "OK"
 
-#: main.c:81 main.c:493 main.c:520 main.c:549 main.c:656 main.c:666 main.c:714
-#: main.c:741
+#: main.c:80 main.c:461 main.c:488 main.c:517 main.c:605 main.c:615 main.c:662
+#: main.c:688
 msgid "Cancel"
 msgstr "キャンセル"
 
-#: main.c:178
-msgid "I accept this license"
-msgstr "このライセンスを応諾する。"
-
-#: main.c:415
+#: main.c:384
 msgid "Warning: Unattended installation will start in 10 seconds..."
 msgstr "注意：１０秒後、自動でのインストールが開始する・・・"
 
-#: main.c:435
+#: main.c:403
 msgid "Language selection"
 msgstr "言語選択"
 
-#: main.c:435
+#: main.c:403
 msgid "Select the language you wish to use for the installation."
 msgstr "インストール言語を選んで下さい。"
 
-#: main.c:450
+#: main.c:418
 msgid "Unattended mode"
 msgstr "自動でのインストール・モード"
 
-#: main.c:452
+#: main.c:420
 msgid "<Tab>/<Alt-Tab> between elements | <Space> selects | <F12> next screen"
 msgstr "<Tab>/<Alt-Tab> エレメントの間 | <Space> 選択 | <F12> 次の画面"
 
-#: main.c:459
+#: main.c:427
 #, c-format
 msgid ""
 "Welcome to the %s installation program.\n"
@@ -63,16 +60,16 @@ msgstr ""
 "\n"
 "次の画面の１つで、キャンセルを選ぶと、パソコンの再起動になります。"
 
-#: main.c:461
+#: main.c:429
 msgid "Start installation"
 msgstr "インストールを実行する"
 
-#: main.c:482
+#: main.c:450
 #, c-format
 msgid "The installer will now try downloading the installation image."
 msgstr "インストーラーはインストール・イメージをダウンロードしてみます。"
 
-#: main.c:485
+#: main.c:453
 #, c-format
 msgid ""
 "No source drive could be found.\n"
@@ -83,48 +80,45 @@ msgstr ""
 "\n"
 "必要なインストール・イメージをダウンロードしてみてください。"
 
-#: main.c:489
-msgid ""
-"Please make sure to connect your machine to a network and the installer will "
-"try connect to acquire an IP address."
+#: main.c:457
+msgid "Please make sure to connect your machine to a network and the installer will try connect to acquire an IP address."
 msgstr ""
 "パソコンはネットワークと接続したかを確認してください。インストーラーは接続し"
 "て、IPアドレスを得ってみます。"
 
-#: main.c:493
+#: main.c:461
 msgid "Download installation image"
 msgstr "インストール・イメージをダウンロードしています。"
 
-#: main.c:506
+#: main.c:474
 msgid "Trying to start networking (DHCP)..."
 msgstr "ネットワークと接続しています（DHCP）・・・"
 
-#: main.c:517
+#: main.c:485
 msgid ""
-"Networking could not be started but is required to go on with the "
-"installation.\n"
+"Networking could not be started but is required to go on with the installation.\n"
 "\n"
 "Please connect your machine to a network with a DHCP server and retry."
 msgstr ""
-"ネットワークと接続が出来ませんでしたが、インストールを綴れるために必要で"
-"す。\n"
+"ネットワークと接続が出来ませんでしたが、インストールを綴れるために必要です"
+"。\n"
 "\n"
 "パソコンをDHCPサーバーがあるネットワークと接続して、実行直して下さい。"
 
-#: main.c:520 main.c:549
+#: main.c:488 main.c:517
 msgid "Retry"
 msgstr "実行直し"
 
-#: main.c:534
+#: main.c:502
 msgid "Downloading installation image..."
 msgstr "インストール・イメージをダウンロードしています・・・"
 
-#: main.c:543
+#: main.c:511
 #, c-format
 msgid "BLAKE2 checksum mismatch"
 msgstr "BLAKE2検査合計が不正です。"
 
-#: main.c:546
+#: main.c:514
 #, c-format
 msgid ""
 "The installation image could not be downloaded.\n"
@@ -137,7 +131,7 @@ msgstr ""
 "\n"
 "%s"
 
-#: main.c:564
+#: main.c:532
 #, c-format
 msgid ""
 "Could not mount %s to %s:\n"
@@ -146,26 +140,17 @@ msgstr ""
 "%s は %s にマウントが出来ませんでした:\n"
 "%s\n"
 
-#: main.c:579
-msgid "License Agreement"
-msgstr "ライセンス・アグリーメント"
-
-#: main.c:580
-msgid "License not accepted!"
-msgstr "ライセンスを否定しました！"
-
-#: main.c:602
+#: main.c:551
 msgid "No hard disk found."
 msgstr "ハード・ディスクを見つかりませんでした。"
 
-#: main.c:623
+#: main.c:572
 msgid "Disk Selection"
 msgstr "ハード・ディスクの選択"
 
-#: main.c:624
+#: main.c:573
 msgid ""
-"Select the disk(s) you want to install IPFire on. First those will be "
-"partitioned, and then the partitions will have a filesystem put on them.\n"
+"Select the disk(s) you want to install IPFire on. First those will be partitioned, and then the partitions will have a filesystem put on them.\n"
 "\n"
 "ALL DATA ON THE DISK WILL BE DESTROYED."
 msgstr ""
@@ -174,7 +159,7 @@ msgstr ""
 "\n"
 "注意：このパスワードの全てののデータは解除しています！！"
 
-#: main.c:635
+#: main.c:584
 msgid ""
 "No disk has been selected.\n"
 "\n"
@@ -184,7 +169,7 @@ msgstr ""
 "\n"
 "IPFireをインストールハードデスクを選んでください。"
 
-#: main.c:653
+#: main.c:602
 #, c-format
 msgid ""
 "The installation program will now prepare the chosen harddisk:\n"
@@ -199,19 +184,18 @@ msgstr ""
 "\n"
 "続けを応諾していますか。"
 
-#: main.c:655
+#: main.c:604
 msgid "Disk Setup"
 msgstr "ディスク設定"
 
-#: main.c:656 main.c:666
+#: main.c:605 main.c:615
 msgid "Delete all data"
 msgstr "全てのデータを解除しています。"
 
-#: main.c:663
+#: main.c:612
 #, c-format
 msgid ""
-"The installation program will now set up a RAID configuration on the "
-"selected harddisks:\n"
+"The installation program will now set up a RAID configuration on the selected harddisks:\n"
 "\n"
 "  %s\n"
 "  %s\n"
@@ -226,114 +210,101 @@ msgstr ""
 "\n"
 "続けを応諾していますか。"
 
-#: main.c:665
+#: main.c:614
 msgid "RAID Setup"
 msgstr "RAID設定"
 
-#: main.c:676
+#: main.c:625
 msgid "Your disk configuration is currently not supported."
 msgstr "現在、貴方のディスクコンフィグレーションが使用出来ません。"
 
-#: main.c:696
+#: main.c:645
 msgid "ext4 Filesystem"
 msgstr "ext4ファイルシステム"
 
-#: main.c:697
-msgid "ext4 Filesystem without journal"
-msgstr "ext4ファイルシステム　ジャーナル無い"
-
-#: main.c:698
+#: main.c:646
 msgid "XFS Filesystem"
 msgstr "XFSファイルシステム"
 
-#: main.c:699
+#: main.c:647
 msgid "BTRFS Filesystem (EXPERIMENTAL)"
 msgstr ""
 
-#: main.c:713
+#: main.c:661
 msgid "Filesystem Selection"
 msgstr "ファイルシステム選択"
 
-#: main.c:713
+#: main.c:661
 msgid "Please choose your filesystem:"
 msgstr "使用したいファイルシステムを選んで下さい："
 
-#: main.c:726
+#: main.c:673
 msgid "Your harddisk is too small."
 msgstr "ハードデスクの空スペースが不足です。"
 
-#: main.c:742
-msgid ""
-"Your harddisk is very small, but you can continue without a swap partition."
+#: main.c:689
+msgid "Your harddisk is very small, but you can continue without a swap partition."
 msgstr ""
-"ハードデスクのスペースが少ないですが、スワップ無い状態で続けることが出来ま"
-"す。"
+"ハードデスクのスペースが少ないですが、スワップ無い状態で続けることが出来ます"
+"。"
 
-#: main.c:751
+#: main.c:698
 msgid "Building RAID..."
 msgstr "RAIDを作成しています・・・"
 
-#: main.c:755
+#: main.c:702
 msgid "Unable to build the RAID."
 msgstr "RAIDが作成出来ませんでした。"
 
-#: main.c:767
+#: main.c:714
 msgid "Partitioning disk..."
 msgstr "ディスクをパーティションしています・・・"
 
-#: main.c:771
+#: main.c:718
 msgid "Unable to partition the disk."
 msgstr "ディスクがパーティション出来ませんでした。"
 
-#: main.c:778
+#: main.c:725
 msgid "Creating filesystems..."
 msgstr "ファイルシステムを作成しています・・・"
 
-#: main.c:782
+#: main.c:729
 msgid "Unable to create filesystems."
 msgstr "ファイルシステムが作成出来ませんでした。"
 
-#: main.c:788
+#: main.c:735
 msgid "Unable to mount filesystems."
 msgstr "ファイルシステムがマウント出来ませんでした。"
 
-#: main.c:799
+#: main.c:746
 msgid "Installing the system..."
 msgstr "システムをインストールしています・・・"
 
-#: main.c:800
+#: main.c:747
 msgid "Unable to install the system."
 msgstr "システムがインストール出来ませんでした。"
 
-#: main.c:816
-msgid "Installing the language cache..."
-msgstr "言語キャッシュをインストールしています・・・"
-
-#: main.c:817
-msgid "Unable to install the language cache."
-msgstr "言語キャッシュがインストール出来ませんでした。"
-
-#: main.c:823
+#: main.c:763
 msgid "Trigger udev to redetect partitions..."
 msgstr ""
 
-#: main.c:824
+#: main.c:764
 msgid "Error triggering udev to redetect partitions."
 msgstr ""
 
-#: main.c:829
+#: main.c:769
 msgid "Installing the bootloader..."
 msgstr "ブートローダをインストールしています・・・"
 
-#: main.c:836 main.c:852
+#: main.c:776 main.c:792
 msgid "Unable to open /etc/default/grub for writing."
 msgstr "書き込む為、/etc/default/grubが開けませんでした。"
 
-#: main.c:862
+#: main.c:802
 msgid "Unable to install the bootloader."
 msgstr "ブートローダがインストール出来ませんでした。"
 
-#: main.c:879
+#: main.c:813
 msgid ""
 "A backup file has been found on the installation image.\n"
 "\n"
@@ -343,32 +314,32 @@ msgstr ""
 "\n"
 "バック・アップをリストアしてほしいですか。"
 
-#: main.c:880
+#: main.c:814
 msgid "Yes"
 msgstr "はい"
 
-#: main.c:880
+#: main.c:814
 msgid "No"
 msgstr "いいえ"
 
-#: main.c:887
+#: main.c:821
 msgid "An error occured when the backup file was restored."
 msgstr "バック・アップをリストア中、エラーが発生しました。"
 
-#: main.c:900
+#: main.c:834
 msgid "Running post-install script..."
 msgstr "インストール後のスクリプトを実行しています・・・"
 
-#: main.c:901
+#: main.c:835
 msgid "Post-install script failed."
 msgstr "インストール後のスクリプトが実行出来ませんでした。"
 
-#: main.c:907
+#: main.c:841
 #, fuzzy
 msgid "Umounting filesystems..."
 msgstr "ファイルシステムを作成しています・・・"
 
-#: main.c:913
+#: main.c:847
 #, fuzzy, c-format
 msgid ""
 "Could not umount all filesystems successfully:\n"
@@ -378,41 +349,32 @@ msgstr ""
 "%s は %s にマウントが出来ませんでした:\n"
 "%s\n"
 
-#: main.c:941
-msgid ""
-"Unattended installation has finished. The system will be shutting down in a "
-"moment..."
+#: main.c:875
+msgid "Unattended installation has finished. The system will be shutting down in a moment..."
 msgstr ""
 
-#: main.c:945
+#: main.c:879
 #, c-format
 msgid ""
 "%s was successfully installed!\n"
 "\n"
-"Please remove any installation mediums from this system and hit the reboot "
-"button. Once the system has restarted you will be asked to setup networking "
-"and system passwords. After that, you should point your web browser at "
-"https://%s:444 (or what ever you name your %s) for the web configuration "
-"console."
+"Please remove any installation mediums from this system and hit the reboot button. Once the system has restarted you will be asked to setup networking and system passwords. After that, you should point your web browser at https://%s:444 (or what ever you name your %s) for the web configuration console."
 msgstr ""
 "%s は正規にインストールしました！\n"
 "\n"
 "このシステムから全てのインストール・メディアを外して、再起動ボタンを押してく"
 "ださい。再起動したら、ネットワーク及びシステム・パスワードの設定で続けです。"
-"終了したら、ウェッブ・コンフィグレーション・コンソールの為、ウェッブ・ブラウ"
-"ザーにhttps://%s:444 (とか自分で %sに上げた名前) を記入して下さい。"
+"終了したら、ウェッブ・コンフィグレーション・コンソールの為、ウェッブ・"
+"ブラウザーにhttps://%s:444 (とか自分で %sに上げた名前) を記入して下さい。"
 
-#: main.c:950
+#: main.c:884
 msgid "Congratulations!"
 msgstr "お疲れ様でした！"
 
-#: main.c:950
+#: main.c:884
 msgid "Reboot"
 msgstr "再起動"
 
-#: main.c:961
+#: main.c:895
 msgid "Setup has failed. Press Ok to reboot."
 msgstr "設定のエラーが発生しました。再起動の為、OKボタンを押して下さい。"
-
-#~ msgid "ReiserFS Filesystem"
-#~ msgstr "ReiserFSファイルシステム"

@@ -57,9 +57,12 @@ install() {
     # Hardware IDs
     inst /usr/share/hwdata/pci.ids /usr/share/hwdata/usb.ids
 
+    # Console font
+    inst /lib/kbd/consolefonts/LatArCyrHeb-16.psfu.gz
+
     # Locales
     mkdir -p "${initdir}/usr/lib/locale"
-    for locale in da_DK de_DE en_US es_ES fa_IR fr_FR hr_HR it_IT nl_NL pl_PL pt_PT ru_RU tr_TR; do
+    for locale in da_DK de_DE en_US es_ES fa_IR fr_FR hr_HR hu_HU it_IT nl_NL pl_PL pt_BR ro_RO ru_RU sv_SE tr_TR; do
         localedef --quiet --prefix="${initdir}" --add-to-archive "/usr/lib/locale/${locale}"
         localedef --quiet --prefix="${initdir}" --add-to-archive "/usr/lib/locale/${locale}.utf8"
     done
