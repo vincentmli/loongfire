@@ -104,6 +104,7 @@ var/ipfire/lldp
 var/ipfire/location-functions.pl
 var/ipfire/logging
 #var/ipfire/logging/settings
+var/ipfire/loxilb
 var/ipfire/mac
 #var/ipfire/mac/settings
 var/ipfire/main
@@ -208,3 +209,7 @@ var/ipfire/wireguard-functions.pl
 var/ipfire/wireless
 #var/ipfire/wireless/config
 #var/ipfire/wireless/settings
+var/ipfire/xdptailcall
+var/ipfire/xdpsni
+var/ipfire/xdpdns
+var/ipfire/ddos
