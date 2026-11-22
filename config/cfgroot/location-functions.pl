@@ -195,6 +195,14 @@ sub get_locations() {
 	return @sorted_locations;
 }
 
+# Checks for a valid country code
+sub validcc($) {
+	my $cc = shift;
+
+	# Must contain of exactly two uppercase characters, or must be A1, A2, or A3
+	return ($cc =~ m/^([A-Z]{2}|A[123])$/);
+}
+
 # Function to get the continent code of a given country code.
 sub get_continent_code($) {
 	my ($country_code) = @_;
