@@ -143,8 +143,8 @@ our %Providers = (
 		summary => "ThreatFox Indicators Of Compromise Rules",
 		website => "https://threatfox.abuse.ch/",
 		tr_string => "threatfox rules",
-		requires_subscription => "False",
-		dl_url => "https://threatfox.abuse.ch/downloads/threatfox_suricata.rules",
+		requires_subscription => "True",
+		dl_url => "https://threatfox-api.abuse.ch/v2/files/exports/<subscription_code>/threatfox_suricata.rules",
 		dl_type => "plain",
 		sid_range => ["91000000", "91999999"],
 	},
@@ -166,9 +166,10 @@ our %Providers = (
 		website => "https://github.com/julioliraup/Antiphishing",
 		tr_string => "julioliraup/Antiphishing for protect against phishing attack",
 		requires_subscription => "False",
-		dl_url => "https://raw.githubusercontent.com/julioliraup/Antiphishing/refs/heads/main/antiphishing.tar.gz",
+		dl_url => "https://raw.githubusercontent.com/julioliraup/Antiphishing/refs/heads/main/antiphishing-ipfire.tar.gz",
 		dl_type => "archive",
 		sid_range => ["6000000", "6100000"],
+		sid_info_url => "https://julioliraup.github.io/AT/signature.html?sid=<sid>",
 	},
 
 	ipfire_dbl => {
