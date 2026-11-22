@@ -1094,7 +1094,7 @@ contributors() {
 
 	git shortlog --summary --numbered | while read -r commits name; do
 		echo "${name}"
-	done | grep -vE -e "^(alpha197|morlix|root|ummeegge)$" -e "via Development$" -e "@" -e "#$"
+	done | grep -vE -e "^(Anonymous|root)$" -e "via Development$" -e "@" -e "#$"
 }
 
 update_contributors() {
