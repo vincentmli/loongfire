@@ -119,7 +119,7 @@ my @locations = &Location::Functions::get_locations();
 my @blocklists = &IPblocklist::get_blocklists();
 
 # Name or the RED interface.
-my $RED_DEV = &General::get_red_interface();
+my $RED_DEV = &Network::get_red_interface();
 
 my @log_limit_options = &make_log_limit_options();
 
