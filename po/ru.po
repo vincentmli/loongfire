@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IPFire\n"
 "Report-Msgid-Bugs-To: https://bugzilla.ipfire.org/\n"
-"POT-Creation-Date: 2026-10-13 09:41+0000\n"
+"POT-Creation-Date: 2026-11-22 00:53-0800\n"
 "Language-Team: Russian\n"
 "Language: ru\n"
 "MIME-Version: 1.0\n"
@@ -438,7 +438,7 @@ msgid "Status"
 msgstr "Статус"
 
 #: config/cfgroot/header.pl
-msgid "Support the IPFire project with your donation"
+msgid "Support the LoongFire project with your donation"
 msgstr ""
 
 #: config/cfgroot/header.pl
@@ -721,7 +721,8 @@ msgstr "Динамический DNS"
 msgid "ExtraHD"
 msgstr "Дополнительные HD"
 
-#: config/menu/40-services.menu html/cgi-bin/index.cgi html/cgi-bin/vpnmain.cgi
+#: config/menu/40-services.menu html/cgi-bin/ids.cgi html/cgi-bin/index.cgi
+#: html/cgi-bin/vpnmain.cgi
 msgid "IPsec"
 msgstr ""
 
@@ -738,7 +739,7 @@ msgid "Virtual Private Networking"
 msgstr "Виртуальная частная сеть"
 
 #: config/menu/40-services.menu html/cgi-bin/connections.cgi
-#: html/cgi-bin/index.cgi html/cgi-bin/wireguard.cgi
+#: html/cgi-bin/ids.cgi html/cgi-bin/index.cgi html/cgi-bin/wireguard.cgi
 msgid "WireGuard"
 msgstr ""
 
@@ -786,6 +787,14 @@ msgstr "iptables"
 #: config/menu/60-ipfire.menu
 msgid "Help"
 msgstr "Help"
+
+#: config/menu/60-ipfire.menu
+msgid "XDPDNS"
+msgstr ""
+
+#: config/menu/60-ipfire.menu
+msgid "XDPSNI"
+msgstr ""
 
 #: config/menu/70-log.menu
 msgid "Firewall Log Graphs (Country)"
@@ -855,6 +864,18 @@ msgstr "Журнал пользователя"
 #: config/menu/70-log.menu
 msgid "User Proxy Log"
 msgstr "Журнал proxy пользователя"
+
+#: config/menu/70-log.menu
+msgid "wg log"
+msgstr ""
+
+#: config/menu/70-log.menu
+msgid "xdpdns log"
+msgstr ""
+
+#: config/menu/70-log.menu
+msgid "xdpsni log"
+msgstr ""
 
 #: config/menu/EX-apcupsd.menu
 msgid "APC-UPS Status"
@@ -1099,8 +1120,8 @@ msgstr "External IP alias removed"
 msgid "Interface:"
 msgstr "Интерфейс:"
 
-#: html/cgi-bin/aliases.cgi html/cgi-bin/hosts.cgi html/cgi-bin/pppsetup.cgi
-#: html/cgi-bin/wio.cgi
+#: html/cgi-bin/aliases.cgi html/cgi-bin/dhcp.cgi html/cgi-bin/hosts.cgi
+#: html/cgi-bin/pppsetup.cgi html/cgi-bin/wio.cgi
 msgid "Invalid hostname."
 msgstr "Неверный имя хоста."
 
@@ -1566,7 +1587,7 @@ msgstr "LAN"
 msgid "Legend"
 msgstr "Пояснения"
 
-#: html/cgi-bin/connections.cgi html/cgi-bin/ovpnmain.cgi
+#: html/cgi-bin/connections.cgi html/cgi-bin/ids.cgi html/cgi-bin/ovpnmain.cgi
 msgid "OpenVPN"
 msgstr "4. OpenVPN статус / Настройка:"
 
@@ -1783,8 +1804,8 @@ msgstr "Узнать реальный внешний IP с помощью вне
 msgid "Hostname not set."
 msgstr "Hostname not set."
 
-#: html/cgi-bin/ddns.cgi html/cgi-bin/hosts.cgi html/cgi-bin/index.cgi
-#: html/cgi-bin/pppsetup.cgi html/cgi-bin/wio.cgi
+#: html/cgi-bin/ddns.cgi html/cgi-bin/dhcp.cgi html/cgi-bin/hosts.cgi
+#: html/cgi-bin/index.cgi html/cgi-bin/pppsetup.cgi html/cgi-bin/wio.cgi
 msgid "Hostname:"
 msgstr "Имя Хоста:"
 
@@ -5122,9 +5143,9 @@ msgstr "Сбрасывать все пакеты, неадресованные �
 
 #: html/cgi-bin/optionsfw.cgi
 msgid ""
-"Drop packets from and to hostile networks (listed at <a href=\"https://"
-"www.spamhaus.org/blocklists/do-not-route-or-peer/\" "
-"target=\"_blank\">Spamhaus DROP</a>, etc.)"
+"Drop packets from and to hostile networks (listed at <a href=\"https://www."
+"spamhaus.org/blocklists/do-not-route-or-peer/\" target=\"_blank\">Spamhaus "
+"DROP</a>, etc.)"
 msgstr ""
 
 #: html/cgi-bin/optionsfw.cgi
@@ -8909,8 +8930,8 @@ msgid ""
 "To restore a previously saved configuration upload the .tar.gz backup file "
 "below:"
 msgstr ""
-"Для восстановления ранее сохранённой конфигурации загрузите резервную "
-"копию .tar.gz :"
+"Для восстановления ранее сохранённой конфигурации загрузите резервную копию ."
+"tar.gz :"
 
 #: html/cgi-bin/urlfilter.cgi
 msgid "URL Filter Blacklist Editor:"
@@ -9261,16 +9282,16 @@ msgid ""
 "field from the cert to be used.<br />DNS:a valid domain name.<br />URI:any "
 "valid uri.<br />RID:registered object identifier.<br />IP:an IP address.<br /"
 ">Note:charset is limited and case is significant.<br />Example:<br /"
-"><b>email:</b>ipfire@foo.org<b>,email:</b>copy<b>,DNS:</"
-"b>www.ipfire.org<b>,IP:</b>127.0.0.1<b>,URI:</b>http://url/to/something"
+"><b>email:</b>ipfire@foo.org<b>,email:</b>copy<b>,DNS:</b>www.ipfire.org<b>,"
+"IP:</b>127.0.0.1<b>,URI:</b>http://url/to/something"
 msgstr ""
 "SubjectAltName is a comma separated list of email, dns, uri, rid and ip "
 "objects.<br />email:an email address. Syntax email:copy takes the email "
 "field from the cert to be used.<br />DNS:a valid domain name.<br />URI:any "
 "valid uri.<br />RID:registered object identifier.<br />IP:an IP address.<br /"
 ">Note:charset is limited and case is significant.<br />Example:<br /"
-"><b>email:</b>ipfire@foo.org<b>,email:</b>copy<b>,DNS:</"
-"b>www.ipfire.org<b>,IP:</b>127.0.0.1<b>,URI:</b>http://url/to/something"
+"><b>email:</b>ipfire@foo.org<b>,email:</b>copy<b>,DNS:</b>www.ipfire.org<b>,"
+"IP:</b>127.0.0.1<b>,URI:</b>http://url/to/something"
 
 #: html/cgi-bin/vpnmain.cgi
 msgid "SubjectAlternativeName"

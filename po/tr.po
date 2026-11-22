@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IPFire\n"
 "Report-Msgid-Bugs-To: https://bugzilla.ipfire.org/\n"
-"POT-Creation-Date: 2026-10-13 09:41+0000\n"
+"POT-Creation-Date: 2026-11-22 00:53-0800\n"
 "Language-Team: Turkish\n"
 "Language: tr\n"
 "MIME-Version: 1.0\n"
@@ -446,7 +446,8 @@ msgid "Status"
 msgstr "Durum"
 
 #: config/cfgroot/header.pl
-msgid "Support the IPFire project with your donation"
+#, fuzzy
+msgid "Support the LoongFire project with your donation"
 msgstr "Lütfen bağışta bulunarak IPFire projesine destek olun"
 
 #: config/cfgroot/header.pl
@@ -729,7 +730,8 @@ msgstr "Dinamik DNS"
 msgid "ExtraHD"
 msgstr "Yedek Diskler"
 
-#: config/menu/40-services.menu html/cgi-bin/index.cgi html/cgi-bin/vpnmain.cgi
+#: config/menu/40-services.menu html/cgi-bin/ids.cgi html/cgi-bin/index.cgi
+#: html/cgi-bin/vpnmain.cgi
 msgid "IPsec"
 msgstr "IPsec"
 
@@ -746,7 +748,7 @@ msgid "Virtual Private Networking"
 msgstr "Sanal ÖZel Ağ"
 
 #: config/menu/40-services.menu html/cgi-bin/connections.cgi
-#: html/cgi-bin/index.cgi html/cgi-bin/wireguard.cgi
+#: html/cgi-bin/ids.cgi html/cgi-bin/index.cgi html/cgi-bin/wireguard.cgi
 msgid "WireGuard"
 msgstr ""
 
@@ -794,6 +796,14 @@ msgstr "IPTablolar"
 #: config/menu/60-ipfire.menu
 msgid "Help"
 msgstr "Yardım"
+
+#: config/menu/60-ipfire.menu
+msgid "XDPDNS"
+msgstr ""
+
+#: config/menu/60-ipfire.menu
+msgid "XDPSNI"
+msgstr ""
 
 #: config/menu/70-log.menu
 msgid "Firewall Log Graphs (Country)"
@@ -863,6 +873,18 @@ msgstr "kullanıcı günlüğü"
 #: config/menu/70-log.menu
 msgid "User Proxy Log"
 msgstr "kullanıcı vekil sunucu günlüğü"
+
+#: config/menu/70-log.menu
+msgid "wg log"
+msgstr ""
+
+#: config/menu/70-log.menu
+msgid "xdpdns log"
+msgstr ""
+
+#: config/menu/70-log.menu
+msgid "xdpsni log"
+msgstr ""
 
 #: config/menu/EX-apcupsd.menu
 msgid "APC-UPS Status"
@@ -1110,8 +1132,8 @@ msgstr "Harici IP takma adı kaldırıldı"
 msgid "Interface:"
 msgstr "Ara birim:"
 
-#: html/cgi-bin/aliases.cgi html/cgi-bin/hosts.cgi html/cgi-bin/pppsetup.cgi
-#: html/cgi-bin/wio.cgi
+#: html/cgi-bin/aliases.cgi html/cgi-bin/dhcp.cgi html/cgi-bin/hosts.cgi
+#: html/cgi-bin/pppsetup.cgi html/cgi-bin/wio.cgi
 msgid "Invalid hostname."
 msgstr "Geçersiz ana bilgisayar adı."
 
@@ -1579,7 +1601,7 @@ msgstr "YEREL AĞ"
 msgid "Legend"
 msgstr "Açıklamalar"
 
-#: html/cgi-bin/connections.cgi html/cgi-bin/ovpnmain.cgi
+#: html/cgi-bin/connections.cgi html/cgi-bin/ids.cgi html/cgi-bin/ovpnmain.cgi
 msgid "OpenVPN"
 msgstr "OpenVPN"
 
@@ -1796,8 +1818,8 @@ msgstr "Harici sunucunun yardımıyla tahmini gerçek genel IP"
 msgid "Hostname not set."
 msgstr "Ana bilgisayar adı ayarlanmadı."
 
-#: html/cgi-bin/ddns.cgi html/cgi-bin/hosts.cgi html/cgi-bin/index.cgi
-#: html/cgi-bin/pppsetup.cgi html/cgi-bin/wio.cgi
+#: html/cgi-bin/ddns.cgi html/cgi-bin/dhcp.cgi html/cgi-bin/hosts.cgi
+#: html/cgi-bin/index.cgi html/cgi-bin/pppsetup.cgi html/cgi-bin/wio.cgi
 msgid "Hostname:"
 msgstr "Ana bilgisayar adı:"
 
@@ -5163,9 +5185,9 @@ msgstr "Vekil sunucudan yönlendirilmiş tüm paketleri reddet"
 
 #: html/cgi-bin/optionsfw.cgi
 msgid ""
-"Drop packets from and to hostile networks (listed at <a href=\"https://"
-"www.spamhaus.org/blocklists/do-not-route-or-peer/\" "
-"target=\"_blank\">Spamhaus DROP</a>, etc.)"
+"Drop packets from and to hostile networks (listed at <a href=\"https://www."
+"spamhaus.org/blocklists/do-not-route-or-peer/\" target=\"_blank\">Spamhaus "
+"DROP</a>, etc.)"
 msgstr ""
 
 #: html/cgi-bin/optionsfw.cgi
@@ -9331,16 +9353,16 @@ msgid ""
 "field from the cert to be used.<br />DNS:a valid domain name.<br />URI:any "
 "valid uri.<br />RID:registered object identifier.<br />IP:an IP address.<br /"
 ">Note:charset is limited and case is significant.<br />Example:<br /"
-"><b>email:</b>ipfire@foo.org<b>,email:</b>copy<b>,DNS:</"
-"b>www.ipfire.org<b>,IP:</b>127.0.0.1<b>,URI:</b>http://url/to/something"
+"><b>email:</b>ipfire@foo.org<b>,email:</b>copy<b>,DNS:</b>www.ipfire.org<b>,"
+"IP:</b>127.0.0.1<b>,URI:</b>http://url/to/something"
 msgstr ""
 "Konu Alternatif İsim virgülle ayrılmış e-posta,dns,uri,rid ve ip objeleridir."
 "<br/>e-posta: e-posta adresidir. Kullanımı e-posta:copy e-posta adresini "
 "sertifikadan çıkartarak kullanır.<br/>DNS: geçerli alan adı sunucusu.<br/"
 ">URI: geçerli bir URI.<br/>RID: kayıtlı nesne tanımlayıcı.<br/>IP: bir IP "
 "adresi.<br/>Not: karakter setleri sınırlı ve büyük/küçük harf duyarlıdır.<br/"
-">Örnek:<br/><b>email:</b>ipcop@foo.org<b>,email:</b>copy<b>,DNS:</"
-"b>www.ipcop.org<b>,IP:</b>127.0.0.1<b>,URI:</b>http://url/dizin/biryer"
+">Örnek:<br/><b>email:</b>ipcop@foo.org<b>,email:</b>copy<b>,DNS:</b>www."
+"ipcop.org<b>,IP:</b>127.0.0.1<b>,URI:</b>http://url/dizin/biryer"
 
 #: html/cgi-bin/vpnmain.cgi
 msgid "SubjectAlternativeName"
