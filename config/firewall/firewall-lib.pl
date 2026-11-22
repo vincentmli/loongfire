@@ -70,7 +70,7 @@ my $netsettings		= "${General::swroot}/ethernet/settings";
 &General::readhasharray("$configipsec", \%ipsecconf);
 &General::readhasharray("$configsrv", \%customservice);
 &General::readhasharray("$configsrvgrp", \%customservicegrp);
-&General::get_aliases(\%aliases);
+&Network::get_aliases(\%aliases);
 
 # Get all available locations.
 my @available_locations = &get_locations();
@@ -95,9 +95,9 @@ sub get_srvgrp_prot
 	my $icmp;
 	foreach my $key (sort {$a <=> $b} keys %customservicegrp){
 		if($customservicegrp{$key}[0] eq $val){
-			if (&get_srv_prot($customservicegrp{$key}[2]) eq 'TCP'){ 
+			if (&get_srv_prot($customservicegrp{$key}[2]) eq 'TCP'){
 				$tcp=1;
-			}elsif(&get_srv_prot($customservicegrp{$key}[2]) eq 'UDP'){ 
+			}elsif(&get_srv_prot($customservicegrp{$key}[2]) eq 'UDP'){
 				$udp=1;
 			}elsif(&get_srv_prot($customservicegrp{$key}[2]) eq 'ICMP'){
 				$icmp=1;
@@ -112,7 +112,7 @@ sub get_srvgrp_prot
 	if ($icmp eq '1'){push (@ips,'ICMP');}
 	my $back=join(",",@ips);
 	return $back;
-	
+
 }
 sub get_srv_port
 {
@@ -147,7 +147,7 @@ sub get_srvgrp_port
 	}elsif ($prot eq 'ICMP'){
 		$back="--icmp-type ";
 	}
-	
+
 	$back.=join(",",@ips);
 	return $back;
 }
@@ -205,7 +205,7 @@ sub get_ovpn_host_ip
 }
 sub get_ovpn_net_ip
 {
-	
+
 	my $val=shift;
 	my $field=shift;
 	foreach my $key (sort {$a <=> $b} keys %ccdnet){
@@ -222,8 +222,8 @@ sub get_grp_ip
 		if ($customgrp{$key}[0] eq $val){
 			&get_address($customgrp{$key}[3],$src);
 		}
-	}		
-	
+	}
+
 }
 sub get_std_net_ip
 {
@@ -240,7 +240,7 @@ sub get_std_net_ip
 	}elsif($val eq 'RED'){
 		return "0.0.0.0/0";
 	}elsif($val eq 'WGRW'){
-                return $Wireguard::settings{'CLIENT_POOL'};
+		return $Wireguard::settings{'CLIENT_POOL'};
 	}elsif($val =~ /OpenVPN/i){
 		return "$ovpnsettings{'DOVPN_SUBNET'}";
 	}elsif($val =~ /IPsec/i){
@@ -262,10 +262,10 @@ sub get_interface
 		return "$netsettings{'BLUE_DEV'}";
 	}
 
-        # Wireguard
-        if ($net eq $Wireguard::settings{'CLIENT_POOL'}) {
-                return "wg0";
-        }
+	# Wireguard
+	if ($net eq $Wireguard::settings{'CLIENT_POOL'}) {
+		return "wg0";
+	}
 
 	if($net eq "0.0.0.0/0") {
 		return &get_external_interface();
@@ -278,7 +278,7 @@ sub get_net_ip
 	foreach my $key (sort {$a <=> $b} keys %customnetwork){
 		if($customnetwork{$key}[0] eq $val){
 			return "$customnetwork{$key}[1]/$customnetwork{$key}[2]";
-		}  
+		}
 	}
 }
 sub get_host_ip
@@ -296,7 +296,7 @@ sub get_host_ip
 			}elsif($customhost{$key}[1] eq 'mac' && $src eq 'tgt'){
 				return "none";
 			}
-		}  
+		}
 	}
 }
 sub get_addresses
@@ -361,7 +361,7 @@ sub get_address
 	# If the user manually typed an address, we just check if it is a MAC
 	# address. Otherwise, we assume that it is an IP address.
 	if ($key ~~ ["src_addr", "tgt_addr"]) {
-		if (&General::validmac($value)) {
+		if (&Network::valid_mac($value)) {
 			push(@ret, ["-m mac --mac-source $value", ""]);
 		} else {
 			push(@ret, [$value, ""]);
@@ -393,24 +393,24 @@ sub get_address
 			push(@ret, [$host_address, ""]);
 		}
 
-        # WireGuard Peers
-        } elsif ($key eq 'wg_peer' || $key eq 'wg_peer_src' || $key eq 'wg_peer_tgt') {
-                my $peer = &Wireguard::get_peer_by_name($value);
-                if (defined $peer) {
-                        my $remotes;
+	# WireGuard Peers
+	} elsif ($key eq 'wg_peer' || $key eq 'wg_peer_src' || $key eq 'wg_peer_tgt') {
+		my $peer = &Wireguard::get_peer_by_name($value);
+		if (defined $peer) {
+			my $remotes;
 
-                        # Select the remote IP addresses
-                        if ($peer->{'TYPE'} eq 'host') {
-                                $remotes = $peer->{'CLIENT_ADDRESS'};
-                        } elsif ($peer->{'TYPE'} eq 'net') {
-                                $remotes = $peer->{'REMOTE_SUBNETS'};
-                        }
+			# Select the remote IP addresses
+			if ($peer->{'TYPE'} eq 'host') {
+				$remotes = $peer->{'CLIENT_ADDRESS'};
+			} elsif ($peer->{'TYPE'} eq 'net') {
+				$remotes = $peer->{'REMOTE_SUBNETS'};
+			}
 
-                        # Add all remotes
-                        foreach my $remote (@$remotes) {
-                                push(@ret, [$remote, $peer->{'INTERFACE'}]);
-                        }
-                }
+			# Add all remotes
+			foreach my $remote (@$remotes) {
+				push(@ret, [$remote, $peer->{'INTERFACE'}]);
+			}
+		}
 
 	# OpenVPN networks.
 	} elsif ($key ~~ ["ovpn_net_src", "ovpn_net_tgt", "OpenVPN static network"]) {
@@ -614,7 +614,7 @@ sub get_matching_firewall_address
 		my $zone_subnet = $netsettings{$zone . "_NETADDRESS"};
 		my $zone_mask   = $netsettings{$zone . "_NETMASK"};
 
-		if (&General::IpInSubnet($address, $zone_subnet, $zone_mask)) {
+		if (&Network::ip_address_in_network($address, "$zone_subnet/$zone_mask")) {
 			return $netsettings{$zone . "_ADDRESS"};
 		}
 	}
@@ -631,12 +631,9 @@ sub get_internal_firewall_ip_address
 		return 0;
 	}
 
-	# Convert net mask into correct format for &General::IpInSubnet().
-	$net_mask = &General::iporsubtodec($net_mask);
-
 	my @addresses = &get_internal_firewall_ip_addresses($use_orange);
 	foreach my $zone_address (@addresses) {
-		if (&General::IpInSubnet($zone_address, $net_address, $net_mask)) {
+		if (&Network::ip_address_in_network($zone_address, "$net_address/$net_mask")) {
 			return $zone_address;
 		}
 	}
