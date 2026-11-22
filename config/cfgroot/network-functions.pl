@@ -123,7 +123,7 @@ sub network_equal {
 	my @bin1 = &network2bin($network1);
 	my @bin2 = &network2bin($network2);
 
-	if (!defined $bin1 || !defined $bin2) {
+	if (!defined $bin1[0] || !defined $bin2[0]) {
 		return undef;
 	}
 
@@ -395,6 +395,106 @@ sub ip_address_in_range($$) {
 	return (($ipaddress_bin >= $ipstart_bin) && ($ipaddress_bin <= $ipend_bin));
 }
 
+sub check_port
+{
+	$_ = $_[0];
+
+	if (!/^\d+$/) {
+		return 0; }
+	if (/^0./) {
+		return 0; }
+	if ($_ >= 1 && $_ <= 65535) {
+		return 1; }
+	return 0;
+}
+
+sub check_hostname
+{
+	# Checks a hostname against RFC1035
+        my $hostname = $_[0];
+
+	# Hostname should be at least one character in length
+	# but no more than 63 characters
+	if (length ($hostname) < 1 || length ($hostname) > 63) {
+		return 0;}
+	# Only valid characters are a-z, A-Z, 0-9 and -
+	if ($hostname !~ /^[a-zA-Z0-9-]*$/) {
+		return 0;}
+	# First character can only be a letter or a digit
+	if (substr ($hostname, 0, 1) !~ /^[a-zA-Z0-9]*$/) {
+		return 0;}
+	# Last character can only be a letter or a digit
+	if (substr ($hostname, -1, 1) !~ /^[a-zA-Z0-9]*$/) {
+		return 0;}
+	return 1;
+}
+
+sub check_domainname
+{
+	my $part;
+
+	# Checks a domain name against RFC1035 and RFC2181
+        my $domainname = $_[0];
+	my @parts = split (/\./, $domainname);	# Split domain name at the '.'
+
+	foreach $part (@parts) {
+		# Each part should be at least one character in length
+		# but no more than 63 characters
+		if (length ($part) < 1 || length ($part) > 63) {
+			return 0;}
+		# Only valid characters are a-z, A-Z, 0-9, _ and -
+		if ($part !~ /^[a-zA-Z0-9_-]*$/) {
+			return 0;}
+	}
+	return 1;
+}
+
+sub check_wildcard_domainname($) {
+	my $domainname = shift;
+
+	# Ignore any leading dots
+	if ($domainname =~ m/^\*\.([^\*]*)\*?/) {
+		$domainname = $1;
+	}
+
+	return &check_domainname($domainname);
+}
+
+sub check_fqdn
+{
+	# Checks a fully qualified domain name against RFC1035 and RFC2181
+        my $fqdn = $_[0];
+	my @parts = split (/\./, $fqdn);	# Split FQDN at the '.'
+	if (scalar(@parts) < 2) {		# At least two parts should
+		return 0;}			# exist in a FQDN
+						# (i.e.hostname.domain)
+
+	for (my $index=0; $index < scalar(@parts); $index++) {
+		# Each part should be at least one character in length
+		# but no more than 63 characters
+		if (length ($parts[$index]) < 1 || length ($parts[$index]) > 63) {
+			return 0;}
+		if ($index eq 0) {
+			# This is the hostname part
+			# Only valid characters are a-z, A-Z, 0-9 and -
+			if ($parts[$index] !~ /^[a-zA-Z0-9-]*$/) {
+				return 0;}
+			# First character can only be a letter or a digit
+			if (substr ($parts[$index], 0, 1) !~ /^[a-zA-Z0-9]*$/) {
+				return 0;}
+			# Last character can only be a letter or a digit
+			if (substr ($parts[$index], -1, 1) !~ /^[a-zA-Z0-9]*$/) {
+				return 0;}
+		} else{
+			# This is the domain part
+			# Only valid characters are a-z, A-Z, 0-9, _ and -
+			if ($parts[$index] !~ /^[a-zA-Z0-9_-]*$/) {
+				return 0;}
+		}
+	}
+	return 1;
+}
+
 sub setup_upstream_proxy() {
 	my %proxysettings = ();
 	&General::readhash("${General::swroot}/proxy/settings", \%proxysettings);
@@ -420,8 +520,24 @@ sub setup_upstream_proxy() {
 	}
 }
 
+# Function which will return the used interface for the red network zone (red0, ppp0, etc).
+# if you change this also check speed.cgi that include a local copy for systemload reasons
+sub get_red_interface() {
+	my $interface;
+	my $red_iface_file = "${General::swroot}/red/iface";
+
+	if (-e $red_iface_file) {
+		open(IFACE, "$red_iface_file") or die "Could not open $red_iface_file";
+		$interface = <IFACE>;
+		close(IFACE);
+		chomp $interface;
+	}
+
+	return $interface;
+}
+
 sub get_red_interfaces() {
-	my $default = &General::get_red_interface();
+	my $default = &get_red_interface();
 
 	my @intfs = (
 		$default,
@@ -438,6 +554,128 @@ sub get_red_interfaces() {
 	closedir(INTERFACES);
 
 	return &General::uniq(@intfs);
+}
+
+# Tiny function to grab a single IP-address from a given file.
+sub grab_address_from_file($) {
+	my ($file) = @_;
+
+	my $address;
+
+	# Check if the given file exists.
+	if(-f $file) {
+		# Open the file for reading.
+		open(FILE, $file) or die "Could not read from $file. $!\n";
+
+		# Read the address from the file.
+		$address = <FILE>;
+
+		# Close filehandle.
+		close(FILE);
+
+		# Remove newlines.
+		chomp($address);
+
+		# Check if the obtained address is valid.
+		if (&check_ip_address($address)) {
+			# Return the address.
+			return $address;
+		}
+	}
+
+	# Return nothing.
+	return;
+}
+
+# Function to get all configured and enabled nameservers.
+sub get_nameservers () {
+	my %settings;
+	my %servers;
+
+	my @nameservers;
+
+	# Read DNS configuration.
+	&General::readhash("$General::swroot/dns/settings", \%settings);
+
+	# Read configured DNS servers.
+	&General::readhasharray("$General::swroot/dns/servers", \%servers);
+
+	# Check if the ISP assigned server should be used.
+	if ($settings{'USE_ISP_NAMESERVERS'} eq "on") {
+		# Assign ISP nameserver files.
+		my @ISP_nameserver_files = ( "/var/run/dns1", "/var/run/dns2" );
+
+		# Loop through the array of ISP assigned DNS servers.
+		foreach my $file (@ISP_nameserver_files) {
+			# Grab the IP address.
+			my $address = &grab_address_from_file($file);
+
+			# Check if an address has been grabbed.
+			if ($address) {
+				# Add the address to the array of nameservers.
+				push(@nameservers, $address);
+			}
+		}
+	}
+
+	# Check if DNS servers are configured.
+	if (%servers) {
+		# Loop through the hash of configured DNS servers.
+		foreach my $id (keys %servers) {
+			my $address = $servers{$id}[0];
+			my $status = $servers{$id}[2];
+
+			# Check if the current processed server is enabled.
+			if ($status eq "enabled") {
+				# Add the address to the array of nameservers.
+				push(@nameservers, $address);
+			}
+		}
+	}
+
+	# Return the array.
+	return &General::uniq(@nameservers);
+}
+
+# Reads the aliases of the RED interface and returns the addresses of all
+# aliases that are enabled.
+#
+# If a reference to a hash is passed, the aliases will also be added to it
+# by their name, like the firewall expects.
+sub get_aliases {
+	my $aliases = shift;
+
+	my @addresses = ();
+	my $ctr = 0;
+
+	open(FILE, "${General::swroot}/ethernet/aliases") or die "Unable to open aliases file: $!\n";
+
+	while (my $line = <FILE>) {
+		chomp($line);
+
+		my ($address, $state, $name) = split(/\,/, $line);
+
+		# The firewall refers to aliases without a name by their position,
+		# which is why aliases that are being skipped have to be counted, too
+		if ($name eq "") {
+			$name = "Alias $ctr : $address";
+		}
+		$ctr++;
+
+		# Skip any aliases that are disabled or invalid
+		next unless ($state eq "on" && &check_ip_address($address));
+
+		if (defined $aliases) {
+			$aliases->{$name}{'IPT'} = "$address";
+			$aliases->{$name}{'NET'} = "$address";
+		}
+
+		push(@addresses, $address);
+	}
+
+	close(FILE);
+
+	return @addresses;
 }
 
 sub list_wireless_interfaces() {
@@ -644,7 +882,7 @@ sub get_available_network_zones () {
 #
 ## Function to check if a network zone is available in the current configuration
 #
-sub is_zone_available() {
+sub is_zone_available($) {
 	my $zone = lc shift;
 
 	# Make sure the zone is valid
@@ -653,6 +891,24 @@ sub is_zone_available() {
 	# Get available zones and return result
 	my @available_zones = get_available_network_zones();
 	return ($zone ~~ @available_zones);
+}
+
+# Returns true if the RED device is a wireless device
+sub is_red_wireless() {
+	# Find the name of the network device.
+	my $device = $ethernet{'RED_DEV'};
+
+	# Exit, if no device is configured.
+	return 0 if ($device eq "");
+
+	# Return 1 if the device is a wireless one.
+	my $path = "/sys/class/net/$device/wireless";
+	if (-d $path) {
+		return 1;
+	}
+
+	# Otherwise return zero.
+	return 0;
 }
 
 #
@@ -722,7 +978,7 @@ sub testsuite() {
 	assert('find_next_ip_address("1.2.3.4", 2)', $result eq "1.2.3.6");
 
 	$result = &network_equal("192.168.0.0/24", "192.168.0.0/255.255.255.0");
-	assert('network_equal("192.168.0.0/24", "192.168.0.0/255.255.255.0")', !$result);
+	assert('network_equal("192.168.0.0/24", "192.168.0.0/255.255.255.0")', $result);
 
 	$result = &network_equal("192.168.0.0/24", "192.168.0.0/25");
 	assert('network_equal("192.168.0.0/24", "192.168.0.0/25")', !$result);
@@ -750,10 +1006,10 @@ sub testsuite() {
 
 	# Check &get_prefix()
 	$result = &get_prefix("192.168.0.0/24");
-	assert('get_prefix("192.168.0.0/24")', $result != 24);
+	assert('get_prefix("192.168.0.0/24")', $result == 24);
 
 	$result = &get_prefix("192.168.0.0/255.255.0.0");
-	assert('get_prefix("192.168.0.0/255.255.0.0")', $result != 16);
+	assert('get_prefix("192.168.0.0/255.255.0.0")', $result == 16);
 
 	print "Testsuite completed successfully!\n";
 
