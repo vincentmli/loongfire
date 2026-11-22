@@ -122,7 +122,7 @@ sub downloader (%) {
 	$ua->max_size($max_size) if ($max_size);
 
 	# Generate UserAgent.
-	my $agent = &General::MakeUserAgent();
+	my $agent = &MakeUserAgent();
 
 	# Set the generated UserAgent.
 	$ua->agent($agent);
@@ -322,24 +322,85 @@ sub GetDyndnsRedIP {
 	&General::readhash("${General::swroot}/ddns/settings", \%settings);
 
 	# Try to grab the address from the local-ipaddress file.
-	my $ip = &General::grab_address_from_file("${General::swroot}/red/local-ipaddress") or return 'unavailable';
+	my $ip = &Network::grab_address_from_file("${General::swroot}/red/local-ipaddress") or return 'unavailable';
 
 	# 100.64.0.0/10 is reserved for dual-stack lite (http://tools.ietf.org/html/rfc6598).
-	if (&General::IpInSubnet ($ip,'10.0.0.0','255.0.0.0') ||
-		&General::IpInSubnet ($ip,'172.16.0.0.','255.240.0.0') ||
-		&General::IpInSubnet ($ip,'192.168.0.0','255.255.0.0') ||
-		&General::IpInSubnet ($ip,'100.64.0.0', '255.192.0.0'))
+	if (&Network::ip_address_in_network($ip, "10.0.0.0/255.0.0.0") ||
+		&Network::ip_address_in_network($ip, "172.16.0.0/255.240.0.0") ||
+		&Network::ip_address_in_network($ip, "192.168.0.0/255.255.0.0") ||
+		&Network::ip_address_in_network($ip, "100.64.0.0/255.192.0.0"))
 	{
 		if ($settings{'BEHINDROUTER'} eq 'FETCH_IP') {
 			# Call function to omit the real address.
 			my $RealIP = &FetchPublicIp;
 
 			# Check if the grabbed address is valid.
-			$ip = (&General::validip ($RealIP) ?  $RealIP : 'unavailable');
+			$ip = (&Network::check_ip_address ($RealIP) ?  $RealIP : 'unavailable');
 		}
 	}
 
 	return $ip;
+}
+
+sub GetCoreUpdateVersion() {
+	my $core_update;
+
+	open(FILE, "/opt/pakfire/db/core/mine");
+	$core_update = <FILE>;
+	close(FILE);
+	chomp($core_update);
+
+	return $core_update;
+}
+
+sub MakeUserAgent() {
+	my $user_agent = "IPFire/$General::version";
+
+	my $core_update = &GetCoreUpdateVersion();
+	if ($core_update ne "") {
+		$user_agent .= "/$core_update";
+	}
+
+	return $user_agent;
+}
+
+#
+# Check if hostname.domain provided have IP provided
+# use gethostbyname to verify that
+# Params:
+#	IP
+#	hostname
+#	domain
+# Output
+#	1 IP matches host.domain
+#	0 not in sync
+#
+sub DyndnsServiceSync ($;$;$) {
+
+    my ($ip,$hostName,$domain) = @_;
+    my @addresses;
+
+    #fix me no ip GROUP, what is the name ?
+    $hostName =~ s/$General::noipprefix//;
+    if ($hostName) { #may be empty
+	$hostName = "$hostName.$domain";
+	@addresses = gethostbyname($hostName);
+    }
+
+    if ($addresses[0] eq '') {		   	# nothing returned ?
+	$hostName = $domain;   			# try resolving with domain only
+        @addresses = gethostbyname($hostName);
+    }
+
+    if ($addresses[0] ne '') { 		   	# got something ?
+	#&General::log("name:$addresses[0], alias:$addresses[1]");
+	# Build clear text list of IP
+	@addresses = map ( &Socket::inet_ntoa($_), @addresses[4..$#addresses]);
+	if (grep (/$ip/, @addresses)) {
+	    return 1;
+	}
+    }
+    return 0;
 }
 
 1;
