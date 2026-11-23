@@ -89,7 +89,7 @@ if ($settings{'ACTION'} eq 'change_list') {
     # Nothing else to do - the listType will be preserved
 }
 
-if ($settings{'ACTION'} eq $Lang::tr{'save'})
+if ($settings{'ACTION'} eq _('Save'))
 {
 
 	map (delete ($settings{$_}) ,(@nosaved));
@@ -98,23 +98,23 @@ if ($settings{'ACTION'} eq $Lang::tr{'save'})
 	if ($settings{'ENABLE_DNSBLOCK'} eq 'on') {
 		&General::system('/usr/bin/touch', "${General::swroot}/xdpdns/enablexdpdns");
 		&General::system('/usr/local/bin/xdpdnsctrl', 'start');
-		$successmessage = $Lang::tr{'xdpdns started'};
+		$successmessage = _('XDPDNS started');          # ⚠️ confirm against en.pl
 	} else {
 		&General::system('/usr/local/bin/xdpdnsctrl', 'stop');
 		unlink "${General::swroot}/xdpdns/enablexdpdns";
-		$successmessage = $Lang::tr{'xdpdns stopped'};
+		$successmessage = _('XDPDNS stopped');          # ⚠️ confirm against en.pl
 	}
 
 }
 
 # Handle reload action
-if ($settings{'ACTION'} eq $Lang::tr{'reload'}) {
+if ($settings{'ACTION'} eq _('Reload')) {
     &General::system('/usr/local/bin/xdpdnsctrl', 'reload');
-    &General::log($Lang::tr{'xdpdns reloaded'});
-    $successmessage = $Lang::tr{'xdpdns reloaded'};
+    &General::log(_('XDP DNS domain lists reloaded successfully'));
+    $successmessage = _('XDP DNS domain lists reloaded successfully');
 }
 
-if ($settings{'ACTION'} eq $Lang::tr{'add'}) {
+if ($settings{'ACTION'} eq _('Add')) {
         my $list_ref = ($settings{'listType'} eq 'allowlist') ? \@allowlist_current : \@current;
         my $file = ($settings{'listType'} eq 'allowlist') ? $xdpdnsallowlistfile : $xdpdnsdomainfile;
 
@@ -123,7 +123,7 @@ if ($settings{'ACTION'} eq $Lang::tr{'add'}) {
                 chomp($line);                           # remove newline
                 #Same domain already used?
                 if($line eq $settings{'domainName'} && $settings{'KEY1'} eq ''){
-                        $errormessage = $Lang::tr{'ccd err loxilbconfigeexist'};
+                        $errormessage = _('CCD error: XDP DNS list entry already exists');  # ⚠️ confirm against en.pl
                         last;
                 }
         }
@@ -131,11 +131,11 @@ if ($settings{'ACTION'} eq $Lang::tr{'add'}) {
     unless ($errormessage) {
         if ($settings{'KEY1'} eq '') { #add or edit ?
             unshift (@$list_ref, "$settings{'domainName'}\n");
-            &General::log("$settings{'listType'}: $Lang::tr{'xdpdns domain added'}");
+            &General::log("$settings{'listType'}: " . _('XDPDNS domain added'));   # ⚠️ confirm against en.pl
         } else {
             @$list_ref[$settings{'KEY1'}] = "$settings{'domainName'}\n";
             $settings{'KEY1'} = '';       # End edit mode
-            &General::log("$settings{'listType'}: $Lang::tr{'xdpdns domain changed'}");
+            &General::log("$settings{'listType'}: " . _('XDPDNS domain changed')); # ⚠️ confirm against en.pl
         }
 
         &CreateDomain(%settings);
@@ -148,7 +148,7 @@ if ($settings{'ACTION'} eq $Lang::tr{'add'}) {
     }
 }
 
-if ($settings{'ACTION'} eq $Lang::tr{'remove'}) {
+if ($settings{'ACTION'} eq _('Remove')) {
     my $list_ref = ($settings{'listType'} eq 'allowlist') ? \@allowlist_current : \@current;
     my $file = ($settings{'listType'} eq 'allowlist') ? $xdpdnsallowlistfile : $xdpdnsdomainfile;
 
@@ -200,18 +200,18 @@ if (!$settings{'listType'} || $settings{'listType'} eq '') {
     $settings{'listType'} = 'denylist';
 }
 
-&Header::openpage($Lang::tr{'xdpdns'}, 1, '');
+&Header::openpage(_('XDP DNS Blocklist'), 1, '');
 
 &Header::openbigbox('100%', 'left', '', $errormessage);
 
 if ($errormessage) {
-	&Header::openbox('100%', 'left', $Lang::tr{'error messages'});
+	&Header::openbox('100%', 'left', _('Error messages'));
 	print "<font class='base' color=red>$errormessage&nbsp;</font>\n";
 	&Header::closebox();
 }
 
 if ($successmessage) {
-	&Header::openbox('100%', 'left', $Lang::tr{'success messages'});
+	&Header::openbox('100%', 'left', _('Success messages'));   # ⚠️ confirm against en.pl
 	print "<font class='base' color=green>$successmessage&nbsp;</font>\n";
 	&Header::closebox();
 }
@@ -225,15 +225,15 @@ if ($settings{'ENABLE_DNSBLOCK'} eq "on") {
         $checked = "checked='checked'";
 }
 
-my $sactive = "<table cellpadding='2' cellspacing='0' bgcolor='${Header::colourred}' width='50%'><tr><td align='center'><b><font color='#FFFFFF'>$Lang::tr{'stopped'}</font></b></td></tr></table>";
+my $sactive = "<table cellpadding='2' cellspacing='0' bgcolor='${Header::colourred}' width='50%'><tr><td align='center'><b><font color='#FFFFFF'>@{[ _('STOPPED') ]}</font></b></td></tr></table>";
 
 my @status = &General::system_output('/usr/local/bin/xdpdnsctrl', 'status');
 
 if (grep(/is attached/, @status)){
-        $sactive = "<table cellpadding='2' cellspacing='0' bgcolor='${Header::colourgreen}' width='50%'><tr><td align='center'><b><font color='#FFFFFF'>$Lang::tr{'running'}</font></b></td></tr></table>";
+        $sactive = "<table cellpadding='2' cellspacing='0' bgcolor='${Header::colourgreen}' width='50%'><tr><td align='center'><b><font color='#FFFFFF'>@{[ _('RUNNING') ]}</font></b></td></tr></table>";
 }
 
-&Header::openbox('100%', 'center', $Lang::tr{'xdpdns status'});
+&Header::openbox('100%', 'center', _('Status'));
 
 print <<END;
         <table width='100%'>
@@ -241,13 +241,13 @@ print <<END;
 	<td width='25%'>&nbsp;</td>
 	<td width='25%'>&nbsp;</td>
 	<td width='25%'>&nbsp;</td>
-	<tr><td class='boldbase'>$Lang::tr{'xdpdns status'}</td>
+	<tr><td class='boldbase'>@{[ _('Status') ]}</td>
 	<td align='left'>$sactive</td>
 	</tr>
 	<tr>
-	<td width='50%' class='boldbase'>$Lang::tr{'xdpdns enable'}
+	<td width='50%' class='boldbase'>@{[ _('Enable XDP DNS Deny') ]}
 	<td><input type='checkbox' name='ENABLE_DNSBLOCK' $checked></td>
-	<td align='center'><input type='submit' name='ACTION' value='$Lang::tr{'save'}'></td>
+	<td align='center'><input type='submit' name='ACTION' value='@{[ _('Save') ]}'></td>
 	</tr>
 END
 
@@ -256,7 +256,7 @@ print "</form> </table>\n";
 &Header::closebox();
 
 # List type selector
-&Header::openbox('100%', 'left', $Lang::tr{'xdpdns list selection'});
+&Header::openbox('100%', 'left', _('List Selection'));   # ⚠️ confirm against en.pl
 
 # FIX: Properly set the selected option based on listType
 my $denylist_selected = ($settings{'listType'} eq 'denylist') ? "selected='selected'" : "";
@@ -265,21 +265,21 @@ my $allowlist_selected = ($settings{'listType'} eq 'allowlist') ? "selected='sel
 print <<END;
 <table width='100%'>
 <tr>
-    <td class='base'><b>$Lang::tr{'xdpdns select list'}:</b></td>
+    <td class='base'><b>@{[ _('Select List') ]}:</b></td>
     <td>
         <form method='post' action='$ENV{'SCRIPT_NAME'}'>
         <input type='hidden' name='ACTION' value='change_list' />
         <select name='listType' onchange='this.form.submit()'>
-            <option value='denylist' $denylist_selected>$Lang::tr{'xdpdns denylist'}</option>
-            <option value='allowlist' $allowlist_selected>$Lang::tr{'xdpdns allowlist'}</option>
+            <option value='denylist' $denylist_selected>@{[ _('Denylist') ]}</option>
+            <option value='allowlist' $allowlist_selected>@{[ _('Allowlist') ]}</option>
         </select>
         </form>
     </td>
     <td align='right'>
         <form method='post' action='$ENV{'SCRIPT_NAME'}'>
-        <input type='hidden' name='ACTION' value='$Lang::tr{'reload'}' />
+        <input type='hidden' name='ACTION' value='@{[ _('Reload') ]}' />
         <input type='hidden' name='listType' value='$settings{'listType'}' />
-        <input type='submit' value='$Lang::tr{'reload'}' />
+        <input type='submit' value='@{[ _('Reload') ]}' />
         </form>
     </td>
 </tr>
@@ -289,12 +289,12 @@ END
 &Header::closebox();
 
 # Display domain list based on selected type
-my $buttontext = $Lang::tr{'add'};
+my $buttontext = _('Add');
 if ($settings{'KEY1'} ne '') {
-    $buttontext = $Lang::tr{'update'};
-    &Header::openbox('100%', 'left', "$Lang::tr{'xdpdns domain edit'} - $settings{'listType'}");
+    $buttontext = _('Update');
+    &Header::openbox('100%', 'left', _('Edit Domain') . " - $settings{'listType'}");
 } else {
-    &Header::openbox('100%', 'left', "$Lang::tr{'xdpdns domain add'} - $settings{'listType'}");
+    &Header::openbox('100%', 'left', _('Add Domain') . " - $settings{'listType'}");
 }
 
 # Use the appropriate list reference for display
@@ -306,7 +306,7 @@ print <<END;
 <input type='hidden' name='listType' value='$settings{'listType'}' />
 <table width='100%'>
 <tr>
-    <td class='base'>$Lang::tr{'xdpdns domain name'}:&nbsp;</td>
+    <td class='base'>@{[ _('Domain Name') ]}:&nbsp;</td>
     <td><input type='text' name='domainName' value='$settings{'domainName'}' size='25'/></td>
 </tr>
 
@@ -314,7 +314,7 @@ print <<END;
 <br>
 <table width='100%'>
 <tr>
-    <td width='50%' align='right'><input type='hidden' name='ACTION' value='$Lang::tr{'add'}' /><input type='submit' name='SUBMIT' value='$buttontext' /></td>
+    <td width='50%' align='right'><input type='hidden' name='ACTION' value='@{[ _('Add') ]}' /><input type='submit' name='SUBMIT' value='$buttontext' /></td>
 </tr>
 </table>
 </form>
@@ -322,14 +322,14 @@ END
 
 &Header::closebox();
 
-&Header::openbox('100%', 'left', "$Lang::tr{'xdpdns domain entries'} - $settings{'listType'}");
+&Header::openbox('100%', 'left', _('Domain Blocklist Entries') . " - $settings{'listType'}");
 
 print <<END;
 
 <table width='100%' class='tbl'>
 <tr>
-    <th width='10%' align='center'><a href='$ENV{'SCRIPT_NAME'}?domainName'><b>$Lang::tr{'xdpdns domain name'}</b></a></th>
-    <th width='10%' colspan='3' class='boldbase' align='center'><b>$Lang::tr{'action'}</b></th>
+    <th width='10%' align='center'><a href='$ENV{'SCRIPT_NAME'}?domainName'><b>@{[ _('Domain Name') ]}</b></a></th>
+    <th width='10%' colspan='3' class='boldbase' align='center'><b>@{[ _('Action') ]}</b></th>
 </tr>
 END
 
@@ -359,8 +359,8 @@ foreach my $line (@$display_list_ref) {
 <td align='center' $col>$line</td>
 <td align='center' $col>
 <form method='post' action='$ENV{'SCRIPT_NAME'}'>
-<input type='hidden' name='ACTION' value='$Lang::tr{'toggle enable disable'}' />
-<input type='image' name='$Lang::tr{'toggle enable disable'}' src='/images/delete.gif' alt='$Lang::tr{'remove'}' title='$Lang::tr{'remove'}' />
+<input type='hidden' name='ACTION' value='@{[ _('Enable or disable') ]}' />
+<input type='image' name='@{[ _('Enable or disable') ]}' src='/images/delete.gif' alt='@{[ _('Remove') ]}' title='@{[ _('Remove') ]}' />
 <input type='hidden' name='KEY1' value='$key' />
 <input type='hidden' name='listType' value='$settings{'listType'}' />
 </form>
@@ -368,8 +368,8 @@ foreach my $line (@$display_list_ref) {
 
 <td align='center' $col>
 <form method='post' action='$ENV{'SCRIPT_NAME'}'>
-<input type='hidden' name='ACTION' value='$Lang::tr{'remove'}' />
-<input type='image' name='$Lang::tr{'remove'}' src='/images/delete.gif' alt='$Lang::tr{'remove'}' title='$Lang::tr{'remove'}' />
+<input type='hidden' name='ACTION' value='@{[ _('Remove') ]}' />
+<input type='image' name='@{[ _('Remove') ]}' src='/images/delete.gif' alt='@{[ _('Remove') ]}' title='@{[ _('Remove') ]}' />
 <input type='hidden' name='KEY1' value='$key' />
 <input type='hidden' name='listType' value='$settings{'listType'}' />
 </form>
@@ -386,9 +386,9 @@ if ($key) {
 print <<END;
 <table>
 <tr>
-    <td class='boldbase'>&nbsp;<b>$Lang::tr{'legend'}:&nbsp;</b></td>
-    <td><img src='/images/delete.gif' alt='$Lang::tr{'remove'}' /></td>
-    <td class='base'>$Lang::tr{'remove'}</td>
+    <td class='boldbase'>&nbsp;<b>@{[ _('Legend') ]}:&nbsp;</b></td>
+    <td><img src='/images/delete.gif' alt='@{[ _('Remove') ]}' /></td>
+    <td class='base'>@{[ _('Remove') ]}</td>
 </tr>
 </table>
 END

@@ -50,10 +50,10 @@ my $errormessage = '';
 
 my @shortmonths = ( 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug',
 	'Sep', 'Oct', 'Nov', 'Dec' );
-my @longmonths = ( $Lang::tr{'january'}, $Lang::tr{'february'}, $Lang::tr{'march'},
-	$Lang::tr{'april'}, $Lang::tr{'may'}, $Lang::tr{'june'}, $Lang::tr{'july'}, $Lang::tr{'august'},
-	$Lang::tr{'september'}, $Lang::tr{'october'}, $Lang::tr{'november'},
-	$Lang::tr{'december'} );
+my @longmonths = ( _('January'), _('February'), _('March'),
+	_('April'), _('May'), _('June'), _('July'), _('August'),
+	_('September'), _('October'), _('November'),
+	_('December') );
 
 my @now = localtime();
 my $dow = $now[6];
@@ -72,7 +72,7 @@ ${Header::viewsize} = defined ($logsettings{'LOGVIEW_VIEWSIZE'}) ? $logsettings{
 
 my $start = ($logsettings{'LOGVIEW_REVERSE'} eq 'on') ? 0x7FFFF000 : 0; #index of firts line number to display
 
-if ($ENV{'QUERY_STRING'} && $cgiparams{'ACTION'} ne $Lang::tr{'update'})
+if ($ENV{'QUERY_STRING'} && $cgiparams{'ACTION'} ne _('Update'))
 {
 	my @temp = split(',',$ENV{'QUERY_STRING'});
 	$start = $temp[0];
@@ -182,7 +182,7 @@ while ($gzindex >=0 && $loop) {
 				# when standart viewing, just keep in memory the correct slice
 				# it starts a '$start' and size is $viewport
 				# If export, then keep all lines...
-				if ($cgiparams{'ACTION'} eq $Lang::tr{'export'}){
+				if ($cgiparams{'ACTION'} eq _('Export')){
 					$log[$lines++] = "$line";
 				} else {
 					if ($lines++ < ($start + $Header::viewsize)) {
@@ -210,13 +210,13 @@ while ($gzindex >=0 && $loop) {
 			# for a long time
 }# while
 
-#  $errormessage = "$Lang::tr{'date not in logs'}: $filestr $Lang::tr{'could not be opened'}";
+#  $errormessage = _('Date not in logs') . ": $filestr " . _('could not be opened');
 
-if ($cgiparams{'ACTION'} eq $Lang::tr{'export'})
+if ($cgiparams{'ACTION'} eq _('Export'))
 {
 	print "Content-type: text/plain\n\n";
 	print "BPFire XDP DNS log\r\n";
-	print "$Lang::{'date'}: $date\r\n\r\n";
+	print _('Date') . ": $date\r\n\r\n";
 
 	if ($logsettings{'LOGVIEW_REVERSE'} eq 'on') { @log = reverse @log; }
 
@@ -247,23 +247,23 @@ if ($cgiparams{'ACTION'} eq $Lang::tr{'export'})
 
 &Header::showhttpheaders();
 
-&Header::openpage($Lang::tr{'xdpdns log'}, 1, '');
+&Header::openpage(_('DNS Query Log from XDP'), 1, '');
 
 &Header::openbigbox('100%', 'left', '', $errormessage);
 
 if ($errormessage) {
-	&Header::openbox('100%', 'left', $Lang::tr{'error messages'});
+	&Header::openbox('100%', 'left', _('Error messages'));
 	print "<font class='base'>$errormessage&nbsp;</font>\n";
 	&Header::closebox();
 }
 
-&Header::openbox('100%', 'left', "$Lang::tr{'settings'}");
+&Header::openbox('100%', 'left', _('Settings'));
 
 print <<END
 <form method='post' action='$ENV{'SCRIPT_NAME'}'>
 <table width='100%'>
 <tr>
-	<td width='10%' class='base'>$Lang::tr{'month'}:&nbsp;</td>
+	<td width='10%' class='base'>@{[ _('Month') ]}:&nbsp;</td>
 	<td width='10%'>
 	<select name='MONTH'>
 END
@@ -279,12 +279,12 @@ for (my $month = 0; $month < 12; $month++)
 print <<END
 	</select>
 	</td>
-	<td width='10%' class='base' align='right'>&nbsp;$Lang::tr{'day'}:&nbsp;</td>
+	<td width='10%' class='base' align='right'>&nbsp;@{[ _('Day') ]}:&nbsp;</td>
 	<td width='40%'>
 	<select name='DAY'>
 END
 ;
-print "<option value='0'>$Lang::tr{'all'}</option>\n";
+print "<option value='0'>" . _('All') . "</option>\n";
 for (my $day = 1; $day <= 31; $day++)
 {
 	print "\t<option ";
@@ -296,10 +296,10 @@ for (my $day = 1; $day <= 31; $day++)
 print <<END
 </select>
 </td>
-<td width='5%'  align='center'><input type='submit' name='ACTION' title='$Lang::tr{'day before'}' value='&lt;&lt;' /></td>
-<td width='5%'  align='center'><input type='submit' name='ACTION' title='$Lang::tr{'day after'}' value='&gt;&gt;' /></td>
-<td width='10%' align='center'><input type='submit' name='ACTION' value='$Lang::tr{'update'}' /></td>
-<td width='10%' align='center'><input type='submit' name='ACTION' value='$Lang::tr{'export'}' /></td>
+<td width='5%'  align='center'><input type='submit' name='ACTION' title='@{[ _('Day before') ]}' value='&lt;&lt;' /></td>
+<td width='5%'  align='center'><input type='submit' name='ACTION' title='@{[ _('Day after') ]}' value='&gt;&gt;' /></td>
+<td width='10%' align='center'><input type='submit' name='ACTION' value='@{[ _('Update') ]}' /></td>
+<td width='10%' align='center'><input type='submit' name='ACTION' value='@{[ _('Export') ]}' /></td>
 </tr>
 </table>
 </form>
@@ -308,8 +308,8 @@ END
 
 &Header::closebox();
 
-&Header::openbox('100%', 'left', $Lang::tr{'log'});
-print "<p><b>$Lang::tr{'xdpdns hits'} $date: $lines</b></p>";
+&Header::openbox('100%', 'left', _('Log'));
+print "<p><b>" . _('Total number of DNS query log from XDP') . " $date: $lines</b></p>";
 
 my $lastPageIndex = $lines - ${Header::viewsize};
 $start = $lastPageIndex if ($start >= $lastPageIndex);
@@ -337,10 +337,10 @@ if ($lines != 0) { &oldernewer(); }
 print <<END
 <table width='100%' class='tbl'>
 <tr>
-	<th align='center' class='boldbase'><b>$Lang::tr{'time'}</b></th>
-	<th align='center' class='boldbase'><b>$Lang::tr{'domain name'}</b></th>
-	<th align='center' class='boldbase'><b>$Lang::tr{'source'}</b></th>
-	<th align='center' class='boldbase'><b>$Lang::tr{'status'}</b></th>
+	<th align='center' class='boldbase'><b>@{[ _('Time') ]}</b></th>
+	<th align='center' class='boldbase'><b>@{[ _('Domain name') ]}</b></th>
+	<th align='center' class='boldbase'><b>@{[ _('Source') ]}</b></th>
+	<th align='center' class='boldbase'><b>@{[ _('Status') ]}</b></th>
 </tr>
 END
 ;
@@ -424,21 +424,21 @@ END
 
 	print "<td align='center' width='50%'>";
 	if ($prev != -1) {
-		print "<a href='/cgi-bin/logs.cgi/xdpdnslog.dat?0,$cgiparams{'MONTH'},$cgiparams{'DAY'}'>$Lang::tr{'first'}</a> ";
-		print "<a href='/cgi-bin/logs.cgi/xdpdnslog.dat?$prev,$cgiparams{'MONTH'},$cgiparams{'DAY'}'>$Lang::tr{'older'}</a>";
+		print "<a href='/cgi-bin/logs.cgi/xdpdnslog.dat?0,$cgiparams{'MONTH'},$cgiparams{'DAY'}'>" . _('First') . "</a> ";
+		print "<a href='/cgi-bin/logs.cgi/xdpdnslog.dat?$prev,$cgiparams{'MONTH'},$cgiparams{'DAY'}'>" . _('Older') . "</a>";
 	}
 	else {
-		print "$Lang::tr{'first'} $Lang::tr{'older'}";
+		print _('First') . " " . _('Older');
 	}
 	print "</td>\n";
 
 	print "<td align='center' width='50%'>";
 	if ($next >= 0) {
-		print "<a href='/cgi-bin/logs.cgi/xdpdnslog.dat?$next,$cgiparams{'MONTH'},$cgiparams{'DAY'}'>$Lang::tr{'newer'}</a> ";
-		print "<a href='/cgi-bin/logs.cgi/xdpdnslog.dat?$lastPageIndex,$cgiparams{'MONTH'},$cgiparams{'DAY'}'>$Lang::tr{'last'}</a>";
+		print "<a href='/cgi-bin/logs.cgi/xdpdnslog.dat?$next,$cgiparams{'MONTH'},$cgiparams{'DAY'}'>" . _('Newer') . "</a> ";
+		print "<a href='/cgi-bin/logs.cgi/xdpdnslog.dat?$lastPageIndex,$cgiparams{'MONTH'},$cgiparams{'DAY'}'>" . _('Last') . "</a>";
 	}
 	else {
-		print "$Lang::tr{'newer'} $Lang::tr{'last'} ";
+		print _('Newer') . " " . _('Last');
 	}
 	print "</td>\n";
 

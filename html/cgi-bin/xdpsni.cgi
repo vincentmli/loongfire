@@ -73,7 +73,7 @@ if (open(FILE, "$xdpsnidomainfile")) {
 
 &Header::getcgihash(\%settings);
 
-if ($settings{'ACTION'} eq $Lang::tr{'save'})
+if ($settings{'ACTION'} eq _('Save'))
 {
 
 	map (delete ($settings{$_}) ,(@nosaved));
@@ -89,14 +89,14 @@ if ($settings{'ACTION'} eq $Lang::tr{'save'})
 
 }
 
-if ($settings{'ACTION'} eq $Lang::tr{'add'}) {
+if ($settings{'ACTION'} eq _('Add')) {
 
         #Check for already existing routing entry
         foreach my $line (@current) {
                 chomp($line);                           # remove newline
                 #Same domain already used?
                 if($line eq $settings{'domainName'} && $settings{'KEY1'} eq ''){
-                        $errormessage = $Lang::tr{'ccd err loxilbconfigeexist'};
+                        $errormessage = _('CCD error: XDP DNS list entry already exists');  # ⚠️ confirm against en.pl
                         last;
                 }
         }
@@ -104,11 +104,11 @@ if ($settings{'ACTION'} eq $Lang::tr{'add'}) {
     unless ($errormessage) {
         if ($settings{'KEY1'} eq '') { #add or edit ?
             unshift (@current, "$settings{'domainName'}\n");
-            &General::log($Lang::tr{'xdpsni domain added'});
+            &General::log(_('XDPSNI domain added'));       # ⚠️ confirm against en.pl
         } else {
             @current[$settings{'KEY1'}] = "$settings{'domainName'}\n";
             $settings{'KEY1'} = '';       # End edit mode
-            &General::log($Lang::tr{'xdpsni domain changed'});
+            &General::log(_('XDPSNI domain changed'));     # ⚠️ confirm against en.pl
         }
 
         &CreateDomain(%settings);
@@ -120,7 +120,7 @@ if ($settings{'ACTION'} eq $Lang::tr{'add'}) {
     }
 }
 
-if ($settings{'ACTION'} eq $Lang::tr{'remove'}) {
+if ($settings{'ACTION'} eq _('Remove')) {
 
     my $line = @current[$settings{'KEY1'}];     # KEY1 is the index in current
     chomp($line);
@@ -161,12 +161,12 @@ if ($settings{'ACTION'} eq '' ) { # First launch from GUI
     $settings{'domainName'} = '';
 }
 
-&Header::openpage($Lang::tr{'xdpsni'}, 1, '');
+&Header::openpage(_('XDP SNI Blocklist'), 1, '');
 
 &Header::openbigbox('100%', 'left', '', $errormessage);
 
 if ($errormessage) {
-	&Header::openbox('100%', 'left', $Lang::tr{'error messages'});
+	&Header::openbox('100%', 'left', _('Error messages'));
 	print "<font class='base' color=red>$errormessage&nbsp;</font>\n";
 	&Header::closebox();
 }
@@ -180,15 +180,15 @@ if ($settings{'ENABLE_SNIBLOCK'} eq "on") {
         $checked = "checked='checked'";
 }
 
-my $sactive = "<table cellpadding='2' cellspacing='0' bgcolor='${Header::colourred}' width='50%'><tr><td align='center'><b><font color='#FFFFFF'>$Lang::tr{'stopped'}</font></b></td></tr></table>";
+my $sactive = "<table cellpadding='2' cellspacing='0' bgcolor='${Header::colourred}' width='50%'><tr><td align='center'><b><font color='#FFFFFF'>@{[ _('STOPPED') ]}</font></b></td></tr></table>";
 
 my @status = &General::system_output('/usr/local/bin/xdpsnictrl', 'status');
 
 if (grep(/is attached/, @status)){
-        $sactive = "<table cellpadding='2' cellspacing='0' bgcolor='${Header::colourgreen}' width='50%'><tr><td align='center'><b><font color='#FFFFFF'>$Lang::tr{'running'}</font></b></td></tr></table>";
+        $sactive = "<table cellpadding='2' cellspacing='0' bgcolor='${Header::colourgreen}' width='50%'><tr><td align='center'><b><font color='#FFFFFF'>@{[ _('RUNNING') ]}</font></b></td></tr></table>";
 }
 
-&Header::openbox('100%', 'center', $Lang::tr{'xdpsni status'});
+&Header::openbox('100%', 'center', _('XDPSNI status'));   # ⚠️ confirm against en.pl
 
 print <<END;
         <table width='100%'>
@@ -196,13 +196,13 @@ print <<END;
 	<td width='25%'>&nbsp;</td>
 	<td width='25%'>&nbsp;</td>
 	<td width='25%'>&nbsp;</td>
-	<tr><td class='boldbase'>$Lang::tr{'xdpsni status'}</td>
+	<tr><td class='boldbase'>@{[ _('XDPSNI status') ]}</td>
 	<td align='left'>$sactive</td>
 	</tr>
 	<tr>
-	<td width='50%' class='boldbase'>$Lang::tr{'xdpsni enable'}
+	<td width='50%' class='boldbase'>@{[ _('XDPSNI enable') ]}
 	<td><input type='checkbox' name='ENABLE_SNIBLOCK' $checked></td>
-	<td align='center'><input type='submit' name='ACTION' value='$Lang::tr{'save'}'></td>
+	<td align='center'><input type='submit' name='ACTION' value='@{[ _('Save') ]}'></td>
 	</tr>
 END
 
@@ -211,12 +211,12 @@ print "</form> </table>\n";
 &Header::closebox();
 #
 
-my $buttontext = $Lang::tr{'add'};
+my $buttontext = _('Add');
 if ($settings{'KEY1'} ne '') {
-    $buttontext = $Lang::tr{'update'};
-    &Header::openbox('100%', 'left', $Lang::tr{'xdpsni domain edit'});
+    $buttontext = _('Update');
+    &Header::openbox('100%', 'left', _('XDPSNI domain edit'));   # ⚠️ confirm against en.pl
 } else {
-    &Header::openbox('100%', 'left', $Lang::tr{'xdpsni domain add'});
+    &Header::openbox('100%', 'left', _('XDPSNI domain add'));    # ⚠️ confirm against en.pl
 }
 
 my @INTERFACES = ("red0", "green0");
@@ -227,7 +227,7 @@ print <<END;
 <input type='hidden' name='KEY1' value='$settings{'KEY1'}' />
 <table width='100%'>
 <tr>
-    <td class='base'>$Lang::tr{'xdpsni domain name'}:&nbsp;</td>
+    <td class='base'>@{[ _('XDPSNI domain name') ]}:&nbsp;</td>
     <td><input type='text' name='domainName' value='$settings{'domainName'}' size='25'/></td>
 </tr>
 
@@ -235,7 +235,7 @@ print <<END;
 <br>
 <table width='100%'>
 <tr>
-    <td width='50%' align='right'><input type='hidden' name='ACTION' value='$Lang::tr{'add'}' /><input type='submit' name='SUBMIT' value='$buttontext' /></td>
+    <td width='50%' align='right'><input type='hidden' name='ACTION' value='@{[ _('Add') ]}' /><input type='submit' name='SUBMIT' value='$buttontext' /></td>
 </tr>
 </table>
 </form>
@@ -243,14 +243,14 @@ END
 
 &Header::closebox();
 
-&Header::openbox('100%', 'left', $Lang::tr{'xdpsni domain entries'});
+&Header::openbox('100%', 'left', _('XDPSNI domain entries'));   # ⚠️ confirm against en.pl
 
 print <<END;
 
 <table width='100%' class='tbl'>
 <tr>
-    <th width='10%' align='center'><a href='$ENV{'SCRIPT_NAME'}?domainName'><b>$Lang::tr{'xdpsni domain name'}</b></a></th>
-    <th width='10%' colspan='3' class='boldbase' align='center'><b>$Lang::tr{'action'}</b></th>
+    <th width='10%' align='center'><a href='$ENV{'SCRIPT_NAME'}?domainName'><b>@{[ _('XDPSNI domain name') ]}</b></a></th>
+    <th width='10%' colspan='3' class='boldbase' align='center'><b>@{[ _('Action') ]}</b></th>
 </tr>
 END
 
@@ -268,10 +268,10 @@ foreach my $line (@current) {
     my $gdesc = '';
     if ($line ne '' ) {
         $gif = 'on.gif';
-        $gdesc = $Lang::tr{'click to disable'};
+        $gdesc = _('Enabled (click to disable)');
     } else {
         $gif = 'off.gif';
-        $gdesc = $Lang::tr{'click to enable'};
+        $gdesc = _('Disabled (click to enable)');
     }
 
     #Colorize each line
@@ -288,16 +288,16 @@ foreach my $line (@current) {
 <td align='center' $col>$line</td>
 <td align='center' $col>
 <form method='post' action='$ENV{'SCRIPT_NAME'}'>
-<input type='hidden' name='ACTION' value='$Lang::tr{'toggle enable disable'}' />
-<input type='image' name='$Lang::tr{'toggle enable disable'}' src='/images/$gif' alt='$gdesc' title='$gdesc' />
+<input type='hidden' name='ACTION' value='@{[ _('Enable or disable') ]}' />
+<input type='image' name='@{[ _('Enable or disable') ]}' src='/images/$gif' alt='$gdesc' title='$gdesc' />
 <input type='hidden' name='KEY1' value='$key' />
 </form>
 </td>
 
 <td align='center' $col>
 <form method='post' action='$ENV{'SCRIPT_NAME'}'>
-<input type='hidden' name='ACTION' value='$Lang::tr{'remove'}' />
-<input type='image' name='$Lang::tr{'remove'}' src='/images/delete.gif' alt='$Lang::tr{'remove'}' title='$Lang::tr{'remove'}' />
+<input type='hidden' name='ACTION' value='@{[ _('Remove') ]}' />
+<input type='image' name='@{[ _('Remove') ]}' src='/images/delete.gif' alt='@{[ _('Remove') ]}' title='@{[ _('Remove') ]}' />
 <input type='hidden' name='KEY1' value='$key' />
 </form>
 </td>
@@ -313,15 +313,15 @@ if ($key) {
 print <<END;
 <table>
 <tr>
-    <td class='boldbase'>&nbsp;<b>$Lang::tr{'legend'}:&nbsp;</b></td>
-    <td><img src='/images/on.gif' alt='$Lang::tr{'click to disable'}' /></td>
-    <td class='base'>$Lang::tr{'click to disable'}</td>
+    <td class='boldbase'>&nbsp;<b>@{[ _('Legend') ]}:&nbsp;</b></td>
+    <td><img src='/images/on.gif' alt='@{[ _('Enabled (click to disable)') ]}' /></td>
+    <td class='base'>@{[ _('Enabled (click to disable)') ]}</td>
     <td>&nbsp;&nbsp;</td>
-    <td><img src='/images/off.gif' alt='$Lang::tr{'click to enable'}' /></td>
-    <td class='base'>$Lang::tr{'click to enable'}</td>
+    <td><img src='/images/off.gif' alt='@{[ _('Disabled (click to enable)') ]}' /></td>
+    <td class='base'>@{[ _('Disabled (click to enable)') ]}</td>
     <td>&nbsp;&nbsp;</td>
-    <td><img src='/images/delete.gif' alt='$Lang::tr{'remove'}' /></td>
-    <td class='base'>$Lang::tr{'remove'}</td>
+    <td><img src='/images/delete.gif' alt='@{[ _('Remove') ]}' /></td>
+    <td class='base'>@{[ _('Remove') ]}</td>
 </tr>
 </table>
 END

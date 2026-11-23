@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IPFire\n"
 "Report-Msgid-Bugs-To: https://bugzilla.ipfire.org/\n"
-"POT-Creation-Date: 2026-11-22 00:53-0800\n"
+"POT-Creation-Date: 2026-11-23 17:59-0800\n"
 "Language-Team: Spanish\n"
 "Language: es\n"
 "MIME-Version: 1.0\n"
@@ -188,6 +188,8 @@ msgid "Current"
 msgstr "Actual"
 
 #: config/cfgroot/graphs.pl config/wio/wio-graphs.pl
+#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
+#: html/cgi-bin/logs.cgi/xdpsnilog.dat
 msgid "Day"
 msgstr "Día"
 
@@ -271,7 +273,8 @@ msgid "Minutes"
 msgstr "minutos"
 
 #: config/cfgroot/graphs.pl config/wio/wio-graphs.pl
-#: src/squid-accounting/accounting.cgi
+#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
+#: html/cgi-bin/logs.cgi/xdpsnilog.dat src/squid-accounting/accounting.cgi
 msgid "Month"
 msgstr "Mes"
 
@@ -418,6 +421,7 @@ msgid "RSS"
 msgstr ""
 
 #: config/cfgroot/header.pl html/cgi-bin/qos.cgi html/cgi-bin/services.cgi
+#: html/cgi-bin/xdpdns.cgi html/cgi-bin/xdpsni.cgi
 #: src/squid-accounting/accounting.cgi src/squid-accounting/acct.pl
 msgid "RUNNING"
 msgstr "EJECUTANDO"
@@ -427,21 +431,23 @@ msgid "Resident Set Size"
 msgstr ""
 
 #: config/cfgroot/header.pl html/cgi-bin/qos.cgi html/cgi-bin/services.cgi
+#: html/cgi-bin/xdpdns.cgi html/cgi-bin/xdpsni.cgi
 #: src/squid-accounting/accounting.cgi src/squid-accounting/acct.pl
 msgid "STOPPED"
 msgstr "DETENIDO"
 
 #: config/cfgroot/header.pl html/cgi-bin/ddns.cgi html/cgi-bin/services.cgi
-#: src/squid-accounting/accounting.cgi
+#: html/cgi-bin/tcp-ddos.cgi src/squid-accounting/accounting.cgi
 msgid "Service"
 msgstr "Servicio"
 
 #: config/cfgroot/header.pl config/menu/00-menu.main
 #: html/cgi-bin/connections.cgi html/cgi-bin/dns.cgi html/cgi-bin/index.cgi
-#: html/cgi-bin/ovpnmain.cgi html/cgi-bin/qos.cgi html/cgi-bin/samba.cgi
-#: html/cgi-bin/services.cgi html/cgi-bin/vpnmain.cgi
-#: html/cgi-bin/vulnerabilities.cgi html/cgi-bin/wireguard.cgi
-#: html/cgi-bin/wirelessclient.cgi src/squid-accounting/accounting.cgi
+#: html/cgi-bin/logs.cgi/xdpdnslog.dat html/cgi-bin/ovpnmain.cgi
+#: html/cgi-bin/qos.cgi html/cgi-bin/samba.cgi html/cgi-bin/services.cgi
+#: html/cgi-bin/vpnmain.cgi html/cgi-bin/vulnerabilities.cgi
+#: html/cgi-bin/wireguard.cgi html/cgi-bin/wirelessclient.cgi
+#: html/cgi-bin/xdpdns.cgi src/squid-accounting/accounting.cgi
 msgid "Status"
 msgstr "Estado"
 
@@ -986,7 +992,8 @@ msgstr "- Interfaz predeterminada -"
 #: html/cgi-bin/ids.cgi html/cgi-bin/ovpnmain.cgi html/cgi-bin/qos.cgi
 #: html/cgi-bin/routing.cgi html/cgi-bin/services.cgi html/cgi-bin/vpnmain.cgi
 #: html/cgi-bin/wakeonlan.cgi html/cgi-bin/wio.cgi html/cgi-bin/wireguard.cgi
-#: html/cgi-bin/wireless.cgi src/squid-accounting/accounting.cgi
+#: html/cgi-bin/wireless.cgi html/cgi-bin/xdpdns.cgi html/cgi-bin/xdpsni.cgi
+#: src/squid-accounting/accounting.cgi
 msgid "Action"
 msgstr "Acción"
 
@@ -998,7 +1005,8 @@ msgstr "Acción"
 #: html/cgi-bin/proxy.cgi html/cgi-bin/routing.cgi html/cgi-bin/urlfilter.cgi
 #: html/cgi-bin/vpnmain.cgi html/cgi-bin/wakeonlan.cgi
 #: html/cgi-bin/wireguard.cgi html/cgi-bin/wireless.cgi
-#: html/cgi-bin/wirelessclient.cgi
+#: html/cgi-bin/wirelessclient.cgi html/cgi-bin/xdpdns.cgi
+#: html/cgi-bin/xdpsni.cgi
 msgid "Add"
 msgstr "Agregar"
 
@@ -1027,6 +1035,7 @@ msgstr "Alias actuales"
 #: html/cgi-bin/hosts.cgi html/cgi-bin/ids.cgi html/cgi-bin/routing.cgi
 #: html/cgi-bin/urlfilter.cgi html/cgi-bin/vpnmain.cgi
 #: html/cgi-bin/wireless.cgi html/cgi-bin/wirelessclient.cgi
+#: html/cgi-bin/xdpsni.cgi
 msgid "Disabled (click to enable)"
 msgstr "Desactivado(click para activar)"
 
@@ -1070,6 +1079,7 @@ msgstr "Activar o desactivar"
 #: html/cgi-bin/guardian.cgi html/cgi-bin/hosts.cgi html/cgi-bin/ids.cgi
 #: html/cgi-bin/routing.cgi html/cgi-bin/urlfilter.cgi html/cgi-bin/vpnmain.cgi
 #: html/cgi-bin/wireless.cgi html/cgi-bin/wirelessclient.cgi
+#: html/cgi-bin/xdpsni.cgi
 msgid "Enabled (click to disable)"
 msgstr "Activado (click para desactivar)"
 
@@ -1168,7 +1178,8 @@ msgstr "Nombre:"
 #: html/cgi-bin/proxy.cgi html/cgi-bin/routing.cgi html/cgi-bin/urlfilter.cgi
 #: html/cgi-bin/vpnmain.cgi html/cgi-bin/wakeonlan.cgi
 #: html/cgi-bin/wireguard.cgi html/cgi-bin/wireless.cgi
-#: html/cgi-bin/wirelessclient.cgi
+#: html/cgi-bin/wirelessclient.cgi html/cgi-bin/xdpdns.cgi
+#: html/cgi-bin/xdpsni.cgi
 msgid "Remove"
 msgstr "Remover"
 
@@ -1184,11 +1195,13 @@ msgstr "Remover"
 #: html/cgi-bin/mail.cgi html/cgi-bin/modem.cgi html/cgi-bin/optionsfw.cgi
 #: html/cgi-bin/ovpnmain.cgi html/cgi-bin/pakfire.cgi html/cgi-bin/pppsetup.cgi
 #: html/cgi-bin/proxy.cgi html/cgi-bin/qos.cgi html/cgi-bin/remote.cgi
-#: html/cgi-bin/samba.cgi html/cgi-bin/time.cgi html/cgi-bin/tor.cgi
-#: html/cgi-bin/updatexlrator.cgi html/cgi-bin/urlfilter.cgi
-#: html/cgi-bin/vpnmain.cgi html/cgi-bin/vulnerabilities.cgi
-#: html/cgi-bin/wio.cgi html/cgi-bin/wireguard.cgi html/cgi-bin/wlanap.cgi
-#: html/cgi-bin/zoneconf.cgi src/squid-accounting/accounting.cgi
+#: html/cgi-bin/samba.cgi html/cgi-bin/tcp-ddos.cgi html/cgi-bin/time.cgi
+#: html/cgi-bin/tor.cgi html/cgi-bin/updatexlrator.cgi
+#: html/cgi-bin/urlfilter.cgi html/cgi-bin/vpnmain.cgi
+#: html/cgi-bin/vulnerabilities.cgi html/cgi-bin/wio.cgi
+#: html/cgi-bin/wireguard.cgi html/cgi-bin/wlanap.cgi html/cgi-bin/xdpdns.cgi
+#: html/cgi-bin/xdpsni.cgi html/cgi-bin/zoneconf.cgi
+#: src/squid-accounting/accounting.cgi
 msgid "Save"
 msgstr "Guardar"
 
@@ -1212,9 +1225,12 @@ msgstr "Ese nombre ya está en uso, por favor elija otro"
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
 #: html/cgi-bin/logs.cgi/showrequestfromport.dat
 #: html/cgi-bin/logs.cgi/summary.dat html/cgi-bin/logs.cgi/urlfilter.dat
-#: html/cgi-bin/routing.cgi html/cgi-bin/urlfilter.cgi
-#: html/cgi-bin/wakeonlan.cgi html/cgi-bin/wio.cgi html/cgi-bin/wireless.cgi
-#: html/cgi-bin/wirelessclient.cgi src/squid-accounting/accounting.cgi
+#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
+#: html/cgi-bin/logs.cgi/xdpsnilog.dat html/cgi-bin/routing.cgi
+#: html/cgi-bin/urlfilter.cgi html/cgi-bin/wakeonlan.cgi html/cgi-bin/wio.cgi
+#: html/cgi-bin/wireless.cgi html/cgi-bin/wirelessclient.cgi
+#: html/cgi-bin/xdpdns.cgi html/cgi-bin/xdpsni.cgi
+#: src/squid-accounting/accounting.cgi
 msgid "Update"
 msgstr "Actualizar"
 
@@ -1434,7 +1450,9 @@ msgstr "Caducidad de la Sesión"
 #: html/cgi-bin/logs.cgi/firewalllogcountry.dat
 #: html/cgi-bin/logs.cgi/firewalllogip.dat
 #: html/cgi-bin/logs.cgi/firewalllogport.dat
-#: html/cgi-bin/logs.cgi/ipblocklists.dat html/cgi-bin/pakfire.cgi
+#: html/cgi-bin/logs.cgi/ipblocklists.dat
+#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
+#: html/cgi-bin/logs.cgi/xdpsnilog.dat html/cgi-bin/pakfire.cgi
 #: html/cgi-bin/vulnerabilities.cgi
 msgid "Settings"
 msgstr "Configuraciones"
@@ -1601,7 +1619,7 @@ msgstr "INTERNET"
 msgid "LAN"
 msgstr "LAN"
 
-#: html/cgi-bin/connections.cgi
+#: html/cgi-bin/connections.cgi html/cgi-bin/xdpdns.cgi html/cgi-bin/xdpsni.cgi
 msgid "Legend"
 msgstr "Leyenda"
 
@@ -1716,7 +1734,8 @@ msgstr "Este campo puede ir vacío"
 #: html/cgi-bin/logs.cgi/showrequestfromcountry.dat
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
 #: html/cgi-bin/logs.cgi/showrequestfromport.dat
-#: html/cgi-bin/logs.cgi/urlfilter.dat
+#: html/cgi-bin/logs.cgi/urlfilter.dat html/cgi-bin/logs.cgi/wireguardlog.dat
+#: html/cgi-bin/logs.cgi/xdpdnslog.dat html/cgi-bin/logs.cgi/xdpsnilog.dat
 msgid "Time"
 msgstr "Hora"
 
@@ -2541,7 +2560,8 @@ msgstr "Ajustes adicionales"
 
 #: html/cgi-bin/firewall.cgi html/cgi-bin/logs.cgi/firewalllog.dat
 #: html/cgi-bin/logs.cgi/log.dat html/cgi-bin/logs.cgi/ovpnclients.dat
-#: html/cgi-bin/logs.cgi/proxylog.dat
+#: html/cgi-bin/logs.cgi/proxylog.dat html/cgi-bin/logs.cgi/wireguardlog.dat
+#: html/cgi-bin/logs.cgi/xdpdnslog.dat html/cgi-bin/logs.cgi/xdpsnilog.dat
 msgid "All"
 msgstr "Todos"
 
@@ -2701,7 +2721,8 @@ msgstr "Ubicación:"
 #: html/cgi-bin/firewall.cgi html/cgi-bin/logs.cgi/firewalllog.dat
 #: html/cgi-bin/logs.cgi/ids.dat html/cgi-bin/logs.cgi/log.dat
 #: html/cgi-bin/logs.cgi/ovpnclients.dat html/cgi-bin/logs.cgi/proxylog.dat
-#: html/cgi-bin/logs.cgi/urlfilter.dat
+#: html/cgi-bin/logs.cgi/urlfilter.dat html/cgi-bin/logs.cgi/wireguardlog.dat
+#: html/cgi-bin/logs.cgi/xdpdnslog.dat html/cgi-bin/logs.cgi/xdpsnilog.dat
 msgid "Log"
 msgstr "Registros:"
 
@@ -2834,8 +2855,10 @@ msgstr "Servicios"
 #: html/cgi-bin/logs.cgi/showrequestfromblocklist.dat
 #: html/cgi-bin/logs.cgi/showrequestfromcountry.dat
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
-#: html/cgi-bin/logs.cgi/showrequestfromport.dat html/cgi-bin/updatexlrator.cgi
-#: html/cgi-bin/urlfilter.cgi html/cgi-bin/wireless.cgi
+#: html/cgi-bin/logs.cgi/showrequestfromport.dat
+#: html/cgi-bin/logs.cgi/xdpdnslog.dat html/cgi-bin/logs.cgi/xdpsnilog.dat
+#: html/cgi-bin/updatexlrator.cgi html/cgi-bin/urlfilter.cgi
+#: html/cgi-bin/wireless.cgi
 msgid "Source"
 msgstr "Orígen"
 
@@ -3107,7 +3130,8 @@ msgid "Please provide only an IP address (without subnet mask)"
 msgstr "Proporcione solo una dirección IP (sin máscara de subred)"
 
 #: html/cgi-bin/fwhosts.cgi html/cgi-bin/lldp.cgi
-#: html/cgi-bin/logs.cgi/firewalllogport.dat html/cgi-bin/wireguard.cgi
+#: html/cgi-bin/logs.cgi/firewalllogport.dat html/cgi-bin/tcp-ddos.cgi
+#: html/cgi-bin/wireguard.cgi
 msgid "Port"
 msgstr "Puerto"
 
@@ -3376,7 +3400,7 @@ msgstr "Etiqueta"
 msgid "Mbmon Graph Settings"
 msgstr "Configuraciones de mbmongraph"
 
-#: html/cgi-bin/hosts.cgi
+#: html/cgi-bin/hosts.cgi html/cgi-bin/xdpdns.cgi
 msgid "Domain Name"
 msgstr "Nombre de domino"
 
@@ -3980,6 +4004,8 @@ msgstr "Desmarcar todo"
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
 #: html/cgi-bin/logs.cgi/showrequestfromport.dat
 #: html/cgi-bin/logs.cgi/summary.dat html/cgi-bin/logs.cgi/urlfilter.dat
+#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
+#: html/cgi-bin/logs.cgi/xdpsnilog.dat
 msgid "April"
 msgstr "Abril"
 
@@ -3994,6 +4020,8 @@ msgstr "Abril"
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
 #: html/cgi-bin/logs.cgi/showrequestfromport.dat
 #: html/cgi-bin/logs.cgi/summary.dat html/cgi-bin/logs.cgi/urlfilter.dat
+#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
+#: html/cgi-bin/logs.cgi/xdpsnilog.dat
 msgid "August"
 msgstr "Agosto"
 
@@ -4024,6 +4052,8 @@ msgstr "Informes diarios"
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
 #: html/cgi-bin/logs.cgi/showrequestfromport.dat
 #: html/cgi-bin/logs.cgi/summary.dat html/cgi-bin/logs.cgi/urlfilter.dat
+#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
+#: html/cgi-bin/logs.cgi/xdpsnilog.dat
 msgid "December"
 msgstr "Diciembre"
 
@@ -4054,7 +4084,8 @@ msgstr "Activar reporte detallado (verbose):"
 #: html/cgi-bin/logs.cgi/calamaris.dat html/cgi-bin/logs.cgi/firewalllog.dat
 #: html/cgi-bin/logs.cgi/ids.dat html/cgi-bin/logs.cgi/log.dat
 #: html/cgi-bin/logs.cgi/proxylog.dat html/cgi-bin/logs.cgi/summary.dat
-#: html/cgi-bin/logs.cgi/urlfilter.dat
+#: html/cgi-bin/logs.cgi/urlfilter.dat html/cgi-bin/logs.cgi/wireguardlog.dat
+#: html/cgi-bin/logs.cgi/xdpdnslog.dat html/cgi-bin/logs.cgi/xdpsnilog.dat
 msgid "Export"
 msgstr "Exportar"
 
@@ -4069,6 +4100,8 @@ msgstr "Exportar"
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
 #: html/cgi-bin/logs.cgi/showrequestfromport.dat
 #: html/cgi-bin/logs.cgi/summary.dat html/cgi-bin/logs.cgi/urlfilter.dat
+#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
+#: html/cgi-bin/logs.cgi/xdpsnilog.dat
 msgid "February"
 msgstr "Febrero"
 
@@ -4095,6 +4128,8 @@ msgstr "Resolución de histograma:"
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
 #: html/cgi-bin/logs.cgi/showrequestfromport.dat
 #: html/cgi-bin/logs.cgi/summary.dat html/cgi-bin/logs.cgi/urlfilter.dat
+#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
+#: html/cgi-bin/logs.cgi/xdpsnilog.dat
 msgid "January"
 msgstr "Enero"
 
@@ -4109,6 +4144,8 @@ msgstr "Enero"
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
 #: html/cgi-bin/logs.cgi/showrequestfromport.dat
 #: html/cgi-bin/logs.cgi/summary.dat html/cgi-bin/logs.cgi/urlfilter.dat
+#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
+#: html/cgi-bin/logs.cgi/xdpsnilog.dat
 msgid "July"
 msgstr "Julio"
 
@@ -4123,6 +4160,8 @@ msgstr "Julio"
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
 #: html/cgi-bin/logs.cgi/showrequestfromport.dat
 #: html/cgi-bin/logs.cgi/summary.dat html/cgi-bin/logs.cgi/urlfilter.dat
+#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
+#: html/cgi-bin/logs.cgi/xdpsnilog.dat
 msgid "June"
 msgstr "Junio"
 
@@ -4141,6 +4180,8 @@ msgstr "bajo"
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
 #: html/cgi-bin/logs.cgi/showrequestfromport.dat
 #: html/cgi-bin/logs.cgi/summary.dat html/cgi-bin/logs.cgi/urlfilter.dat
+#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
+#: html/cgi-bin/logs.cgi/xdpsnilog.dat
 msgid "March"
 msgstr "Marzo"
 
@@ -4155,6 +4196,8 @@ msgstr "Marzo"
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
 #: html/cgi-bin/logs.cgi/showrequestfromport.dat
 #: html/cgi-bin/logs.cgi/summary.dat html/cgi-bin/logs.cgi/urlfilter.dat
+#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
+#: html/cgi-bin/logs.cgi/xdpsnilog.dat
 msgid "May"
 msgstr "Mayo"
 
@@ -4187,6 +4230,8 @@ msgstr "Ninguno"
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
 #: html/cgi-bin/logs.cgi/showrequestfromport.dat
 #: html/cgi-bin/logs.cgi/summary.dat html/cgi-bin/logs.cgi/urlfilter.dat
+#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
+#: html/cgi-bin/logs.cgi/xdpsnilog.dat
 msgid "November"
 msgstr "Noviembre"
 
@@ -4217,6 +4262,8 @@ msgstr "Número de hosts Solicitados:"
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
 #: html/cgi-bin/logs.cgi/showrequestfromport.dat
 #: html/cgi-bin/logs.cgi/summary.dat html/cgi-bin/logs.cgi/urlfilter.dat
+#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
+#: html/cgi-bin/logs.cgi/xdpsnilog.dat
 msgid "October"
 msgstr "Octubre"
 
@@ -4259,6 +4306,8 @@ msgstr "Ejecutar como tarea en segundo plano:"
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
 #: html/cgi-bin/logs.cgi/showrequestfromport.dat
 #: html/cgi-bin/logs.cgi/summary.dat html/cgi-bin/logs.cgi/urlfilter.dat
+#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
+#: html/cgi-bin/logs.cgi/xdpsnilog.dat
 msgid "September"
 msgstr "Septiembre"
 
@@ -4419,7 +4468,8 @@ msgstr "Puerto destino"
 msgid "Firewall Log"
 msgstr "Registro del Cortafuegos"
 
-#: html/cgi-bin/logs.cgi/firewalllog.dat
+#: html/cgi-bin/logs.cgi/firewalllog.dat html/cgi-bin/logs.cgi/wireguardlog.dat
+#: html/cgi-bin/logs.cgi/xdpdnslog.dat html/cgi-bin/logs.cgi/xdpsnilog.dat
 msgid "First"
 msgstr "Primero"
 
@@ -4431,7 +4481,8 @@ msgstr "Primero"
 msgid "Iface"
 msgstr "Iface"
 
-#: html/cgi-bin/logs.cgi/firewalllog.dat
+#: html/cgi-bin/logs.cgi/firewalllog.dat html/cgi-bin/logs.cgi/wireguardlog.dat
+#: html/cgi-bin/logs.cgi/xdpdnslog.dat html/cgi-bin/logs.cgi/xdpsnilog.dat
 msgid "Last"
 msgstr "último"
 
@@ -4455,7 +4506,8 @@ msgstr "Mes:"
 #: html/cgi-bin/logs.cgi/showrequestfromcountry.dat
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
 #: html/cgi-bin/logs.cgi/showrequestfromport.dat
-#: html/cgi-bin/logs.cgi/urlfilter.dat
+#: html/cgi-bin/logs.cgi/urlfilter.dat html/cgi-bin/logs.cgi/wireguardlog.dat
+#: html/cgi-bin/logs.cgi/xdpdnslog.dat html/cgi-bin/logs.cgi/xdpsnilog.dat
 msgid "Newer"
 msgstr "Más nuevos"
 
@@ -4483,7 +4535,8 @@ msgstr ""
 #: html/cgi-bin/logs.cgi/showrequestfromcountry.dat
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
 #: html/cgi-bin/logs.cgi/showrequestfromport.dat
-#: html/cgi-bin/logs.cgi/urlfilter.dat
+#: html/cgi-bin/logs.cgi/urlfilter.dat html/cgi-bin/logs.cgi/wireguardlog.dat
+#: html/cgi-bin/logs.cgi/xdpdnslog.dat html/cgi-bin/logs.cgi/xdpsnilog.dat
 msgid "Older"
 msgstr "Antiguos"
 
@@ -4796,6 +4849,74 @@ msgstr "Número total de accesos al Filtro de URL para %s: %s"
 #: html/cgi-bin/logs.cgi/urlfilter.dat
 msgid "URL Filter Log Viewer"
 msgstr "Visor del registro de Filtro de URL"
+
+#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
+#: html/cgi-bin/logs.cgi/xdpsnilog.dat html/cgi-bin/updatexlrator.cgi
+#: src/squid-accounting/accounting.cgi src/squid-accounting/acct-lib.pl
+msgid "Date"
+msgstr "Fecha"
+
+#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
+#: html/cgi-bin/logs.cgi/xdpsnilog.dat
+#, fuzzy
+msgid "Day after"
+msgstr "Día después"
+
+#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
+#: html/cgi-bin/logs.cgi/xdpsnilog.dat
+#, fuzzy
+msgid "Day before"
+msgstr "Día anterior"
+
+#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
+#: html/cgi-bin/logs.cgi/xdpsnilog.dat html/cgi-bin/tcp-ddos.cgi
+#: html/cgi-bin/xdpdns.cgi html/cgi-bin/xdpsni.cgi
+#, fuzzy
+msgid "Error messages"
+msgstr "Mensajes de error:"
+
+#: html/cgi-bin/logs.cgi/wireguardlog.dat
+msgid "WG hits"
+msgstr ""
+
+#: html/cgi-bin/logs.cgi/wireguardlog.dat
+msgid "WG peer"
+msgstr ""
+
+#: html/cgi-bin/logs.cgi/wireguardlog.dat
+#, fuzzy
+msgid "WireGuard Log"
+msgstr "WireGuard"
+
+#: html/cgi-bin/logs.cgi/xdpdnslog.dat
+msgid "DNS Query Log from XDP"
+msgstr ""
+
+#: html/cgi-bin/logs.cgi/xdpdnslog.dat
+msgid "Date not in logs"
+msgstr ""
+
+#: html/cgi-bin/logs.cgi/xdpdnslog.dat html/cgi-bin/logs.cgi/xdpsnilog.dat
+#, fuzzy
+msgid "Domain name"
+msgstr "Nombre de domino"
+
+#: html/cgi-bin/logs.cgi/xdpdnslog.dat
+#, fuzzy
+msgid "Total number of DNS query log from XDP"
+msgstr "Número total de accesos al Filtro de URL para %s: %s"
+
+#: html/cgi-bin/logs.cgi/xdpdnslog.dat
+msgid "could not be opened"
+msgstr ""
+
+#: html/cgi-bin/logs.cgi/xdpsnilog.dat
+msgid "XDPSNI hits"
+msgstr ""
+
+#: html/cgi-bin/logs.cgi/xdpsnilog.dat
+msgid "XDPSNI log"
+msgstr ""
 
 #: html/cgi-bin/mac.cgi
 msgid ""
@@ -8010,6 +8131,24 @@ msgstr "Promedio de carga"
 msgid "Processors"
 msgstr "Procesadores"
 
+#: html/cgi-bin/tcp-ddos.cgi
+msgid "Enable XDP TCP DDoS Protection"
+msgstr ""
+
+#: html/cgi-bin/tcp-ddos.cgi
+#, fuzzy
+msgid "TCP Port"
+msgstr "Puerto"
+
+#: html/cgi-bin/tcp-ddos.cgi
+msgid "XDP TCP DDoS"
+msgstr ""
+
+#: html/cgi-bin/tcp-ddos.cgi
+#, fuzzy
+msgid "XDP TCP DDoS Configuration"
+msgstr "Configuración DHCP"
+
 #: html/cgi-bin/time.cgi
 msgid "%Y-%M-%D at %H:%M:%S %Z"
 msgstr "%Y-%m-%d at %H:%M:%S %Z"
@@ -8345,11 +8484,6 @@ msgstr "Archivos actualmente en el caché"
 #: html/cgi-bin/updatexlrator.cgi
 msgid "Data From Cache"
 msgstr "Datos del caché"
-
-#: html/cgi-bin/updatexlrator.cgi src/squid-accounting/accounting.cgi
-#: src/squid-accounting/acct-lib.pl
-msgid "Date"
-msgstr "Fecha"
 
 #: html/cgi-bin/updatexlrator.cgi
 msgid "Delivery Only/No Download Mode:"
@@ -10661,6 +10795,135 @@ msgstr "Configuración del Punto de Acceso"
 #: html/cgi-bin/wlanap.cgi
 msgid "Wireless Mode"
 msgstr "Modo Inalámbrico"
+
+#: html/cgi-bin/xdpdns.cgi
+#, fuzzy
+msgid "Add Domain"
+msgstr "Dominio"
+
+#: html/cgi-bin/xdpdns.cgi
+#, fuzzy
+msgid "Allowlist"
+msgstr "permitir"
+
+#: html/cgi-bin/xdpdns.cgi html/cgi-bin/xdpsni.cgi
+msgid "CCD error: XDP DNS list entry already exists"
+msgstr ""
+
+#: html/cgi-bin/xdpdns.cgi
+#, fuzzy
+msgid "Denylist"
+msgstr "negar"
+
+#: html/cgi-bin/xdpdns.cgi
+#, fuzzy
+msgid "Domain Blocklist Entries"
+msgstr "Actualización automática de lista negra"
+
+#: html/cgi-bin/xdpdns.cgi
+#, fuzzy
+msgid "Edit Domain"
+msgstr "Unirse al dominio"
+
+#: html/cgi-bin/xdpdns.cgi
+msgid "Enable XDP DNS Deny"
+msgstr ""
+
+#: html/cgi-bin/xdpdns.cgi html/cgi-bin/xdpsni.cgi
+#, fuzzy
+msgid "Enable or disable"
+msgstr "Activar o desactivar"
+
+#: html/cgi-bin/xdpdns.cgi
+#, fuzzy
+msgid "List Selection"
+msgstr "Lista de opciones"
+
+#: html/cgi-bin/xdpdns.cgi
+#, fuzzy
+msgid "Reload"
+msgstr "Subida:"
+
+#: html/cgi-bin/xdpdns.cgi
+#, fuzzy
+msgid "Select List"
+msgstr "Seleccionar"
+
+#: html/cgi-bin/xdpdns.cgi
+#, fuzzy
+msgid "Success messages"
+msgstr "¡Guardado exitosamente!"
+
+#: html/cgi-bin/xdpdns.cgi
+#, fuzzy
+msgid "XDP DNS Blocklist"
+msgstr "Lista de bloqueos"
+
+#: html/cgi-bin/xdpdns.cgi
+msgid "XDP DNS domain lists reloaded successfully"
+msgstr ""
+
+#: html/cgi-bin/xdpdns.cgi
+#, fuzzy
+msgid "XDPDNS domain added"
+msgstr "Nombre de domino"
+
+#: html/cgi-bin/xdpdns.cgi
+msgid "XDPDNS domain changed"
+msgstr ""
+
+#: html/cgi-bin/xdpdns.cgi
+msgid "XDPDNS started"
+msgstr ""
+
+#: html/cgi-bin/xdpdns.cgi
+msgid "XDPDNS stopped"
+msgstr ""
+
+#: html/cgi-bin/xdpsni.cgi
+#, fuzzy
+msgid "XDP SNI Blocklist"
+msgstr "Lista de bloqueos"
+
+#: html/cgi-bin/xdpsni.cgi
+#, fuzzy
+msgid "XDPSNI domain add"
+msgstr "Nombre de domino"
+
+#: html/cgi-bin/xdpsni.cgi
+#, fuzzy
+msgid "XDPSNI domain added"
+msgstr "Nombre de domino"
+
+#: html/cgi-bin/xdpsni.cgi
+#, fuzzy
+msgid "XDPSNI domain changed"
+msgstr "Nombre de domino"
+
+#: html/cgi-bin/xdpsni.cgi
+#, fuzzy
+msgid "XDPSNI domain edit"
+msgstr "Nombre de domino"
+
+#: html/cgi-bin/xdpsni.cgi
+#, fuzzy
+msgid "XDPSNI domain entries"
+msgstr "Nombre de domino"
+
+#: html/cgi-bin/xdpsni.cgi
+#, fuzzy
+msgid "XDPSNI domain name"
+msgstr "Nombre de domino"
+
+#: html/cgi-bin/xdpsni.cgi
+#, fuzzy
+msgid "XDPSNI enable"
+msgstr "Habilitar STP"
+
+#: html/cgi-bin/xdpsni.cgi
+#, fuzzy
+msgid "XDPSNI status"
+msgstr "Estado"
 
 #: html/cgi-bin/zoneconf.cgi
 msgid "A NIC cannot be accessed natively by more than one zone."

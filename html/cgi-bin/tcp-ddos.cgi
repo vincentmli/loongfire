@@ -56,7 +56,7 @@ $ddossettings{'ACTION'} = '';
 
 &Header::getcgihash(\%ddossettings);
 
-if ($ddossettings{'ACTION'} eq $Lang::tr{'save'})
+if ($ddossettings{'ACTION'} eq _('Save'))
 {
 
         # Loop through our locations array to prevent from
@@ -82,12 +82,12 @@ if ($ddossettings{'ACTION'} eq $Lang::tr{'save'})
 
 }
 
-&Header::openpage($Lang::tr{'xdp tcp ddos config'}, 1, '');
+&Header::openpage(_('XDP TCP DDoS Configuration'), 1, '');
 
 &Header::openbigbox('100%', 'left', '', $errormessage);
 
 if ($errormessage) {
-	&Header::openbox('100%', 'left', $Lang::tr{'error messages'});
+	&Header::openbox('100%', 'left', _('Error messages'));
 	print "<font class='base' color=red>$errormessage&nbsp;</font>\n";
 	&Header::closebox();
 }
@@ -104,13 +104,13 @@ if ($ddossettings{'ENABLE_TCP_DDOS'} eq "on") {
 # Print box to enable/disable locationblock.
 print"<form method='POST' action='$ENV{'SCRIPT_NAME'}'>\n";
 
-&Header::openbox('100%', 'center', $Lang::tr{'xdp tcp ddos'});
+&Header::openbox('100%', 'center', _('XDP TCP DDoS'));
 print <<END;
         <table width='95%'>
                 <tr>
-                        <td width='50%' class='base'>$Lang::tr{'xdp tcp ddos enable'}
+                        <td width='50%' class='base'>@{[ _('Enable XDP TCP DDoS Protection') ]}
                         <td><input type='checkbox' name='ENABLE_TCP_DDOS' $checked></td>
-                        <td align='center'><input type='submit' name='ACTION' value='$Lang::tr{'save'}'></td>
+                        <td align='center'><input type='submit' name='ACTION' value='@{[ _('Save') ]}'></td>
                 </tr>
         </table>
 
@@ -118,27 +118,27 @@ END
 
 &Header::closebox();
 
-&Header::openbox('100%', 'center', $Lang::tr{'xdp tcp port'});
+&Header::openbox('100%', 'center', _('TCP Port'));
 print <<END;
 
 <table width='95%' class='tbl' id="countries">
         <tr>
                 <td width='5%' align='center' bgcolor='$color{'color20'}'></td>
                 <td width='5%' align='center' bgcolor='$color{'color20'}'>
-                        <b>$Lang::tr{'port'}</b>
+                        <b>@{[ _('Port') ]}</b>
                 </td>
                 <td with='35%' align='left' bgcolor='$color{'color20'}'>
-                        <b>$Lang::tr{'service'}</b>
+                        <b>@{[ _('Service') ]}</b>
                 </td>
 
 		<td width='5%' bgcolor='$color{'color20'}'>&nbsp;</td>
 
                 <td width='5%' align='center' bgcolor='$color{'color20'}'></td>
                 <td width='5%' align='center' bgcolor='$color{'color20'}'>
-                        <b>$Lang::tr{'port'}</b>
+                        <b>@{[ _('Port') ]}</b>
                 </td>
                 <td with='35%' align='left' bgcolor='$color{'color20'}'>
-                        <b>$Lang::tr{'service'}</b>
+                        <b>@{[ _('Service') ]}</b>
                 </td>
 
         </tr>
