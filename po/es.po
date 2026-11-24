@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IPFire\n"
 "Report-Msgid-Bugs-To: https://bugzilla.ipfire.org/\n"
-"POT-Creation-Date: 2026-11-23 17:59-0800\n"
+"POT-Creation-Date: 2026-11-23 20:34-0800\n"
 "Language-Team: Spanish\n"
 "Language: es\n"
 "MIME-Version: 1.0\n"
@@ -2937,6 +2937,10 @@ msgstr "Mar"
 #: html/cgi-bin/firewall.cgi
 msgid "Use Network Address Translation (NAT)"
 msgstr "Usar traducción de direcciones de red (NAT)"
+
+#: html/cgi-bin/firewall.cgi
+msgid "Use SYNPROXY"
+msgstr ""
 
 #: html/cgi-bin/firewall.cgi
 msgid "Use Time Constraints"
