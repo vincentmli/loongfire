@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IPFire\n"
 "Report-Msgid-Bugs-To: https://bugzilla.ipfire.org/\n"
-"POT-Creation-Date: 2026-11-26 00:06-0800\n"
+"POT-Creation-Date: 2026-11-26 03:48-0800\n"
 "Language-Team: Italian\n"
 "Language: it\n"
 "MIME-Version: 1.0\n"
@@ -10209,6 +10209,11 @@ msgid "Diagram for %s"
 msgstr ""
 
 #: html/cgi-bin/wireguard.cgi
+#, fuzzy
+msgid "Address"
+msgstr "Indirizzo IP"
+
+#: html/cgi-bin/wireguard.cgi
 msgid "Allowed Subnets"
 msgstr ""
 
@@ -10307,6 +10312,11 @@ msgid "Invalid Local Subnet:"
 msgstr ""
 
 #: html/cgi-bin/wireguard.cgi
+#, fuzzy
+msgid "Invalid Port"
+msgstr "Invalid proxy port"
+
+#: html/cgi-bin/wireguard.cgi
 msgid "Invalid Pre-Shared Key"
 msgstr ""
 
@@ -10317,6 +10327,11 @@ msgstr ""
 #: html/cgi-bin/wireguard.cgi
 msgid "Invalid Remote Subnet:"
 msgstr ""
+
+#: html/cgi-bin/wireguard.cgi
+#, fuzzy
+msgid "Invalid wg0 address"
+msgstr "Invalid end address."
 
 #: html/cgi-bin/wireguard.cgi
 msgid "Keepalive Interval"

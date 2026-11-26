@@ -88,6 +88,21 @@ if ($cgiparams{"ACTION"} eq _('Save')) {
 		$Wireguard::settings{'CLIENT_DNS'} = join("|", @client_dns);
 	}
 
+	# Check wg0 ADDRESS - make it optional
+	if (defined $cgiparams{'ADDRESS'}) {
+		if ($cgiparams{'ADDRESS'} ne '') {
+			my $address = $cgiparams{'ADDRESS'};
+			unless (&Network::check_ip_address($address)) {
+				push(@errormessages, "@{[ _('Invalid wg0 address') ]}: ${address}");
+        		}
+			# Store ADDRESS only if it's valid and not empty
+		$Wireguard::settings{'ADDRESS'} = $address;
+		} else {
+		# Explicitly set to empty string when field is empty
+			$Wireguard::settings{'ADDRESS'} = '';
+		}
+	}
+
 	# Don't continue on error
 	goto MAIN if (scalar @errormessages);
 
@@ -440,7 +455,7 @@ END
 
 	# If a port was given we check that it is valid
 	} elsif (!&Network::check_port($cgiparams{'PORT'})) {
-		push(@errormessages, $LANG::tr{'invalid port'});
+		push(@errormessages, _('Invalid Port'));
 	}
 
 	# Check the endpoint address
@@ -811,6 +826,13 @@ MAIN:
 						<input type="text" name="ENDPOINT" value="$Wireguard::settings{'ENDPOINT'}" placeholder="$General::mainsettings{'HOSTNAME'}.$General::mainsettings{'DOMAINNAME'}" />
 					</td>
 				</tr>
+
+                                <tr>
+                                        <td>@{[ _('Address') ]}</td>
+                                        <td>
+                                                <input type="text" name="ADDRESS" value="$Wireguard::settings{'ADDRESS'}" placeolder="pick one IP from client pool for wg0" />
+                                        </td>
+                                </tr>
 
 				<tr>
 					<td>@{[ _('Port') ]}</td>
