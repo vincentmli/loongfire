@@ -22,6 +22,7 @@
 package IPblocklist;
 
 require '/var/ipfire/general-functions.pl';
+require "${General::swroot}/http-client-functions.pl";
 require "${General::swroot}/ipblocklist/sources";
 
 # The directory where all ipblocklist related files and settings are stored.
@@ -118,7 +119,7 @@ sub download_and_create_blocklist($) {
 	# Create a user agent for downloading the blacklist
 	# Define the User Agent string
 	# Limit the download size for safety
-	my $user_agent = &General::MakeUserAgent();
+	my $user_agent = &HTTPClient::MakeUserAgent();
 	my $ua = LWP::UserAgent->new (
 		ssl_opts => {
 			SSL_ca_file     => '/etc/ssl/cert.pem',
