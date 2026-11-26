@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IPFire\n"
 "Report-Msgid-Bugs-To: https://bugzilla.ipfire.org/\n"
-"POT-Creation-Date: 2026-11-25 16:41-0800\n"
+"POT-Creation-Date: 2026-11-25 22:38-0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -2305,6 +2305,14 @@ msgid "The system is offline."
 msgstr ""
 
 #: html/cgi-bin/dnsbl.cgi
+msgid "dnsbl xdp enabled"
+msgstr ""
+
+#: html/cgi-bin/dnsbl.cgi
+msgid "dnsbl xdp disabled"
+msgstr ""
+
+#: html/cgi-bin/dnsbl.cgi
 msgid "Unknown Network Zone"
 msgstr ""
 
@@ -2314,6 +2322,29 @@ msgstr ""
 
 #: html/cgi-bin/dnsbl.cgi
 msgid "The domain cannot be allowed and blocked at the same time."
+msgstr ""
+
+#: html/cgi-bin/dnsbl.cgi
+msgid "Enable XDP Acceleration"
+msgstr ""
+
+#: html/cgi-bin/dnsbl.cgi
+msgid ""
+"XDP (eXpress Data Path) accelerates DNS filtering by processing packets "
+"directly in the network driver. This can significantly improve performance "
+"for high-traffic environments. Requires kernel support for XDP"
+msgstr ""
+
+#: html/cgi-bin/dnsbl.cgi
+msgid "XDP is active (RPZs disabled in knot-resolver)"
+msgstr ""
+
+#: html/cgi-bin/dnsbl.cgi
+msgid "RPZ filtering is disabled in knot-resolver (XDP active)"
+msgstr ""
+
+#: html/cgi-bin/dnsbl.cgi
+msgid "XDP is inactive (RPZs enabled in knot-resolver)"
 msgstr ""
 
 #: html/cgi-bin/dnsbl.cgi
@@ -2330,6 +2361,10 @@ msgstr ""
 
 #: html/cgi-bin/dnsbl.cgi html/cgi-bin/urlfilter.cgi
 msgid "Allowed Domains (one per line)"
+msgstr ""
+
+#: html/cgi-bin/dnsbl.cgi
+msgid "Information"
 msgstr ""
 
 #: html/cgi-bin/dnsbl.cgi html/cgi-bin/tor.cgi

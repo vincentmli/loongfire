@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IPFire\n"
 "Report-Msgid-Bugs-To: https://bugzilla.ipfire.org/\n"
-"POT-Creation-Date: 2026-11-25 16:41-0800\n"
+"POT-Creation-Date: 2026-11-25 22:38-0800\n"
 "Language-Team: Spanish\n"
 "Language: es\n"
 "MIME-Version: 1.0\n"
@@ -2357,6 +2357,16 @@ msgstr ""
 msgid "Custom Source"
 msgstr ""
 
+#: html/cgi-bin/dnsbl.cgi
+#, fuzzy
+msgid "Enable XDP Acceleration"
+msgstr "Acelerador de descargas"
+
+#: html/cgi-bin/dnsbl.cgi
+#, fuzzy
+msgid "Information"
+msgstr "Información IP"
+
 #: html/cgi-bin/dnsbl.cgi html/cgi-bin/guardian.cgi html/cgi-bin/ids.cgi
 msgid "Invalid host address or subnet."
 msgstr ""
@@ -2370,11 +2380,39 @@ msgid "Network Zone"
 msgstr ""
 
 #: html/cgi-bin/dnsbl.cgi
+msgid "RPZ filtering is disabled in knot-resolver (XDP active)"
+msgstr ""
+
+#: html/cgi-bin/dnsbl.cgi
 msgid "The domain cannot be allowed and blocked at the same time."
 msgstr ""
 
 #: html/cgi-bin/dnsbl.cgi
 msgid "Unknown Network Zone"
+msgstr ""
+
+#: html/cgi-bin/dnsbl.cgi
+msgid ""
+"XDP (eXpress Data Path) accelerates DNS filtering by processing packets "
+"directly in the network driver. This can significantly improve performance "
+"for high-traffic environments. Requires kernel support for XDP"
+msgstr ""
+
+#: html/cgi-bin/dnsbl.cgi
+msgid "XDP is active (RPZs disabled in knot-resolver)"
+msgstr ""
+
+#: html/cgi-bin/dnsbl.cgi
+msgid "XDP is inactive (RPZs enabled in knot-resolver)"
+msgstr ""
+
+#: html/cgi-bin/dnsbl.cgi
+#, fuzzy
+msgid "dnsbl xdp disabled"
+msgstr "Activar o desactivar"
+
+#: html/cgi-bin/dnsbl.cgi
+msgid "dnsbl xdp enabled"
 msgstr ""
 
 #: html/cgi-bin/dnsforward.cgi
@@ -11425,3 +11463,23 @@ msgstr ""
 
 #~ msgid "Bytes Sent"
 #~ msgstr "Bytes enviados"
+
+#, fuzzy
+#~ msgid "XDP active"
+#~ msgstr "desactivar"
+
+#, fuzzy
+#~ msgid "XDP description"
+#~ msgstr "Descripción:"
+
+#, fuzzy
+#~ msgid "XDP enable"
+#~ msgstr "Habilitar STP"
+
+#, fuzzy
+#~ msgid "XDP inactive"
+#~ msgstr "Inactivo"
+
+#, fuzzy
+#~ msgid "XDP rpzs disabled"
+#~ msgstr "Deshabilitado"

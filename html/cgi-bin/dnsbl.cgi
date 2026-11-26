@@ -37,11 +37,16 @@ my %mainsettings = ();
 my %settings = ();
 my %cgiparams = ();
 my %custom_domains = ();
+my %global_settings = ();
 my $dnsbl;
 
 # Arrays which contain the custom defined domain names.
 my @custom_allowed_domains = ();
 my @custom_blocked_domains = ();
+
+# Arrays for informational and error messages
+my @infomessages = ();
+my @errormessages = ();
 
 # File which contains the available filtering categories.
 my $dnsbl_json_file = "${General::swroot}/dns/dnsbl.json";
@@ -52,9 +57,15 @@ my $settings_file = "${General::swroot}/dns/dnsbl";
 # File which contains the elements of the custom allow and block lists.
 my $custom_domains_file = "${General::swroot}/dns/custom_domains";
 
+# Global settings file (already exists with format KEY=VALUE)
+my $global_settings_file = "${General::swroot}/dns/settings";
+
 # Read-in main settings, for language, theme and colors.
 &General::readhash("${General::swroot}/main/settings", \%mainsettings);
 &General::readhash("/srv/web/ipfire/html/themes/ipfire/include/colors.txt", \%color);
+
+# Read global settings (existing format)
+&read_global_settings() if (-f "$global_settings_file");
 
 # Get the available network zones, based on the config type of the system and store
 # the list of zones in an array.
@@ -76,12 +87,59 @@ if ($json_file) {
 	$dnsbl = decode_json($json_file);
 }
 
-my @errormessages = ();
-
 &Header::showhttpheaders();
 
 #Get GUI values
 &Header::getcgihash(\%cgiparams);
+
+# Handle XDP setting save
+if ($cgiparams{'ACTION'} eq "save_xdp") {
+	my $xdp_was_enabled = (exists($global_settings{'ENABLE_XDP'}) && $global_settings{'ENABLE_XDP'} eq "on");
+	my $xdp_enabled = 0;
+	
+	# Update XDP setting
+	if (defined($cgiparams{'ENABLE_XDP'}) && $cgiparams{'ENABLE_XDP'} eq "on") {
+		$xdp_enabled = 1;
+		$global_settings{'ENABLE_XDP'} = "on";
+	} else {
+		$global_settings{'ENABLE_XDP'} = "off";
+	}
+	
+	# Write global settings
+	&write_global_settings();
+	
+	# START XDP CHANGE: Toggle ENABLE_RPZ in dns/settings
+	if ($xdp_enabled) {
+		# XDP enabled → disable RPZ in knot-resolver
+		&set_rpz_state("off");
+	} else {
+		# XDP disabled → enable RPZ in knot-resolver
+		&set_rpz_state("on");
+	}
+	# END XDP CHANGE
+	
+	# Control services based on XDP state
+	if ($xdp_enabled && !$xdp_was_enabled) {
+		# XDP was just enabled
+		# 1. Reload knot-resolver to apply ENABLE_RPZ=off
+		&General::system("/usr/local/bin/dnsctrl", "reload");
+		
+		# 2. Start dnsfwctrl with XDP
+		&General::system("/usr/local/bin/dnsfwctrl", "start");
+		
+		push(@infomessages, _('dnsbl xdp enabled'));
+		
+	} elsif (!$xdp_enabled && $xdp_was_enabled) {
+		# XDP was just disabled
+		# 1. Stop dnsfwctrl
+		&General::system("/usr/local/bin/dnsfwctrl", "stop");
+		
+		# 2. Reload knot-resolver to apply ENABLE_RPZ=on
+		&General::system("/usr/local/bin/dnsctrl", "reload");
+		
+		push(@infomessages, _('dnsbl xdp disabled'));
+	}
+}
 
 # Save settings on main page.
 if ($cgiparams{'ACTION'} eq _('Save')) {
@@ -107,8 +165,17 @@ if ($cgiparams{'ACTION'} eq _('Save')) {
 	# Write config hash.
 	&writesettings("$settings_file", \%tmphash);
 
-	# Sync RPZs
+	# Sync RPZs - this will update the list files
 	&General::system_background("/usr/local/bin/dnsctrl", "sync-rpzs");
+	
+	# Update the running service based on XDP state
+	if (exists($global_settings{'ENABLE_XDP'}) && $global_settings{'ENABLE_XDP'} eq "on") {
+		# XDP is enabled - sync the BPF maps
+		&General::system("/usr/local/bin/dnsfwctrl", "sync");
+	} else {
+		# XDP is disabled - reload dnsctrl
+		&General::system_background("/usr/local/bin/dnsctrl", "reload");
+	}
 
 # Save changed zone ACL
 } elsif ($cgiparams{'ACTION'} eq _('Update')) {
@@ -164,8 +231,13 @@ if ($cgiparams{'ACTION'} eq _('Save')) {
 		# Write the new ACL settings to settings file.
 		&writesettings("$settings_file", \%tmphash);
 
-		# Reload DNS
-		&General::system_background("/usr/local/bin/dnsctrl", "reload");
+		if (exists($global_settings{'ENABLE_XDP'}) && $global_settings{'ENABLE_XDP'} eq "on") {
+			# XDP is enabled - sync the BPF maps
+			&General::system("/usr/local/bin/dnsfwctrl", "sync");
+		} else {
+			# XDP is disabled - reload dnsctrl
+			&General::system_background("/usr/local/bin/dnsctrl", "reload");
+		}
 	}
 
 # Save changed custom domains to allow or block
@@ -249,8 +321,13 @@ if ($cgiparams{'ACTION'} eq _('Save')) {
 		# Save the domains
 		&writesettings("$custom_domains_file", \%tmp);
 
-		# Reload DNS
-		&General::system_background("/usr/local/bin/dnsctrl", "reload");
+		if (exists($global_settings{'ENABLE_XDP'}) && $global_settings{'ENABLE_XDP'} eq "on") {
+			# XDP is enabled - sync custom domains to BPF maps
+			&General::system("/usr/local/bin/dnsfwctrl", "custom-sync");
+		} else {
+			# XDP is disabled - reload dnsctrl
+			&General::system_background("/usr/local/bin/dnsctrl", "reload");
+		}
 	}
 }
 
@@ -258,7 +335,16 @@ if ($cgiparams{'ACTION'} eq _('Save')) {
 
 &Header::openbigbox('100%', 'left');
 
-# Display any error messages
+# Display info messages (green box)
+if (@infomessages) {
+	print "<div style='padding: 10px; margin: 10px 0; background-color: #d4edda; border: 1px solid #c3e6cb; border-radius: 4px; color: #155724;'>";
+	foreach my $msg (@infomessages) {
+		print "<div><strong>✓</strong> $msg</div>";
+	}
+	print "</div>";
+}
+
+# Display error messages (red box)
 &Header::errorbox(@errormessages);
 
 # Decide which page should be displayed.
@@ -272,11 +358,80 @@ if ($cgiparams{'ACTION'} eq _('Edit')) {
 &Header::closepage();
 
 #
+## Function to read global settings (KEY=VALUE format)
+#
+sub read_global_settings() {
+	%global_settings = ();
+	
+	open(my $fh, '<', $global_settings_file) or return;
+	
+	while (my $line = <$fh>) {
+		chomp($line);
+		next if ($line =~ /^\s*$/);  # Skip empty lines
+		next if ($line =~ /^\s*#/);   # Skip comments
+		
+		if ($line =~ /^([^=]+)=(.*)$/) {
+			my $key = $1;
+			my $value = $2;
+			$global_settings{$key} = $value;
+		}
+	}
+	
+	close($fh);
+}
+
+#
+## Function to write global settings preserving all existing settings
+#
+sub write_global_settings() {
+	# Read existing settings first to preserve any that weren't modified
+	%global_settings = ();
+	&read_global_settings() if (-f "$global_settings_file");
+	
+	# Update XDP setting based on checkbox presence
+	if (defined($cgiparams{'ENABLE_XDP'}) && $cgiparams{'ENABLE_XDP'} eq "on") {
+		$global_settings{'ENABLE_XDP'} = "on";
+	} else {
+		$global_settings{'ENABLE_XDP'} = "off";
+	}
+	
+	# Write all settings back
+	open(my $fh, '>', $global_settings_file) or die "Unable to write to $global_settings_file";
+	
+	foreach my $key (sort keys %global_settings) {
+		print $fh "$key=$global_settings{$key}\n";
+	}
+	
+	close($fh);
+}
+
+#
+## START XDP CHANGE: Helper function to set ENABLE_RPZ in dns/settings
+#
+sub set_rpz_state() {
+	my $state = shift;  # "on" or "off"
+	
+	my %settings = ();
+	&General::readhash("$global_settings_file", \%settings);
+	$settings{'ENABLE_RPZ'} = $state;
+	&General::writehash("$global_settings_file", \%settings);
+}
+#
+## END XDP CHANGE
+#
+
+#
 ## Function to display the main page.
 #
 sub show_mainpage() {
 	# Read-in settings file
 	&readsettings("$settings_file", \%settings);
+	
+	# Get current XDP setting (default to off if not set)
+	my $xdp_checked = "";
+	if (exists($global_settings{'ENABLE_XDP'}) && $global_settings{'ENABLE_XDP'} eq "on") {
+		$xdp_checked = "checked='checked'";
+	}
 
 	# Read-in custom allow and blocklist file.
 	&readsettings("$custom_domains_file", \%custom_domains) if (-f "$custom_domains_file");
@@ -294,6 +449,44 @@ sub show_mainpage() {
 		}
 	}
 
+	# XDP Settings Box
+	&Header::openbox('100%', 'center', "XDP Acceleration Settings");
+	
+	my $xdp_active = (exists($global_settings{'ENABLE_XDP'}) && $global_settings{'ENABLE_XDP'} eq "on");
+	
+	print <<END;
+	<form method='post' action='$ENV{'SCRIPT_NAME'}'>
+		<table width='100%' border='0' class='tbl'>
+			<tr>
+				<td width='5%' class="text-center">
+					<input type='checkbox' name='ENABLE_XDP' id='ENABLE_XDP' value='on' $xdp_checked>
+				</td>
+				<td width='95%'>
+					<strong>@{[ _('Enable XDP Acceleration') ]}</strong><br>
+					<small>@{[ _('XDP (eXpress Data Path) accelerates DNS filtering by processing packets directly in the network driver. This can significantly improve performance for high-traffic environments. Requires kernel support for XDP') ]}</small>
+END
+
+	if ($xdp_active) {
+		print "<br><span style='color: green;'><strong>@{[ _('XDP is active (RPZs disabled in knot-resolver)') ]}</strong></span>\n";
+		print "<br><span style='color: #666;'><small>@{[ _('RPZ filtering is disabled in knot-resolver (XDP active)') ]}</small></span>\n";
+	} else {
+		print "<br><span style='color: #666;'><strong>@{[ _('XDP is inactive (RPZs enabled in knot-resolver)') ]}</strong></span>\n";
+	}
+
+print <<END;
+				</td>
+			</tr>
+			<tr>
+				<td colspan='2' align='right'>
+					<input type='submit' name='ACTION' value='save_xdp'>
+				</td>
+			</tr>
+		</table>
+	</form>
+END
+
+	&Header::closebox();
+	
 	&Header::openbox('100%', 'center', _('Lists'));
 
 print <<END;
@@ -313,21 +506,21 @@ END
 			}
 
 print <<END;
-		<tr>
+			<tr>
 			<td width='5%' class="text-center">
 				<input type='checkbox' form='main' name='$zone' id='$zone' value='on' $checked>
-			</td>
+				</td>
 			<td width='20%'>
 				<strong>$name</strong>
-			</td>
+				</td>
 			<td width='70%'>$description</td>
 			<td width='5%' align='center'>
 				<form id='$name' method='post' action='$ENV{'SCRIPT_NAME'}'></form>
 				<input type='hidden' form='$name' name='ACTION' value='@{[ _('Edit') ]}'>
 				<input type='image' form='$name' name='@{[ _('Edit') ]}' src='/images/edit.gif' alt='@{[ _('Edit') ]}' title='@{[ _('Edit') ]}' alt='submit'>
 				<input type='hidden' form='$name' name='ZONE' value='$zone'>
-			</td>
-		</tr>
+				</td>
+			</tr>
 END
 		}
 
@@ -352,7 +545,7 @@ print <<END;
 		<table class="form">
 			<tr>
 				<td>
-					@{[ _('Blocked Domains (one per line)') ]}
+					@{[ _('Blocked Domains (one per line)') ]}	
 				</td>
 
 				<td>
@@ -382,6 +575,14 @@ print <<END;
 END
 
 	&Header::closebox();
+	
+	# Show status information
+	if ($xdp_active) {
+		print "<div style='padding: 10px; margin-top: 10px; background-color: #f0f8ff; border-left: 4px solid #4CAF50;'>";
+		print "<strong>@{[ _('Information') ]}</strong><br>";
+		print "<span style='font-size: 0.9em;'>@{[ _('XDP (eXpress Data Path) accelerates DNS filtering by processing packets directly in the network driver. This can significantly improve performance for high-traffic environments. Requires kernel support for XDP') ]}</span>";
+		print "</div>";
+	}
 }
 
 #
@@ -432,13 +633,14 @@ print <<END;
 
 				<td>
 					<select name="ENABLED_ZONES" size='6' multiple>
+
 END
 
-					my %zone_names = (
-						'green'  => _('GREEN'),
-						'blue'   => _('BLUE'),
-						'orange' => _('ORANGE'),
-					);
+                                        my %zone_names = (
+                                                'green'  => _('GREEN'),
+                                                'blue'   => _('BLUE'),
+                                                'orange' => _('ORANGE'),
+                                        );
 
 					# Loop through the array of available network zones.
 					foreach my $zone (@network_zones) {

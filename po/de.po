@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IPFire\n"
 "Report-Msgid-Bugs-To: https://bugzilla.ipfire.org/\n"
-"POT-Creation-Date: 2026-11-25 16:41-0800\n"
+"POT-Creation-Date: 2026-11-25 22:38-0800\n"
 "Language-Team: German\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
@@ -2363,6 +2363,16 @@ msgstr "Individuelle Block- und Freigabeliste"
 msgid "Custom Source"
 msgstr "Benutzerdefinierte Quelle"
 
+#: html/cgi-bin/dnsbl.cgi
+#, fuzzy
+msgid "Enable XDP Acceleration"
+msgstr "Update-Accelerator"
+
+#: html/cgi-bin/dnsbl.cgi
+#, fuzzy
+msgid "Information"
+msgstr "IP-Informationen"
+
 #: html/cgi-bin/dnsbl.cgi html/cgi-bin/guardian.cgi html/cgi-bin/ids.cgi
 msgid "Invalid host address or subnet."
 msgstr "Ungültige Host-Addresse oder Netzwerk."
@@ -2376,12 +2386,40 @@ msgid "Network Zone"
 msgstr "Netzwerkzone"
 
 #: html/cgi-bin/dnsbl.cgi
+msgid "RPZ filtering is disabled in knot-resolver (XDP active)"
+msgstr ""
+
+#: html/cgi-bin/dnsbl.cgi
 msgid "The domain cannot be allowed and blocked at the same time."
 msgstr "Die Domain kann nicht gleichzeitig erlaubt und geblockt sein."
 
 #: html/cgi-bin/dnsbl.cgi
 msgid "Unknown Network Zone"
 msgstr "Unbekannte Netzwerkzone"
+
+#: html/cgi-bin/dnsbl.cgi
+msgid ""
+"XDP (eXpress Data Path) accelerates DNS filtering by processing packets "
+"directly in the network driver. This can significantly improve performance "
+"for high-traffic environments. Requires kernel support for XDP"
+msgstr ""
+
+#: html/cgi-bin/dnsbl.cgi
+msgid "XDP is active (RPZs disabled in knot-resolver)"
+msgstr ""
+
+#: html/cgi-bin/dnsbl.cgi
+msgid "XDP is inactive (RPZs enabled in knot-resolver)"
+msgstr ""
+
+#: html/cgi-bin/dnsbl.cgi
+#, fuzzy
+msgid "dnsbl xdp disabled"
+msgstr "Aktivieren oder Deaktivieren"
+
+#: html/cgi-bin/dnsbl.cgi
+msgid "dnsbl xdp enabled"
+msgstr ""
 
 #: html/cgi-bin/dnsforward.cgi
 msgid "(DNSSEC disabled)"
@@ -11458,3 +11496,23 @@ msgstr "USt."
 
 #~ msgid "Bytes Sent"
 #~ msgstr "Bytes gesendet"
+
+#, fuzzy
+#~ msgid "XDP active"
+#~ msgstr "deaktivieren"
+
+#, fuzzy
+#~ msgid "XDP description"
+#~ msgstr "Bezeichnung"
+
+#, fuzzy
+#~ msgid "XDP enable"
+#~ msgstr "STP aktivieren"
+
+#, fuzzy
+#~ msgid "XDP inactive"
+#~ msgstr "INAKTIV"
+
+#, fuzzy
+#~ msgid "XDP rpzs disabled"
+#~ msgstr "deaktiviert"
