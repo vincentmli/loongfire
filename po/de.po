@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IPFire\n"
 "Report-Msgid-Bugs-To: https://bugzilla.ipfire.org/\n"
-"POT-Creation-Date: 2026-11-26 03:48-0800\n"
+"POT-Creation-Date: 2026-11-26 23:50-0800\n"
 "Language-Team: German\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
@@ -5422,8 +5422,49 @@ msgstr ""
 "Listing, etc.) verwerfen"
 
 #: html/cgi-bin/optionsfw.cgi
+#, fuzzy
+msgid "Firewall Bridge IP"
+msgstr "Firewallprotokoll (IP)"
+
+#: html/cgi-bin/optionsfw.cgi
+#, fuzzy
+msgid "Firewall Bridge Mask"
+msgstr "Firewalltreffer"
+
+#: html/cgi-bin/optionsfw.cgi
+#, fuzzy
+msgid "Firewall Bridge Mode"
+msgstr "Firewallgruppen"
+
+#: html/cgi-bin/optionsfw.cgi
+#, fuzzy
+msgid "Firewall Bridge Mode Disabled"
+msgstr "Fireinfo ist ausgeschaltet"
+
+#: html/cgi-bin/optionsfw.cgi
+msgid "Firewall Bridge Mode Enabled"
+msgstr ""
+
+#: html/cgi-bin/optionsfw.cgi
+msgid "Firewall Bridge Netfilter"
+msgstr ""
+
+#: html/cgi-bin/optionsfw.cgi
+msgid "Firewall Bridge Netfilter Disabled"
+msgstr ""
+
+#: html/cgi-bin/optionsfw.cgi
+msgid "Firewall Bridge Netfilter Enabled"
+msgstr ""
+
+#: html/cgi-bin/optionsfw.cgi
 msgid "Firewall Logging"
 msgstr "Firewallprotokollierung"
+
+#: html/cgi-bin/optionsfw.cgi
+#, fuzzy
+msgid "Firewall Mode"
+msgstr "Firewallprotokoll"
 
 #: html/cgi-bin/optionsfw.cgi
 msgid "Firewall Options for BLUE Interface"

@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IPFire\n"
 "Report-Msgid-Bugs-To: https://bugzilla.ipfire.org/\n"
-"POT-Creation-Date: 2026-11-26 03:48-0800\n"
+"POT-Creation-Date: 2026-11-26 23:50-0800\n"
 "Language-Team: Turkish\n"
 "Language: tr\n"
 "MIME-Version: 1.0\n"
@@ -5384,7 +5384,48 @@ msgid ""
 msgstr ""
 
 #: html/cgi-bin/optionsfw.cgi
+#, fuzzy
+msgid "Firewall Bridge IP"
+msgstr "Güvenlik duvarı günlüğü (IP)"
+
+#: html/cgi-bin/optionsfw.cgi
+#, fuzzy
+msgid "Firewall Bridge Mask"
+msgstr "güvenlik duvarı kaydı"
+
+#: html/cgi-bin/optionsfw.cgi
+#, fuzzy
+msgid "Firewall Bridge Mode"
+msgstr "Güvenlik Duvarı Grupları"
+
+#: html/cgi-bin/optionsfw.cgi
+#, fuzzy
+msgid "Firewall Bridge Mode Disabled"
+msgstr "Güvenlik duvarı bilgisi devre dışı"
+
+#: html/cgi-bin/optionsfw.cgi
+msgid "Firewall Bridge Mode Enabled"
+msgstr ""
+
+#: html/cgi-bin/optionsfw.cgi
+msgid "Firewall Bridge Netfilter"
+msgstr ""
+
+#: html/cgi-bin/optionsfw.cgi
+msgid "Firewall Bridge Netfilter Disabled"
+msgstr ""
+
+#: html/cgi-bin/optionsfw.cgi
+msgid "Firewall Bridge Netfilter Enabled"
+msgstr ""
+
+#: html/cgi-bin/optionsfw.cgi
 msgid "Firewall Logging"
+msgstr "Güvenlik duvarı günlüğü"
+
+#: html/cgi-bin/optionsfw.cgi
+#, fuzzy
+msgid "Firewall Mode"
 msgstr "Güvenlik duvarı günlüğü"
 
 #: html/cgi-bin/optionsfw.cgi

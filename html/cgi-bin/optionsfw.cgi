@@ -79,6 +79,18 @@ if ($errormessage) {
 }
 
 # Set new defaults
+if (!$settings{'FWBRIDGEMODE'}) {
+        $settings{'FWBRIDGEMODE'} = 'off';
+}
+if (!$settings{'FWBRIDGEIP'}) {
+        $settings{'FWBRIDGEIP'} = '0.0.0.0';
+}
+if (!$settings{'FWBRIDGEMASK'}) {
+        $settings{'FWBRIDGEMASK'} = '0.0.0.0';
+}
+if (!$settings{'BRIDGENETFILTER'}) {
+        $settings{'BRIDGENETFILTER'} = 'off';
+}
 if (!$settings{'MASQUERADE_GREEN'}) {
 	$settings{'MASQUERADE_GREEN'} = 'on';
 }
@@ -170,12 +182,56 @@ $selected{'MASQUERADE_ORANGE'}{$settings{'MASQUERADE_ORANGE'}} = 'selected="sele
 $selected{'MASQUERADE_BLUE'}{'off'} = '';
 $selected{'MASQUERADE_BLUE'}{'on'} = '';
 $selected{'MASQUERADE_BLUE'}{$settings{'MASQUERADE_BLUE'}} = 'selected="selected"';
+$selected{'FWBRIDGEMODE'}{'off'} = '';
+$selected{'FWBRIDGEMODE'}{'on'} = '';
+$selected{'FWBRIDGEMODE'}{$settings{'FWBRIDGEMODE'}} = 'selected="selected"';
+$selected{'BRIDGENETFILTER'}{'off'} = '';
+$selected{'BRIDGENETFILTER'}{'on'} = '';
+$selected{'BRIDGENETFILTER'}{$settings{'BRIDGENETFILTER'}} = 'selected="selected"';
 
 &Header::openbox('100%', 'center',);
 print "<form method='post' action='$ENV{'SCRIPT_NAME'}'>";
 
 print <<END;
 <form method='post' action='$ENV{'SCRIPT_NAME'}'>
+        <table width='95%' cellspacing='0'>
+                <tr bgcolor='$color{'color20'}'>
+                        <td colspan='2' align='left'><b>@{[ _('Firewall Mode') ]}</b></td>
+                </tr>
+                <tr>
+                        <td align='left' width='60%'>@{[ _('Firewall Bridge Mode') ]}</td>
+                        <td>
+                                <select name='FWBRIDGEMODE'>
+                                        <option value='off' $selected{'FWBRIDGEMODE'}{'off'}>@{[ _('Firewall Bridge Mode Disabled') ]}</option>
+                                        <option value='on' $selected{'FWBRIDGEMODE'}{'on'}>@{[ _('Firewall Bridge Mode Enabled') ]}</option>
+                                </select>
+                        </td>
+                </tr>
+                <tr>
+                        <td align='left' width='60%'>@{[ _('Firewall Bridge IP') ]}</td>
+                        <td>
+                                <input type='text' name='FWBRIDGEIP' value='$settings{'FWBRIDGEIP'}'/>
+                        </td>
+                </tr>
+                <tr>
+                        <td align='left' width='60%'>@{[ _('Firewall Bridge Mask') ]}</td>
+                        <td>
+                                <input type='text' name='FWBRIDGEMASK' value='$settings{'FWBRIDGEMASK'}'/>
+                        </td>
+                </tr>
+                <tr>
+                        <td align='left' width='60%'>@{[ _('Firewall Bridge Netfilter') ]}</td>
+                        <td>
+                                <select name='BRIDGENETFILTER'>
+                                        <option value='off' $selected{'BRIDGENETFILTER'}{'off'}>@{[ _('Firewall Bridge Netfilter Disabled') ]}</option>
+                                        <option value='on' $selected{'BRIDGENETFILTER'}{'on'}>@{[ _('Firewall Bridge Netfilter Enabled') ]}</option>
+                                </select>
+                        </td>
+                </tr>
+        </table>
+
+	<br>
+
 	<table width='95%' cellspacing='0'>
 		<tr bgcolor='$color{'color20'}'>
 			<td colspan='2' align='left'><b>@{[ _('Masquerading') ]}</b></td>
