@@ -29,6 +29,12 @@ local notify = require("cqueues.notify")
 -- Get access to the C interface
 local C = ffi.C
 
+-- Declare functions that are not exposed by Knot Resolver
+ffi.cdef[[
+	int kr_rule_local_data_merge(const knot_rrset_t *rrs, kr_rule_tags_t tags,
+		kr_rule_opts_t opts);
+]]
+
 -- Helper function to load a key/value configuration file
 function config.load_settings(path)
 	local settings = {}
@@ -143,16 +149,11 @@ local function reverse_zones(address, netmask)
 		return
 	end
 
-	-- Round to to the nearest /8, /16, /24 or /32
-	local p = math.floor(prefix / 8) * 8
-
-	-- Fail if we would be generating all /8 zones
-	if not p then
-		return
-	end
+	-- Round up to the next /8, /16 or /24 (smaller networks end up in their /24)
+	local p = math.min(math.ceil(prefix / 8) * 8, 24)
 
 	-- Determine how many zones we need
-	local n = 2 ^ (p - prefix)
+	local n = math.max(2 ^ (p - prefix), 1)
 
 	local zones = {}
 
@@ -243,12 +244,38 @@ function config.load_forwarders(settings)
 	policy.rule_forward_add(".", { dnssec=true, auth=false, tcp=tcp }, forwarders)
 end
 
+-- Adds a forward record without creating the corresponding PTR record
+-- (hints.set() always creates both)
+local function add_forward_record(name, address)
+	-- Convert the address into wire format
+	local rdata = kres.str2ip(address)
+	if not rdata then
+		return
+	end
+
+	-- Select the record type
+	local rtype = (#rdata == 16) and kres.type.AAAA or kres.type.A
+
+	-- Create the RRset
+	local rr = kres.rrset(todname(name), rtype, kres.class.IN, 60)
+	rr:add_rdata(rdata, #rdata)
+
+	-- Merge the record so that multiple addresses for the same name are kept
+	C.kr_rule_local_data_merge(rr, 0, C.KR_RULE_OPTS_DEFAULT)
+end
+
 -- Load any hosts
 function config.load_hosts()
 	local path = "/var/ipfire/main/hosts"
 
 	-- Log action
 	log_debug(ffi.C.LOG_GRP_HINT, string.format("Loading hosts from %s", path))
+
+	-- Load the hints module (it is not loaded by default in Knot Resolver 6)
+	modules.load("hints > iterate")
+
+	-- Clear any previously registered hints
+	hints.config()
 
 	-- Load /etc/hosts
 	hints.add_hosts("/etc/hosts")
@@ -274,10 +301,19 @@ function config.load_hosts()
 					hostname, address)
 			end
 
-			-- Add the hint
-			hints.set(hint)
+			-- Add the hint (including the PTR record)
+			if ptr == "on" then
+				hints.set(hint)
+
+			-- Otherwise only add the forward record
+			else
+				add_forward_record(hint:match("^(%S+)"), address)
+			end
 		end
 	end
+
+	-- Commit the transaction
+	ffi.C.kr_rules_commit(true)
 end
 
 local GOOGLE_TLDS = {
@@ -327,25 +363,25 @@ function config.load_safesearch(settings)
 		end
 	end
 
-        -- Enable Googe Safe Search
-        for i, tld in ipairs(GOOGLE_TLDS) do
-                add({ string.format("www.google.%s", tld) }, "forcesafesearch.google.com")
-        end
+	-- Enable Googe Safe Search
+	for i, tld in ipairs(GOOGLE_TLDS) do
+		add({ string.format("www.google.%s", tld) }, "forcesafesearch.google.com")
+	end
 
-        -- Enable Bing Strict Search
-        add({ "www.bing.com" }, "strict.bing.com")
+	-- Enable Bing Strict Search
+	add({ "www.bing.com" }, "strict.bing.com")
 
-        -- Enable DuckDuckGo Safe Search
-        add({ "www.duckduckgo.com" }, "safe.duckduckgo.com")
+	-- Enable DuckDuckGo Safe Search
+	add({ "www.duckduckgo.com" }, "safe.duckduckgo.com")
 
-        -- Enable Yandex Family Search
-        add({ "www.yandex.com" }, "familysearch.yandex.com")
-        add({ "www.yandex.ru" }, "familysearch.yandex.ru")
+	-- Enable Yandex Family Search
+	add({ "www.yandex.com" }, "familysearch.yandex.com")
+	add({ "www.yandex.ru" }, "familysearch.yandex.ru")
 
-        -- Enable YouTube Safe Search
-        if settings["ENABLE_SAFE_SEARCH_YOUTUBE"] == "on" then
-                add({ "m.youtube.com", "www.youtube.com" }, "restrictmoderate.youtube.com")
-        end
+	-- Enable YouTube Safe Search
+	if settings["ENABLE_SAFE_SEARCH_YOUTUBE"] == "on" then
+		add({ "m.youtube.com", "www.youtube.com" }, "restrictmoderate.youtube.com")
+	end
 
 	-- Create a new zone
 	rrs = ffi.new("struct kr_rule_zonefile_config")
@@ -408,40 +444,33 @@ function config.load_leases()
 	-- Load the leases module
 	modules.load("leases")
 
-	-- Enabled on GREEN?
-	if settings["ENABLE_GREEN"] == "on" then
-		policy.add(
-			policy.suffix(leases.answer(), {
-				todname(settings["DOMAIN_NAME_GREEN"])
-			})
-		)
+	-- Enable the lookup for all zones that have DHCP enabled
+	for key, value in pairs(settings) do
+		local zone = key:match("^ENABLE_(.+)$")
 
-		-- Fetch subnet
-		local netaddr = ethernet["GREEN_NETADDRESS"]
-		local netmask = ethernet["GREEN_NETMASK"]
+		if zone and value == "on" then
+			local domain = settings["DOMAIN_NAME_" .. zone]
 
-		-- Reverse lookup
-		policy.add(
-			policy.suffix(leases.answer(), reverse_zones(netaddr, netmask))
-		)
-	end
+			-- Forward lookup
+			if domain and domain ~= "" then
+				policy.add(
+					policy.suffix(leases.answer(), { todname(domain) })
+				)
+			end
 
-	-- Enabled on BLUE?
-	if settings["ENABLE_BLUE"] == "on" then
-		policy.add(
-			policy.suffix(leases.answer(), {
-				todname(settings["DOMAIN_NAME_BLUE"])
-			})
-		)
+			-- Fetch subnet
+			local netaddr = ethernet[zone .. "_NETADDRESS"]
+			local netmask = ethernet[zone .. "_NETMASK"]
 
-		-- Fetch subnet
-		local netaddr = ethernet["BLUE_NETADDRESS"]
-		local netmask = ethernet["BLUE_NETMASK"]
+			-- Reverse lookup
+			if netaddr and netmask then
+				local zones = reverse_zones(netaddr, netmask)
 
-		-- Reverse lookup
-		policy.add(
-			policy.suffix(leases.answer(), reverse_zones(netaddr, netmask))
-		)
+				if zones then
+					policy.add(policy.suffix(leases.answer(), zones))
+				end
+			end
+		end
 	end
 end
 
@@ -468,18 +497,7 @@ local function add_tag(views, subnet, tag)
 	end
 end
 
--- ============================================================
--- MODIFIED: load_rpzs() with ENABLE_RPZ check
--- ============================================================
 function config.load_rpzs()
-	-- Check if RPZ is enabled in settings
-	local settings = config.load_settings("/var/ipfire/dns/settings")
-	if settings["ENABLE_RPZ"] == "off" then
-		-- Use log_debug with proper group constant
-		log_debug(ffi.C.LOG_GRP_HINT, "RPZ filtering disabled (XDP mode)")
-		return  -- Skip loading RPZs
-	end
-
 	local zones
 
 	-- Open the configuration
@@ -565,7 +583,6 @@ function config.load_rpzs()
 			0, policy.COMBINE({ policy.TAGS_ASSIGN(tags) })) == 0)
 	end
 end
--- ============================================================
 
 local __policy_pass = {}
 local __policy_deny = {}

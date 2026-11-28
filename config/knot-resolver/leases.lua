@@ -129,34 +129,42 @@ function M.answer()
 		)
 
 		local answer = {}
+		local exists = false
 
-		-- Is this a forward lookup?
-		if qtype == kres.type.A then
-			-- Perform a forward lookup
-			local address = lookup_fwd(qname)
-
-			if address then
-				answer[qtype] = { rdata = address, ttl = TTL }
-			end
-
-		-- Or is this a reverse lookup?
-		elseif qtype == kres.type.PTR then
-			-- Perform a reverse lookup
+		-- Is this a reverse lookup?
+		if qname:match("%.in%-addr%.arpa%.$") then
 			local hostname = lookup_rev(qname)
 
 			if hostname then
-				answer[qtype] = { rdata = hostname, ttl = TTL }
+				exists = true
+
+				if qtype == kres.type.PTR then
+					answer[qtype] = { rdata = hostname, ttl = TTL }
+				end
+			end
+
+		-- Otherwise this is a forward lookup
+		else
+			local address = lookup_fwd(qname)
+
+			if address then
+				exists = true
+
+				if qtype == kres.type.A then
+					answer[qtype] = { rdata = address, ttl = TTL }
+				end
 			end
 		end
 
-		-- If we have an answer, use the policy module to send it
-		if answer then
-			answer = policy.ANSWER(answer)
-
-		-- Otherwise we send NXDOMAIN
-		else
-			answer = policy.DENY
+		-- If the name is unknown, we do nothing so that the query can be answered
+		-- by another source (e.g. static hosts) or the upstream servers
+		if not exists then
+			return
 		end
+
+		-- Otherwise we send the answer (or NODATA if we have nothing for this
+		-- query type)
+		answer = policy.ANSWER(answer, true)
 
 		-- Pass the state and request
 		return answer(state, req)
