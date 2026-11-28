@@ -24,7 +24,7 @@
 
 include Config
 
-VER        = 0.0.2
+VER        = 0.0.3
 
 THISAPP    = zone-sync-$(VER)
 DL_FILE    = $(THISAPP).tar.gz
@@ -40,7 +40,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = d177329ed4845ee94066b2b97131ecd98958ae00e231284d5337b5b9bbf8925f779733fde4af928bebcf02e2d6ffa97490340335d826345c15d95f659da1d685
+$(DL_FILE)_BLAKE2 = 00c9a0cfdb0e5bcc4d101b4dedac7bd5dc2e6a559c1c460ee937338293f25850b2da8bbfe406ef40a17555585e3b0ab5b3da8f065b9897462f34ebbbe0880862
 
 install : $(TARGET)
 
@@ -74,7 +74,8 @@ $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
 		./configure \
 			--prefix=/usr \
 			--sysconfdir=/etc \
-			--localstatedir=/var
+			--localstatedir=/var \
+			--disable-man-pages
 	cd $(DIR_APP) && make $(MAKETUNING)
 	cd $(DIR_APP) && make install
 	@rm -rf $(DIR_APP)
