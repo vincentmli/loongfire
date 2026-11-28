@@ -661,9 +661,6 @@ execute() {
 
 					# Compiler Cache
 					[CCACHE_DIR]="/usr/src/ccache"
-
-					# Go Cache
-					[GOCACHE]="/usr/src/ccache/go"
 				)
 
 				# Fake environment
