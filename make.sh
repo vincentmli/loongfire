@@ -193,8 +193,17 @@ format_runtime() {
 }
 
 print_line() {
-	# Print the string all the way to the status column
-	printf "%-${STATUS_COL}s" "$*"
+        # Reset the runtime flag for this line
+        HAVE_RUNTIME="false"
+
+        # Print the string all the way to the status column.
+        # Without a terminal we cannot move the cursor, so we only pad up to the
+        # time column and let the runtime or empty padding fill the rest.
+        if is_terminal; then
+                printf "%-${STATUS_COL}s" "$*"
+        else
+                printf "%-${TIME_COL}s" "$*"
+        fi
 }
 
 print_headline() {
@@ -258,9 +267,15 @@ print_status() {
 	# Move to the start of the column
 	if is_terminal; then
 		tput hpa "${STATUS_COL}"
-	fi
 
-	printf "[ ${color}%$(( STATUS_WIDTH - 4 ))s${NORMAL} ]\n" "${status}"
+        # Fill the space of the missing runtime so that the status stays aligned
+        elif [ "${HAVE_RUNTIME}" != "true" ]; then
+                printf "%${TIME_WIDTH}s" ""
+        fi
+
+        HAVE_RUNTIME="false"
+
+        printf "[ ${color}%$(( STATUS_WIDTH - 4 ))s${NORMAL} ]\n" "${status}"
 }
 
 print_build_summary() {
