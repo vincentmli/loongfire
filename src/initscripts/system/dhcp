@@ -55,6 +55,9 @@ case "$1" in
 		loadproc -f /usr/sbin/dhcpd -q ${LISTEN_INTERFACES}
 
 		(sleep 5 && chmod 644 /var/run/dhcpd.pid) & # Fix because silly dhcpd creates its pid with mode 640
+
+		# Remove leases from the DNS database that have expired while dhcpd was not running
+		(sleep 5 && /usr/sbin/dhcp-lease cleanup) &
 		;;
 
 	stop)
