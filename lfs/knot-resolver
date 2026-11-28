@@ -104,7 +104,7 @@ $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
 		/usr/lib/knot-resolver/kres_modules/leases.lua
 
 	# Install the leases schema
-	install -v -m 6444 $(DIR_SRC)/config/knot-resolver/leases.schema \
+	install -v -m 644 $(DIR_SRC)/config/knot-resolver/leases.schema \
 		/usr/lib/knot-resolver/leases.schema
 
 	# Create the leases database
