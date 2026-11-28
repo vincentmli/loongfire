@@ -19,14 +19,14 @@
 ###############################################################################
 
 ###############################################################################
-# Definitions
+# Definitionsf3445866f83c0f8b4b627b310236274c19a226e584face1355410e25316bb00a8014c916763d2be06f17636de366c99d2609177373e0adcfe8b162b282612d78
 ###############################################################################
 
 include Config
 
 SUMMARY    = Antivirus Toolkit
 
-VER        = 1.5.2
+VER        = 1.5.5
 
 THISAPP    = clamav-$(VER)
 DL_FILE    = $(THISAPP).tar.gz
@@ -34,7 +34,7 @@ DL_FROM    = $(URL_IPFIRE)
 DIR_APP    = $(DIR_SRC)/$(THISAPP)
 TARGET     = $(DIR_INFO)/$(THISAPP)
 PROG       = clamav
-PAK_VER    = 83
+PAK_VER    = 86
 
 DEPS       =
 
@@ -50,7 +50,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = e63131ac19160a68c6acd9413263fd5793a6acf67adfe30873f6c56bca3a29286bf4f872e439b9c4b75ab772d20e9b05a0e0b3ac19399ac81033c52d7c2b6d42
+$(DL_FILE)_BLAKE2 = f3445866f83c0f8b4b627b310236274c19a226e584face1355410e25316bb00a8014c916763d2be06f17636de366c99d2609177373e0adcfe8b162b282612d78
 
 
 install : $(TARGET)
