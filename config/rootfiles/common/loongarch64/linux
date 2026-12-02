@@ -2,7 +2,6 @@ boot/System.map-@KERNEL_RELEASE@
 boot/config-@KERNEL_RELEASE@
 boot/vmlinuz-@KERNEL_RELEASE@
 #etc/cpufreq-bench.conf
-etc/modprobe.d/framebuffer.conf
 etc/modprobe.d/bonding.conf
 etc/modprobe.d/ipv6.conf
 #lib/modules

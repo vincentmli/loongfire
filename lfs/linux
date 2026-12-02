@@ -36,16 +36,16 @@ HEADERS_ARCH  = $(BUILD_PLATFORM)
 KERNEL_ARCH   = $(BUILD_ARCH)
 KERNEL_TARGET = bzImage
 
-ifeq "$(BUILD_ARCH)" "loongarch64"
-	HEADERS_ARCH = loongarch
-	KERNEL_ARCH  = loongarch
-	KERNEL_TARGET = vmlinuz
-endif
-
 ifeq "$(BUILD_ARCH)" "aarch64"
 	HEADERS_ARCH = arm64
 	KERNEL_ARCH  = arm64
 	KERNEL_TARGET = Image
+endif
+
+ifeq "$(BUILD_ARCH)" "loongarch64"
+	HEADERS_ARCH = loongarch
+	KERNEL_ARCH  = loongarch
+	KERNEL_TARGET = vmlinuz.efi
 endif
 
 ifeq "$(BUILD_ARCH)" "riscv64"
@@ -118,7 +118,7 @@ $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
 	fi
 
 	# Layer7-patch
-	cd $(DIR_APP) && patch -Np1 < $(DIR_SRC)/src/patches/linux/linux-6.6.26-layer7.patch
+	cd $(DIR_APP) && patch -Np1 < $(DIR_SRC)/src/patches/linux/linux-6.18-layer7.patch
 
 	# DVB Patches
 	cd $(DIR_APP) && patch -Np2 < $(DIR_SRC)/src/patches/v4l-dvb_fix_tua6034_pll.patch
@@ -174,7 +174,7 @@ ifeq "$(HEADERS)" "1"
 	cd $(DIR_APP) && cp -rv usr/include/* $(BUILDROOT)/$(HEADERS_PREFIX)/include
 else
 
-	# Install ipfire logo
+	# Install loongfire logo
 	cd $(DIR_APP) && cp -vf $(DIR_SRC)/config/kernel/loongfire_logo.ppm \
 		drivers/video/logo/logo_linux_clut224.ppm
 
@@ -190,12 +190,8 @@ else
 	rm -rf /lib/modules/$(KVER)
 
 	# Build the kernel
-	# Loongarch64 make requires no argument to build vmlinuz and EFI under arch/loongarch/boot
-ifeq "$(BUILD_ARCH)" "loongarch64"
-	cd $(DIR_APP) && make $(MAKETUNING)
-else
 	cd $(DIR_APP) && make $(MAKETUNING) $(KERNEL_TARGET) modules
-endif
+
 	# Build objtool
 	cd $(DIR_APP)/tools/objtool && make $(MAKETUNING)
 
@@ -272,19 +268,6 @@ endif
 
 	# Only do this once
 	cd $(DIR_APP) && install -m 755 usr/gen_init_cpio /sbin/
-
-	# disable drm by install drm to /bin/false because i915 ignore blacklisting
-	echo install drm /bin/false > /etc/modprobe.d/framebuffer.conf
-
-	# Blacklist old framebuffer modules
-	for f in $$(find /lib/modules/$(KVER)/kernel/drivers/video/fbdev/ -name *.ko.xz); do \
-		echo "blacklist $$(basename $$f)" >> /etc/modprobe.d/framebuffer.conf ; \
-	done
-	# Blacklist new drm framebuffer modules
-	for f in $$(find /lib/modules/$(KVER)/kernel/drivers/gpu/drm -name *.ko.xz); do \
-		echo "blacklist $$(basename $$f)" >> /etc/modprobe.d/framebuffer.conf ; \
-	done
-	sed -i -e "s|.ko.xz||g" /etc/modprobe.d/framebuffer.conf
 
 	# Disable ipv6 at runtime
 	echo "options ipv6 disable_ipv6=1" > /etc/modprobe.d/ipv6.conf
