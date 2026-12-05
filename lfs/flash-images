@@ -115,6 +115,15 @@ SFDISK_BOOT = $(OFFSET_BOOT),$(S_BOOT),$(PART_TYPE),*\n
 SFDISK_EFI  = $(OFFSET_EFI),$(S_EFI),U\n
 SFDISK_ROOT = $(OFFSET_ROOT),$(S_ROOT),L\n
 
+# Generate UUIDs for the filesystems
+ifeq "$(PART_TYPE)" "c"
+ UUID_BOOT := $(shell printf "%04X-%04X" $$(( RANDOM )) $$(( RANDOM )))
+else
+ UUID_BOOT := $(shell cat /proc/sys/kernel/random/uuid)
+endif
+UUID_EFI   := $(shell printf "%04X-%04X" $$(( RANDOM )) $$(( RANDOM )))
+UUID_ROOT  := $(shell cat /proc/sys/kernel/random/uuid)
+
 $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
 	rm -rf $(IMG) $(MNThdd) && mkdir -p $(MNThdd)
 
@@ -126,6 +135,26 @@ $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
 
 	# Create mount points
 	$(call CREATE_MOUNTPOINTS,$(DIR_TMP)/root)
+
+	# Create /etc/fstab
+	printf "$(FSTAB_FMT)" "$(UUID_BOOT)" "/boot" \
+		"auto" "defaults,nodev,noexec,nosuid" 1 2 >> $(DIR_TMP)/root/etc/fstab
+ifeq "$(EFI)" "1"
+	printf "$(FSTAB_FMT)" "$(UUID_EFI)" "/boot/efi" \
+		"auto" "defaults" 1 2 >> $(DIR_TMP)/root/etc/fstab
+endif
+	printf "$(FSTAB_FMT)" "$(UUID_ROOT)" "/" \
+		"auto" "defaults" 1 1 >> $(DIR_TMP)/root/etc/fstab
+	printf "$(BPFFS_FMT)" "bpffs" "/sys/fs/bpf" \
+		"bpf" "defaults" 0 0 >> $(DIR_TMP)/root/etc/fstab
+	printf "$(DEBUGFS_FMT)" "debugfs" "/sys/kernel/debug" \
+		"debugfs" "defaults" 0 0 >> $(DIR_TMP)/root/etc/fstab
+
+	# Set ramdisk mode to automatic
+	echo RAMDISK_MODE=2 > $(DIR_TMP)/root/etc/sysconfig/ramdisk
+
+	# Automatically resize the root partition to its maximum size at first boot
+	touch $(DIR_TMP)/root/.partresize
 
 	# Run the filesystem cleanup script
 	chroot $(DIR_TMP)/root /usr/local/bin/filesystem-cleanup > $(DIR_TMP)/cleanup.log
@@ -146,6 +175,7 @@ ifeq "$(EFI)" "1"
 	mformat \
 		-F \
 		-i $(IMG)@@$(call TO_BYTES,$(OFFSET_EFI)) \
+		-N "$(UUID_EFI)" \
 		-v "EFI" \
 		-h 32 \
 		-n 1 \
@@ -168,6 +198,7 @@ ifeq "$(PART_TYPE)" "c"
 	mformat \
 		-F \
 		-i $(IMG)@@$(call TO_BYTES,$(OFFSET_BOOT)) \
+		-N "$(UUID_BOOT)" \
 		-h 32 \
 		-n 1 \
 		-t $$(( $(S_BOOT) / 32 )) \
@@ -182,6 +213,7 @@ else
 	mkfs.ext2 \
 		-F \
 		-E offset=$(call TO_BYTES,$(OFFSET_BOOT)) \
+		-U "$(UUID_BOOT)" \
 		-d $(DIR_TMP)/root/boot \
 		$(IMG) \
 		$(call TO_KBYTES,$(S_BOOT))
@@ -194,6 +226,7 @@ endif
 	mkfs.ext4 \
 		-F \
 		-E offset=$(call TO_BYTES,$(OFFSET_ROOT)) \
+		-U "$(UUID_ROOT)" \
 		-d $(DIR_TMP)/root \
 		$(IMG) \
 		$(call TO_KBYTES,$(S_ROOT))
@@ -230,20 +263,6 @@ endif
 
 	# Update the linker cache
 	chroot $(MNThdd) ldconfig
-
-	# Create /etc/fstab
-	printf "$(FSTAB_FMT)" "$$(blkid -o value -s UUID $(PART_BOOT))" "/boot" \
-		"auto" "defaults,nodev,noexec,nosuid" 1 2 >  $(MNThdd)/etc/fstab
-ifeq "$(EFI)" "1"
-	printf "$(FSTAB_FMT)" "$$(blkid -o value -s UUID $(PART_EFI))" "/boot/efi" \
-		"auto" "defaults" 1 2 >> $(MNThdd)/etc/fstab
-endif
-	printf "$(FSTAB_FMT)" "$$(blkid -o value -s UUID $(PART_ROOT))" "/" \
-		"auto" "defaults" 1 1 >> $(MNThdd)/etc/fstab
-	printf "$(BPFFS_FMT)" "bpffs" "/sys/fs/bpf" \
-		"bpf" "defaults" 0 0 >> $(MNThdd)/etc/fstab
-	printf "$(DEBUGFS_FMT)" "debugfs" "/sys/kernel/debug" \
-		"debugfs" "defaults" 0 0 >> $(MNThdd)/etc/fstab
 
 ifeq "$(BOOTLOADER)" "grub"
 	# backup defaults file
