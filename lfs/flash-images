@@ -185,7 +185,7 @@ ifeq "$(EFI)" "1"
 	mformat \
 		-F \
 		-i $(IMG)@@$(call TO_BYTES,$(OFFSET_EFI)) \
-		-N "$(UUID_EFI)" \
+		-N "$(subst -,,$(UUID_EFI))" \
 		-v "EFI" \
 		-h 32 \
 		-n 1 \
@@ -208,7 +208,7 @@ ifeq "$(PART_TYPE)" "c"
 	mformat \
 		-F \
 		-i $(IMG)@@$(call TO_BYTES,$(OFFSET_BOOT)) \
-		-N "$(UUID_BOOT)" \
+		-N "$(subst -,,$(UUID_BOOT))" \
 		-h 32 \
 		-n 1 \
 		-t $$(( $(S_BOOT) / 32 )) \
