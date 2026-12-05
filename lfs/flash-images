@@ -90,7 +90,11 @@ else
  S_EFI = 0
 endif
 
-PADDING = 100 # MB
+# Add some padding to the end of the file to avoid any alignment issues
+S_PADDING = 262144 # 128 MiB
+
+# Computes the total size of the image
+S_TOTAL := $(shell echo $$(( $(S_BOOT) + $(S_EFI) + $(S_ROOT) + $(S_PADDING) )))
 
 ifeq "$(EFI)" "1"
  SFDISK      = $(SFDISK_BOOT)$(SFDISK_EFI)$(SFDISK_ROOT)
@@ -106,7 +110,7 @@ $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
 	rm -rf $(IMG) $(MNThdd) && mkdir -p $(MNThdd)
 
 	# Allocate image on disk
-	dd if=/dev/zero of=$(IMG) bs=512 count=0 seek=$$(( $(S_OFFSET) + $(S_BOOT) + $(S_EFI) + $(S_ROOT) ))
+	dd if=/dev/zero of=$(IMG) bs=512 count=0 seek=$(S_TOTAL)
 	losetup $(DEVICE) $(IMG)
 
 	# Write Partition table
@@ -260,10 +264,6 @@ endif
 
 	kpartx -d -v $(DEVICE)
 	losetup -d $(DEVICE)
-
-	# Add padding at the end of the image (to fix alignment issues if the image is
-	# not copied to a block device)
-	dd if=/dev/zero bs=1M count=$(PADDING) >> $(IMG)
 
 ifeq "$(BUILD_ARCH)" "aarch64"
 	# Install u-boot for NanoPi R2S into image 8KB
