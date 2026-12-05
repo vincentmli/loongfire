@@ -156,6 +156,10 @@ endif
 	# Automatically resize the root partition to its maximum size at first boot
 	touch $(DIR_TMP)/root/.partresize
 
+ifeq "$(EFI)" "1"
+	mkdir -pv $(DIR_TMP)/root/boot/efi
+endif
+
 ifeq "$(BUILD_PLATFORM)" "arm"
 	# Insert the UUID to uENV.txt
 	sed -i $(DIR_TMP)/root/boot/uENV.txt \
@@ -262,11 +266,6 @@ endif
 	# Mount boot partition
 	mkdir -pv $(MNThdd)/boot
 	mount $(PART_BOOT) $(MNThdd)/boot
-
-ifeq "$(EFI)" "1"
-	mkdir -pv $(MNThdd)/boot/efi
-	mount $(PART_EFI) $(MNThdd)/boot/efi
-endif
 
 	mount --bind /proc $(MNThdd)/proc
 	mount --bind /dev  $(MNThdd)/dev
