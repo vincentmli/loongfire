@@ -156,6 +156,12 @@ endif
 	# Automatically resize the root partition to its maximum size at first boot
 	touch $(DIR_TMP)/root/.partresize
 
+ifeq "$(BUILD_PLATFORM)" "arm"
+	# Insert the UUID to uENV.txt
+	sed -i $(DIR_TMP)/root/boot/uENV.txt \
+		-e "s/^root_dev=.*/root_dev=UUID=$(UUID_ROOT)/g"
+endif
+
 	# Run the filesystem cleanup script
 	chroot $(DIR_TMP)/root /usr/local/bin/filesystem-cleanup > $(DIR_TMP)/cleanup.log
 
@@ -304,12 +310,6 @@ endif
 	# restore orginal defaults
 	mv -f $(MNThdd)/etc/default/grub.backup $(MNThdd)/etc/default/grub
 	rm -f $(MNThdd)/etc/grub.d/11_linux_scon
-endif
-
-ifeq "$(BUILD_PLATFORM)" "arm"
-	# Insert the UUID to uENV.txt
-	sed -i $(MNThdd)/boot/uENV.txt \
-		-e "s/^root_dev=.*/root_dev=UUID=$$(blkid -o value -s UUID $(PART_ROOT))/g"
 endif
 
 	# Set ramdisk mode to automatic
