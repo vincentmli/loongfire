@@ -243,7 +243,12 @@ endif
 	#tune2fs \
 	#       -i 0 \
 	#       $(IMG)
-	#
+
+ifeq "$(BUILD_ARCH)" "aarch64"
+	# Install u-boot for NanoPi R2S into image 8KB
+	dd if=/usr/share/u-boot/nanopi_r2s/u-boot-rockchip.bin of=$(IMG) bs=1K seek=32 conv=notrunc
+endif
+
 	kpartx -v -a $(DEVICE)
 
 	# kpartx trigger a automount on some desktop enviroments
@@ -345,11 +350,6 @@ endif
 
 	kpartx -d -v $(DEVICE)
 	losetup -d $(DEVICE)
-
-ifeq "$(BUILD_ARCH)" "aarch64"
-	# Install u-boot for NanoPi R2S into image 8KB
-	dd if=/usr/share/u-boot/nanopi_r2s/u-boot-rockchip.bin of=$(IMG) bs=1K seek=32 conv=notrunc
-endif
 
 	# Compress Image
 	xz $(XZ_OPT) < $(IMG) > $(IMAGE_FILE)
