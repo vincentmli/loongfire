@@ -79,6 +79,10 @@ else
  PART_TYPE = L
 endif
 
+# Macros to do size computation
+TO_BYTES  = $(shell echo $$(( $(1) * 512 )))
+TO_KBYTES = $(shell echo $$(( $(1) * 512 / 1024 )))
+
 # /boot:  512 MB - OFFSET
 # /    : 2048 MB
 S_BOOT := $(shell echo $$(( 1048576 - $(S_OFFSET) )))
@@ -102,41 +106,111 @@ else
  SFDISK      = $(SFDISK_BOOT),0,0\n$(SFDISK_ROOT)
 endif
 
-SFDISK_BOOT = $(S_OFFSET),$(S_BOOT),$(PART_TYPE),*\n
-SFDISK_EFI  = $(shell echo $$(( $(S_OFFSET) + $(S_BOOT) ))),$(S_EFI),U\n
-SFDISK_ROOT = $(shell echo $$(( $(S_OFFSET) + $(S_BOOT) + $(S_EFI) ))),$(S_ROOT),L\n
+# Compute offsets
+OFFSET_BOOT := $(S_OFFSET)
+OFFSET_EFI  := $(shell echo $$(( $(OFFSET_BOOT) + $(S_BOOT) )))
+OFFSET_ROOT := $(shell echo $$(( $(OFFSET_EFI)  + $(S_EFI) )))
+
+SFDISK_BOOT = $(OFFSET_BOOT),$(S_BOOT),$(PART_TYPE),*\n
+SFDISK_EFI  = $(OFFSET_EFI),$(S_EFI),U\n
+SFDISK_ROOT = $(OFFSET_ROOT),$(S_ROOT),L\n
 
 $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
 	rm -rf $(IMG) $(MNThdd) && mkdir -p $(MNThdd)
 
+	# Create the target directory
+	rm -rf $(DIR_TMP)/root && mkdir -p $(DIR_TMP)/root
+
+	# Copy all files that we want
+	$(call COPY_FILES,$(DIR_SRC)/config/rootfiles/common,$(DIR_TMP)/root,,,)
+
+	# Create mount points
+	$(call CREATE_MOUNTPOINTS,$(DIR_TMP)/root)
+
+	# Run the filesystem cleanup script
+	chroot $(DIR_TMP)/root /usr/local/bin/filesystem-cleanup > $(DIR_TMP)/cleanup.log
+
+	# Check if any files have been deleted
+	[ -s "$(DIR_TMP)/cleanup.log" ]
+
 	# Allocate image on disk
 	dd if=/dev/zero of=$(IMG) bs=512 count=0 seek=$(S_TOTAL)
-	losetup $(DEVICE) $(IMG)
 
 	# Write Partition table
-	echo -e "$(SFDISK)" | sfdisk -uS $(DEVICE)
+	echo -e "$(SFDISK)" | sfdisk -uS $(IMG)
 
+	losetup $(DEVICE) $(IMG)
+
+	# Create the EFI partition
+ifeq "$(EFI)" "1"
+	mformat \
+		-F \
+		-i $(IMG)@@$(call TO_BYTES,$(OFFSET_EFI)) \
+		-v "EFI" \
+		-h 32 \
+		-n 1 \
+		-t $$(( $(S_EFI) / 32 )) \
+		::
+
+	# Copy all files to the partition
+	# XXX We need to copy some files here first
+	#mcopy -s -i $(IMG)@@$(call TO_BYTES,$(OFFSET_EFI)) $(DIR_TMP)/root/boot/efi/* ::
+	
+	# Show what has been copied
+	mdir -i $(IMG)@@$(call TO_BYTES,$(OFFSET_EFI)) ::
+
+	# Remove any copied content
+	rm -rf $(DIR_TMP)/root/boot/efi/*
+endif
+
+	# Format them
+ifeq "$(PART_TYPE)" "c"
+	mformat \
+		-F \
+		-i $(IMG)@@$(call TO_BYTES,$(OFFSET_BOOT)) \
+		-h 32 \
+		-n 1 \
+		-t $$(( $(S_BOOT) / 32 )) \
+		::
+
+	# Copy all files to the parition
+	mcopy -s -i $(IMG)@@$(call TO_BYTES,$(OFFSET_BOOT)) $(DIR_TMP)/root/boot/* ::
+
+	# Show what has been copied
+	mdir -i $(IMG)@@$(call TO_BYTES,$(OFFSET_BOOT)) ::
+else
+	mkfs.ext2 \
+		-F \
+		-E offset=$(call TO_BYTES,$(OFFSET_BOOT)) \
+		-d $(DIR_TMP)/root/boot \
+		$(IMG) \
+		$(call TO_KBYTES,$(S_BOOT))
+endif
+
+	# Remove any copied content
+	rm -rf $(DIR_TMP)/root/boot/*
+
+	# Create the root filesystem and input files
+	mkfs.ext4 \
+		-F \
+		-E offset=$(call TO_BYTES,$(OFFSET_ROOT)) \
+		-d $(DIR_TMP)/root \
+		$(IMG) \
+		$(call TO_KBYTES,$(S_ROOT))
+
+	# Most systems that use Flashimages has no RTC at boot
+	# so the interval check should disables
+	# XXX This does not seem to be possible on the image
+	#tune2fs \
+	#       -i 0 \
+	#       $(IMG)
+	#
 	kpartx -v -a $(DEVICE)
 
 	# kpartx trigger a automount on some desktop enviroments
 	# this leads in failing zerofree after build and umount the image
 	# with the sleep 1 prevent this because the image has no fs yet.
 	sleep 1
-
-	# Format them
-ifeq "$(PART_TYPE)" "c"
-	mkfs.vfat $(PART_BOOT)
-else
-	mkfs.ext2 -F $(PART_BOOT)
-endif
-ifeq "$(EFI)" "1"
-	mkfs.vfat $(PART_EFI)
-endif
-	mkfs.ext4 -O ^has_journal,extent -F $(PART_ROOT)
-
-	# Most systems that use Flashimages has no RTC at boot
-	# so the interval check should disables
-	tune2fs -i0 $(PART_ROOT)
 
 	# Mount root partition
 	mount $(PART_ROOT) $(MNThdd)
@@ -150,24 +224,12 @@ ifeq "$(EFI)" "1"
 	mount $(PART_EFI) $(MNThdd)/boot/efi
 endif
 
-	# Copy all files
-	$(call COPY_FILES,$(DIR_SRC)/config/rootfiles/common,$(MNThdd))
-
-	# Create mount points
-	$(call CREATE_MOUNTPOINTS,$(MNThdd))
-
 	mount --bind /proc $(MNThdd)/proc
 	mount --bind /dev  $(MNThdd)/dev
 	mount --bind /sys  $(MNThdd)/sys
 
 	# Update the linker cache
 	chroot $(MNThdd) ldconfig
-
-	# Run the filesystem cleanup script
-	chroot $(MNThdd) /usr/local/bin/filesystem-cleanup > $(DIR_TMP)/cleanup.log
-
-	# Check if any files have been deleted
-	[ -s "$(DIR_TMP)/cleanup.log" ]
 
 	# Create /etc/fstab
 	printf "$(FSTAB_FMT)" "$$(blkid -o value -s UUID $(PART_BOOT))" "/boot" \
