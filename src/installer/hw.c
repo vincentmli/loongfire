@@ -522,7 +522,9 @@ struct hw_disk** hw_select_first_disk(struct hw_disk** disks) {
 static unsigned long long hw_swap_size(struct hw_destination* dest) {
 	unsigned long long memory = hw_memory();
 
-	unsigned long long swap_size = memory / 4;
+	// Round down to a full megabyte as the partition that
+	// follows would otherwise not be properly aligned
+	unsigned long long swap_size = MB2BYTES(BYTES2MB(memory / 4));
 
 	// Min. swap size is 128MB
 	if (swap_size < MB2BYTES(128))
