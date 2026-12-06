@@ -32,6 +32,8 @@ TARGET     = $(DIR_INFO)/$(THISAPP)
 IMAGE_FILE = $(IMAGES_DIR)/$(SNAME)-$(VERSION)-core$(CORE)-$(BUILD_ARCH).img.xz
 
 FSTAB_FMT = UUID=%s %-8s %-4s %-10s %d %d\n
+BPFFS_FMT = %s %-8s %-4s %-10s %d %d\n
+DEBUGFS_FMT = %s %-8s %-4s %-10s %d %d\n
 
 ###############################################################################
 # Top-level Rules
@@ -152,6 +154,10 @@ $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
 		"auto" "defaults" 1 2 >> $(DIR_TMP)/root/etc/fstab
 	printf "$(FSTAB_FMT)" "$(UUID_ROOT)" "/" \
 		"auto" "defaults" 1 1 >> $(DIR_TMP)/root/etc/fstab
+	printf "$(BPFFS_FMT)" "bpffs" "/sys/fs/bpf" \
+		"bpf" "defaults" 0 0 >> $(DIR_TMP)/root/etc/fstab
+	printf "$(DEBUGFS_FMT)" "debugfs" "/sys/kernel/debug" \
+		"debugfs" "defaults" 0 0 >> $(DIR_TMP)/root/etc/fstab
 
 	# Set ramdisk mode to automatic
 	echo RAMDISK_MODE=2 > $(DIR_TMP)/root/etc/sysconfig/ramdisk
