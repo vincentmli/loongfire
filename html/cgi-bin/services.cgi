@@ -29,7 +29,6 @@ no warnings 'experimental';
 require '/var/ipfire/general-functions.pl';
 require "${General::swroot}/lang.pl";
 require "${General::swroot}/header.pl";
-require "${General::swroot}/graphs.pl";
 require "/opt/pakfire/lib/functions.pl";
 
 my %color = ();
