@@ -469,6 +469,7 @@ usr/share/vim
 #usr/share/vim/vim92/ftplugin/arch.vim
 #usr/share/vim/vim92/ftplugin/arduino.vim
 #usr/share/vim/vim92/ftplugin/art.vim
+#usr/share/vim/vim92/ftplugin/ascendc.vim
 #usr/share/vim/vim92/ftplugin/asciidoc.vim
 #usr/share/vim/vim92/ftplugin/asm.vim
 #usr/share/vim/vim92/ftplugin/aspvbs.vim
@@ -480,6 +481,7 @@ usr/share/vim
 #usr/share/vim/vim92/ftplugin/awk.vim
 #usr/share/vim/vim92/ftplugin/bash.vim
 #usr/share/vim/vim92/ftplugin/basic.vim
+#usr/share/vim/vim92/ftplugin/bats.vim
 #usr/share/vim/vim92/ftplugin/bazelrc.vim
 #usr/share/vim/vim92/ftplugin/bdf.vim
 #usr/share/vim/vim92/ftplugin/beancount.vim
@@ -911,11 +913,13 @@ usr/share/vim
 #usr/share/vim/vim92/indent/ada.vim
 #usr/share/vim/vim92/indent/ant.vim
 #usr/share/vim/vim92/indent/arduino.vim
+#usr/share/vim/vim92/indent/ascendc.vim
 #usr/share/vim/vim92/indent/astro.vim
 #usr/share/vim/vim92/indent/automake.vim
 #usr/share/vim/vim92/indent/awk.vim
 #usr/share/vim/vim92/indent/bash.vim
 #usr/share/vim/vim92/indent/basic.vim
+#usr/share/vim/vim92/indent/bats.vim
 #usr/share/vim/vim92/indent/beancount.vim
 #usr/share/vim/vim92/indent/bib.vim
 #usr/share/vim/vim92/indent/bitbake.vim
@@ -1026,6 +1030,7 @@ usr/share/vim
 #usr/share/vim/vim92/indent/pascal.vim
 #usr/share/vim/vim92/indent/perl.vim
 #usr/share/vim/vim92/indent/php.vim
+#usr/share/vim/vim92/indent/pkl.vim
 #usr/share/vim/vim92/indent/postscr.vim
 #usr/share/vim/vim92/indent/pov.vim
 #usr/share/vim/vim92/indent/prolog.vim
@@ -1337,6 +1342,7 @@ usr/share/vim
 #usr/share/vim/vim92/syntax/arch.vim
 #usr/share/vim/vim92/syntax/arduino.vim
 #usr/share/vim/vim92/syntax/art.vim
+#usr/share/vim/vim92/syntax/ascendc.vim
 #usr/share/vim/vim92/syntax/asciidoc.vim
 #usr/share/vim/vim92/syntax/asm.vim
 #usr/share/vim/vim92/syntax/asm68k.vim
@@ -1362,6 +1368,7 @@ usr/share/vim
 #usr/share/vim/vim92/syntax/baan.vim
 #usr/share/vim/vim92/syntax/bash.vim
 #usr/share/vim/vim92/syntax/basic.vim
+#usr/share/vim/vim92/syntax/bats.vim
 #usr/share/vim/vim92/syntax/bazelrc.vim
 #usr/share/vim/vim92/syntax/bc.vim
 #usr/share/vim/vim92/syntax/bdf.vim
