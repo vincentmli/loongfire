@@ -24,7 +24,7 @@
 
 include Config
 
-VER        = 3.8.9
+VER        = 3.8.11
 
 THISAPP    = libarchive-$(VER)
 DL_FILE    = $(THISAPP).tar.xz
@@ -41,7 +41,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = 4f3df81fa32231471b866a443d77069e74d25c5b806bccf9358b5e7df25e6626c882aafffbd22ff8fa6b78a009efd58827a75ce0169b0ed4a780f65968a799c7
+$(DL_FILE)_BLAKE2 = 249e4abc264a03a323c4216e60eb8c4dc9f480056ba832b84902ca92409076653b2b92bbce1b8eae149a73dfaaf51c178c7ed546dcceebca1996f7a53a64a3a1
 
 install : $(TARGET)
 
