@@ -15,7 +15,7 @@ usr/sbin/openvpn-authenticator
 #usr/share/doc/openvpn
 #usr/share/doc/openvpn/COPYING
 #usr/share/doc/openvpn/COPYRIGHT.GPL
-#usr/share/doc/openvpn/Changes.rst
+#usr/share/doc/openvpn/Changes.md
 #usr/share/doc/openvpn/README
 #usr/share/doc/openvpn/README.auth-pam
 #usr/share/doc/openvpn/README.down-root
