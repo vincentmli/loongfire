@@ -127,7 +127,6 @@ usr/bin/nsupdate
 #usr/include/isc/dir.h
 #usr/include/isc/dnsstream.h
 #usr/include/isc/endian.h
-#usr/include/isc/entropy.h
 #usr/include/isc/errno.h
 #usr/include/isc/error.h
 #usr/include/isc/file.h
@@ -138,7 +137,6 @@ usr/bin/nsupdate
 #usr/include/isc/hash.h
 #usr/include/isc/hashmap.h
 #usr/include/isc/heap.h
-#usr/include/isc/helper.h
 #usr/include/isc/hex.h
 #usr/include/isc/histo.h
 #usr/include/isc/hmac.h
@@ -199,7 +197,6 @@ usr/bin/nsupdate
 #usr/include/isc/time.h
 #usr/include/isc/timer.h
 #usr/include/isc/tls.h
-#usr/include/isc/tm.h
 #usr/include/isc/types.h
 #usr/include/isc/urcu.h
 #usr/include/isc/url.h
@@ -241,18 +238,18 @@ usr/bin/nsupdate
 #usr/include/ns/types.h
 #usr/include/ns/update.h
 #usr/include/ns/xfrout.h
-usr/lib/libdns-9.20.29.so
+usr/lib/libdns-9.20.31.so
 #usr/lib/libdns.la
 #usr/lib/libdns.so
-usr/lib/libisc-9.20.29.so
+usr/lib/libisc-9.20.31.so
 #usr/lib/libisc.la
 #usr/lib/libisc.so
-usr/lib/libisccc-9.20.29.so
+usr/lib/libisccc-9.20.31.so
 #usr/lib/libisccc.la
 #usr/lib/libisccc.so
-usr/lib/libisccfg-9.20.29.so
+usr/lib/libisccfg-9.20.31.so
 #usr/lib/libisccfg.la
 #usr/lib/libisccfg.so
-usr/lib/libns-9.20.29.so
+usr/lib/libns-9.20.31.so
 #usr/lib/libns.la
 #usr/lib/libns.so
