@@ -24,7 +24,7 @@
 
 include Config
 
-VER        = 14.5.1
+VER        = 15.1.0
 
 THISAPP    = harfbuzz-$(VER)
 DL_FILE    = $(THISAPP).tar.xz
@@ -40,7 +40,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = dbf71466ca677b1a5d221f98ae8e11fe19abbc26d29bec97f91dac21d631ad0fcfd517ccb5e4f0c34116032886294fa9a986d6c59cff928d46a0a41d59643393
+$(DL_FILE)_BLAKE2 = 61617540401622b192651030ceb31798e8631af1925577cd05d2bbeada88c9e99f371411ef4a0d203ed8a59d028f517c34b2440bfcca3c81fe734c45aa78b067
 
 install : $(TARGET)
 
@@ -72,8 +72,9 @@ $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
 	@rm -rf $(DIR_APP) && cd $(DIR_SRC) && tar axf $(DIR_DL)/$(DL_FILE)
 	$(UPDATE_AUTOMAKE)
 	cd $(DIR_APP) && meson setup \
-                     	--prefix=/usr \
-				-Dcpp_args=-fno-exceptions \
+				--prefix=/usr \
+				--buildtype=release \
+				-Dcpp_args="$(CXXFLAGS) -fno-exceptions" \
 				builddir/
 	cd $(DIR_APP) && ninja -C builddir/ $(MAKETUNING)
 	cd $(DIR_APP) && ninja -C builddir/ install
