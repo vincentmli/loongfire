@@ -26,7 +26,7 @@ include Config
 
 SUMMARY    = C library and frontend for decoding MPEG2/4 AAC
 
-VER        = 2.11.3
+VER        = 2.11.4
 
 THISAPP    = faad2-$(VER)
 DL_FILE    = $(THISAPP).tar.gz
@@ -34,7 +34,7 @@ DL_FROM    = $(URL_IPFIRE)
 DIR_APP    = $(DIR_SRC)/$(THISAPP)
 TARGET     = $(DIR_INFO)/$(THISAPP)
 PROG       = faad2
-PAK_VER    = 4
+PAK_VER    = 5
 
 DEPS       =
 
@@ -48,7 +48,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = da9f96c30653e5bfa41eb0c01b04128cb1a070d8fd46ac0a297cbfddef9d0f895f8f26e525521d7093949dc4f96b66b401d39b318192cfc3127c48e1f307e202
+$(DL_FILE)_BLAKE2 = 7ee3c8a5407e03346600c1499dcabe39e41fb912b29050af3b9f75c07bddbf1258d9b34af5c474e2362090c83693b33220a49feda0c6f99afcd5fd236888b930
 
 install : $(TARGET)
 
