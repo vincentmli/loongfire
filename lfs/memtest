@@ -24,7 +24,7 @@
 
 include Config
 
-VER        = 8.00
+VER        = 9.00
 
 # https://github.com/memtest86plus/memtest86plus/releases
 
@@ -33,13 +33,7 @@ DL_FILE    = $(THISAPP).tar.gz
 DL_FROM    = $(URL_IPFIRE)
 DIR_APP    = $(DIR_SRC)/$(THISAPP)
 TARGET     = $(DIR_INFO)/$(THISAPP)
-ifeq "$(BUILD_ARCH)" "x86_64"
-	SUP_ARCH   = x86_64
-endif
-
-ifeq "$(BUILD_ARCH)" "loongarch64"
-	SUP_ARCH   = loongarch64
-endif
+SUP_ARCH   = aarch64 loongarch64 x86_64
 
 ###############################################################################
 # Top-level Rules
@@ -49,7 +43,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = e48300edbe587325ab7b73c4e9cfcd624a85931b1e72538e511bf37e41fa04f198b1be1cd4d41b72de590757623d4cae7b74b7a407062558b57e71fb22a9089f
+$(DL_FILE)_BLAKE2 = 340adf461c1ae94c25e173e2ef814b1ae53842a29123bb6afd792c066d18c5208680b9c5cf261342057975571150725ebf8f4e27c531789e6a4c73e75dcfadf1
 
 install : $(TARGET)
 
