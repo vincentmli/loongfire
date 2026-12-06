@@ -286,6 +286,31 @@ print_build_summary() {
 	print_status DONE
 }
 
+# Called when the build is being interrupted (e.g. by pressing Ctrl+C)
+interrupted() {
+        local pid="${EXECUTE_PID}"
+
+        # Terminate whatever we are currently running
+        if [ -n "${pid}" ]; then
+                EXECUTE_PID=
+
+                # unshare blocks SIGINT and SIGTERM while it is waiting, and the
+                # first process in a PID namespace does not receive any signals it
+                # does not handle. So there is no way to ask nicely, but if we kill
+                # unshare, the kernel will kill everything in the namespace for us.
+                if [ -n "${IN_NAMESPACE}" ]; then
+                        kill -KILL "${pid}" 2>/dev/null
+                else
+                        kill -TERM "${pid}" 2>/dev/null
+                fi
+
+                # Wait until it is gone
+                wait "${pid}" 2>/dev/null
+        fi
+
+        exiterror "Build process interrupted"
+}
+
 exiterror() {
 	# Dump logfile
 	if [ -n "${LOGFILE}" ] && [ -e "${LOGFILE}" ]; then
@@ -321,7 +346,7 @@ prepareenv() {
 	fi
 
 	# Trap on emergency exit
-	trap "exiterror 'Build process interrupted'" SIGINT SIGTERM SIGQUIT
+	trap "interrupted" SIGINT SIGTERM SIGQUIT
 
 	# Checking if running as root user
 	if [ "${UID}" -ne 0 ]; then
@@ -424,7 +449,7 @@ prepareenv() {
 	mount --bind "${BUILD_DIR}/proc" "${BUILD_DIR}/proc"
 
 	# Make all sources and proc available under lfs build
-	mount --bind     	/sys					"${BUILD_DIR}/sys"
+	mount --bind -o ro	/sys				"${BUILD_DIR}/sys"
 	mount --bind -o ro	"${BASEDIR}/cache"		"${BUILD_DIR}/usr/src/cache"
 	mount --bind -o ro	"${BASEDIR}/config"		"${BUILD_DIR}/usr/src/config"
 	mount --bind -o ro	"${BASEDIR}/doc"		"${BUILD_DIR}/usr/src/doc"
@@ -787,9 +812,20 @@ execute() {
 	# further set up, but before we change root.
 	execute+=( "${BASEDIR}/tools/execute.sh" )
 
+	if [ -n "${IN_NAMESPACE}" ]; then
+		# Don't allow the build to change any settings of the host
+		execute+=( "--proc=${BUILD_DIR}/proc" )
+        fi
+
 	# Run in chroot?
 	if [ "${chroot}" = "true" ]; then
-		execute+=( "chroot" "${BUILD_DIR}" )
+		# If we have our own mount namespace, we change the root in a way
+		# that removes the filesystem of the host from it
+		if [ -n "${IN_NAMESPACE}" ]; then
+			execute+=( "--root=${BUILD_DIR}" )
+		else
+			execute+=( "chroot" "${BUILD_DIR}" )
+		fi
 	fi
 
 	# Set PATH so that we can find the env binary
@@ -830,12 +866,11 @@ execute() {
 
 		false)
 			# Dispatch the command to the background
-			{
-				"${execute[@]}" >> "${LOGFILE}" 2>&1 </dev/null
-			} &
+			"${execute[@]}" >> "${LOGFILE}" 2>&1 </dev/null &
 
-			# Store the PID
+			# Store the PID so that we can terminate it if we get interrupted
 			pid="$!"
+			EXECUTE_PID="${pid}"
 
 			# Wait for the process to complete
 			while :; do
@@ -853,6 +888,8 @@ execute() {
 
 				break
 			done
+
+			EXECUTE_PID=
 
 			# Print the total runtime
 			if [ "${timer}" = "true" ]; then

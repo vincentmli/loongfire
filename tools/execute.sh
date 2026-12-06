@@ -24,20 +24,104 @@
 
 set -euo pipefail
 
+# Parts of /proc that are not namespaced and where any change would hit the host
+PROC_READONLY=(
+	"bus"
+	"fs"
+	"irq"
+	"sys"
+	"sysrq-trigger"
+)
+
+# Makes all sensitive parts of the given procfs read-only
+protect_proc() {
+	local proc="${1}"
+
+	local path
+	for path in "${PROC_READONLY[@]}"; do
+		path="${proc}/${path}"
+
+		# Skip anything that does not exist
+		if [ ! -e "${path}" ]; then
+			continue
+		fi
+
+		mount --bind "${path}" "${path}"
+		mount -o remount,bind,ro "${path}"
+	done
+}
+
+# Changes into the new root and runs the given command there
+enter_root() {
+	local root="${1}"
+	shift
+
+	# The place where the previous root is going to show up. This has to be
+	# inside the new root and is on the tmpfs that is mounted to /tmp.
+	local oldroot="tmp/.oldroot"
+
+	# Unlike chroot, pivot_root allows us to remove the filesystem of the host
+	# from our mount namespace, so that there is no way back. To get rid of
+	# it, we need to be able to call umount after we have changed into the
+	# new root, which is not available very early in the build.
+	if chroot "${root}" umount --version &>/dev/null && \
+			mkdir -p "${root}/${oldroot}" && \
+			cd "${root}" && pivot_root . "${oldroot}" 2>/dev/null; then
+		cd /
+
+		# Detach the previous root. This must not fail, because it would
+		# otherwise be accessible in /tmp.
+		umount --lazy "/${oldroot}"
+		rmdir "/${oldroot}" 2>/dev/null || :
+
+		exec "$@"
+	fi
+
+	# Fall back to chroot
+	exec chroot "${root}" "$@"
+}
+
 main() {
-	local r=0
+	local proc=
+	local root=
+
+	# Parse the command line
+	while [ $# -gt 0 ]; do
+		case "${1}" in
+			--proc=*)
+				proc="${1#*=}"
+				;;
+
+			--root=*)
+				root="${1#*=}"
+				;;
+
+			# The rest is the command
+			*)
+				break
+				;;
+		esac
+		shift
+	done
 
 	# Bring up the loopback interface
 	ip link set lo up &>/dev/null
 
-	# Trap SIGINT & SIGTERM but actually don't do anything
-	trap "" SIGINT SIGTERM
+	# Protect /proc
+	if [ -n "${proc}" ]; then
+		protect_proc "${proc}"
+	fi
 
-	# Execute the given command and save the return code
-	"$@" || r="${?}"
+	# We must not ignore any signals here, because that would be inherited by
+	# everything we launch and nobody would be able to interrupt anything.
 
-	# Terminate with the code from the command
-	exit "${r}"
+	# Change into the new root and run the command there
+	if [ -n "${root}" ]; then
+		enter_root "${root}" "$@"
+	fi
+
+	# Replace this script with the given command
+	exec "$@"
 }
 
 main "$@"
