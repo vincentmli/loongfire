@@ -29,18 +29,9 @@ VER = ipfire
 THISAPP    = flash-image
 TARGET     = $(DIR_INFO)/$(THISAPP)
 
-DEVICE     = $(shell losetup -f)
-PART_BOOT  = /dev/mapper/$(patsubst /dev/%,%,$(DEVICE))p1
-ifeq "$(EFI)" "1"
-  PART_EFI = /dev/mapper/$(patsubst /dev/%,%,$(DEVICE))p2
-endif
-PART_ROOT  = /dev/mapper/$(patsubst /dev/%,%,$(DEVICE))p3
-
 IMAGE_FILE = $(IMAGES_DIR)/$(SNAME)-$(VERSION)-core$(CORE)-$(BUILD_ARCH).img.xz
 
 FSTAB_FMT = UUID=%s %-8s %-4s %-10s %d %d\n
-BPFFS_FMT = %s %-8s %-4s %-10s %d %d\n
-DEBUGFS_FMT = %s %-8s %-4s %-10s %d %d\n
 
 ###############################################################################
 # Top-level Rules
@@ -57,8 +48,9 @@ b2 :
 ###############################################################################
 # Installation Details
 ###############################################################################
-MNThdd   := $(DIR_TMP)/harddisk
-IMG      := $(DIR_TMP)/image.img
+
+# The temporary image file
+IMG      := /var/tmp/image.img
 
 # All sizes in blocks
 ifeq "$(BUILD_PLATFORM)" "arm"
@@ -84,15 +76,11 @@ TO_BYTES  = $(shell echo $$(( $(1) * 512 )))
 TO_KBYTES = $(shell echo $$(( $(1) * 512 / 1024 )))
 
 # /boot:  512 MB - OFFSET
-# /    : 2048 MB
+# EFI  : 32 MiB
+# /    : 2560 MB * 2048 = 5242880
 S_BOOT := $(shell echo $$(( 1048576 - $(S_OFFSET) )))
-S_ROOT := 8388608
-
-ifeq "$(EFI)" "1"
- S_EFI = 65536 # 32 MB
-else
- S_EFI = 0
-endif
+S_EFI  := 65536
+S_ROOT := 5242880
 
 # Add some padding to the end of the file to avoid any alignment issues
 S_PADDING = 262144 # 128 MiB
@@ -100,20 +88,27 @@ S_PADDING = 262144 # 128 MiB
 # Computes the total size of the image
 S_TOTAL := $(shell echo $$(( $(S_BOOT) + $(S_EFI) + $(S_ROOT) + $(S_PADDING) )))
 
-ifeq "$(EFI)" "1"
- SFDISK      = $(SFDISK_BOOT)$(SFDISK_EFI)$(SFDISK_ROOT)
-else
- SFDISK      = $(SFDISK_BOOT),0,0\n$(SFDISK_ROOT)
-endif
-
 # Compute offsets
 OFFSET_BOOT := $(S_OFFSET)
 OFFSET_EFI  := $(shell echo $$(( $(OFFSET_BOOT) + $(S_BOOT) )))
 OFFSET_ROOT := $(shell echo $$(( $(OFFSET_EFI)  + $(S_EFI) )))
 
+# All partitions must be aligned to 1 MiB
+S_ALIGNMENT := 2048
+
+# Partition Table Layout
+SFDISK      = $(SFDISK_BOOT)$(SFDISK_EFI)$(SFDISK_ROOT)
 SFDISK_BOOT = $(OFFSET_BOOT),$(S_BOOT),$(PART_TYPE),*\n
 SFDISK_EFI  = $(OFFSET_EFI),$(S_EFI),U\n
 SFDISK_ROOT = $(OFFSET_ROOT),$(S_ROOT),L\n
+
+# GRUB is being loaded from the first partition of whatever disk the firmware
+# has booted from. We only build into the image what is needed to get there
+# and load everything else from /boot/grub like grub-install does. Native disk
+# or USB drivers (ahci, ehci, ...) must never be built in as they will make
+# GRUB take the hardware away from the firmware.
+GRUB_PREFIX       = (,msdos1)/grub
+GRUB_CORE_MODULES = part_msdos ext2 fat
 
 # Generate UUIDs for the filesystems
 ifeq "$(PART_TYPE)" "c"
@@ -125,10 +120,24 @@ UUID_EFI   := $(shell printf "%04X-%04X" $$(( RANDOM )) $$(( RANDOM )))
 UUID_ROOT  := $(shell cat /proc/sys/kernel/random/uuid)
 
 $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
-	rm -rf $(IMG) $(MNThdd) && mkdir -p $(MNThdd)
+	rm -rf $(IMG)
 
 	# Create the target directory
 	rm -rf $(DIR_TMP)/root && mkdir -p $(DIR_TMP)/root
+
+	# Check that all partitions are properly aligned
+	for offset in $(OFFSET_BOOT) $(OFFSET_EFI) $(OFFSET_ROOT); do \
+		if [ $$(( $${offset} % $(S_ALIGNMENT) )) -ne 0 ]; then \
+			echo "Partition at sector $${offset} is not aligned to $(S_ALIGNMENT) sectors" >&2; \
+			exit 1; \
+		fi; \
+	done
+
+	# Allocate image on disk
+	dd if=/dev/zero of=$(IMG) bs=512 count=0 seek=$(S_TOTAL)
+
+	# Write Partition table
+	echo -e "$(SFDISK)" | sfdisk -uS $(IMG)
 
 	# Copy all files that we want
 	$(call COPY_FILES,$(DIR_SRC)/config/rootfiles/common,$(DIR_TMP)/root,,,)
@@ -139,16 +148,10 @@ $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
 	# Create /etc/fstab
 	printf "$(FSTAB_FMT)" "$(UUID_BOOT)" "/boot" \
 		"auto" "defaults,nodev,noexec,nosuid" 1 2 >> $(DIR_TMP)/root/etc/fstab
-ifeq "$(EFI)" "1"
 	printf "$(FSTAB_FMT)" "$(UUID_EFI)" "/boot/efi" \
 		"auto" "defaults" 1 2 >> $(DIR_TMP)/root/etc/fstab
-endif
 	printf "$(FSTAB_FMT)" "$(UUID_ROOT)" "/" \
 		"auto" "defaults" 1 1 >> $(DIR_TMP)/root/etc/fstab
-	printf "$(BPFFS_FMT)" "bpffs" "/sys/fs/bpf" \
-		"bpf" "defaults" 0 0 >> $(DIR_TMP)/root/etc/fstab
-	printf "$(DEBUGFS_FMT)" "debugfs" "/sys/kernel/debug" \
-		"debugfs" "defaults" 0 0 >> $(DIR_TMP)/root/etc/fstab
 
 	# Set ramdisk mode to automatic
 	echo RAMDISK_MODE=2 > $(DIR_TMP)/root/etc/sysconfig/ramdisk
@@ -156,14 +159,68 @@ endif
 	# Automatically resize the root partition to its maximum size at first boot
 	touch $(DIR_TMP)/root/.partresize
 
-ifeq "$(EFI)" "1"
+	# Create the EFI directory
 	mkdir -pv $(DIR_TMP)/root/boot/efi
-endif
 
 ifeq "$(BUILD_PLATFORM)" "arm"
-	# Insert the UUID to uENV.txt
-	sed -i $(DIR_TMP)/root/boot/uENV.txt \
+	# Insert the UUID to uEnv.txt
+	sed -i $(DIR_TMP)/root/boot/uEnv.txt \
 		-e "s/^root_dev=.*/root_dev=UUID=$(UUID_ROOT)/g"
+endif
+
+ifeq "$(BOOTLOADER)" "grub"
+	# Install GRUB
+	mkdir -pv $(DIR_TMP)/root/boot/grub
+
+	# Create configuration
+	sed \
+		-e "s#@UUID_BOOT@#$(UUID_BOOT)#g" \
+		-e "s#@UUID_ROOT@#$(UUID_ROOT)#g" \
+		-e "s#@IPFIRE_RELEASE@#$$(</etc/system-release)#g" \
+		-e "s#@KERNEL_RELEASE@#$(KVER)#g" \
+		-e "s#@KERNEL_COMMANDLINE@#$$(grep -oP 'GRUB_CMDLINE_LINUX=\"\K[^\"]+' /etc/default/grub)#g" \
+		< $(DIR_SRC)/config/flash-images/grub.cfg \
+		> $(DIR_TMP)/root/boot/grub/grub.cfg
+
+	# Create the environment block
+	grub-editenv $(DIR_TMP)/root/boot/grub/grubenv create
+
+ifeq "$(BUILD_PLATFORM)" "x86"
+	# Install all modules for BIOS
+	$(call GRUB_INSTALL_MODULES,i386-pc,$(DIR_TMP)/root/boot/grub)
+
+	# Create the core image
+	cp -v /usr/lib/grub/i386-pc/boot.img $(DIR_TMP)/root/boot/grub/i386-pc
+	$(call GRUB_MKIMAGE,i386-pc,$(GRUB_PREFIX),,$(DIR_TMP)/root/boot/grub/i386-pc/core.img,biosdisk $(GRUB_CORE_MODULES))
+
+	# We cannot use grub-bios-setup here, because it insists on finding the
+	# block device that /boot/grub is stored on which does not exist as we
+	# are not mounting the image. Therefore we do the same by hand: boot.img
+	# loads the core image from sector 1 by default and grub-mkimage has
+	# already written a matching block list into the core image.
+
+	# Check that the core image fits into the gap before the first partition
+	[ $$(stat --format="%s" $(DIR_TMP)/root/boot/grub/i386-pc/core.img) -le $(call TO_BYTES,$(shell echo $$(( $(OFFSET_BOOT) - 1 )))) ]
+
+	# Write the boot image into the MBR, but keep the partition table
+	dd if=$(DIR_TMP)/root/boot/grub/i386-pc/boot.img of=$(IMG) \
+		bs=440 count=1 conv=notrunc
+
+	# Enable the workaround for BIOSes that pass a bogus boot drive
+	# like grub-bios-setup does when installing to a hard disk
+	printf '\x90\x90' | dd of=$(IMG) bs=1 seek=$$(( 0x66 )) conv=notrunc
+
+	# Embed the core image behind the MBR
+	dd if=$(DIR_TMP)/root/boot/grub/i386-pc/core.img of=$(IMG) \
+		bs=512 seek=1 conv=notrunc
+endif
+
+	# Install all modules for EFI
+	$(call GRUB_INSTALL_MODULES,$(GRUB_ARCH)-efi,$(DIR_TMP)/root/boot/grub)
+
+	# Create an EFI image
+	mkdir -pv $(DIR_TMP)/root/boot/efi/EFI/BOOT
+	$(call GRUB_MKIMAGE,$(GRUB_ARCH)-efi,$(GRUB_PREFIX),,$(DIR_TMP)/root/boot/efi/EFI/BOOT/BOOT$(EFI_ARCH).efi,$(GRUB_CORE_MODULES))
 endif
 
 	# Run the filesystem cleanup script
@@ -172,16 +229,7 @@ endif
 	# Check if any files have been deleted
 	[ -s "$(DIR_TMP)/cleanup.log" ]
 
-	# Allocate image on disk
-	dd if=/dev/zero of=$(IMG) bs=512 count=0 seek=$(S_TOTAL)
-
-	# Write Partition table
-	echo -e "$(SFDISK)" | sfdisk -uS $(IMG)
-
-	losetup $(DEVICE) $(IMG)
-
 	# Create the EFI partition
-ifeq "$(EFI)" "1"
 	mformat \
 		-F \
 		-i $(IMG)@@$(call TO_BYTES,$(OFFSET_EFI)) \
@@ -193,15 +241,16 @@ ifeq "$(EFI)" "1"
 		::
 
 	# Copy all files to the partition
-	# XXX We need to copy some files here first
-	#mcopy -s -i $(IMG)@@$(call TO_BYTES,$(OFFSET_EFI)) $(DIR_TMP)/root/boot/efi/* ::
-	
+	mcopy -s -i $(IMG)@@$(call TO_BYTES,$(OFFSET_EFI)) $(DIR_TMP)/root/boot/efi/* ::
+
 	# Show what has been copied
 	mdir -i $(IMG)@@$(call TO_BYTES,$(OFFSET_EFI)) ::
 
 	# Remove any copied content
 	rm -rf $(DIR_TMP)/root/boot/efi/*
-endif
+
+	# Print how much space we need
+	du -csh $(DIR_TMP)/root/boot/*
 
 	# Format them
 ifeq "$(PART_TYPE)" "c"
@@ -232,6 +281,9 @@ endif
 	# Remove any copied content
 	rm -rf $(DIR_TMP)/root/boot/*
 
+	# Print how much space we need
+	du -csh $(DIR_TMP)/root/*
+
 	# Create the root filesystem and input files
 	mkfs.ext4 \
 		-F \
@@ -241,97 +293,14 @@ endif
 		$(IMG) \
 		$(call TO_KBYTES,$(S_ROOT))
 
-	# Most systems that use Flashimages has no RTC at boot
-	# so the interval check should disables
-	# XXX This does not seem to be possible on the image
-	#tune2fs \
-	#       -i 0 \
-	#       $(IMG)
-
 ifeq "$(BUILD_ARCH)" "aarch64"
 	# Install u-boot for NanoPi R2S into image 8KB
 	dd if=/usr/share/u-boot/nanopi_r2s/u-boot-rockchip.bin of=$(IMG) bs=1K seek=32 conv=notrunc
 endif
 
-	kpartx -v -a $(DEVICE)
-
-	# kpartx trigger a automount on some desktop enviroments
-	# this leads in failing zerofree after build and umount the image
-	# with the sleep 1 prevent this because the image has no fs yet.
-	sleep 1
-
-	# Mount root partition
-	mount $(PART_ROOT) $(MNThdd)
-
-	# Mount boot partition
-	mkdir -pv $(MNThdd)/boot
-	mount $(PART_BOOT) $(MNThdd)/boot
-
-	mount --bind /proc $(MNThdd)/proc
-	mount --bind /dev  $(MNThdd)/dev
-	mount --bind /sys  $(MNThdd)/sys
-
-	# Update the linker cache
-	chroot $(MNThdd) ldconfig
-
-ifeq "$(BOOTLOADER)" "grub"
-	# backup defaults file
-	cp $(MNThdd)/etc/default/grub $(MNThdd)/etc/default/grub.backup
-
-	# Enable also serial console on GRUB
-	echo "GRUB_TERMINAL=\"serial console\"" >> $(MNThdd)/etc/default/grub
-	echo "GRUB_SERIAL_COMMAND=\"serial --unit=0 --speed=115200\"" >> $(MNThdd)/etc/default/grub
-
-	# Add additional entry for Serial console
-	cp $(DIR_SRC)/config/flash-images/grub/11_linux_scon \
-			$(MNThdd)/etc/grub.d/
-
-	# Create configuration
-	mkdir -pv $(MNThdd)/boot/grub
-	GRUB_FIRST_BOOT=true KERNEL_RELEASE="$(KVER)" chroot $(MNThdd) \
-		grub-mkconfig -o /boot/grub/grub.cfg
-
-	# Boot the first kernel by default
-	chroot $(MNThdd) grub-set-default 0
-
-	# Insert the UUID because grub-mkconfig often fails to
-	# detect that correctly
-	sed -i $(MNThdd)/boot/grub/grub.cfg \
-		-e "s/root=[A-Za-z0-9\/=-]*/root=UUID=$$(blkid -o value -s UUID $(PART_ROOT))/g"
-
-ifeq "$(BUILD_PLATFORM)" "x86"
-	# Install GRUB
-	grub-install --force --recheck --no-floppy --target=i386-pc \
-		--root-directory=$(MNThdd) $(DEVICE)
-endif
-
-ifeq "$(EFI)" "1"
-	# Install GRUB for EFI
-	grub-install --target=$(GRUB_ARCH)-efi --removable --no-nvram \
-		--boot-directory=$(MNThdd)/boot --efi-directory=$(MNThdd)/boot/efi
-endif
-
-	# restore orginal defaults
-	mv -f $(MNThdd)/etc/default/grub.backup $(MNThdd)/etc/default/grub
-	rm -f $(MNThdd)/etc/grub.d/11_linux_scon
-endif
-
-	# Unmount
-	umount $(MNThdd)/proc
-	umount $(MNThdd)/sys
-	umount $(MNThdd)/dev
-ifeq "$(EFI)" "1"
-	umount $(MNThdd)/boot/efi
-endif
-	umount $(MNThdd)/boot
-	umount $(MNThdd)
-
-	kpartx -d -v $(DEVICE)
-	losetup -d $(DEVICE)
-
 	# Compress Image
 	xz $(XZ_OPT) < $(IMG) > $(IMAGE_FILE)
-	rm -rf $(IMG) $(MNThdd) $(DIR_TMP)/cdrom
+	rm -rf $(IMG) $(DIR_TMP)/cdrom
 
 	# Create checksum file
 	cd $(IMAGES_DIR) && b2sum "$(notdir $(IMAGE_FILE))" > "$(notdir $(IMAGE_FILE)).b2"

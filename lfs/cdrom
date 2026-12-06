@@ -46,8 +46,6 @@ ISO_ARGS = -J -r -v \
 	-A "$(NAME) $(VERSION) $(BUILD_ARCH)" \
 	-V "$(NAME) $(VERSION) $(BUILD_ARCH)"
 
-ISOHYBRID_ARGS =
-
 ifeq "$(HAS_ISOLINUX)" "1"
 	ISO_ARGS += \
 		-no-emul-boot \
@@ -57,74 +55,17 @@ ifeq "$(HAS_ISOLINUX)" "1"
 		-c boot/isolinux/boot.catalog
 endif
 
-ifeq "$(EFI)" "1"
-	ISO_ARGS += \
-		-eltorito-alt-boot \
-		-e boot/isolinux/efiboot.img \
-		-no-emul-boot
-
-	ISOHYBRID_ARGS += --uefi
-endif
-
-GRUB_EFI_MODULES = \
-	all_video \
-	at_keyboard \
-	boot \
-	bitmap_scale \
-	cat \
-	chain \
-	configfile \
-	disk \
-	echo \
-	efi_gop \
-	efi_uga \
-	ext2 \
-	extcmd \
-	fat \
-	file \
-	font \
-	fxterm_menu \
-	gfxterm \
-	gfxmenu \
-	gfxterm_background \
-	gzio \
-	halt \
-	help \
-	iso9660 \
-	jpeg \
-	loadbios \
-	loadenv \
-	loopback \
-	linux \
-	ls \
-	memdisk \
-	minicmd \
-	nativedisk \
-	normal \
-	ntfs \
-	part_gpt \
-	part_msdos \
-	png \
-	probe \
-	reboot \
-	regexp \
-	search \
-	search_fs_file \
-	search_fs_uuid \
-	search_label \
-	tar \
-	test \
-	tga \
-	true \
-	usb_keyboard
+# Setup boot on EFI systems
+ISO_ARGS += \
+	-eltorito-alt-boot \
+	-e boot/isolinux/efiboot.img \
+	-no-emul-boot
 
 ISO_FILE = $(IMAGES_DIR)/$(SNAME)-$(VERSION)-core$(CORE)-$(BUILD_ARCH).iso
 
-ifeq "$(EFI_ARCH)" "LOONGARCH64"
-	EFI_BOOT_FILE = BOOT$(EFI_ARCH).EFI
-else
-	EFI_BOOT_FILE = boot$(EFI_ARCH).efi
-endif
+# The UEFI specification calls the fallback bootloader BOOT<ARCH>.EFI. Some
+# firmware reads the ISO9660 filesystem case-sensitively, so use that exact name.
+EFI_BOOT_FILE = $(shell echo BOOT$(EFI_ARCH).EFI | tr a-z A-Z)
 
 # Dracut modules that the installer does not need
 INSTALLER_OMIT_MODULES = \
@@ -239,20 +180,13 @@ ifeq "$(HAS_IPXE)" "1"
 	cp /usr/share/ipfire-netboot/ipxe.lkrn $(DIR_TMP)/cdrom/boot/isolinux/netboot
 endif
 
-ifeq "$(EFI)" "1"
 	# Generate embedded GRUB configuration
 	sed -e "s/NAME/$(NAME)/g" -e "s/VERSION/$(VERSION)/g" -e "s/ARCH/$(BUILD_ARCH)/g" \
 		$(DIR_SRC)/config/cdrom/grub-efi.cfg > /tmp/grub-efi.cfg
 
 	# Build a GRUB EFI image
 	mkdir -pv $(DIR_TMP)/cdrom/EFI/BOOT
-	grub-mkimage \
-		--format=$(GRUB_ARCH)-efi \
-		--output=$(DIR_TMP)/cdrom/EFI/BOOT/$(EFI_BOOT_FILE) \
-		--config=$(DIR_TMP)/grub-efi.cfg \
-		--compression=xz \
-		--prefix=/EFI/BOOT \
-		$$(for mod in $(GRUB_EFI_MODULES); do [ -f "/usr/lib/grub/$(GRUB_ARCH)-efi/$${mod}.mod" ] && echo "$${mod}"; done)
+	$(call GRUB_MKIMAGE,$(GRUB_ARCH)-efi,/EFI/BOOT,$(DIR_TMP)/grub-efi.cfg,$(DIR_TMP)/cdrom/EFI/BOOT/$(EFI_BOOT_FILE))
 
 	# Install GRUB configuration
 	mkdir -pv $(DIR_TMP)/cdrom/EFI/BOOT
@@ -275,7 +209,6 @@ ifeq "$(EFI)" "1"
 	# Cleanup
 	umount $(DIR_TMP)/efiboot.img
 	rm -rf $(DIR_TMP)/efiboot.img $(DIR_TMP)/grub-efi.cfg
-endif
 
 	cd $(DIR_TMP)/cdrom && find -type f ! -name md5sum.txt | grep -v "./boot" | \
 						xargs md5sum > md5sum.txt
@@ -284,7 +217,7 @@ endif
 	cd $(DIR_TMP)/cdrom && mkisofs $(ISO_ARGS) -o $(ISO_FILE) .
 
 ifeq "$(HAS_ISOLINUX)" "1"
-	isohybrid $(ISOHYBRID_ARGS) $(ISO_FILE)
+	isohybrid --uefi $(ISO_FILE)
 endif
 
 	# Create checksum file

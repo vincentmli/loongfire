@@ -13,7 +13,7 @@
 ###############################################################################
 #                                                                             #
 # IPFire.org - A linux based firewall                                         #
-# Copyright (C) 2007-2023  IPFire Team  <info@ipfire.org>                     #
+# Copyright (C) 2007-2026  IPFire Team  <info@ipfire.org>                     #
 #                                                                             #
 # This program is free software: you can redistribute it and/or modify        #
 # it under the terms of the GNU General Public License as published by        #
@@ -111,21 +111,18 @@ DIR_TMP_PAK = $(DIR_TMP)/package-$(PROG)
 # Add the compiler location and version and specs to the ccache hash
 CCACHE_COMPILERCHECK += $(shell gcc -dumpspecs 2>/dev/null | md5sum | cut -d ' ' -f1)
 
-# We support EFI on x86_64 riscv64 aarch64 and loongarch64
+# Set arch-specific variables
 ifeq "$(BUILD_ARCH)" "x86_64"
-	EFI = 1
 	EFI_ARCH = x64
 	GRUB_ARCH = $(BUILD_ARCH)
 endif
 
 ifeq "$(BUILD_ARCH)" "riscv64"
-	EFI = 1
 	EFI_ARCH = $(BUILD_ARCH)
 	GRUB_ARCH = $(BUILD_ARCH)
 endif
 
 ifeq "$(BUILD_ARCH)" "aarch64"
-	EFI = 1
 	EFI_ARCH = aa64
 	GRUB_ARCH = arm64
 endif
@@ -301,7 +298,7 @@ define POSTBUILD
 	@echo "Updating linker cache..."
 	@type -p ldconfig >/dev/null && ldconfig || :
 	@echo "Install done; saving file list to $(TARGET) ..."
-	@rm -rf $(GOPATH) /root/.cargo
+	@rm -rf $(GOPATH) /root/.cache /root/.cargo /root/.config/go
 	@$(FIND_FILES) > $(DIR_SRC)/lsalrnew
 	@diff $(DIR_SRC)/lsalr $(DIR_SRC)/lsalrnew | grep '^> ' | sed 's/^> //' > $(TARGET)_diff
 	@mv -f $(DIR_SRC)/lsalrnew $(DIR_SRC)/lsalr
@@ -356,7 +353,7 @@ define B2SUM
 	[ "$($@_BLAKE2)" = "$$(b2sum $(DIR_DL)/$@ | awk '{ print $$1 }')" ] && echo "$@ checksum OK"
 endef
 
-ARCHIVE_DIR      = /tmp/archive
+ARCHIVE_DIR      = /var/tmp/archive
 ARCHIVE_TMP      = $(ARCHIVE_DIR)/.tmp
 
 # The filename of the package file
@@ -422,6 +419,83 @@ __COMPRESS = \
 
 COMPRESS_XZ   = $(call __COMPRESS,$(1),$(2),xz $(XZ_OPT))
 COMPRESS_ZSTD = $(call __COMPRESS,$(1),$(2),zstd $(ZSTD_OPT))
+
+# GRUB
+GRUB_MODULES = \
+	all_video \
+	at_keyboard \
+	boot \
+	bitmap_scale \
+	cat \
+	chain \
+	configfile \
+	disk \
+	echo \
+	efi_gop \
+	ext2 \
+	extcmd \
+	fat \
+	file \
+	font \
+	fxterm_menu \
+	gfxterm \
+	gfxmenu \
+	gfxterm_background \
+	gzio \
+	halt \
+	help \
+	iso9660 \
+	jpeg \
+	loadbios \
+	loadenv \
+	loopback \
+	linux \
+	ls \
+	memdisk \
+	minicmd \
+	nativedisk \
+	normal \
+	ntfs \
+	part_gpt \
+	part_msdos \
+	png \
+	probe \
+	reboot \
+	regexp \
+	search \
+	search_fs_file \
+	search_fs_uuid \
+	search_label \
+	tar \
+	test \
+	tga \
+	true \
+	usb_keyboard
+
+define GRUB_MKIMAGE
+	# $(1) = format
+	# $(2) = prefix
+	# $(3) = config (optional)
+	# $(4) = output file
+	# $(5) = modules (defaults to GRUB_MODULES)
+	grub-mkimage \
+		--format=$(1) \
+		--prefix='$(2)' \
+		$(if $(3),--config=$(3)) \
+		--output=$(4) \
+		--compression=xz \
+		$$(for mod in $(or $(5),$(GRUB_MODULES)); do [ -f "/usr/lib/grub/$(1)/$${mod}.mod" ] && echo "$${mod}"; done)
+endef
+
+# Installs all GRUB modules for a platform into the boot directory,
+# just like grub-install does, so that GRUB can load at runtime
+# whatever has not been built into the image
+define GRUB_INSTALL_MODULES
+	# $(1) = format
+	# $(2) = /boot/grub
+	mkdir -pv $(2)/$(1)
+	cp -v /usr/lib/grub/$(1)/*.mod /usr/lib/grub/$(1)/*.lst $(2)/$(1)
+endef
 
 # Command to create a Pakfire package
 define CREATE_PACKAGE
