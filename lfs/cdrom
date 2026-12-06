@@ -197,18 +197,16 @@ endif
 	dd if=/dev/zero of=$(DIR_TMP)/cdrom/boot/isolinux/efiboot.img bs=1k count=2880
 	mkdosfs -F 12 -n "IPFIRE_EFI" $(DIR_TMP)/cdrom/boot/isolinux/efiboot.img
 
-	# Mount the EFI image
-	mkdir -pv $(DIR_TMP)/efiboot.img
-	mount -o loop $(DIR_TMP)/cdrom/boot/isolinux/efiboot.img $(DIR_TMP)/efiboot.img
-
 	# Copy the bootloader into the image
-	mkdir -p $(DIR_TMP)/efiboot.img/EFI/BOOT
-	cp -a $(DIR_TMP)/cdrom/EFI/BOOT/$(EFI_BOOT_FILE) \
-		$(DIR_TMP)/efiboot.img/EFI/BOOT/$(EFI_BOOT_FILE)
+	mmd -i $(DIR_TMP)/cdrom/boot/isolinux/efiboot.img ::/EFI ::/EFI/BOOT
+	mcopy -i $(DIR_TMP)/cdrom/boot/isolinux/efiboot.img \
+		$(DIR_TMP)/cdrom/EFI/BOOT/$(EFI_BOOT_FILE) ::/EFI/BOOT/$(EFI_BOOT_FILE)
+
+	# Show what has been copied
+	mdir -/ -i $(DIR_TMP)/cdrom/boot/isolinux/efiboot.img ::
 
 	# Cleanup
-	umount $(DIR_TMP)/efiboot.img
-	rm -rf $(DIR_TMP)/efiboot.img $(DIR_TMP)/grub-efi.cfg
+	rm -rf $(DIR_TMP)/grub-efi.cfg
 
 	cd $(DIR_TMP)/cdrom && find -type f ! -name md5sum.txt | grep -v "./boot" | \
 						xargs md5sum > md5sum.txt
