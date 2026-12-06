@@ -429,8 +429,36 @@ prepareenv() {
 	mount -o bind "${BUILD_DIR}" "${BUILD_DIR}"
 
 	# Create a new, minimal /dev
+	#
+	# We are not using devtmpfs here, because there is only one instance of it
+	# which would give the build environment access to all devices of the host.
+	# Instead we only create what is required, so that nothing will be able to
+	# find any block devices, set up a loop device, etc.
 	mount build_dev "${BUILD_DIR}/dev" \
-		-t devtmpfs -o "nosuid,noexec,mode=0755,size=4m,nr_inodes=64k"
+		-t tmpfs -o "nosuid,noexec,mode=0755,size=4m,nr_inodes=64k"
+
+	local name type major minor mode
+	while read -r name type major minor mode; do
+		mknod --mode="${mode}" "${BUILD_DIR}/dev/${name}" "${type}" "${major}" "${minor}"
+	done <<-EOF
+		console c       5       1       0600
+		full    c       1       7       0666
+		null    c       1       3       0666
+		random  c       1       8       0666
+		tty     c       5       0       0666
+		urandom c       1       9       0666
+		zero    c       1       5       0666
+	EOF
+
+	# Create the usual symlinks
+	ln -s "/proc/self/fd"           "${BUILD_DIR}/dev/fd"
+	ln -s "/proc/self/fd/0"         "${BUILD_DIR}/dev/stdin"
+	ln -s "/proc/self/fd/1"         "${BUILD_DIR}/dev/stdout"
+	ln -s "/proc/self/fd/2"         "${BUILD_DIR}/dev/stderr"
+	ln -s "pts/ptmx"                        "${BUILD_DIR}/dev/ptmx"
+
+	# Create mountpoints
+	mkdir -p "${BUILD_DIR}/dev/pts" "${BUILD_DIR}/dev/shm"
 
 	# Mount a new /dev/pts
 	mount build_dev_pts "${BUILD_DIR}/dev/pts" \
