@@ -653,6 +653,9 @@ execute() {
 			# Create a new UTS namespace
 			"--uts"
 
+			# Create a new IPC namespace
+			"--ipc"
+
 			# Mount /proc so that the build environment does not see
 			# any foreign processes.
 			"--mount-proc=${BUILD_DIR}/proc"
