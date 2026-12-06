@@ -24,7 +24,7 @@
 
 include Config
 
-VER        = 3530400
+VER        = 3540100
 
 THISAPP    = sqlite-autoconf-$(VER)
 DL_FILE    = $(THISAPP).tar.gz
@@ -40,7 +40,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = 92fa9cf76fa8bba391e75ef2f0599f9730e945dfdff1e2b8031ea90a3e20853230c2981743b12676f21bb30b0b3e629748eef35af2a688ae1073b927b080f40b
+$(DL_FILE)_BLAKE2 = 9e57ff292127dfa3cb20e97849d2bf9acb1b59a596c6446b0b9df1e6ca8c8c8e97650c528388d4829fde7037be5bdc0f5dbc6627ca0d13c700fed7b9ca33dee5
 
 install : $(TARGET)
 
