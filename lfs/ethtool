@@ -24,7 +24,7 @@
 
 include Config
 
-VER        = 7.1
+VER        = 7.2
 
 THISAPP    = ethtool-$(VER)
 DL_FILE    = $(THISAPP).tar.xz
@@ -40,7 +40,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = 54b3e8764e0c1ff960a09ad2f321d926a0cd7561066747db639d4167124276cea9d9b7b3e10da6df2d17635f392570f8f151d95433f3029e4d522c935796f719
+$(DL_FILE)_BLAKE2 = 5aed7beb8f4d0912f8bbda522ef699697c011df4ee6ff5352032fb8ad1e197748f5c21b81508b88c96d686a2452a4fef1de0f1cad568889d353b994c82548d78
 
 install : $(TARGET)
 
