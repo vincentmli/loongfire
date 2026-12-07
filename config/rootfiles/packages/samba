@@ -1010,6 +1010,7 @@ usr/lib/samba/vfs/fruit.so
 usr/lib/samba/vfs/full_audit.so
 usr/lib/samba/vfs/glusterfs_fuse.so
 usr/lib/samba/vfs/gpfs.so
+usr/lib/samba/vfs/io_uring.so
 usr/lib/samba/vfs/linux_xfs_sgid.so
 usr/lib/samba/vfs/media_harmony.so
 usr/lib/samba/vfs/offline.so
