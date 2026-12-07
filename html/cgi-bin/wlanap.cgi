@@ -20,6 +20,7 @@
 ###############################################################################
 
 use strict;
+use URI;
 
 # enable only the following on debugging purpose
 #use warnings;
@@ -42,13 +43,21 @@ unless (defined $wlanapsettings{'MODE'}) {
 	if ($wlanapsettings{'HW_MODE'} eq "ac") {
 		$wlanapsettings{'BAND'} = '5g';
 		$wlanapsettings{'MODE'} = "VHT20";
-	} elsif ($wlanapsettings{'HW_MODE'} eq "an" || $wlanapsettings{'HW_MODE'} eq "gn") {
+	} elsif ($wlanapsettings{'HW_MODE'} eq "an") {
+		$wlanapsettings{'BAND'} = '5g';
+		$wlanapsettings{'MODE'} = "HT20";
+	} elsif ($wlanapsettings{'HW_MODE'} eq "gn") {
 		$wlanapsettings{'BAND'} = '2g';
 		$wlanapsettings{'MODE'} = "HT20";
 	}
 
 	# Remove the old value
 	undef $wlanapsettings{'HW_MODE'};
+}
+
+# WPA1 is no longer supported
+if ($wlanapsettings{'ENC'} eq "wpa1" || $wlanapsettings{'ENC'} eq "wpa1+2") {
+	$wlanapsettings{'ENC'} = "wpa2";
 }
 
 # Set defaults
@@ -82,18 +91,46 @@ delete $wlanapsettings{'y'};
 
 &Header::showhttpheaders();
 
+# Show the graphs of a client
+my %query = URI->new($ENV{'REQUEST_URI'} // '')->query_form;
+my $station = $query{'station'} // '';
+
+if ($station =~ m/^[0-9a-f]{12}$/) {
+	# Format the address of the client
+	my $address = join(":", unpack("(A2)*", $station));
+
+	&Header::openpage(sprintf(_('Wireless Client %s'), $address), 1, '');
+
+	my $graphs = &Graphs::show(
+		{ title => _('Bandwidth'),       graph => "WirelessStationBandwidth", object => $station },
+		{ title => _('Signal Strength'), graph => "WirelessStationSignal",    object => $station },
+		{ title => _('Bit Rate'),        graph => "WirelessStationRateInfo",  object => $station },
+		{ title => _('Airtime'),         graph => "WirelessStationAirtime",   object => $station, detail => 1 },
+		{ title => _('Errors'),          graph => "WirelessStationErrors",    object => $station, detail => 1 },
+	);
+
+	unless ($graphs) {
+		&Header::openbox('100%', 'center');
+		print _('No Data');
+		&Header::closebox();
+	}
+
+	&Header::closepage();
+	exit(0);
+}
+
 if ($cgiparams{'ACTION'} eq _('Save')) {
-	# verify WPA Passphrase - only with enabled enc
-	if ($cgiparams{'ENC'} ne "none") {
+	# verify WPA Passphrase - only if one is being used
+	if ($cgiparams{'ENC'} ne "none" && $cgiparams{'ENC'} ne "owe") {
 		# must be 8 .. 63 characters
 		if ((length($cgiparams{'PWD'}) < 8) || (length($cgiparams{'PWD'}) > 63)) {
 			$errormessage .= "@{[ _('Invalid length in WPA passphrase. Must be between 8 and 63 characters.') ]}<br />";
 		}
+	}
 
-		# only ASCII alowed
-		if (!($cgiparams{'PWD'} !~ /[^\x00-\x7f]/)) {
-			$errormessage .= "@{[ _('Invalid length in WPA passphrase. Must be between 8 and 63 characters.') ]}<br />";
-		}
+	# only printable ASCII alowed (the passphrase is stored even if not used)
+	if ($cgiparams{'PWD'} =~ /[^\x20-\x7e]/) {
+		$errormessage .= "@{[ _('Invalid length in WPA passphrase. Must be between 8 and 63 characters.') ]}<br />";
 	}
 
 	# Validate BAND
@@ -106,7 +143,72 @@ if ($cgiparams{'ACTION'} eq _('Save')) {
 		$errormessage .= "@{[ _('Invalid Mode') ]}<br />";
 	}
 
-	# XXX This needs validation
+	# Validate INTERFACE
+	unless ($cgiparams{'INTERFACE'} =~ m/^[0-9a-f]{2}(:[0-9a-f]{2}){5}$/) {
+		$errormessage .= "@{[ _('Invalid Interface') ]}<br />";
+	}
+
+	# Validate SSID (1-32 bytes without any control characters)
+	my $ssid = $cgiparams{'SSID'} // "";
+	utf8::encode($ssid) if (utf8::is_utf8($ssid));
+
+	if ((length($ssid) < 1) || (length($ssid) > 32) || ($cgiparams{'SSID'} =~ /[\x00-\x1f\x7f]/)) {
+		$errormessage .= "@{[ _('Invalid SSID') ]}<br />";
+	}
+
+	# Validate COUNTRY
+	unless ($cgiparams{'COUNTRY'} =~ m/^[A-Z0-9]{2}$/) {
+		$errormessage .= "@{[ _('Invalid Country Code') ]}<br />";
+	}
+
+	# Validate CHANNEL
+	unless ($cgiparams{'CHANNEL'} =~ m/^\d{1,3}$/) {
+		$errormessage .= "@{[ _('Invalid Channel') ]}<br />";
+	}
+
+	# Validate TXPOWER (either automatic or a limit in dBm)
+	$cgiparams{'TXPOWER'} = "auto" if (($cgiparams{'TXPOWER'} // "") eq "");
+
+	unless ($cgiparams{'TXPOWER'} eq "auto" || ($cgiparams{'TXPOWER'} =~ m/^\d{1,2}$/ && $cgiparams{'TXPOWER'} >= 1 && $cgiparams{'TXPOWER'} <= 36)) {
+		$errormessage .= "@{[ _('Invalid Tx Power') ]}<br />";
+	}
+
+	# Validate ENC
+	unless ($cgiparams{'ENC'} =~ m/^(none|owe|wpa2|wpa3|wpa2\+3)$/) {
+		$errormessage .= "@{[ _('Invalid Encryption') ]}<br />";
+	}
+
+	# WPA3 and OWE require Management Frame Protection
+	if ($cgiparams{'ENC'} eq "wpa3" && $cgiparams{'IEEE80211W'} ne "on") {
+		$errormessage .= "@{[ _('WPA3 requires Management Frame Protection to be enforced') ]}<br />";
+	} elsif ($cgiparams{'ENC'} eq "owe" && $cgiparams{'IEEE80211W'} ne "on") {
+		$errormessage .= "@{[ _('OWE requires Management Frame Protection to be enforced') ]}<br />";
+	} elsif ($cgiparams{'ENC'} eq "wpa2+3" && $cgiparams{'IEEE80211W'} ne "on" && $cgiparams{'IEEE80211W'} ne "optional") {
+		$errormessage .= "@{[ _('WPA2+3 requires Management Frame Protection to be enabled') ]}<br />";
+	}
+
+	# The 6 GHz band only permits WPA3 and OWE
+	if ($cgiparams{'BAND'} eq "6g" && $cgiparams{'ENC'} ne "wpa3" && $cgiparams{'ENC'} ne "owe") {
+		$errormessage .= "@{[ _('The 6 GHz band requires WPA3 or OWE') ]}<br />";
+	}
+
+	# Check that the mode can be used in the selected band
+	if ($cgiparams{'BAND'} eq "6g") {
+		unless ($cgiparams{'MODE'} =~ m/^(HE|EHT)/) {
+			$errormessage .= "@{[ _('The 6 GHz band requires IEEE 802.11ax or newer') ]}<br />";
+		}
+	} elsif ($cgiparams{'BAND'} eq "5g") {
+		if ($cgiparams{'MODE'} eq "EHT320") {
+			$errormessage .= "@{[ _('320 MHz channels are only available in the 6 GHz band') ]}<br />";
+		}
+	} elsif ($cgiparams{'BAND'} eq "2g") {
+		if ($cgiparams{'MODE'} =~ m/^VHT/) {
+			$errormessage .= "@{[ _('IEEE 802.11ac is not available in the 2.4 GHz band') ]}<br />";
+		} elsif ($cgiparams{'MODE'} =~ m/(80|160|320)$/) {
+			$errormessage .= "@{[ _('The 2.4 GHz band only supports channels of up to 40 MHz') ]}<br />";
+		}
+	}
+
 	$wlanapsettings{'INTERFACE'} = $cgiparams{'INTERFACE'};
 	$wlanapsettings{'SSID'} = $cgiparams{'SSID'};
 	$wlanapsettings{'HIDESSID'} = ($cgiparams{'HIDESSID'} eq 'on') ? 'on' : 'off';
@@ -115,11 +217,15 @@ if ($cgiparams{'ACTION'} eq _('Save')) {
 	$wlanapsettings{'MODE'} = $cgiparams{'MODE'};
 	$wlanapsettings{'BAND'} = $cgiparams{'BAND'};
 	$wlanapsettings{'CHANNEL'} = $cgiparams{'CHANNEL'};
-	$wlanapsettings{'NOSCAN'} = ($cgiparams{'NOSCAN'} eq 'on') ? 'on' : 'off';
+	# The scan is enabled when the box is checked (it is stored the other way around)
+	$wlanapsettings{'NOSCAN'} = ($cgiparams{'NEIGHBOURHOOD_SCAN'} eq 'on') ? 'off' : 'on';
 	$wlanapsettings{'ENC'} = $cgiparams{'ENC'};
 	$wlanapsettings{'PWD'} = $cgiparams{'PWD'};
 	$wlanapsettings{'IEEE80211W'} = ($cgiparams{'IEEE80211W'} eq 'on' || $cgiparams{'IEEE80211W'} eq 'optional') ? $cgiparams{'IEEE80211W'} : 'off';
-	$wlanapsettings{'TX_POWER'} = $cgiparams{'TX_POWER'};
+	$wlanapsettings{'TXPOWER'} = $cgiparams{'TXPOWER'};
+
+	# This was stored under the wrong name before
+	delete $wlanapsettings{'TX_POWER'};
 
 	if ($errormessage eq '') {
 		&General::writehash("/var/ipfire/wlanap/settings", \%wlanapsettings);
@@ -134,6 +240,12 @@ if ($cgiparams{'ACTION'} eq _('Save')) {
 # Stop
 } elsif ($cgiparams{'ACTION'} eq _('Stop')) {
 	&General::system("/usr/local/bin/wlanapctrl", "stop");
+
+# Disconnect a client
+} elsif ($cgiparams{'ACTION'} eq _('Disconnect')) {
+	if ($cgiparams{'ADDRESS'} =~ m/^[0-9a-f]{2}(:[0-9a-f]{2}){5}$/) {
+		&General::system("/usr/local/bin/wlanapctrl", "disconnect", $cgiparams{'ADDRESS'});
+	}
 }
 
 &Header::openpage(_('Wireless Access Point Configuration'), 1, '', '');
@@ -163,9 +275,7 @@ $checked{'HIDESSID'}{'off'} = '';
 $checked{'HIDESSID'}{'on'} = '';
 $checked{'HIDESSID'}{$wlanapsettings{'HIDESSID'}} = "checked='checked'";
 
-$checked{'NOSCAN'}{'off'} = '';
-$checked{'NOSCAN'}{'on'} = '';
-$checked{'NOSCAN'}{$wlanapsettings{'NOSCAN'}} = "checked='checked'";
+$checked{'NEIGHBOURHOOD_SCAN'} = ($wlanapsettings{'NOSCAN'} eq 'on') ? '' : "checked='checked'";
 
 $checked{'CLIENTISOLATION'}{'off'} = '';
 $checked{'CLIENTISOLATION'}{'on'} = '';
@@ -179,7 +289,6 @@ $selected{'IEEE80211W'}{$wlanapsettings{'IEEE80211W'}} = "selected";
 $selected{'ENC'}{$wlanapsettings{'ENC'}} = "selected='selected'";
 $selected{'CHANNEL'}{$wlanapsettings{'CHANNEL'}} = "selected='selected'";
 $selected{'COUNTRY'}{$wlanapsettings{'COUNTRY'}} = "selected='selected'";
-$selected{'TXPOWER'}{$wlanapsettings{'TXPOWER'}} = "selected='selected'";
 
 $selected{'MODE'}{$wlanapsettings{'MODE'}} = "selected";
 $selected{'BAND'}{$wlanapsettings{'BAND'}} = "selected";
@@ -392,11 +501,11 @@ print <<END;
 			</tr>
 
 			<tr>
-				<td>@{[ _('Disable Neighborhood Scan') ]}</td>
+				<td>@{[ _('Neighbourhood Scan') ]}</td>
 				<td>
-					<input type='checkbox' name='NOSCAN' $checked{'NOSCAN'}{'on'}>
+					<input type='checkbox' name='NEIGHBOURHOOD_SCAN' $checked{'NEIGHBOURHOOD_SCAN'}>
 
-					@{[ _('Warning: Disabling may violate regulatory rules') ]}
+					@{[ _('Warning: Disabling the scan may violate regulatory rules') ]}
 				</td>
 			</tr>
 
@@ -405,10 +514,9 @@ print <<END;
 				<td>
 					<select name='ENC'>
 						<option value='none' $selected{'ENC'}{'none'}>@{[ _('None') ]}</option>
-						<option value='wpa1' $selected{'ENC'}{'wpa1'}>WPA1</option>
+						<option value='owe' $selected{'ENC'}{'owe'}>@{[ _('Enhanced Open (OWE)') ]}</option>
 						<option value='wpa2' $selected{'ENC'}{'wpa2'}>WPA2</option>
 						<option value='wpa3' $selected{'ENC'}{'wpa3'}>WPA3</option>
-						<option value='wpa1+2' $selected{'ENC'}{'wpa1+2'}>WPA1+2</option>
 						<option value='wpa2+3' $selected{'ENC'}{'wpa2+3'}>WPA2+3</option>
 					</select>
 				</td>
@@ -439,9 +547,10 @@ print <<END;
 			</tr>
 
 			<tr>
-				<td>Tx Power</td>
+				<td>@{[ _('Tx Power') ]}</td>
 				<td>
-					<input type='text' name='TXPOWER' value='$wlanapsettings{'TXPOWER'}' />
+					<input type='text' name='TXPOWER' value='@{[ &Header::escape($wlanapsettings{'TXPOWER'}) ]}' placeholder="auto" />
+					dBm
 				</td>
 			</tr>
 
@@ -458,30 +567,188 @@ END
 &Header::closebox();
 
 if ($INTF) {
+	my %status = &get_status($INTF);
+	my @stations = &get_stations($INTF);
+
 	&Header::opensection();
 
-	open(my $iw, "-|", "iw", "dev", $INTF, "info");
-	my @status = <$iw>;
-	close($iw);
+	if (%status) {
+		my $clients = scalar @stations;
 
-	if (@status) {
+		# Link to the graph of all clients
+		my $graph = &Graphs::icon("WirelessStations", $INTF);
+
 		print <<END;
 			<h6>@{[ _('WiFi Status') ]}</h6>
 
-			<pre>@status</pre>
+			<table class="form">
+				<tr>
+					<td>@{[ _('SSID') ]}</td>
+					<td>@{[ &Header::escape($status{'ssid'} // "") ]}</td>
+				</tr>
+
+				<tr>
+					<td>@{[ _('BSSID') ]}</td>
+					<td>$status{'address'}</td>
+				</tr>
+END
+
+		if ($status{'channel'}) {
+			print <<END;
+				<tr>
+					<td>@{[ _('Channel') ]}</td>
+					<td>
+						$status{'channel'} ($status{'band'}, $status{'frequency'} MHz)
+					</td>
+				</tr>
+
+				<tr>
+					<td>@{[ _('Channel Width') ]}</td>
+					<td>$status{'width'} MHz</td>
+				</tr>
+END
+		}
+
+		if ($status{'txpower'}) {
+			print <<END;
+				<tr>
+					<td>@{[ _('Tx Power') ]}</td>
+					<td>$status{'txpower'} dBm</td>
+				</tr>
+END
+		}
+
+		print <<END;
+				<tr>
+					<td>@{[ _('Clients') ]}</td>
+					<td>$clients $graph</td>
+				</tr>
+			</table>
 END
 	}
 
-	open($iw, "-|", "iw", "dev", $INTF, "station", "dump");
-	@status = <$iw>;
-	close($iw);
+	if (@stations) {
+		my %leases = &get_leases();
+		my %neighbours = &get_neighbours();
 
-	if (@status) {
 		print <<END;
 			<h6>@{[ _('WiFi Clients') ]}</h6>
 
-			<pre>@status</pre>
+			<table class="tbl">
+				<tr>
+					<th>@{[ _('Client') ]}</th>
+					<th>@{[ _('Standard') ]}</th>
+					<th>@{[ _('Signal') ]}</th>
+					<th>@{[ _('Bit Rate') ]}</th>
+					<th>@{[ _('Traffic') ]}</th>
+					<th>@{[ _('Connected') ]}</th>
+					<th>@{[ _('Features') ]}</th>
+					<th></th>
+					<th></th>
+				</tr>
 END
+
+		foreach my $station (@stations) {
+			my $address = $station->{'address'};
+
+			# telemetryd knows the client by its address without any colons
+			my $object = $address =~ s/://gr;
+
+			# Show the hostname and IP address if we know them
+			my @names = ();
+
+			if ($leases{$address}) {
+				push(@names, "<strong>@{[ &Header::escape($leases{$address}) ]}</strong>");
+			}
+
+			if ($neighbours{$address}) {
+				push(@names, $neighbours{$address});
+			}
+
+			push(@names, "<small>$address</small>");
+
+			# The best standard that the client is using in any direction
+			my ($rx, $tx) = ($station->{'rx'}, $station->{'tx'});
+
+			my $standard = ($rx->{'generation'} // 0) > ($tx->{'generation'} // 0) ? $rx : $tx;
+			my @standard = ($standard->{'standard'} // "");
+
+			if ($standard->{'nss'}) {
+				push(@standard, "<small>" . sprintf(_('%d Stream(s)'), $standard->{'nss'}) . "</small>");
+			}
+
+			if ($standard->{'width'}) {
+				push(@standard, "<small>$standard->{'width'} MHz</small>");
+			}
+
+			# Signal
+			my $signal = defined $station->{'signal'} ? "$station->{'signal'} dBm" : "";
+
+			# Show the bit rates for both directions
+			my $bitrate = join(" / ", map { $_->{'rate'} // "-" } $rx, $tx);
+			$bitrate .= " MBit/s" if ($rx->{'rate'} || $tx->{'rate'});
+
+			# Traffic
+			my $traffic = join(" / ",
+				&General::format_bytes($station->{'rx_bytes'} // 0),
+				&General::format_bytes($station->{'tx_bytes'} // 0),
+			);
+
+			# Connected
+			my $connected = $station->{'connected'} ? &General::format_time($station->{'connected'}) : "";
+
+			# Features
+			my @features = ();
+
+			unless ($station->{'authorized'}) {
+				push(@features, "<span class=\"badge is-warning\">@{[ _('Not Authorized') ]}</span>");
+			}
+
+			foreach my $feature (
+				[ "wmm",            "WMM" ],
+				[ "mfp",            _('Protected Management Frames') ],
+				[ "short_gi",       _('Short Guard Interval') ],
+				[ "short_preamble", _('Short Preamble') ],
+				[ "short_slot",     _('Short Slot Time') ],
+			) {
+				my ($key, $name) = @$feature;
+
+				# Some features are only known from the bit rates
+				next unless ($station->{$key} || $rx->{$key} || $tx->{$key});
+
+				push(@features, "<span class=\"badge\">$name</span>");
+			}
+
+			# Show the retries if there were any
+			if ($station->{'tx_retries'} || $station->{'tx_failed'}) {
+				push(@features, "<span class=\"badge is-warning\">" . sprintf(_('%d Retries, %d Failed'),
+					$station->{'tx_retries'} // 0, $station->{'tx_failed'} // 0) . "</span>");
+			}
+
+			# Link to the graphs of this client
+			my $graph = &Graphs::icon("WirelessStationBandwidth", $object, "/cgi-bin/wlanap.cgi?station=$object");
+
+			print <<END;
+				<tr>
+					<th scope="row">@{[ join("<br>", @names) ]}</th>
+					<td class="text-center">@{[ join("<br>", @standard) ]}</td>
+					<td class="text-center">$signal</td>
+					<td class="text-center">$bitrate</td>
+					<td class="text-center">$traffic</td>
+					<td class="text-center">$connected</td>
+					<td>@features</td>
+					<td class="text-center">$graph</td>
+					<td class="text-center">
+						<form method="post" action="$ENV{'SCRIPT_NAME'}">
+							<input type="hidden" name="ADDRESS" value="$address">
+							<input type="submit" name="ACTION" value="@{[ _('Disconnect') ]}">
+						</form>
+					</td>
+				</tr>
+END
+		}
+
+		print "</table>\n";
 	}
 
 	&Header::closesection();
@@ -489,6 +756,189 @@ END
 
 &Header::closebigbox();
 &Header::closepage();
+
+# Returns the status of the access point
+sub get_status($) {
+	my $intf = shift;
+
+	my %status = ();
+
+	open(my $iw, "-|", "iw", "dev", $intf, "info") or return %status;
+
+	while (<$iw>) {
+		if ($_ =~ m/^\s+ssid (.*)$/) {
+			$status{'ssid'} = $1;
+		} elsif ($_ =~ m/^\s+addr ([0-9a-f:]{17})/) {
+			$status{'address'} = $1;
+		} elsif ($_ =~ m/^\s+channel (\d+) \((\d+) MHz\), width: (\d+) MHz/) {
+			$status{'channel'}   = $1;
+			$status{'frequency'} = $2;
+			$status{'width'}     = $3;
+		} elsif ($_ =~ m/^\s+txpower ([\d.]+) dBm/) {
+			$status{'txpower'} = $1;
+		}
+	}
+
+	close($iw);
+
+	# Find the band
+	if ($status{'frequency'}) {
+		if ($status{'frequency'} < 2500) {
+			$status{'band'} = "2.4 GHz";
+		} elsif ($status{'frequency'} < 5925) {
+			$status{'band'} = "5 GHz";
+		} else {
+			$status{'band'} = "6 GHz";
+		}
+	}
+
+	return %status;
+}
+
+# Parses a bit rate like "866.7 MBit/s VHT-MCS 9 80MHz short GI VHT-NSS 2"
+sub parse_bitrate($) {
+	my $bitrate = shift;
+
+	my %rate = ();
+
+	if ($bitrate =~ m/^([\d.]+) MBit\/s/) {
+		$rate{'rate'} = $1;
+	}
+
+	# Channel width (20 MHz unless said otherwise)
+	if ($bitrate =~ m/(\d+)MHz/) {
+		$rate{'width'} = $1;
+	}
+
+	# Wi-Fi 7
+	if ($bitrate =~ m/EHT-MCS (\d+)/) {
+		$rate{'generation'} = 7;
+		$rate{'standard'}   = "Wi-Fi 7 (802.11be)";
+		($rate{'nss'})      = ($bitrate =~ m/EHT-NSS (\d+)/);
+
+	# Wi-Fi 6
+	} elsif ($bitrate =~ m/HE-MCS (\d+)/) {
+		$rate{'generation'} = 6;
+		$rate{'standard'}   = "Wi-Fi 6 (802.11ax)";
+		($rate{'nss'})      = ($bitrate =~ m/HE-NSS (\d+)/);
+
+	# Wi-Fi 5
+	} elsif ($bitrate =~ m/VHT-MCS (\d+)/) {
+		$rate{'generation'} = 5;
+		$rate{'standard'}   = "Wi-Fi 5 (802.11ac)";
+		($rate{'nss'})      = ($bitrate =~ m/VHT-NSS (\d+)/);
+
+	# Wi-Fi 4 (every eight MCS indexes are another spatial stream)
+	} elsif ($bitrate =~ m/\bMCS (\d+)/) {
+		$rate{'generation'} = 4;
+		$rate{'standard'}   = "Wi-Fi 4 (802.11n)";
+		$rate{'nss'}        = int($1 / 8) + 1;
+
+	# Anything older
+	} elsif ($rate{'rate'}) {
+		$rate{'generation'} = 1;
+		$rate{'standard'}   = "802.11a/b/g";
+	}
+
+	# The short guard interval only exists until Wi-Fi 5
+	if ($bitrate =~ m/short GI/) {
+		$rate{'short_gi'} = 1;
+	}
+
+	return \%rate;
+}
+
+# Returns all clients that are connected to the access point
+sub get_stations($) {
+	my $intf = shift;
+
+	my @stations = ();
+	my $station;
+
+	open(my $iw, "-|", "iw", "dev", $intf, "station", "dump") or return @stations;
+
+	while (<$iw>) {
+		# Each client starts with its address
+		if ($_ =~ m/^Station ([0-9a-f:]{17})/) {
+			$station = { "address" => $1, "rx" => {}, "tx" => {} };
+			push(@stations, $station);
+
+		} elsif ($station) {
+			if ($_ =~ m/^\s+signal:\s+(-?\d+)/) {
+				$station->{'signal'} = $1;
+			} elsif ($_ =~ m/^\s+rx bitrate:\s+(.*)$/) {
+				$station->{'rx'} = &parse_bitrate($1);
+			} elsif ($_ =~ m/^\s+tx bitrate:\s+(.*)$/) {
+				$station->{'tx'} = &parse_bitrate($1);
+			} elsif ($_ =~ m/^\s+(rx bytes|tx bytes|tx retries|tx failed):\s+(\d+)/) {
+				my ($key, $value) = ($1, $2);
+
+				$station->{$key =~ s/ /_/r} = $value;
+			} elsif ($_ =~ m/^\s+connected time:\s+(\d+) seconds/) {
+				$station->{'connected'} = $1;
+			} elsif ($_ =~ m/^\s+authorized:\s+yes/) {
+				$station->{'authorized'} = 1;
+			} elsif ($_ =~ m/^\s+WMM\/WME:\s+yes/) {
+				$station->{'wmm'} = 1;
+			} elsif ($_ =~ m/^\s+MFP:\s+yes/) {
+				$station->{'mfp'} = 1;
+			} elsif ($_ =~ m/^\s+preamble:\s+short/) {
+				$station->{'short_preamble'} = 1;
+			} elsif ($_ =~ m/^\s+short slot time:\s*yes/) {
+				$station->{'short_slot'} = 1;
+			}
+		}
+	}
+
+	close($iw);
+
+	return @stations;
+}
+
+# Returns the hostnames of all clients that have a lease (by their address)
+sub get_leases() {
+	my %leases = ();
+	my $address;
+	my $hostname;
+
+	open(my $file, "<", "/var/state/dhcp/dhcpd.leases") or return %leases;
+
+	while (<$file>) {
+		# Every lease starts again
+		if ($_ =~ m/^lease /) {
+			$address = $hostname = undef;
+		} elsif ($_ =~ m/^\s+hardware ethernet ([0-9a-f:]{17});/) {
+			$address = $1;
+		} elsif ($_ =~ m/^\s+client-hostname "(.*)";/) {
+			$hostname = $1;
+
+		# The last lease of a client is the most recent one
+		} elsif ($_ =~ m/^}/ && $address && $hostname) {
+			$leases{$address} = $hostname;
+		}
+	}
+
+	close($file);
+
+	return %leases;
+}
+
+# Returns the IP addresses of all neighbours (by their address)
+sub get_neighbours() {
+	my %neighbours = ();
+
+	open(my $ip, "-|", "ip", "-4", "neigh", "show") or return %neighbours;
+
+	while (<$ip>) {
+		if ($_ =~ m/^(\S+) .* lladdr ([0-9a-f:]{17})/) {
+			$neighbours{$2} = $1;
+		}
+	}
+
+	close($ip);
+
+	return %neighbours;
+}
 
 sub get_phy($) {
 	my $intf = shift;
