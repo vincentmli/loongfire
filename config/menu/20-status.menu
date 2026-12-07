@@ -58,6 +58,12 @@
 				'title' => _('Hardware Graphs'),
 				'enabled' => 1,
 			  };
+    $substatus->{'70.firewall'} = {
+	'caption' => _('Firewall'),
+	'uri' => '/cgi-bin/firewallstatus.cgi',
+	'title' => _('Firewall'),
+	'enabled' => 1,
+    };
     $substatus->{'71.connections'} = {
 				'caption' => _('Connections'),
 				'uri' => '/cgi-bin/connections.cgi',
