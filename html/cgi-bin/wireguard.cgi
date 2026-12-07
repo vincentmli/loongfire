@@ -891,7 +891,7 @@ END
 						@{[ _('Status') ]}
 					</th>
 
-					<th width='10%' colspan='3'>
+					<th width='10%' colspan='4'>
 						@{[ _('Action') ]}
 					</th>
 				</tr>
@@ -994,7 +994,14 @@ END
 END
 			}
 
+			# Link to the graph of this peer
+			my $graph = &Graphs::icon("WireGuardPeerThroughput", &Wireguard::telemetry_object($pubkey));
+
 			print <<END;
+					<td class="text-center">
+						$graph
+					</td>
+
 					<td class="text-center">
 						<form method='post'>
 							<input type='image' name='@{[ _('Enable or Disable') ]}' src='/images/$gif'
