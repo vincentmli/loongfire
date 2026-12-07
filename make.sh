@@ -1956,8 +1956,6 @@ fi
 	lfsmake2 rng-tools
 	lfsmake2 lsof
 	lfsmake2 lm_sensors
-	lfsmake2 libstatgrab
-	lfsmake2 liboping
 	lfsmake2 netsnmpd
 	lfsmake2 nut
 	lfsmake2 libatasmart
