@@ -43,7 +43,6 @@ var/ipfire/fwhosts
 var/ipfire/ipblocklist/modified
 var/ipfire/main/*
 var/ipfire/ovpn
-var/ipfire/ovpn/collectd.vpn
 var/ipfire/*/*.pem
 var/ipfire/ppp
 var/ipfire/proxy

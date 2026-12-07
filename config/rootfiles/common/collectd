@@ -3,7 +3,6 @@ etc/collectd.conf
 etc/collectd.d/info
 etc/collectd.precache
 etc/collectd.thermal
-etc/collectd.vpn
 etc/rc.d/rc0.d/K50collectd
 etc/rc.d/rc3.d/S29collectd
 etc/rc.d/rc6.d/K50collectd
@@ -253,6 +252,5 @@ usr/share/collectd/types.db
 #usr/share/man/man5/collectd.conf.5
 #usr/share/man/man5/types.db.5
 var/ipfire/collectd-migrate-4-to-5.pl
-var/ipfire/ovpn/collectd.vpn
 #var/lib/collectd
 etc/rc.d/init.d/collectd

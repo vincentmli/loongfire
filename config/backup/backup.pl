@@ -55,6 +55,10 @@ make_backup() {
 	local filename="${1}"
 	shift
 
+	# Let telemetryd write everything that it has queued to disk
+	dbus-send --system --print-reply --dest=org.ipfire.telemetry1 \
+		/org/ipfire/telemetry1 org.ipfire.telemetry1.Flush &>/dev/null
+
 	# Backup all addons first
 	local addon
 	for addon in $(list_addons); do
@@ -75,9 +79,12 @@ make_backup() {
 restore_backup() {
 	local filename="${1}"
 
-	# stop collectd to remove the rrd ramdisk for restore and convert
-	# the rrd's
-	/etc/rc.d/init.d/collectd stop
+	# remove the rrd ramdisk for restore
+	/etc/rc.d/init.d/rrd stop
+
+	# stop telemetryd so that it won't write to the databases while they
+	# are being restored
+	/etc/rc.d/init.d/telemetryd stop
 
 	# remove all openvpn certs to prevent old unusable
 	# certificates being left in directory after a restore
@@ -219,6 +226,20 @@ restore_backup() {
 	# Replace previously used OpenVPN Diffie-Hellman parameter by ffdhe4096
 	sed -i 's|/var/ipfire/ovpn/ca/dh1024.pem|/etc/ssl/ffdhe4096.pem|' /var/ipfire/ovpn/server.conf /var/ipfire/ovpn/n2nconf/*/*.conf
 
+	# Move the management interface of all OpenVPN N2N connections from a TCP
+	# port to a UNIX socket and remove the status file which is no longer used
+	for config in /var/ipfire/ovpn/n2nconf/*/*.conf; do
+		[ -f "${config}" ] || continue
+
+		name="$(basename "${config}" .conf)"
+
+		sed -i "${config}" \
+			-e "/^#.*Logfile/d" \
+			-e "/^status\(-version\)\? /d" \
+			-e "s|^# Activate Management Interface and Port\$|# Activate the Management Interface|" \
+			-e "s|^management localhost .*|management /var/run/openvpn/${name}-n2n.sock unix|"
+	done
+
 	# Update OpenVPN CRL
 	/etc/fcron.daily/openvpn-crl-updater
 
@@ -302,45 +323,18 @@ restore_backup() {
 		rm /var/lib/ipblocklist/3CORESEC_WEB.conf
 	fi
 
-	# The collectd directory structure was changed but not all changes
-	# are done by the official migration script generator
-	for i in $(seq 0 63);
-	do
-		if [ -e /var/log/rrd/collectd/localhost/cpufreq/cpufreq-$i.rrd ]; then
-			mkdir -p /var/log/rrd/collectd/localhost/cpufreq-$i
-			mv -f /var/log/rrd/collectd/localhost/cpufreq/cpufreq-$i.rrd \
-				/var/log/rrd/collectd/localhost/cpufreq-$i/cpufreq.rrd
+	# Migrate the databases of collectd from older backups to telemetryd
+	if [ -d "/var/log/rrd/collectd" ]; then
+		if /usr/lib/telemetry/collectd-migrate; then
+			rm -rf "/var/log/rrd/collectd"
 		fi
-		if [ -e /var/log/rrd/collectd/localhost/thermal-thermal_zone$i/temperature-temperature.rrd ]; then
-			mv -f /var/log/rrd/collectd/localhost/thermal-thermal_zone$i/temperature-temperature.rrd \
-			/var/log/rrd/collectd/localhost/thermal-thermal_zone$i/temperature.rrd
-	fi
-	done
-
-	# Create collectd 4.x to 5.x migration script from rrd contents, run the script that
-	# was created and then remove the old interface directory if it is present as it will
-	# be empty after the migration has been carried out.
-	/var/ipfire/collectd-migrate-4-to-5.pl --indir /var/log/rrd/ > /tmp/rrd-migrate.sh
-	sh /tmp/rrd-migrate.sh >/dev/null 2>&1
-
-	# Run old collectd cleanup only if the interface dir exist to prevent cleanup of
-	# new devices if the user have reenabled it and restore a backup
-	if [ -d /var/log/rrd/collectd/localhost/interface ]; then
-		rm -rf \
-			/var/log/rrd/collectd/localhost/cpufreq \
-			/var/log/rrd/collectd/localhost/disk-loop* \
-			/var/log/rrd/collectd/localhost/disk-sg* \
-			/var/log/rrd/collectd/localhost/disk-sr* \
-			/var/log/rrd/collectd/localhost/disk-ram* \
-			/var/log/rrd/collectd/localhost/interface \
-			/var/log/rrd/collectd/localhost/iptables-filter-HOSTILE \
-			/var/log/rrd/collectd/localhost/iptables-filter-HOSTILE_DROP \
-			/var/log/rrd/collectd/localhost/processes* \
-			/var/log/rrd/collectd/localhost/thermal-cooling_device*
 	fi
 
-	# start collectd after restore
-	/etc/rc.d/init.d/collectd start
+	# mount the rrd ramdisk again after restore
+	/etc/rc.d/init.d/rrd start
+
+	# start telemetryd after restore
+	/etc/rc.d/init.d/telemetryd start
 
 	# Check if ipsec hosctcert.pem serial number is 1 and if the serial file does not contain 02
 	# In this case set the serial file to 02 and empty the index.txt file
@@ -372,12 +366,8 @@ restore_backup() {
 		rm /var/log/pakfire.log
 	fi
 
-	# Update the OpenVPN configuration, update the RW log entry in collectd.vpn
-	# if it is the old name and restart the openvpn daemons
+	# Update the OpenVPN configuration and restart the openvpn daemons
 	sudo -u nobody /srv/web/ipfire/cgi-bin/ovpnmain.cgi
-	if grep -q "/var/run/ovpnserver.log" /var/ipfire/ovpn/collectd.vpn; then
-		sed -i 's|"/var/run/ovpnserver.log"|"/var/run/openvpn-rw.log"|' /var/ipfire/ovpn/collectd.vpn
-	fi
 	/etc/init.d/openvpn-n2n restart
 	/etc/init.d/openvpn-rw restart
 
