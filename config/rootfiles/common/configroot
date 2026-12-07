@@ -48,6 +48,7 @@ var/ipfire/dhcp
 #var/ipfire/dhcp/fixleases
 #var/ipfire/dhcp/settings
 var/ipfire/dhcpc
+var/ipfire/disk-functions.pl
 var/ipfire/dns
 var/ipfire/dns/custom_domains
 var/ipfire/dns/dnsbl
