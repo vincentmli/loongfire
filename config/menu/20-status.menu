@@ -1,93 +1,75 @@
     $substatus->{'10.systemstatus'} = {
-				 'caption' => _('System'),
-				 'uri' => '/cgi-bin/system.cgi',
-				 'title' => _('System'),
-				 'enabled' => 1,
-				 };
-    $substatus->{'20.memory'} = {
-				'caption' => _('Memory'),
-				'uri' => '/cgi-bin/memory.cgi',
-				'title' => _('Memory'),
-				'enabled' => 1,
-				};
-    $substatus->{'30.services'} = {
-				'caption' => _('Services'),
-				'uri' => '/cgi-bin/services.cgi',
-				'title' => _('Services'),
-				'enabled' => 1,
-				};
-    $substatus->{'40.media'} = {
-				'caption' => _('Media'),
-				'uri' => '/cgi-bin/media.cgi',
-				'title' => _('Media'),
-				'enabled' => 1,
-				};
-    $substatus->{'50.networkred'} = {
-				'caption' => _('Network (external)'),
-				'uri' => '/cgi-bin/netexternal.cgi',
-				'title' => _('Network (external)'),
-				'enabled' => 1,
-			  };
-    $substatus->{'51.networkinternal'} = {
-				'caption' => _('Network (internal)'),
-				'uri' => '/cgi-bin/netinternal.cgi',
-				'title' => _('Network (internal)'),
-				'enabled' => 1,
-			  };
-    $substatus->{'52.networkother'} = {
-				'caption' => _('Network (other)'),
-				'uri' => '/cgi-bin/netother.cgi',
-				'title' => _('Network (other)'),
-				'enabled' => 1,
-			  };
-	$substatus->{'53.networkovpn'} = {
-				'caption' => _('OpenVPN: Roadwarrior Statistics'),
-				'uri' => '/cgi-bin/netovpnrw.cgi',
-				'title' => _('OpenVPN: Roadwarrior Statistics'),
-				'enabled' => 1,
-			  };
-	$substatus->{'54.networkovpnsrv'} = {
-				'caption' => _('OpenVPN: Net-to-Net Statistics'),
-				'uri' => '/cgi-bin/netovpnsrv.cgi',
-				'title' => _('OpenVPN: Net-to-Net Statistics'),
-				'enabled' => 1,
-			  };
-    $substatus->{'60.hardwaregraphs'} = {
-				'caption' => _('Hardware Graphs'),
-				'uri' => '/cgi-bin/hardwaregraphs.cgi',
-				'title' => _('Hardware Graphs'),
-				'enabled' => 1,
-			  };
-    $substatus->{'70.firewall'} = {
+	'caption' => _('System'),
+	'uri' => '/cgi-bin/system.cgi',
+	'title' => _('System'),
+	'enabled' => 1,
+    };
+    $substatus->{'20.hardware'} = {
+	'caption' => _('Hardware'),
+	'uri' => '/cgi-bin/hardwaregraphs.cgi',
+	'title' => _('Hardware'),
+	'enabled' => 1,
+    };
+    $substatus->{'30.storage'} = {
+	'caption' => _('Storage'),
+	'uri' => '/cgi-bin/media.cgi',
+	'title' => _('Storage'),
+	'enabled' => 1,
+    };
+    $substatus->{'40.network'} = {
+	'caption' => _('Network'),
+	'uri' => '/cgi-bin/network.cgi',
+	'title' => _('Network'),
+	'enabled' => 1,
+    };
+    $substatus->{'50.vpn'} = {
+	'caption' => _('VPN'),
+	'uri' => '/cgi-bin/vpnstatus.cgi',
+	'title' => _('VPN'),
+	'enabled' => 1,
+    };
+    $substatus->{'60.firewall'} = {
 	'caption' => _('Firewall'),
 	'uri' => '/cgi-bin/firewallstatus.cgi',
 	'title' => _('Firewall'),
 	'enabled' => 1,
     };
-    $substatus->{'71.connections'} = {
+    $substatus->{'61.ips'} = {
+	'caption' => _('Intrusion Prevention'),
+	'uri' => '/cgi-bin/ipsstatus.cgi',
+	'title' => _('Intrusion Prevention'),
+	'enabled' => 1,
+    };
+    $substatus->{'65.dns'} = {
+	'caption' => _('Domain Name System'),
+	'uri' => '/cgi-bin/dnsstatus.cgi',
+	'title' => _('Domain Name System'),
+	'enabled' => 1,
+    };
+    $substatus->{'70.services'} = {
+	'caption' => _('Services'),
+	'uri' => '/cgi-bin/services.cgi',
+	'title' => _('Services'),
+	'enabled' => 1,
+    };
+    $substatus->{'72.connections'} = {
 				'caption' => _('Connections'),
 				'uri' => '/cgi-bin/connections.cgi',
 				'title' => _('Connections'),
 				'enabled' => 1,
 				};
-    $substatus->{'72.nettraf'} = {
+    $substatus->{'73.nettraf'} = {
 				'caption' => _('Net-Traffic'),
 				'uri' => '/cgi-bin/traffic.cgi',
 				'title' => _('Net-Traffic'),
 				'enabled' => 1,
 			  };
-    $substatus->{'73.qos'} = {
-				'caption' => _('Qos Graphs'),
-				'uri' => '/cgi-bin/qosgraphs.cgi',
-				'title' => _('Qos Graphs'),
-				'enabled' => 1,
-				};
-    $substatus->{'74.modem-status'} = {'caption' => _('Modem Status'),
+    $substatus->{'75.modem-status'} = {'caption' => _('Modem Status'),
 				  'uri' => '/cgi-bin/modem-status.cgi',
 				  'title' => _('Modem Status'),
 				  'enabled' => 0,
 				  };
-    $substatus->{'75.atm-status'} = {'caption' => 'Atm-status',
+    $substatus->{'76.atm-status'} = {'caption' => 'Atm-status',
 				  'uri' => '/cgi-bin/atm-status.cgi',
 				  'title' => 'Atm-status',
 				  'enabled' => (`find /sys/class/atm/*/device 2>/dev/null` ? 1 : 0),
