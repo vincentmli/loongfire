@@ -24,7 +24,7 @@
 
 include Config
 
-VER        = 7.2.0
+VER        = 7.3.0
 #          https://www.kernel.org/pub/linux/utils/fs/xfs/xfsprogs/
 
 THISAPP    = xfsprogs-$(VER)
@@ -50,7 +50,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = 925583bb3477744daedff4a6382885aec44096994d79b5a17e525b1bc44832660f1f5c3dba9837ffa62d1659df5217b426cc0d358ddc83cd6a63aeee0df98c5f
+$(DL_FILE)_BLAKE2 = 57d361b504d77dbb73b2e0e935ec6756ef42e2de68ac105c037ff47456573a63e48dab9978176d38993daa80d0ea105c9cac6ec77c46f27b71bbc7e8b6787e8f
 
 install : $(TARGET)
 
