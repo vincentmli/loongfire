@@ -1,0 +1,117 @@
+#!/bin/sh
+###############################################################################
+#                                                                             #
+# IPFire.org - A linux based firewall                                         #
+# Copyright (C) 2007-2026  IPFire Team  <info@ipfire.org>                     #
+#                                                                             #
+# This program is free software: you can redistribute it and/or modify        #
+# it under the terms of the GNU General Public License as published by        #
+# the Free Software Foundation, either version 3 of the License, or           #
+# (at your option) any later version.                                         #
+#                                                                             #
+# This program is distributed in the hope that it will be useful,             #
+# but WITHOUT ANY WARRANTY; without even the implied warranty of              #
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the               #
+# GNU General Public License for more details.                                #
+#                                                                             #
+# You should have received a copy of the GNU General Public License           #
+# along with this program.  If not, see <http://www.gnu.org/licenses/>.       #
+#                                                                             #
+###############################################################################
+
+. /etc/sysconfig/rc
+. ${rc_functions}
+
+CONFIG="/etc/sysconfig/lm_sensors"
+
+load_modules() {
+	local BUS_MODULES
+	local HWMON_MODULES
+
+	if [ -e "${CONFIG}" ]; then
+		. "${CONFIG}"
+	fi
+
+	local module
+	for module in ${BUS_MODULES} ${HWMON_MODULES}; do
+		modprobe "${module}" &>/dev/null
+	done
+}
+
+scan_for_sensors() {
+	touch /var/lock/sensors_search
+
+	# Scan and load the modules for any buses that have been found
+	yes | /usr/sbin/sensors-detect &>/dev/null
+	load_modules
+
+	# Scan again to find any sensors on those buses
+	yes | /usr/sbin/sensors-detect &>/dev/null
+
+	if [ ! -s "${CONFIG}" ]; then
+		echo "#No Sensors detected " > "${CONFIG}"
+	fi
+
+	rm -f /var/lock/sensors_search
+}
+
+case "${1}" in
+	start)
+		# ARM does not support to scan for sensors. In that case,
+		# we create an empty configuration file.
+		machine="$(uname -m)"
+		if [ "${machine:0:7}" = "aarch64" ]; then
+			touch "${CONFIG}"
+		fi
+
+		# Do not search for sensors when running on AWS
+		if [ -e "/var/run/aws-instance-id" ]; then
+			touch "${CONFIG}"
+		fi
+
+		# Search for sensors on the first start only
+		if [ ! -e "${CONFIG}" ]; then
+			# Don't run at next boot again
+			touch "${CONFIG}"
+
+			boot_mesg -n "Searching for Sensors..."
+			scan_for_sensors &
+			sleep 2
+
+			# Wait up to a minute for the scan
+			for (( i=1; i<30; i++ )); do
+				if [ ! -e /var/lock/sensors_search ]; then
+					break
+				fi
+
+				boot_mesg -n "."
+				sleep 2
+			done
+
+			boot_mesg ""
+		fi
+
+		# Load the modules
+		. "${CONFIG}"
+
+		if [ -n "${BUS_MODULES}${HWMON_MODULES}" ]; then
+			boot_mesg -n "Loading Sensor Modules: "
+
+			for module in ${BUS_MODULES} ${HWMON_MODULES}; do
+				if modprobe "${module}" &>/dev/null; then
+					boot_mesg -n "${SUCCESS}${module}${NORMAL} "
+				else
+					boot_mesg -n "${WARNING}${module}${NORMAL} "
+				fi
+			done
+
+			boot_mesg
+			echo_ok
+		fi
+		;;
+
+	*)
+		echo "Usage: ${0} {start}"
+		exit 1
+		;;
+esac

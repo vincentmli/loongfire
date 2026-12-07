@@ -84,6 +84,7 @@ etc/rc.d/init.d/partresize
 etc/rc.d/init.d/rc
 etc/rc.d/init.d/reboot
 etc/rc.d/init.d/sendsignals
+etc/rc.d/init.d/sensors
 etc/rc.d/init.d/setclock
 etc/rc.d/init.d/smartenabler
 etc/rc.d/init.d/smt
