@@ -1,0 +1,43 @@
+#!/usr/bin/perl
+###############################################################################
+#                                                                             #
+# IPFire.org - A linux based firewall                                         #
+# Copyright (C) 2007-2022  IPFire Team  <info@ipfire.org>                     #
+#                                                                             #
+# This program is free software: you can redistribute it and/or modify        #
+# it under the terms of the GNU General Public License as published by        #
+# the Free Software Foundation, either version 3 of the License, or           #
+# (at your option) any later version.                                         #
+#                                                                             #
+# This program is distributed in the hope that it will be useful,             #
+# but WITHOUT ANY WARRANTY; without even the implied warranty of              #
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the               #
+# GNU General Public License for more details.                                #
+#                                                                             #
+# You should have received a copy of the GNU General Public License           #
+# along with this program.  If not, see <http://www.gnu.org/licenses/>.       #
+#                                                                             #
+###############################################################################
+
+use strict;
+use warnings;
+
+$ENV{PATH}="/bin:/sbin:/usr/bin:/usr/sbin:/usr/local/bin:/usr/local/sbin";
+
+# Store the S.M.A.R.T. status of all disks for the start page
+foreach my $disk (glob("/sys/block/{sd,nvme,mmcblk,xvd,vd,md}*")) {
+	$disk =~ s/.*\///;
+
+	my $file = "/var/run/smartctl_out_hddtemp-$disk";
+
+	# Don't wake up any disks that are in standby
+	system("smartctl -n standby -iHA /dev/$disk > $file.tmp");
+
+	# Keep the last status if the disk is in standby (or could not be opened)
+	if ($? == -1 || ($? >> 8) & 2) {
+		unlink("$file.tmp");
+		next;
+	}
+
+	rename("$file.tmp", $file);
+}

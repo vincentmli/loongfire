@@ -20,8 +20,8 @@ HOME=/
 # Set time
 */5 * * * *	/usr/local/bin/timecheck > /dev/null 2>&1
 
-# Make some nice graphs
-*/5 * * * * 	/usr/local/bin/makegraphs >/dev/null
+# Store the S.M.A.R.T. status of all disks
+*/5 * * * *    /usr/local/bin/smartstatus >/dev/null
 
 # Backup ramdisks if necessary
 %nightly,random * 23-4	/etc/init.d/collectd backup &>/dev/null
