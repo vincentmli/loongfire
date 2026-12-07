@@ -259,6 +259,13 @@ sub key_is_valid($) {
 	return length($key) == 32;
 }
 
+# Returns the name that telemetryd uses for a peer (its public key in hex)
+sub telemetry_object($) {
+	my $key = shift;
+
+	return unpack("H*", &MIME::Base64::decode_base64($key));
+}
+
 sub keepalive_is_valid($) {
 	my $keepalive = shift;
 
