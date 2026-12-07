@@ -25,7 +25,6 @@ usr/local/bin/rebuildroutes
 usr/local/bin/redctrl
 #usr/local/bin/sambactrl
 usr/local/bin/setaliases
-usr/local/bin/smartctrl
 usr/local/bin/squidctrl
 usr/local/bin/suricatactrl
 usr/local/bin/sshctrl
