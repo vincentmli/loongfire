@@ -28,7 +28,7 @@ pcap:x:77:
 wbpriv:x:88:squid
 nobody:x:99:
 users:x:100:
-suricata:x:101:
+suricata:x:101:telemetry
 logwatch:x:102:
 cron:x:104:
 syslogd:x:105:
@@ -42,6 +42,8 @@ nut:x:115:
 cdrom:x:116:
 usb:x:117:
 zabbix:x:118:
-knot-resolver:x:120:
+knot-resolver:x:120:telemetry
 telemetry:x:121:
+ipsec:x:122:telemetry
+openvpn:x:123:telemetry
 samba:x:1000:
