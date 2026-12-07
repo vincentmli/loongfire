@@ -1,7 +1,0 @@
-LoadPlugin thermal
-
-<Plugin thermal>
-	Device "/cooling_device[0-9]/"
-	Device "/cooling_device[0-9][0-9]/"
-	IgnoreSelected true
-</Plugin>
