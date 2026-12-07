@@ -76,5 +76,8 @@ $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
 	cd $(DIR_APP) && make $(MAKETUNING)
 	cd $(DIR_APP) && make install
 
+	# Set capabilities
+	setcap cap_net_raw+ep /usr/sbin/arping
+
 	@rm -rf $(DIR_APP)
 	@$(POSTBUILD)
