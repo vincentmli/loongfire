@@ -33,184 +33,150 @@ require "${General::swroot}/lang.pl";
 require "${General::swroot}/header.pl";
 require "${General::swroot}/graphs.pl";
 
-# List of graph origins that getrrdimage.cgi can process directly
-# (unknown origins are forwarded to ensure compatibility)
-my @supported_origins = ("ids.cgi", "hardwaregraphs.cgi", "media.cgi",
-	"memory.cgi", "netexternal.cgi", "netinternal.cgi", "netother.cgi",
-	"netovpnrw.cgi", "netovpnsrv.cgi", "qos.cgi", "services.cgi", "system.cgi");
-
 ### Process GET parameters ###
-# URL format: /?origin=[graph origin cgi]&graph=[graph name]&range=[time range]
+# URL format: /?graph=[graph name]&object=[object]&range=[time range]&width=[pixels]&height=[pixels]
+#   &format=[svg|pdf|png]&download=1
 my $uri = URI->new($ENV{'REQUEST_URI'});
 my %query = $uri->query_form;
 
-my $origin = lc ($query{'origin'} // ''); # lower case
 my $graph = $query{'graph'} // '';
+my $object = $query{'object'} // '';
 my $range = lc ($query{'range'} // ''); # lower case
+my $format = lc ($query{'format'} || 'svg');
+my $download = $query{'download'} ? 1 : 0;
 
-# Check parameters
-unless(($origin =~ /^\w+?\.cgi$/) && ($graph =~ /^[\w\-.,; ]+?$/) && ($range ~~ @Graphs::time_ranges)) {
-	# Send HTTP headers
-	_start_svg_output();
+# Set once the HTTP headers have been sent
+my $headers_sent = 0;
 
-	_print_error("URL parameters missing or malformed.");
-	exit;
+# Use the requested dimensions if they are within the limits
+my $width = _dimension("width");
+my $height = _dimension("height");
+
+# Downloads are always rendered in the same size
+if ($download && exists $Graphs::download_sizes{$format}) {
+	($width, $height) = @{ $Graphs::download_sizes{$format} };
 }
 
-# Unsupported graph origin: Redirect request to the CGI specified in the "origin" parameter
-# This enables backwards compatibility with addons that use Graphs::makegraphbox to ouput their own graphs
-unless(($origin ~~ @supported_origins) || ($origin eq "getrrdimage.cgi")) {
-	# Rewrite to old URL format: /[graph origin cgi]?[graph name]?[time range]
-	my $location = "https://$ENV{'SERVER_NAME'}:$ENV{'SERVER_PORT'}/cgi-bin/${origin}?${graph}?${range}";
-
-	# Send HTTP redirect
-	print "Status: 302 Found\n";
-	print "Location: $location\n";
-	print "Content-type: text/html; charset=UTF-8\n";
-	print "\n"; # End of HTTP headers
-
-	print "Unsupported origin, request redirected to '$location'";
+# Check parameters
+unless (($graph =~ /^[\w\-.,; ]+?$/) && ($object !~ /[\x00-\x1f\x7f]/) && ($range ~~ @Graphs::time_ranges)
+		&& (exists $Graphs::formats{$format})) {
+	_error("URL parameters missing or malformed.");
 	exit;
 }
 
 ### Create graphs ###
-# Send HTTP headers
-_start_svg_output();
-
 # Graphs are first grouped by their origin.
 # This is because some graph categories require special parameter handling.
 my $graphstatus = '';
-if ($origin eq "ids.cgi") {				## ids.cgi
-	if ($graph eq "ips-throughput") {
-		$graphstatus = Graphs::updateipsthroughputgraph($range);
-	} else {
-		$graphstatus = "Unknown graph name.";
-	}
-} elsif($origin eq "hardwaregraphs.cgi") {		## hardwaregraphs.cgi
-	if($graph eq "hwtemp") {
-		$graphstatus = Graphs::updatehwtempgraph($range);
-	} elsif($graph eq "hwfan") {
-		$graphstatus = Graphs::updatehwfangraph($range);
-	} elsif($graph eq "hwvolt") {
-		$graphstatus = Graphs::updatehwvoltgraph($range);
-	} elsif($graph eq "thermaltemp") {
-		$graphstatus = Graphs::updatethermaltempgraph($range);
-	} elsif($graph =~ "sd?") {
-		$graphstatus = Graphs::updatehddgraph($graph, $range);
-	} elsif($graph =~ "nvme?") {
-		$graphstatus = Graphs::updatehddgraph($graph, $range);
-	} else {
-		$graphstatus = "Unknown graph name.";
-	}
-# ------
 
-} elsif($origin eq "media.cgi") {			## media.cgi
-	if ($graph =~ "sd?" || $graph =~ "mmcblk?" || $graph =~ "nvme?n?" || $graph =~ "xvd??" || $graph =~ "vd?" || $graph =~ "md*" ) {
-		$graphstatus = Graphs::updatediskgraph($graph, $range);
-	} else {
-		$graphstatus = "Unknown graph name.";
-	}
-# ------
+# Legacy graphs can only be rendered as SVG
+if (&Graphs::is_legacy($graph) && ($format ne "svg")) {
+	$graphstatus = "This graph can only be rendered as SVG";
 
-} elsif($origin eq "memory.cgi") {			## memory.cgi
-	if($graph eq "memory") {
-		$graphstatus = Graphs::updatememorygraph($range);
-	} elsif($graph eq "swap") {
-		$graphstatus = Graphs::updateswapgraph($range);
-	} else {
-		$graphstatus = "Unknown graph name.";
-	}
-# ------
+# QoS
+} elsif ($graph =~ /^qos-(.*)$/) {
+	_start_output();
+	$graphstatus = Graphs::updateqosgraph($1, $range);
 
-} elsif($origin eq "netexternal.cgi") {		## netexternal.cgi
-	$graphstatus = Graphs::updateifgraph($graph, $range);
-# ------
-
-} elsif($origin eq "netinternal.cgi") {		## netinternal.cgi
-	if ($graph =~ /wireless/){
-		$graph =~ s/wireless//g;
-		$graphstatus = Graphs::updatewirelessgraph($graph, $range);
-	} else {
-		$graphstatus = Graphs::updateifgraph($graph, $range);
-	}
-# ------
-
-} elsif($origin eq "netother.cgi") {		## netother.cgi
-	if($graph eq "conntrack") {
-		$graphstatus = Graphs::updateconntrackgraph($range);
-	} elsif($graph eq "fwhits") {
-		$graphstatus = Graphs::updatefwhitsgraph($range);
-	} else {
-		$graphstatus = Graphs::updatepinggraph($graph, $range);
-	}
-# ------
-
-} elsif($origin eq "netovpnrw.cgi") {		## netovpnrw.cgi
-	if($graph ne "UNDEF") {
-		$graphstatus = Graphs::updatevpngraph($graph, $range);
-	} else {
-		$graphstatus = "Unknown graph name.";
-	}
-# ------
-
-} elsif($origin eq "netovpnsrv.cgi") {		## netovpnsrv.cgi
-	if ($graph =~ /ipsec-/){
-		$graph =~ s/ipsec-//g;
-		$graphstatus = Graphs::updateifgraph($graph, $range);
-	} else {
-		$graphstatus = Graphs::updatevpnn2ngraph($graph, $range);
-	}
-# ------
-
-} elsif($origin eq "qos.cgi") { 			## qos.cgi
-	$graphstatus = Graphs::updateqosgraph($graph, $range);
-# ------
-
-} elsif($origin eq "services.cgi") {		## services.cgi
-	if($graph eq "processescpu") {
-		$graphstatus = Graphs::updateprocessescpugraph($range);
-	} elsif($graph eq "processesmemory") {
-		$graphstatus = Graphs::updateprocessesmemorygraph($range);
-	} else {
-		$graphstatus = "Unknown graph name.";
-	}
-# ------
-
-} elsif($origin eq "system.cgi") { 			## system.cgi
-	if($graph eq "cpu") {
-		$graphstatus = Graphs::updatecpugraph($range);
-	} elsif($graph eq "cpufreq") {
-		$graphstatus = Graphs::updatecpufreqgraph($range);
-	} elsif($graph eq "load") {
-		$graphstatus = Graphs::updateloadgraph($range);
-	} else {
-		$graphstatus = "Unknown graph name.";
-	}
-# ------
-
+# Try to render any other graphs with telemetryd
 } else {
-	$graphstatus = "Unknown graph origin.";
+	my $data;
+
+	($graphstatus, $data) = Graphs::render($graph, $object, $range,
+		"format" => $format,
+		"width"  => $width,
+		"height" => $height,
+
+		# Downloads have no other context, so they need a title
+		"title"  => $download,
+	);
+
+	# Send the graph
+	unless ($graphstatus) {
+		_start_output();
+		print $data;
+	}
 }
 
 ### Print error message ###
 # Add request parameters for debugging
 if($graphstatus) {
-	$graphstatus = "$graphstatus\n($origin, $graph, $range)";
+	$graphstatus = "$graphstatus\n($graph, $object, $range, $format)";
 
 	# Save message in system log for further inspection
 	General::log($graphstatus);
 
-	_print_error($graphstatus);
+	_error($graphstatus);
 }
 
 ###--- Internal functions ---###
 
+# Returns the requested dimension or the default
+sub _dimension {
+	my ($name) = @_;
+
+	my $value = $query{$name} // '';
+	my ($min, $max) = @{ $Graphs::LIMITS{$name} };
+
+	if (($value =~ /\A[0-9]+\z/) && ($value >= $min) && ($value <= $max)) {
+		return $value;
+	}
+
+	return ($name eq "width") ? $Graphs::WIDTH : $Graphs::HEIGHT;
+}
+
 # Send HTTP headers
 # (don't print any non-image data to STDOUT afterwards)
-sub _start_svg_output {
+sub _start_output {
+	$headers_sent = 1;
+
+	print "Cache-Control: no-cache, no-store\n";
+	print "Content-Type: $Graphs::formats{$format}\n";
+
+	# Save downloads as file
+	if ($download) {
+		print "Content-Disposition: attachment; filename=\"" . _filename() . "\"\n";
+	}
+
+	print "\n"; # End of HTTP headers
+}
+
+# Returns a filename for downloads, e.g. InterfaceThroughput-green0-week.pdf
+sub _filename {
+	my $filename = join("-", $graph, ($object ? $object : ()), $range);
+
+	# Replace anything that might not be safe in a filename
+	$filename =~ s/[^A-Za-z0-9_.-]/_/g;
+
+	return "${filename}.${format}";
+}
+
+# Sends an error message
+sub _error {
+	my ($message) = @_;
+
+	# Legacy graphs might fail after the headers have been sent
+	if ($headers_sent) {
+		_print_error($message);
+		return;
+	}
+
+	# Downloads cannot show an image, so we send the message as text
+	if ($download) {
+		print "Status: 500 Internal Server Error\n";
+		print "Cache-Control: no-cache, no-store\n";
+		print "Content-Type: text/plain; charset=utf-8\n";
+		print "\n";
+
+		print "$message\n";
+		return;
+	}
+
 	print "Cache-Control: no-cache, no-store\n";
 	print "Content-Type: image/svg+xml\n";
-	print "\n"; # End of HTTP headers
+	print "\n";
+
+	_print_error($message);
 }
 
 # Print error message to SVG output
@@ -219,9 +185,9 @@ sub _print_error {
 
 	# Prepare image options
 	my %img = (
-		'width' => $Graphs::image_size{'width'},
-		'height' => $Graphs::image_size{'height'},
-		'text_center' => int($Graphs::image_size{'width'} / 2),
+		'width' => $width,
+		'height' => $height,
+		'text_center' => int($width / 2),
 		'line_height' => 20,
 		'font_family' => "DejaVu Sans, Helvetica, sans-serif" # Matching the IPFire theme
 	);
@@ -248,7 +214,7 @@ END
 	foreach my $line (split(/\n/, $message)) {
 		if($line ne "") { # Don't create empty tspan elements
 			print <<END
-		<tspan x="$img{'text_center'}" dy="$shift_y">$line</tspan>
+		<tspan x="$img{'text_center'}" dy="$shift_y">@{[ &Header::escape($line) ]}</tspan>
 END
 ;
 			$shift_y = $img{'line_height'};
