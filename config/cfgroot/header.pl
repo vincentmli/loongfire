@@ -27,7 +27,6 @@ $|=1; # line buffering
 
 $Header::revision = 'final';
 $Header::swroot = '/var/ipfire';
-$Header::graphdir='/srv/web/ipfire/html/graphs';
 $Header::pagecolour = '#ffffff';
 $Header::bordercolour = '#363636';
 $Header::table1colour = '#f5f5f5';
@@ -188,7 +187,7 @@ print <<END;
 	<meta http-equiv="Content-Type" content="text/html; charset=UTF-8"/>
 	<link rel="shortcut icon" href="/favicon.ico" />
 	<script type="text/javascript" src="/include/jquery.js"></script>
-	<script src="/include/rrdimage.js?v=20240926"></script>
+	<script src="/include/rrdimage.js?v=20261015"></script>
 
 	$extrahead
 	<script type="text/javascript">
@@ -199,7 +198,7 @@ print <<END;
 END
 
 
-print "<link href=\"/themes/ipfire/include/css/style.css?v=20240806\" rel=\"stylesheet\" type=\"text/css\" />\n";
+print "<link href=\"/themes/ipfire/include/css/style.css?v=20261016\" rel=\"stylesheet\" type=\"text/css\" />\n";
 
 
 if ($settings{'SPEED'} ne 'off') {
