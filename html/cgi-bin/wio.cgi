@@ -44,6 +44,7 @@ use Socket;
 use POSIX qw(strftime);
 use File::Copy;
 use Fatal qw/ open /;
+use IO::Socket::UNIX;
 use Net::Telnet;
 
 require '/var/ipfire/general-functions.pl';
@@ -118,7 +119,7 @@ my ( $buttontext, $host, $timestamp, $ipadr, $on, $remark, $dyndns, $dyndnsip, $
 	 $edd, $wmon, $wmoff, $ipfqdn, $http, $wioscan, $statustxt, $status, $key, $ic, $text, $image ) = (); 
 
 my ( @temp, @dates, @ipaddresses, @names, @remark, @sendemailon, @sendemailoff, @current, @ddns, @match, @webinterface, @arpcache, @arpadd, @line,
-	 @hosts, @vpnstatus, @ovpnstatus, @activ, @dyndns, @pingmethode, @status, @id, @write, @log );
+	 @hosts, @vpnstatus, @activ, @dyndns, @pingmethode, @status, @id, @write, @log );
 
 my @nosaved = ('ACTION','ID','CLIENTID','TIMESTAMP','IPADR','HOST','REMARK','DYNDNS','SENDEMAILON','SENDEMAILOFF','PINGMETHODE','ONLINE','WEBINTERFACE');
 
@@ -1295,9 +1296,11 @@ print"</table>";
 
 if ( -e "$ovpnpid" ) {
 
+my %ovpnstatus = ();
+
 if ( -r "/var/run/openvpn-rw.log" ) {
 	open(FILE, "/var/run/openvpn-rw.log");
-	@ovpnstatus = <FILE>;
+	%ovpnstatus = &General::parse_openvpn_status(<FILE>);
 	close (FILE);
 }
 
@@ -1349,11 +1352,14 @@ foreach $key (keys %ovpnconfighash) {
 		if ($ovpnconfighash{$key}[3] eq 'net') {
 			if (-e "/var/run/$ovpnconfighash{$key}[1]n2n.pid") {
 				my ( @output, @tustate ) = '';
-				my $tport = $ovpnconfighash{$key}[22];
-				my $tnet = new Net::Telnet (Timeout=>5, Errmode=>'return', Port=>$tport);
-				if ($tport ne '') {
-					$tnet->open('127.0.0.1');
+				my $tsocket = IO::Socket::UNIX->new(
+					Type => SOCK_STREAM,
+					Peer => "/var/run/openvpn/$ovpnconfighash{$key}[1]-n2n.sock",
+				);
+				if ($tsocket) {
+					my $tnet = new Net::Telnet (Fhopen=>$tsocket, Telnetmode=>0, Timeout=>5, Errmode=>'return');
 					@output = $tnet->cmd(String => 'state', Prompt => '/(END.*\n|ERROR:.*\n)/');
+					$tnet->close();
 					@tustate = split(/\,/, $output[1]);
 					$ovpntime = &WIO::contime(scalar localtime($tustate[0]), "ovpn");
 					$ovpncheck = strftime("%d.%m.%Y - %H:%M:%S", localtime);
@@ -1371,34 +1377,28 @@ foreach $key (keys %ovpnconfighash) {
 			}
 		}
 		else {
-			foreach (@ovpnstatus) {
-				if ( $_ =~ /^(.+),(.+\:\d+\.\d+\.\d+\.\d+\:\d+),(\d+),(\d+),(.+)/ ) {
-					@match = split (m/^(.+),(.+\:\d+\.\d+\.\d+\.\d+\:\d+),(\d+),(\d+),(.+)/, $_);
-					$match[1] =~ s/[_]/ /g;
-				}
+			foreach my $client (@{ $ovpnstatus{'clients'} }) {
+				(my $name = $client->{'Common Name'}) =~ s/[_]/ /g;
+				next unless ($name eq $ovpnconfighash{$key}[2]);
 
-				if ( $match[1] ne "Common Name" && ($match[1] eq $ovpnconfighash{$key}[2]) ) {
-					$ovpnclt = $match[1];
-					$ovpntime = &WIO::contime($match[5], "ovpn");
-				}
+				$ovpnclt = $name;
+				$ovpntime = &WIO::contime(scalar localtime($client->{'Connected Since (time_t)'}), "ovpn");
 
-				if ( $_ =~ /^(\d+\.\d+\.\d+\.\d+),(.+),(.+\:\d+\.\d+\.\d+\.\d+\:\d+),(.+)/ ) {
-					@match = split(m/^(\d+\.\d+\.\d+\.\d+),(.+),(.+\:\d+\.\d+\.\d+\.\d+\:\d+),(.+)/, $_);
-				}
+				foreach my $route (@{ $ovpnstatus{'routes'} }) {
+					next unless ($route->{'Common Name'} eq $client->{'Common Name'});
 
-				if ( $match[1] ne "Virtual Address" && $match[2] eq $ovpnclt ) {
-					$ovpnrwip = $match[1];
-					$ovpncheck = &WIO::statustime($match[4]);
+					$ovpnrwip = $route->{'Virtual Address'};
+					$ovpncheck = &WIO::statustime(scalar localtime($route->{'Last Ref (time_t)'}));
 				}
+			}
 
-				if ( $ovpnclt eq $ovpnconfighash{$key}[2] ) {
-					$status = "${Header::colourgreen}";
-					$statustxt = _('CONNECTED');
-				}
-				else {
-					$status = "${Header::colourred}";
-					$statustxt = _('DISCONNECTED');
-				}
+			if ( $ovpnclt eq $ovpnconfighash{$key}[2] ) {
+				$status = "${Header::colourgreen}";
+				$statustxt = _('CONNECTED');
+			}
+			else {
+				$status = "${Header::colourred}";
+				$statustxt = _('DISCONNECTED');
 			}
 		}
 	}

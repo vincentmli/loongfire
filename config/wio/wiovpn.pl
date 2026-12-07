@@ -48,7 +48,8 @@ my %wiosettings = ();
 my $mailremark = $wiosettings{'MAILREMARK'};
 my $logging    = $wiosettings{'LOGGING'};
 
-my ( @ovpnstatus, @ovpncfg, @ovpncache, @ovpnarray, @ovpnmatch, @ovpnwrite );
+my ( @ovpncfg, @ovpncache, @ovpnarray, @ovpnwrite );
+my %ovpnstatus = ();
 
 my $now         = strftime "%a, %d.%m.%Y %H:%M:%S", localtime;
 my $ovpnpid     = "/var/run/openvpn-rw.pid";
@@ -56,7 +57,7 @@ my $ovpnmailmsg = '';
 my $ovpncache   = "/var/log/wio/.ovpncache";
 my $ovpnconfig  = "/var/ipfire/ovpn/ovpnconfig";
 
-my ( $name, $nameul, $ovpnclt, $ovpncltip, $realipadr, $connected )  = '';
+my ( $name, $nameul, $ovpnclt, $ovpncltip )  = '';
 my ( $ovpnmailsub, $ovpnrwlogin, $ovpnrwstatus, $status, $remark, $logmsg ) = '';
 
 my ( @vpnstatus, @vpncfg, @vpncache, @vpnarray, @vpnwrite );
@@ -77,7 +78,7 @@ else {
 
 if ( -r "/var/run/openvpn-rw.log" ) {
 	open(FILE, "/var/run/openvpn-rw.log");
-	@ovpnstatus = <FILE>;
+	%ovpnstatus = &General::parse_openvpn_status(<FILE>);
 	close (FILE);
 }
 
@@ -123,21 +124,14 @@ foreach (@ovpnarray) {
 	if ( $name =~ m/_/ ) { $nameul = $name; }
 	else { ($nameul = $name) =~ s/ /_/g; }
 
-	if ( grep (/$name/, @ovpnstatus) || grep (/$nameul/, @ovpnstatus) ) {
-		foreach (@ovpnstatus) {
-			chomp;
+	if ( grep { $_->{'Common Name'} eq $name || $_->{'Common Name'} eq $nameul } @{ $ovpnstatus{'clients'} } ) {
+		foreach my $client (@{ $ovpnstatus{'clients'} }) {
+			$ovpnclt = $client->{'Common Name'};
 
-			if ( $_ =~ "ROUTING TABLE" ) { last; }
+			# Extract the IP address from [proto:]address:port
+			( $ovpncltip ) = ( $client->{'Real Address'} =~ m/(\d+\.\d+\.\d+\.\d+)/ );
 
-			@ovpnmatch = split (/\,/, $_);
-
-			if ( @ovpnmatch != 5 || $_ =~ "Common Name" ) { next; }
-
-			( $ovpnclt, $realipadr, undef, undef, $connected ) = @ovpnmatch;
-
-			( $ovpncltip, undef ) = split (/:/, $realipadr);
-
-			$ovpnrwlogin  = &WIO::statustime($connected);
+			$ovpnrwlogin  = &WIO::statustime(scalar localtime($client->{'Connected Since (time_t)'}));
 
 			if ( $nameul eq $ovpnclt || $name eq $ovpnclt ) {
 				$ovpnrwstatus = _('Active');
