@@ -95,6 +95,7 @@ etc/rc.d/init.d/swap
 etc/rc.d/init.d/swconfig
 etc/rc.d/init.d/sysctl
 etc/rc.d/init.d/sysklogd
+etc/rc.d/init.d/telemetryd
 etc/rc.d/init.d/tcp-ddos
 etc/rc.d/init.d/template
 etc/rc.d/init.d/udev
@@ -128,6 +129,7 @@ etc/rc.d/rc0.d/K78suricata
 etc/rc.d/rc0.d/K79leds
 etc/rc.d/rc0.d/K80network
 etc/rc.d/rc0.d/K82wlanclient
+etc/rc.d/rc0.d/K84telemetryd
 etc/rc.d/rc0.d/K85messagebus
 etc/rc.d/rc0.d/K86knot-resolver
 etc/rc.d/rc0.d/K87acpid
@@ -143,6 +145,7 @@ etc/rc.d/rc3.d/S10sysklogd
 etc/rc.d/rc3.d/S11knot-resolver
 etc/rc.d/rc3.d/S12acpid
 etc/rc.d/rc3.d/S15messagebus
+etc/rc.d/rc3.d/S16telemetryd
 etc/rc.d/rc3.d/S17waitfordns
 #etc/rc.d/rc3.d/S18cpufreq
 etc/rc.d/rc3.d/S19smartenabler
@@ -183,6 +186,7 @@ etc/rc.d/rc6.d/K78suricata
 etc/rc.d/rc6.d/K79leds
 etc/rc.d/rc6.d/K80network
 etc/rc.d/rc6.d/K82wlanclient
+etc/rc.d/rc6.d/K84telemetryd
 etc/rc.d/rc6.d/K85messagebus
 etc/rc.d/rc6.d/K86knot-resolver
 etc/rc.d/rc6.d/K87acpid

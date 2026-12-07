@@ -109,6 +109,7 @@ $(TARGET) :
 	ln -sf ../init.d/leds			/etc/rc.d/rc0.d/K79leds
 	ln -sf ../init.d/network		/etc/rc.d/rc0.d/K80network
 	ln -sf ../init.d/wlanclient		/etc/rc.d/rc0.d/K82wlanclient
+	ln -sf ../init.d/telemetryd             /etc/rc.d/rc0.d/K84telemetryd
 	ln -sf ../init.d/messagebus		/etc/rc.d/rc0.d/K85messagebus
 	ln -sf ../init.d/waitfordns             /etc/rc.d/rc3.d/S17waitfordns
 	ln -sf ../init.d/knot-resolver          /etc/rc.d/rc0.d/K86knot-resolver
@@ -124,6 +125,7 @@ $(TARGET) :
 	ln -sf ../init.d/knot-resolver          /etc/rc.d/rc3.d/S11knot-resolver
 	ln -sf ../init.d/fireinfo		/etc/rc.d/rc3.d/S15fireinfo
 	ln -sf ../init.d/messagebus		/etc/rc.d/rc3.d/S15messagebus
+	ln -sf ../init.d/telemetryd             /etc/rc.d/rc3.d/S16telemetryd
 	ln -sf ../init.d/cpufreq		/etc/rc.d/rc3.d/S18cpufreq
 	ln -sf ../init.d/smartenabler		/etc/rc.d/rc3.d/S19smartenabler
 	ln -sf ../init.d/wlanclient		/etc/rc.d/rc3.d/S19wlanclient
@@ -162,6 +164,7 @@ $(TARGET) :
 	ln -sf ../init.d/leds			/etc/rc.d/rc6.d/K79leds
 	ln -sf ../init.d/network		/etc/rc.d/rc6.d/K80network
 	ln -sf ../init.d/wlanclient		/etc/rc.d/rc6.d/K82wlanclient
+	ln -sf ../init.d/telemetryd             /etc/rc.d/rc6.d/K84telemetryd
 	ln -sf ../init.d/messagebus		/etc/rc.d/rc6.d/K85messagebus
 	ln -sf ../init.d/knot-resolver          /etc/rc.d/rc6.d/K86knot-resolver
 	ln -sf ../init.d/sysklogd		/etc/rc.d/rc6.d/K90sysklogd
