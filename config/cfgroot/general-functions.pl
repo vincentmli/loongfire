@@ -68,9 +68,9 @@ sub system_output($) {
 	while (<OUTPUT>) {
 		push(@output, $_);
 	}
-	close(OUTPUT);
 
-	waitpid($pid, 0);
+	# Closing the pipe waits for the process, so that $? holds its exit code
+	close(OUTPUT);
 
 	return @output;
 }
@@ -634,6 +634,51 @@ sub number_cpu_cores() {
 	close $cpuinfo;
 
 	return $cores;
+}
+
+# Parses the status of an OpenVPN server that has been written with "status-version 3"
+#
+# Returns a hash with:
+#   updated - The time when the status has been written
+#   clients - A list of all clients, each as a hash by the names of the columns
+#   routes  - A list of all routes, each as a hash by the names of the columns
+sub parse_openvpn_status(@) {
+	my %status = (
+		"updated" => undef,
+		"clients" => [],
+		"routes"  => [],
+	);
+
+	# The names of the columns of each type
+	my %headers = ();
+
+	foreach my $line (@_) {
+		chomp(my $l = $line);
+
+		my ($type, @fields) = split(/\t/, $l, -1);
+		next unless (defined $type);
+
+		# TIME<tab>[time]<tab>[time_t]
+		if ($type eq "TIME") {
+			$status{'updated'} = $fields[0];
+
+		# HEADER<tab>[type]<tab>[column]...
+		} elsif ($type eq "HEADER") {
+			my $t = shift(@fields);
+
+			$headers{$t} = [ @fields ];
+
+		} elsif ($type eq "CLIENT_LIST" || $type eq "ROUTING_TABLE") {
+			my %row = ();
+
+			# Name all fields by their column
+			@row{ @{ $headers{$type} || [] } } = @fields;
+
+			push(@{ $status{ ($type eq "CLIENT_LIST") ? "clients" : "routes" } }, \%row);
+		}
+	}
+
+	return %status;
 }
 
 # Function to format a string containing the amount of bytes to
