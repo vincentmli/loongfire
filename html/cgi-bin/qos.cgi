@@ -725,10 +725,10 @@ if ( ($qossettings{'DEFCLASS_INC'} eq '') || ($qossettings{'DEFCLASS_OUT'} eq ''
 }
 
 &Header::openbox('100%', 'center', "$qossettings{'RED_DEV'} @{[ _('Graph') ]}, @{[ _('Uplink') ]}");
-&Graphs::makegraphbox("qos.cgi",$qossettings{'RED_DEV'},"hour");
+&Graphs::makegraphbox("qos-$qossettings{'RED_DEV'}");
 &Header::closebox();
 &Header::openbox('100%', 'center', "$qossettings{'IMQ_DEV'} @{[ _('Graph') ]}, @{[ _('Downlink') ]}");
-&Graphs::makegraphbox("qos.cgi",$qossettings{'IMQ_DEV'},"hour");
+&Graphs::makegraphbox("qos-$qossettings{'IMQ_DEV'}");
 &Header::closebox();
 
 &showclasses($qossettings{'RED_DEV'});
