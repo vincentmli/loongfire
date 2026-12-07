@@ -293,28 +293,45 @@ status() {
 	fi
 }
 
+# Deletes the database of an object in telemetryd
+delete_telemetry_object() {
+	local source="${1}"
+
+	# telemetryd replaces any spaces in the name of the object
+	local object="${2// /-}"
+
+	# Let telemetryd delete the database so that it drops anything that it
+	# has queued and won't create the database again
+	if ! dbus-send --system --print-reply --dest=org.ipfire.telemetry1 \
+			/org/ipfire/telemetry1 org.ipfire.telemetry1.DeleteObject \
+			"string:${source}" "string:${object}" &>/dev/null; then
+		# Delete the database ourselves if telemetryd is not running
+		rm -f "/var/lib/telemetry/${source}/${object}.rrd"
+	fi
+}
+
 delete() {
 	local name="${1}"
 
 	local id
 	local enabled
 	local _name
-	local x3
+	local cn
 	local type
 	local rest
 
 	local IFS=,
 
-	# Read the connection
-	while read -r id enabled _name x3 type rest; do
+	# Read the connection and remove its databases
+	while read -r id enabled _name cn type rest; do
 		if [ "${name}" = "${_name}" ]; then
 			case "${type}" in
 				host)
-					rm -rf "/var/log/rrd/collectd/localhost/openvpn-${name}/"
+					delete_telemetry_object "openvpn" "${cn}"
 					;;
 
 				net)
-					rm -rf "/var/log/rrd/collectd/localhost/openvpn-${name}-n2n/"
+					delete_telemetry_object "openvpn-n2n" "${name}"
 					;;
 			esac
 		fi
