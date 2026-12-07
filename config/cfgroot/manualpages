@@ -24,6 +24,7 @@ services.cgi=configuration/status/services
 media.cgi=configuration/status/drives
 network.cgi=configuration/status/network
 vpnstatus.cgi=configuration/status/vpn
+ipsstatus.cgi=configuration/status/ips
 wio.cgi=addons/wio
 hardwaregraphs.cgi=configuration/status/hardware_diagrams
 connections.cgi=configuration/status/connections
