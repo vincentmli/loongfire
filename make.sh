@@ -1960,6 +1960,7 @@ fi
 	lfsmake2 liboping
 	lfsmake2 netsnmpd
 	lfsmake2 nut
+	lfsmake2 libatasmart
 	lfsmake2 collectd
 	lfsmake2 git
 	lfsmake2 linux-firmware
