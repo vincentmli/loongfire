@@ -1352,13 +1352,6 @@ END
 
 	&Header::closesection();
 
-	# Throughput Graph
-	if (-e "/var/log/rrd/collectd/localhost/iptables-mangle-IPS/ipt_bytes-BYPASSED.rrd"
-			&& -e "/var/log/rrd/collectd/localhost/iptables-mangle-IPS/ipt_bytes-SCANNED.rrd"
-			&& -e "/var/log/rrd/collectd/localhost/iptables-mangle-IPS/ipt_bytes-WHITELISTED.rrd") {
-		&Header::graph(_('Throughput'), "ids.cgi", "ips-throughput", "day");
-	}
-
 	#
 	# Used Ruleset Providers section.
 	#

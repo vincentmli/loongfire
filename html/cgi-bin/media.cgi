@@ -29,41 +29,107 @@ require '/var/ipfire/general-functions.pl';
 require "${General::swroot}/lang.pl";
 require "${General::swroot}/header.pl";
 require "${General::swroot}/graphs.pl";
+require "${General::swroot}/disk-functions.pl";
 
-my %color = ();
-my %mainsettings = ();
-&General::readhash("${General::swroot}/main/settings", \%mainsettings);
-&General::readhash("/srv/web/ipfire/html/themes/ipfire/include/colors.txt", \%color);
+# Read the usage of all filesystems
+my @filesystems = ();
 
-#workaround to suppress a warning when a variable is used only once
-my @dummy = ( ${Header::colourred} );
-undef (@dummy);
+open(DF, "/bin/df -PT -B 1 -x rootfs|");
+while (<DF>) {
+	next if ($_ =~ m/^Filesystem/);
 
-my %cgiparams=();
+	my ($device, $type, $size, $used, $free, $percent, $mount) = split;
 
-my @devices = grep { m#/(sd|mmcblk|nvme|xvd|vd|md)[^/]*$# } glob("/sys/block/*");
+	push(@filesystems, {
+		"device"  => $device,
+		"type"    => $type,
+		"size"    => $size,
+		"used"    => $used,
+		"free"    => $free,
+		"percent" => $percent,
+		"mount"   => $mount,
+	});
+}
+close(DF);
 
 &Header::showhttpheaders();
-&Header::openpage(_('Media Information'), 1, '');
+&Header::openpage(_('Storage'), 1, '');
 &Header::openbigbox('100%', 'left');
 
-foreach (@devices) {
-	my $device = $_;
-	chomp($device);
-	my @array = split(/\//,$device);
-	&Header::openbox('100%', 'center', "$array[$#array] @{[ _('Graph') ]}");
-	diskbox($array[$#array]);
-	&Graphs::makegraphbox("media.cgi",$array[$#array],"day");
-	&Header::closebox();
+# Show a section for each disk
+foreach my $disk (&Disk::list()) {
+	&Graphs::section($disk->{'name'},
+		{ graph => "DiskIO",          object => $disk->{'object'} },
+		{ graph => "DiskTemperature", object => $disk->{'object'} },
+
+		# Details
+		{ graph => "DiskData",        object => $disk->{'object'}, detail => 1 },
+		{ graph => "DiskErrors",      object => $disk->{'object'}, detail => 1 },
+		{ graph => "DiskWear",        object => $disk->{'object'}, detail => 1 },
+		{ graph => "DiskPowerOnTime", object => $disk->{'object'}, detail => 1 },
+		{ graph => "DiskPowerCycles", object => $disk->{'object'}, detail => 1 },
+	);
 }
 
+# Show the usage of all filesystems
+&Graphs::section(_('Filesystems'),
+	(map {
+		my $mount = $_->{'mount'};
 
-&Header::openbox('100%', 'center', _('Disk Usage'));
-print "<table width='95%' cellspacing='5'>\n";
-open(DF,'/bin/df -P -B 1 -x rootfs|');
-while(<DF>){
-	if ($_ =~ m/^Filesystem/ ){
-		print <<END
+		(
+			{
+				title  => sprintf(_('Usage of %s'), $mount),
+				graph  => "FilesystemUsage",
+				object => &filesystem_object($mount),
+			},
+			{
+				title  => sprintf(_('Inodes of %s'), $mount),
+				graph  => "FilesystemInodes",
+				object => &filesystem_object($mount),
+				detail => 1,
+			},
+		)
+	} grep { &has_graphs($_) } @filesystems),
+
+	\&disk_usage,
+);
+
+&Header::closebigbox();
+&Header::closepage();
+
+# Returns the object that telemetryd uses for a mountpoint
+#
+# This is what systemd does to name its mount units: The leading slash is
+# being removed and all others become dashes. The root filesystem is "root".
+sub filesystem_object($) {
+	my $mount = shift;
+
+	$mount =~ s/^\/+//;
+	$mount =~ s/\/+$//;
+	$mount =~ s/\/+/-/g;
+
+	return $mount || "root";
+}
+
+# Returns true if telemetryd collects data for this filesystem
+#
+# Like telemetryd, this skips anything that is not backed by a device, and
+# ramdisks like /var/lock which have been mounted with a path as source.
+sub has_graphs($) {
+	my $fs = shift;
+
+	return 0 unless ($fs->{'device'} =~ m/^\//);
+	return 0 if ($fs->{'type'} =~ m/^(devtmpfs|ramfs|tmpfs)$/);
+
+	return 1;
+}
+
+# Shows a table with the usage of all filesystems
+sub disk_usage() {
+	&Header::openbox('100%', 'center', _('Disk Usage'));
+
+	print <<END;
+<table width='95%' cellspacing='5'>
 <tr>
 	<td align='center' class='boldbase'><b>@{[ _('Device') ]}</b></td>
 	<td align='center' class='boldbase'><b>@{[ _('Mounted On') ]}</b></td>
@@ -73,95 +139,36 @@ while(<DF>){
 	<td align='left' class='boldbase' colspan='2'><b>@{[ _('Percentage') ]}</b></td>
 </tr>
 END
-;
-	}else{
-		my ($device,$size,$used,$free,$percent,$mount) = split;
 
+	foreach my $fs (@filesystems) {
 		# Format the sizes
-		$size = &General::format_bytes($size);
-		$used = &General::format_bytes($used);
-		$free = &General::format_bytes($free);
+		my $size = &General::format_bytes($fs->{'size'});
+		my $used = &General::format_bytes($fs->{'used'});
+		my $free = &General::format_bytes($fs->{'free'});
 
-		print <<END
+		print <<END;
 <tr>
-	<td align='center'>$device</td>
-	<td align='center'>$mount</td>
+	<td align='center'>$fs->{'device'}</td>
+	<td align='center'>$fs->{'mount'}</td>
 	<td align='center'>$size</td>
 	<td align='center'>$used</td>
 	<td align='center'>$free</td>
 	<td align='left'>
 END
-;
-		&percentbar($percent);
-		 print <<END
-</td>
-	<td align='left'>$percent</td>
+
+		&percentbar($fs->{'percent'});
+
+		print <<END;
+	</td>
+	<td align='left'>$fs->{'percent'}</td>
 </tr>
 END
-;
 	}
+
+	print "</table>\n";
+
+	&Header::closebox();
 }
-close DF;
-print "<tr><td colspan='7'>&nbsp;\n<tr><td colspan='7'><h3>@{[ _('Index-Nodes') ]}</h3>\n";
-
-open(DF,'/bin/df -P -i -x rootfs|');
-while(<DF>){
-	if ($_ =~ m/^Filesystem/ ){
-		print <<END
-<tr>
-	<td align='center' class='boldbase'><b>@{[ _('Device') ]}</b></td>
-	<td align='center' class='boldbase'><b>@{[ _('Mounted On') ]}</b></td>
-	<td align='center' class='boldbase'><b>@{[ _('Size') ]}</b></td>
-	<td align='center' class='boldbase'><b>@{[ _('Used') ]}</b></td>
-	<td align='center' class='boldbase'><b>@{[ _('Free') ]}</b></td>
-	<td align='left' class='boldbase' colspan='2'><b>@{[ _('Percentage') ]}</b></td>
-</tr>
-END
-;
-	}else{
-		my ($device,$size,$used,$free,$percent,$mount) = split;
-		print <<END
-<tr>
-	<td align='center'>$device</td>
-	<td align='center'>$mount</td>
-	<td align='center'>$size</td>
-	<td align='center'>$used</td>
-	<td align='center'>$free</td>
-<td>
-END
-;
-		&percentbar($percent);
-		print <<END
-</td>
-<td align='left'>$percent</td>
-</tr>
-END
-;
-	}
-}
-close DF;
-my @iostat = &General::system_output("/usr/bin/iostat", "-dk", "-p");
-print "<tr><td colspan='3'>&nbsp;\n<tr><td colspan='3'><h3>@{[ _('Transfers') ]}</h3></td></tr>";
-print "<tr><td align='center' class='boldbase'><b>@{[ _('Device') ]}</b></td><td align='center' class='boldbase'><b>@{[ _('Read') ]}</b></td><td align='center' class='boldbase'><b>@{[ _('Written') ]}</b></td></tr>";
-
-foreach my $line (@iostat) {
-	my ($device, $tps, $read_rate, $written_rate, $discarded_rate, $read, $written) = split(' ', $line);
-
-	# Skip the headers and any empty lines
-	next if ($line =~ m/Linux/);
-	next unless ($read =~ m/^\d+/);
-
-	# iostat reports kilobytes
-	$read    = &General::format_bytes($read * 1024);
-	$written = &General::format_bytes($written * 1024);
-
-	print "<tr><td align='center'>$device</td><td align='center'>$read</td><td align='center'>$written</td></tr>";
-}
-print "</table>\n";
-&Header::closebox();
-
-&Header::closebigbox();
-&Header::closepage();
 
 sub percentbar
 {
@@ -188,36 +195,4 @@ END
 END
 ;
   }
-}
-
-sub diskbox {
-	my $disk = $_[0];
-	chomp $disk;
-	my @status;
-	if (-e "/var/run/hddstatus"){
-		open(DATEI, "</var/run/hddstatus") || die "Datei nicht gefunden";
-		my  @diskstate = <DATEI>;
-		close(DATEI);
-
-		foreach (@diskstate){
-			if ( $_ =~/$disk/ ){@status = split(/-/,$_);}
-		}
-
-		if ( $status[1]=~/standby/){
-			my $ftime = localtime((stat("/var/run/hddshutdown-$disk"))[9]);
-			print"<b>Disk $disk status:<span style='color:#FF0000'>".$status[1]."</b> (@{[ _('Since') ]} $ftime)";
-		}else{
-			print"<b>Disk $disk status:<span style='color:#00FF00'>".$status[1]."</b>";
-		}
-	}
-
-	my $smart = `/usr/local/bin/smartctrl $disk`;
-	$smart = &Header::escape($smart);
-	print <<END
-<br /><input type="button" onClick="swapVisibility('smart_$disk')" value="@{[ _('S.M.A.R.T. Information') ]}" />
-<div id='smart_$disk' style='display: none'>
-	<hr /><table border='0'><tr><td align='left'><pre>$smart</pre></table>
-</div>
-END
-;
 }

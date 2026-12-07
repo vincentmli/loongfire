@@ -35,15 +35,18 @@ my %mainsettings = ();
 
 &Header::openpage(_('Status Information'), 1, '');
 
-# Processor Graph
-&Header::graph(_('Processors'), "system.cgi", "cpu", "day");
+&Graphs::show(
+	{ title => _('Processors'),    graph => "Processor" },
+	{ title => _('Load Average'),  graph => "LoadAverage" },
+	{ title => _('Memory Usage'),  graph => "Memory" },
+	{ title => _('CPU Frequency'), graph => "CPUFreq" },
 
-# CPU Frequency
-if ( -e "$mainsettings{'RRDLOG'}/collectd/localhost/cpufreq-0/cpufreq.rrd"){
-	&Header::graph(_('CPU Frequency'), "system.cgi", "cpufreq", "day");
-}
-
-# Load Average
-&Header::graph(_('Load Average'), "system.cgi", "load", "day");
+	# Details
+	{ title => _('Processor Pressure'),    graph => "PressureCPU",     detail => 1 },
+	{ title => _('Memory Pressure'),       graph => "PressureMemory",  detail => 1 },
+	{ title => _('Input/Output Pressure'), graph => "PressureIO",      detail => 1 },
+	{ title => _('Context Switches'),      graph => "ContextSwitches", detail => 1 },
+	{ title => _('Software Interrupts'),   graph => "SoftIRQ",         detail => 1 },
+);
 
 &Header::closepage();
