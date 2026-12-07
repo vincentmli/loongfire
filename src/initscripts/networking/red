@@ -470,6 +470,14 @@ case "${1}" in
 				METHOD=""
 			fi
 
+			### Secrets
+			#
+			# pppd refuses to use the secrets if they are not owned by root or if
+			# they can be accessed by the group or others. Therefore they are
+			# written here and not by the web user interface.
+			rm -f /var/ipfire/ppp/secrets
+			(umask 077; echo "'${USERNAME}' * '${PASSWORD}'" > /var/ipfire/ppp/secrets)
+
 			### Run everything
 			#
 			if [ "$METHOD" == "PPPOE_PLUGIN" ]; then
@@ -483,9 +491,6 @@ case "${1}" in
 			fi
 
 			/etc/rc.d/init.d/connectd start
-			# Add a NaN value to ppp0 rrd to supress spikes at reconnect
-			rrdtool update $RRDLOG/collectd/localhost/interface-ppp0/if_octets.rrd \
-				$(date +%s):: > /dev/null 2>&1
 			exit 0
 		fi
 		;;
@@ -524,9 +529,6 @@ case "${1}" in
 			rm -f /var/ipfire/red/keepconnected
 			killall -w -s TERM /usr/sbin/pppd 2>/dev/null
 			evaluate_retval
-			# Add a NaN value to ppp0 rrd to supress spikes at reconnect
-			rrdtool update $RRDLOG/collectd/localhost/interface-ppp0/if_octets.rrd \
-				$(date +%s):: > /dev/null 2>&1
 
 		elif [ "$TYPE" == "DHCP" ]; then
 			# Check if the wlan-client is used on red.
