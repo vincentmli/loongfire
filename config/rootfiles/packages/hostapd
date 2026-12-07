@@ -1,6 +1,3 @@
-etc/hostapd.accept
-etc/hostapd.conf
-etc/hostapd.deny
 usr/bin/hostapd
 usr/bin/hostapd_cli
 #usr/include/linux/genetlink.h
@@ -8,9 +5,6 @@ usr/bin/hostapd_cli
 #usr/include/linux/netfilter/nfnetlink_compat.h
 var/ipfire/backup/addons/includes/hostapd
 #var/ipfire/wlanap
-var/ipfire/wlanap/hostapd.accept
-var/ipfire/wlanap/hostapd.conf
-var/ipfire/wlanap/hostapd.deny
 var/ipfire/wlanap/settings
 srv/web/ipfire/cgi-bin/wlanap.cgi
 var/ipfire/menu.d/EX-wlanap.menu

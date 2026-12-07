@@ -25,6 +25,13 @@
 extract_files
 restore_backup ${NAME}
 
+# Remove files that are no longer used (and might have been restored)
+rm -f /etc/hostapd.accept /etc/hostapd.deny \
+	/var/ipfire/wlanap/hostapd.conf \
+	/var/ipfire/wlanap/hostapd.accept \
+	/var/ipfire/wlanap/hostapd.deny \
+	/var/ipfire/wlanap/macfile
+
 # Convert INTERFACE setting to MAC address
 (
 	eval $(/usr/local/bin/readhash /var/ipfire/wlanap/settings)

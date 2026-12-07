@@ -33,7 +33,7 @@ DL_FROM    = $(URL_IPFIRE)
 DIR_APP    = $(DIR_SRC)/$(THISAPP)
 TARGET     = $(DIR_INFO)/$(THISAPP)
 PROG       = hostapd
-PAK_VER    = 76
+PAK_VER    = 77
 
 DEPS       =
 
@@ -93,10 +93,6 @@ $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
 	$(call INSTALL_INITSCRIPTS,$(SERVICES))
 	mkdir -p /var/ipfire/wlanap
 	touch /var/ipfire/wlanap/settings
-	cp -vrf $(DIR_SRC)/config/hostapd/hostapd.conf /var/ipfire/wlanap/hostapd.conf
-	touch /var/ipfire/wlanap/hostapd.accept
-	touch /var/ipfire/wlanap/hostapd.deny
-	cp -vrf /var/ipfire/wlanap/hostapd.* /etc/
 	chown nobody:nobody /var/ipfire/wlanap/*
 	chmod 644 /var/ipfire/wlanap/*
 	@rm -rf $(DIR_APP)

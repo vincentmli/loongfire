@@ -26,3 +26,6 @@ stop_service ${NAME}
 make_backup ${NAME}
 rm -rf /etc/rc.d/rc*.d/*hostapd
 remove_files
+
+# Remove the generated configuration
+rm -f /etc/hostapd.conf
