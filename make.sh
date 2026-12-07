@@ -1962,6 +1962,7 @@ fi
 	lfsmake2 nut
 	lfsmake2 libatasmart
 	lfsmake2 collectd
+	lfsmake2 telemetry
 	lfsmake2 git
 	lfsmake2 linux-firmware
 	lfsmake2 dvb-firmwares

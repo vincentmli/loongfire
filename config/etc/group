@@ -43,4 +43,5 @@ cdrom:x:116:
 usb:x:117:
 zabbix:x:118:
 knot-resolver:x:120:
+telemetry:x:121:
 samba:x:1000:
