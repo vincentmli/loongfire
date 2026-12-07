@@ -18,65 +18,119 @@
 #                                                                             #
 #############################################################################*/
 
-// "onclick" event handler for graph time range select button
-// buttonObj: reference to the button
-function rrdimage_selectRange(buttonObj) {
-	if(! (buttonObj && ('range' in buttonObj.dataset))) {
-		return; //required parameters are missing
-	}
+// All available time ranges
+const rrdimg_ranges = ["hour", "day", "week", "month", "year"];
 
-	// Get selected time range from button
-	const range = buttonObj.dataset.range;
+// The time range of all graphs on the page
+let rrdimg_range = "day";
 
-	// Get surrounding div box and select new range
-	let graphBox = $(buttonObj).closest('div');
-	_rrdimg_setRange(graphBox, range);
-}
+// Timer that reloads all graphs
+let rrdimg_timer = undefined;
 
-// Document loaded: Process all graphs, start reload timers
+// The length of all time ranges (in seconds)
+const rrdimg_range_lengths = {
+	"hour"  : 3600,
+	"day"   : 86400,
+	"week"  : 7 * 86400,
+	"month" : 31 * 86400,
+	"year"  : 366 * 86400,
+};
+
+// Document loaded: Select the time range from the URL and load all graphs
 $(function() {
-	$('div.graph').each(function() {
-		let graphBox = $(this);
-		_rrdimg_setRange(graphBox, graphBox.data('defaultRange'), true);
+	// Hide any time ranges for which no graph on the page has any data
+	_rrdimg_hideRanges();
+
+	const range = new URLSearchParams(window.location.search).get("range");
+
+	_rrdimg_setRange(range);
+
+	// Change the time range when a button is being clicked
+	$('nav.graph-ranges').on('click', 'button[data-range]', function() {
+		_rrdimg_setRange(this.dataset.range, true);
+	});
+
+	// Render all graphs again in their new size when the window is being resized
+	let resizeTimer = undefined;
+
+	$(window).on('resize', function() {
+		window.clearTimeout(resizeTimer);
+		resizeTimer = window.setTimeout(_rrdimg_resize, 250);
+	});
+
+	// Load any graphs in a details section once it is being opened
+	$('details').on('toggle', function() {
+		if (this.open) {
+			$(this).find('div.graph').each(function() {
+				_rrdimg_reload($(this));
+			});
+		}
 	});
 });
 
 //--- Internal functions ---
 
-// Set or update graph time range, start automatic reloading
-// graphBox: jQuery object, reference to graph div box
-// range: time range (day, hour, ...)
-// initMode: don't immediately reload graph, but force timers and attributes update
-function _rrdimg_setRange(graphBox, range, initMode = false) {
-	if(! ((graphBox instanceof jQuery) && (graphBox.length === 1))) {
-		return; //graphBox element missing
+// Returns all time ranges that at least one graph on the page has data for
+function _rrdimg_availableRanges() {
+	let retention = 0;
+
+	$('div.graph').each(function() {
+		// Graphs that don't tell can show any range
+		const r = parseInt(this.dataset.retention);
+
+		retention = Math.max(retention, isNaN(r) ? Infinity : r);
+	});
+
+	// Show everything if there are no graphs
+	if (!retention) {
+		return rrdimg_ranges;
 	}
 
+	return rrdimg_ranges.filter(range => rrdimg_range_lengths[range] <= retention);
+}
+
+// Hides the buttons of all time ranges that cannot be shown
+function _rrdimg_hideRanges() {
+	const available = _rrdimg_availableRanges();
+
+	$('nav.graph-ranges button[data-range]').each(function() {
+		$(this).closest('li').toggle(available.includes(this.dataset.range));
+	});
+}
+
+// Sets the time range of all graphs, reloads them and starts automatic reloading
+// range: time range (day, hour, ...)
+// updateURL: stores the range in the URL so that it can be bookmarked or shared
+function _rrdimg_setRange(range, updateURL = false) {
 	// Check range parameter, default to "day" on error
-	if(! ["hour", "day", "week", "month", "year"].includes(range)) {
+	if (! _rrdimg_availableRanges().includes(range)) {
 		range = "day";
 	}
 
-	// Check if the time range is changed
-	if((graphBox.data('range') !== range) || initMode) {
-		graphBox.data('range', range); //Store new range
+	rrdimg_range = range;
 
-		// Update button highlighting
-		graphBox.find('button').removeClass('selected');
-		graphBox.find(`button[data-range="${range}"]`).addClass('selected');
+	// Update button highlighting
+	$('nav.graph-ranges button').removeClass('selected');
+	$(`nav.graph-ranges button[data-range="${range}"]`).addClass('selected');
+
+	// Store the range in the URL without reloading the page
+	if (updateURL) {
+		const url = new URL(window.location.href);
+		url.searchParams.set("range", range);
+
+		window.history.replaceState(window.history.state, "", url);
 	}
 
 	// Clear pending reload timer to prevent multiple image reloads
-	let timerId = graphBox.data('reloadTimer');
-	if(timerId !== undefined) {
-		window.clearInterval(timerId);
-		graphBox.removeData('reloadTimer');
+	if (rrdimg_timer !== undefined) {
+		window.clearInterval(rrdimg_timer);
+		rrdimg_timer = undefined;
 	}
 
 	// Determine auto reload interval (in seconds),
-	// interval = 0 disables auto reloading by default
+	// interval = 0 disables auto reloading
 	let interval = 0;
-	switch(range) {
+	switch (range) {
 		case 'hour':
 			interval = 60;
 			break;
@@ -87,35 +141,94 @@ function _rrdimg_setRange(graphBox, range, initMode = false) {
 			break;
 	}
 
-	// Start reload timer and store reference
-	if(interval > 0) {
-		timerId = window.setInterval(function(graphRef) {
-			_rrdimg_reload(graphRef);
-		}, interval * 1000, graphBox);
-		graphBox.data('reloadTimer', timerId);
+	// Start reload timer
+	if (interval > 0) {
+		rrdimg_timer = window.setInterval(_rrdimg_reloadAll, interval * 1000);
 	}
 
-	// Always reload image unless disabled by init mode
-	if(! initMode) {
-		_rrdimg_reload(graphBox);
-	}
+	_rrdimg_reloadAll();
+}
+
+// Reloads all graphs on the page
+function _rrdimg_reloadAll() {
+	$('div.graph').each(function() {
+		_rrdimg_reload($(this));
+	});
+}
+
+// Reloads all graphs whose size has changed
+function _rrdimg_resize() {
+	$('div.graph').each(function() {
+		const graphBox = $(this);
+		const size = _rrdimg_size(graphBox);
+
+		if (graphBox.data('width') !== size.width || graphBox.data('height') !== size.height) {
+			_rrdimg_reload(graphBox);
+		}
+	});
+}
+
+// Returns the size of the image as it is being shown on the page
+// (the size is defined by the stylesheet)
+function _rrdimg_size(graphBox) {
+	const image = graphBox.children('img').get(0);
+
+	return {
+		width  : Math.round(image.clientWidth),
+		height : Math.round(image.clientHeight),
+	};
+}
+
+// Points the download links of a graph to the selected time range
+// graphBox: jQuery object (graph element must be valid)
+function _rrdimg_updateDownloads(graphBox) {
+	const graph = graphBox.attr('data-graph');
+	const object = graphBox.attr('data-object');
+
+	graphBox.find('a[data-format]').each(function() {
+		const params = new URLSearchParams({ graph: graph, range: rrdimg_range,
+			format: this.dataset.format, download: 1 });
+		if (object) {
+			params.set("object", object);
+		}
+
+		this.href = `/cgi-bin/getrrdimage.cgi?${params}`;
+	});
 }
 
 // Reload graph image, add timestamp to prevent caching
 // graphBox: jQuery object (graph element must be valid)
 function _rrdimg_reload(graphBox) {
-	const origin = graphBox.data('origin');
-	const graph = graphBox.data('graph');
-	const timestamp = Date.now();
+	_rrdimg_updateDownloads(graphBox);
 
-	// Get user selected range or fall back to default
-	let range = graphBox.data('range');
-	if(! range) {
-		range = graphBox.data('defaultRange');
+	// Don't load any graphs that are hidden in a closed details section
+	if (graphBox.closest('details:not([open])').length) {
+		return;
 	}
 
+	const graph = graphBox.attr('data-graph');
+	const object = graphBox.attr('data-object');
+	const timestamp = Date.now();
+
+	// Render the image in the size that it is being shown
+	const size = _rrdimg_size(graphBox);
+
+	graphBox.data('width', size.width);
+	graphBox.data('height', size.height);
+
 	// Generate new image URL with timestamp
-	const imageUrl = `/cgi-bin/getrrdimage.cgi?origin=${origin}&graph=${graph}&range=${range}&timestamp=${timestamp}`;
+	const params = new URLSearchParams({ graph: graph, range: rrdimg_range, timestamp: timestamp });
+	if (object) {
+		params.set("object", object);
+	}
+
+	// Leave out the size if it is unknown so that the default will be used
+	if (size.width && size.height) {
+		params.set("width", size.width);
+		params.set("height", size.height);
+	}
+
+	const imageUrl = `/cgi-bin/getrrdimage.cgi?${params}`;
 
 	// Get graph image and set new URL
 	graphBox.children('img').first().attr('src', imageUrl);
