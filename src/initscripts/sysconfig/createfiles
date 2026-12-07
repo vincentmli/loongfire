@@ -26,6 +26,6 @@
 ########################################################################
 
 /var/run/openvpn-rw.log	file	644	nobody	nobody
-/var/run/openvpn	dir	644	nobody	nobody
+/var/run/openvpn	dir	750	nobody	openvpn
 
 # End /etc/sysconfig/createfiles
