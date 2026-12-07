@@ -330,7 +330,9 @@ section.is-warning .title {
 #cssmenu .has-sub ul {
 	display: none;
 	position: absolute;
-	z-index: 1;
+
+	/* Stay above the time range selector of the graphs */
+	z-index: 2;
 }
 
 #cssmenu .has-sub ul li a {
@@ -542,6 +544,29 @@ table.form tr.action td form {
 	color: var(--color-green-invert);
 }
 
+/* Small labels (e.g. for the features of WiFi clients) */
+
+.badge {
+	display: inline-block;
+	margin: 0.125rem;
+	padding: 0.125rem 0.5rem;
+
+	border-radius: 0.25rem;
+	font-size: 0.8rem;
+	white-space: nowrap;
+
+	/* Only draw an outline so that badges are visible on any background */
+	border: 1px solid var(--color-text);
+	background-color: transparent;
+	color: var(--color-text);
+}
+
+.badge.is-warning {
+	border-color: var(--color-orange);
+	background-color: var(--color-orange);
+	color: var(--color-orange-invert);
+}
+
 /* Interfaces */
 
 .tbl .intf {
@@ -603,9 +628,20 @@ table.fw-nat tbody tr td {
 	padding: 0.125rem;
 }
 
+/*
+	The size of the image is defined here and the graph will be rendered
+	in exactly this size
+*/
 .graph img {
+	display: block;
+	box-sizing: border-box;
+
 	width: 100%;
-	min-height: 360px;
+	aspect-ratio: 2 / 1;
+	min-height: 18rem;
+
+	/* Don't stretch any graphs that have been rendered in a different size */
+	object-fit: contain;
 
 	margin-bottom: 0.5rem;
 	padding: 0;
@@ -613,18 +649,54 @@ table.fw-nat tbody tr td {
 	border: 1px solid var(--color-grey);
 }
 
-.graph ul {
+/* Downloads below each graph */
+
+.graph ul.graph-downloads {
 	list-style-type: none;
 
 	display: flex;
-	justify-content: center;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+
+	margin: 0;
+	padding: 0;
+
+	font-size: 0.8rem;
 }
 
-.graph ul li {
+.graph ul.graph-downloads li {
+	margin-left: 0.5rem;
+}
+
+/* The time range of all graphs on the page */
+
+nav.graph-ranges {
+	position: sticky;
+	top: 0;
+	z-index: 1;
+
+	margin-bottom: 1rem;
+	padding: 0.5rem 0;
+
+	background-color: #ffffff;
+}
+
+nav.graph-ranges ul {
+	list-style-type: none;
+
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+
+	margin: 0;
+	padding: 0;
+}
+
+nav.graph-ranges ul li {
 	margin: 0 0.125rem;
 }
 
-.graph ul li button {
+nav.graph-ranges ul li button {
 	background: none;
 	border: none;
 	cursor: pointer;
@@ -635,9 +707,52 @@ table.fw-nat tbody tr td {
 	padding: 0.5rem 1rem;
 }
 
-.graph ul li button.selected {
+nav.graph-ranges ul li button.selected {
 	background-color: var(--color-primary);
 	color: var(--color-primary-invert);
+}
+
+/* Graphs that are only shown on request */
+
+details.graphs > summary {
+	cursor: pointer;
+
+	margin-bottom: 2rem;
+	padding: 0.5rem 1rem;
+
+	background-color: var(--color-grey);
+	color: var(--color-text);
+}
+
+/* A short explanation of what a graph shows */
+
+.graph p.graph-description {
+	margin: 0.5rem 0 0;
+	font-size: 0.9rem;
+	color: var(--color-text);
+	opacity: 0.8;
+}
+
+/* The title of a graph links to the graph on its own page */
+
+a.graph-title {
+	color: inherit;
+	text-decoration: none;
+}
+
+a.graph-title:hover {
+	text-decoration: underline;
+}
+
+/* Groups of graphs (e.g. one for each zone or disk) */
+
+section.graphs-group {
+	margin-bottom: 3rem;
+}
+
+section.graphs-group > h2.title {
+	font-size: 1.5rem;
+	border-bottom: 2px solid var(--color-text);
 }
 
 /* RRD graph images */
