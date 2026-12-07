@@ -86,8 +86,3 @@
 				  'title' => 'Atm-status',
 				  'enabled' => (`find /sys/class/atm/*/device 2>/dev/null` ? 1 : 0),
 				  };
-    $substatus->{'76.mdstat'} = {'caption' => _('Mdstat'),
-				  'uri' => '/cgi-bin/mdstat.cgi',
-				  'title' => _('Mdstat'),
-				  'enabled' => 1,
-				  };

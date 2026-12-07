@@ -31,7 +31,6 @@ wio.cgi=addons/wio
 hardwaregraphs.cgi=configuration/status/hardware_diagrams
 connections.cgi=configuration/status/connections
 traffic.cgi=configuration/status/nettraffic
-mdstat.cgi=configuration/status/mdstat
 
 #	Network menu
 zoneconf.cgi=configuration/network/zoneconf
