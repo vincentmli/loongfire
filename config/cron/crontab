@@ -21,10 +21,10 @@ HOME=/
 */5 * * * *	/usr/local/bin/timecheck > /dev/null 2>&1
 
 # Store the S.M.A.R.T. status of all disks
-*/5 * * * *    /usr/local/bin/smartstatus >/dev/null
+*/5 * * * * 	/usr/local/bin/smartstatus >/dev/null
 
 # Backup ramdisks if necessary
-%nightly,random * 23-4	/etc/init.d/collectd backup &>/dev/null
+%nightly,random * 23-4	/etc/init.d/rrd backup &>/dev/null
 %nightly,random * 23-4	/etc/init.d/vnstat backup &>/dev/null
 
 # Update dynamic DNS records every five minutes.
@@ -85,7 +85,7 @@ HOME=/
 # Cleanup the mail spool directory
 %weekly * * /usr/sbin/dma-cleanup-spool
 
-# Cleanup the collectd RRD (graphs)
+# Cleanup any old RRD databases (QoS, WIO)
 %weekly * * /bin/find /var/log/rrd -mtime +365 -type f -name '*.rrd' -delete -o -type d -empty -delete
 
 # Update RPZs

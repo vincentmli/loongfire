@@ -108,6 +108,7 @@ $(TARGET) :
 	ln -sf ../init.d/suricata		/etc/rc.d/rc0.d/K78suricata
 	ln -sf ../init.d/leds			/etc/rc.d/rc0.d/K79leds
 	ln -sf ../init.d/network		/etc/rc.d/rc0.d/K80network
+	ln -sf ../init.d/rrd                    /etc/rc.d/rc0.d/K81rrd
 	ln -sf ../init.d/wlanclient		/etc/rc.d/rc0.d/K82wlanclient
 	ln -sf ../init.d/telemetryd             /etc/rc.d/rc0.d/K84telemetryd
 	ln -sf ../init.d/messagebus		/etc/rc.d/rc0.d/K85messagebus
@@ -128,6 +129,7 @@ $(TARGET) :
 	ln -sf ../init.d/sensors                /etc/rc.d/rc3.d/S15sensors
 	ln -sf ../init.d/telemetryd             /etc/rc.d/rc3.d/S16telemetryd
 	ln -sf ../init.d/cpufreq		/etc/rc.d/rc3.d/S18cpufreq
+	ln -sf ../init.d/rrd                    /etc/rc.d/rc3.d/S19rrd
 	ln -sf ../init.d/smartenabler		/etc/rc.d/rc3.d/S19smartenabler
 	ln -sf ../init.d/wlanclient		/etc/rc.d/rc3.d/S19wlanclient
 	ln -sf ../init.d/network		/etc/rc.d/rc3.d/S20network
@@ -164,6 +166,7 @@ $(TARGET) :
 	ln -sf ../init.d/suricata		/etc/rc.d/rc6.d/K78suricata
 	ln -sf ../init.d/leds			/etc/rc.d/rc6.d/K79leds
 	ln -sf ../init.d/network		/etc/rc.d/rc6.d/K80network
+	ln -sf ../init.d/rrd                    /etc/rc.d/rc6.d/K81rrd
 	ln -sf ../init.d/wlanclient		/etc/rc.d/rc6.d/K82wlanclient
 	ln -sf ../init.d/telemetryd             /etc/rc.d/rc6.d/K84telemetryd
 	ln -sf ../init.d/messagebus		/etc/rc.d/rc6.d/K85messagebus
