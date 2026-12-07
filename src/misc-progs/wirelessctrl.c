@@ -26,7 +26,7 @@ char blue_dev[STRING_SIZE] = "";
 char command[STRING_SIZE];
 
 void exithandler(void) {
-	/* added comment mark to the drop rules to be able to collect the bytes by the collectd */
+	/* added comment mark to the drop rules to be able to collect the bytes by telemetryd */
 	if (strlen(blue_dev) > 0) {
 		snprintf(command, STRING_SIZE-1, "/sbin/iptables --wait -A WIRELESSINPUT -i %s -j DROP -m comment --comment 'DROP_Wirelessinput'", blue_dev);
 		safe_system(command);
