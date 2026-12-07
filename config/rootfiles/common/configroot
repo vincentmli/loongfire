@@ -182,8 +182,6 @@ var/ipfire/qos
 var/ipfire/red
 var/ipfire/remote
 #var/ipfire/remote/settings
-var/ipfire/sensors
-#var/ipfire/sensors/settings
 var/ipfire/suricata
 #var/ipfire/suricata/settings
 var/ipfire/time
