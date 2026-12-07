@@ -31,7 +31,6 @@ use MIME::Base32;
 use MIME::Base64;
 use Net::DNS;
 use Net::Ping;
-use Net::Telnet;
 use Sort::Naturally;
 use URI::Encode qw(uri_encode uri_decode);;
 
@@ -39,6 +38,7 @@ require '/var/ipfire/general-functions.pl';
 require "${General::swroot}/header.pl";
 require "${General::swroot}/countries.pl";
 require "${General::swroot}/location-functions.pl";
+require "${General::swroot}/ovpn-functions.pl";
 
 # enable only the following on debugging purpose
 #use warnings;
@@ -332,7 +332,7 @@ sub writeserverconf {
 	# Regularly send keep-alive packets
 	print CONF "keepalive 10 60\n";
 
-    print CONF "status-version 1\n";
+    print CONF "status-version 3\n";
     print CONF "status $RW_STATUS 30\n";
 
 	# Cryptography
@@ -1000,84 +1000,6 @@ sub read_routepushfile($) {
 	}
 }
 
-sub writecollectdconf {
-	my $vpncollectd;
-	my %ccdhash=();
-
-	open(COLLECTDVPN, ">${General::swroot}/ovpn/collectd.vpn") or die "Unable to open collectd.vpn: $!";
-	print COLLECTDVPN "Loadplugin openvpn\n";
-	print COLLECTDVPN "\n";
-	print COLLECTDVPN "<Plugin openvpn>\n";
-	print COLLECTDVPN "Statusfile \"${RW_STATUS}\"\n";
-
-	&General::readhasharray("${General::swroot}/ovpn/ovpnconfig", \%ccdhash);
-	foreach my $key (keys %ccdhash) {
-		if ($ccdhash{$key}[0] eq 'on' && $ccdhash{$key}[3] eq 'net') {
-			print COLLECTDVPN "Statusfile \"/var/run/openvpn/$ccdhash{$key}[1]-n2n\"\n";
-		}
-	}
-
-	print COLLECTDVPN "</Plugin>\n";
-	close(COLLECTDVPN);
-
-	# Reload collectd afterwards
-	&General::system("/usr/local/bin/collectdctrl", "restart");
-}
-
-sub openvpn_status($) {
-	my $port = shift;
-
-	# Create a new Telnet session
-	my $telnet = new Net::Telnet(
-		Port    => $port,
-		Timeout => 1,
-		Errmode => "return",
-	);
-
-	# Connect
-	$telnet->open("127.0.0.1");
-
-	# Send a command
-	my @output = $telnet->cmd(
-		String => "state",
-		Prompt => "/(END.*\n|ERROR:.*\n)/"
-	);
-
-	my ($time, $status) = split(/\,/, $output[1]);
-
-	###
-	#CONNECTING    -- OpenVPN's initial state.
-	#WAIT          -- (Client only) Waiting for initial response from server.
-	#AUTH          -- (Client only) Authenticating with server.
-	#GET_CONFIG    -- (Client only) Downloading configuration options from server.
-	#ASSIGN_IP     -- Assigning IP address to virtual network interface.
-	#ADD_ROUTES    -- Adding routes to system.
-	#CONNECTED     -- Initialization Sequence Completed.
-	#RECONNECTING  -- A restart has occurred.
-	#EXITING       -- A graceful exit is in progress.
-	####
-
-	if ($status eq "CONNECTING") {
-		return "DISCONNECTED";
-	} elsif ($status eq "WAIT") {
-		return "DISCONNECTED";
-	} elsif ($status eq "AUTH") {
-		return "DISCONNECTED";
-	} elsif ($status eq "GET_CONFIG") {
-		return "DISCONNECTED";
-	} elsif ($status eq "ASSIGN_IP") {
-		return "DISCONNECTED";
-	} elsif ($status eq "ADD_ROUTES") {
-		return "DISCONNECTED";
-	} elsif ($status eq "RECONNECTING") {
-		return "CONNECTED";
-	} elsif ($status eq "EXITING") {
-		return "DISCONNECTED";
-	}
-
-	return $status;
-}
-
 # Hook to regenerate the configuration files
 if ($ENV{"REMOTE_ADDR"} eq "") {
 	&writeserverconf();
@@ -1261,9 +1183,6 @@ unless(-d "${General::swroot}/ovpn/n2nconf/$cgiparams{'NAME'}"){mkdir "${General
   print SERVERCONF "up \"/etc/init.d/static-routes start\"\n";
   print SERVERCONF "# tun Device\n";
   print SERVERCONF "dev tun\n";
-  print SERVERCONF "#Logfile for statistics\n";
-  print SERVERCONF "status-version 1\n";
-  print SERVERCONF "status /var/run/openvpn/$cgiparams{'NAME'}-n2n 10\n";
   print SERVERCONF "# Port and Protokol\n";
   print SERVERCONF "port $cgiparams{'DEST_PORT'}\n";
 
@@ -1317,9 +1236,8 @@ unless(-d "${General::swroot}/ovpn/n2nconf/$cgiparams{'NAME'}"){mkdir "${General
   print SERVERCONF "# Start as daemon\n";
   print SERVERCONF "daemon $cgiparams{'NAME'}n2n\n";
   print SERVERCONF "writepid /var/run/$cgiparams{'NAME'}n2n.pid\n";
-  print SERVERCONF "# Activate Management Interface and Port\n";
-  if ($cgiparams{'OVPN_MGMT'} eq '') {print SERVERCONF "management localhost $cgiparams{'DEST_PORT'}\n"}
-  else {print SERVERCONF "management localhost $cgiparams{'OVPN_MGMT'}\n"};
+  print SERVERCONF "# Activate the Management Interface\n";
+  print SERVERCONF "management /var/run/openvpn/$cgiparams{'NAME'}-n2n.sock unix\n";
   close(SERVERCONF);
 
 }
@@ -1355,9 +1273,6 @@ unless(-d "${General::swroot}/ovpn/n2nconf/$cgiparams{'NAME'}"){mkdir "${General
   print CLIENTCONF "up \"/etc/init.d/static-routes start\"\n";
   print CLIENTCONF "# tun Device\n";
   print CLIENTCONF "dev tun\n";
-  print CLIENTCONF "#Logfile for statistics\n";
-  print CLIENTCONF "status-version 1\n";
-  print CLIENTCONF "status /var/run/openvpn/$cgiparams{'NAME'}-n2n 10\n";
   print CLIENTCONF "# Port and Protokol\n";
   print CLIENTCONF "port $cgiparams{'DEST_PORT'}\n";
 
@@ -1417,9 +1332,8 @@ unless(-d "${General::swroot}/ovpn/n2nconf/$cgiparams{'NAME'}"){mkdir "${General
   print CLIENTCONF "# Start as daemon\n";
   print CLIENTCONF "daemon $cgiparams{'NAME'}n2n\n";
   print CLIENTCONF "writepid /var/run/$cgiparams{'NAME'}n2n.pid\n";
-  print CLIENTCONF "# Activate Management Interface and Port\n";
-  if ($cgiparams{'OVPN_MGMT'} eq '') {print CLIENTCONF "management localhost $cgiparams{'DEST_PORT'}\n"}
-  else {print CLIENTCONF "management localhost $cgiparams{'OVPN_MGMT'}\n"};
+  print CLIENTCONF "# Activate the Management Interface\n";
+  print CLIENTCONF "management /var/run/openvpn/$cgiparams{'NAME'}-n2n.sock unix\n";
   if (&iscertlegacy("${General::swroot}/ovpn/certs/$cgiparams{'NAME'}")) {
     	print CLIENTCONF "providers legacy default\n";
   }
@@ -1574,9 +1488,6 @@ SETTINGS_ERROR:
     while ($file = glob("${General::swroot}/ovpn/n2nconf/*")) {
 	unlink($file);
     }
-
-    # Remove everything from the collectd configuration
-    &writecollectdconf();
 
     #&writeserverconf();
 ###
@@ -2274,7 +2185,6 @@ END
 
 			if ($confighash{$cgiparams{'KEY'}}[3] eq 'net'){
 				&General::system("/usr/local/bin/openvpnctrl", "n2n", "start", "$confighash{$cgiparams{'KEY'}}[1]");
-				&writecollectdconf();
 			}
 		} else {
 
@@ -2284,7 +2194,6 @@ END
 			if ($confighash{$cgiparams{'KEY'}}[3] eq 'net'){
 				if ($n2nactive ne '') {
 					&General::system("/usr/local/bin/openvpnctrl", "n2n", "stop", "$confighash{$cgiparams{'KEY'}}[1]");
-					&writecollectdconf();
 				}
 			}
 		}
@@ -2333,9 +2242,6 @@ END
 		print CLIENTCONF "route $remsubnet[0] $remsubnet[1]\n";
 		print CLIENTCONF "# tun Device\n";
 		print CLIENTCONF "dev tun\n";
-		print CLIENTCONF "#Logfile for statistics\n";
-		print CLIENTCONF "status-version 1\n";
-		print CLIENTCONF "status /var/run/openvpn/$cgiparams{'NAME'}-n2n 10\n";
 		print CLIENTCONF "# Port and Protokoll\n";
 		print CLIENTCONF "port $confighash{$cgiparams{'KEY'}}[29]\n";
 
@@ -2410,12 +2316,9 @@ END
 		print CLIENTCONF "# Start as daemon\n";
 		print CLIENTCONF "daemon $confighash{$cgiparams{'KEY'}}[1]n2n\n";
 		print CLIENTCONF "writepid /var/run/$confighash{$cgiparams{'KEY'}}[1]n2n.pid\n";
+		# The importing side replaces this, but older versions use it as it is
 		print CLIENTCONF "# Activate Management Interface and Port\n";
-		if ($confighash{$cgiparams{'KEY'}}[22] eq '') {
-			print CLIENTCONF "management localhost $confighash{$cgiparams{'KEY'}}[29]\n"
-		} else {
-			print CLIENTCONF "management localhost $confighash{$cgiparams{'KEY'}}[22]\n"
-		};
+		print CLIENTCONF "management localhost $confighash{$cgiparams{'KEY'}}[29]\n";
 		print CLIENTCONF "# remsub $confighash{$cgiparams{'KEY'}}[11]\n";
 		if (&iscertlegacy("${General::swroot}/ovpn/certs/$confighash{$cgiparams{'KEY'}}[1]")) {
 			print CLIENTCONF "providers legacy default\n";
@@ -2565,8 +2468,6 @@ END
 		&General::writehasharray("${General::swroot}/ovpn/ccdroute2", \%ccdroute2hash);
 		&writeserverconf;
 
-		# Update collectd configuration and delete all RRD files of the removed connection
-		&writecollectdconf();
 		&General::system("/usr/local/bin/openvpnctrl", "n2n", "delete", "$confighash{$cgiparams{'KEY'}}[1]");
 
 		delete $confighash{$cgiparams{'KEY'}};
@@ -3141,7 +3042,8 @@ END
 	print <<END;
 		<table class='tbl'>
 			<tr>
-				<th>@{[ _('Common Name') ]}</th>
+				<th>@{[ _('Name') ]}</th>
+				<th>@{[ _('Status') ]}</th>
 				<th>@{[ _('Real Address') ]}</th>
 				<th>@{[ _('Country') ]}</th>
 				<th>@{[ _('Virtual Address') ]}</th>
@@ -3153,98 +3055,85 @@ END
 END
 
 	open(FILE, "/usr/local/bin/openvpnctrl rw log |") or die "Unable to open $RW_STATUS: $!";
-	my @current = <FILE>;
+	my %status = &General::parse_openvpn_status(<FILE>);
 	close(FILE);
 
-	my @users = ();
-	my $status;
-	my $uid = 0;
-	my @match = ();
-	my %userlookup = ();
+	# Find the clients and their last activity by their common name
+	my %clients = map { $_->{'Common Name'} => $_ } @{ $status{'clients'} };
+	my %routes  = map { $_->{'Common Name'} => $_ } @{ $status{'routes'} };
 
-	foreach my $line (@current) {
-	    chomp($line);
+	&General::readhasharray("${General::swroot}/ovpn/ovpnconfig", \%confighash);
 
-	    if ($line =~ /^Updated,(.+)/) {
-			@match = split(/^Updated,(.+)/, $line);
-			$status = $match[1];
+	# Show all roadwarriors that we have configured
+	foreach my $key (sort { ncmp($confighash{$a}[1], $confighash{$b}[1]) } keys %confighash) {
+		next unless ($confighash{$key}[3] eq "host");
 
-		} elsif ( $line =~ /^(.+),(.+\:\d+\.\d+\.\d+\.\d+\:\d+),(\d+),(\d+),(.+)/) {
-			@match = split(m/^(.+),(.+\:\d+\.\d+\.\d+\.\d+\:\d+),(\d+),(\d+),(.+)/, $line);
+		my $name   = $confighash{$key}[1];
+		my $client = $clients{ $confighash{$key}[2] };
 
-			# Skip the header
-			next if ($match[1] eq "Common Name");
-
-			$userlookup{$match[2]} = $uid;
-			$users[$uid]{'CommonName'} = $match[1];
-			$users[$uid]{'RealAddress'} = $match[2];
-			$users[$uid]{'BytesReceived'} = &General::format_bytes($match[3]);
-			$users[$uid]{'BytesSent'} = &General::format_bytes($match[4]);
-			$users[$uid]{'Since'} = $match[5];
-
-			my $address = (split ':', $users[$uid]{'RealAddress'})[1];
-			$users[$uid]{'RealAddress'} = $address;
-			$users[$uid]{'Country'} = &Location::Functions::lookup_country_code($address);
-			$uid++;
-
-		} elsif ($line =~ /^(\d+\.\d+\.\d+\.\d+),(.+),(.+\:\d+\.\d+\.\d+\.\d+\:\d+),(.+)/) {
-			@match = split(m/^(\d+\.\d+\.\d+\.\d+),(.+),(.+\:\d+\.\d+\.\d+\.\d+\:\d+),(.+)/, $line);
-
-			# Skip the header
-			next if ($match[1] eq "Virtual Address");
-
-			my $address = $match[3];
-			#find the uid in the lookup table
-			$uid = $userlookup{$address};
-			$users[$uid]{'VirtualAddress'} = $match[1];
-			$users[$uid]{'LastRef'} = $match[4];
+		unless ($client) {
+			print <<END;
+			<tr>
+				<th scope="row">$name</th>
+				<td class="status is-disconnected">@{[ _('DISCONNECTED') ]}</td>
+				<td colspan="7"></td>
+			</tr>
+END
+			next;
 		}
-	}
 
-	foreach my $id (keys @users) {
-		my $user = $users[$id];
+		my $route = $routes{ $client->{'Common Name'} } || {};
 
-		my $flag_icon = &Location::Functions::get_flag_icon($user->{"Country"});
+		# Extract the IP address from [proto:]address:port
+		my ($address) = ($client->{'Real Address'} =~ m/(\d+\.\d+\.\d+\.\d+)/);
+
+		my $country   = &Location::Functions::lookup_country_code($address);
+		my $flag_icon = &Location::Functions::get_flag_icon($country);
+
+		my $sent     = &General::format_bytes($client->{'Bytes Sent'});
+		my $received = &General::format_bytes($client->{'Bytes Received'});
 
 		print <<END;
 			<tr>
-				<th scope="row">
-					$user->{"CommonName"}
-				</th>
+				<th scope="row">$name</th>
+
+				<td class="status is-connected">@{[ _('CONNECTED') ]}</td>
 
 				<td class="text-center">
-					$user->{"RealAddress"}
+					$address
 				</td>
 
 				<td class="text-center">
-					<a href="country.cgi#$user->{"Country"}">
+					<a href="country.cgi#$country">
 						<img src="$flag_icon" border='0' align='absmiddle'
-							alt='$user->{"Country"}' title='$user->{"Country"}' />
+							alt='$country' title='$country' />
 					</a>
 				</td>
 
 				<td class="text-center">
-					$user->{"VirtualAddress"}
+					$client->{'Virtual Address'}
 				</td>
 
 				<td class="text-center">
-					$user->{"Since"}
+					$client->{'Connected Since'}
 				</td>
 
 				<td class="text-right">
-					$user->{"BytesSent"}
+					$sent
 				</td>
 
 				<td class="text-right">
-					$user->{"BytesReceived"}
+					$received
 				</td>
 
 				<td class="text-right">
-					$user->{"LastRef"}
+					$route->{'Last Ref'}
 				</td>
 			</tr>
 END
 	}
+
+	my $status = $status{'updated'};
 
 print <<END;
 	</table>
@@ -3451,13 +3340,22 @@ END
     unless(-d "${General::swroot}/ovpn/n2nconf/"){mkdir "${General::swroot}/ovpn/n2nconf", 0755 or die "Unable to create dir $!";}
     unless(-d "${General::swroot}/ovpn/n2nconf/$n2nname[0]"){mkdir "${General::swroot}/ovpn/n2nconf/$n2nname[0]", 0770 or die "Unable to create dir $!";}
 
-	#Add collectd settings to configfile
-	open(FILE, ">> $tempdir/$uplconffilename") or die 'Unable to open config file.';
-	print FILE "# Logfile\n";
-	print FILE "status-version 1\n";
-	print FILE "status /var/run/openvpn/$n2nname[0]-n2n 10\n";
+	# Read the configuration
+	open(FILE, "< $tempdir/$uplconffilename") or die 'Unable to open config file.';
+	my @lines = <FILE>;
+	close(FILE);
+
+	# Remove any management interface and status file of the exporting side
+	@lines = grep { !/^(?:#.*(?:Management Interface|Logfile)|management|status)\b/ } @lines;
+
+	open(FILE, "> $tempdir/$uplconffilename") or die 'Unable to open config file.';
+	print FILE @lines;
+
+	# Activate the management interface
+	print FILE "# Activate the Management Interface\n";
+	print FILE "management /var/run/openvpn/$n2nname[0]-n2n.sock unix\n";
 	if (&iscertlegacy("${General::swroot}/ovpn/certs/$cgiparams{'n2nname'}")) {
-	    	print CLIENTCONF "providers legacy default\n";
+	    	print FILE "providers legacy default\n";
 	}
 
 	close FILE;
@@ -3494,7 +3392,6 @@ my @n2nremote = split(/ /, (grep { /^remote/ } @firen2nconf)[0]);
 my @n2novpnsuball = split(/ /, (grep { /^ifconfig/ } @firen2nconf)[0]);
 my @n2novpnsub =  split(/\./,$n2novpnsuball[1]);
 my @n2nremsub = split(/ /, (grep { /^route/ } @firen2nconf)[0]);
-my @n2nmgmt =  split(/ /, (grep { /^management/ } @firen2nconf)[0]);
 my @n2nlocalsub  = split(/ /, (grep { /^# remsub/ } @firen2nconf)[0]);
 my @n2ncipher = split(/ /, (grep { /^cipher/ } @firen2nconf)[0]);
 my @n2nauth = split(/ /, (grep { /^auth/ } @firen2nconf)[0]);;
@@ -3508,13 +3405,14 @@ $n2novpnsub[0] =~ s/\n|\r//g;
 $n2novpnsub[1] =~ s/\n|\r//g;
 $n2novpnsub[2] =~ s/\n|\r//g;
 $n2nproto[0] =~ s/\n|\r//g;
+# Strip the address family suffix (udp4, tcp4)
+$n2nproto[0] =~ s/^(udp|tcp)4$/$1/;
 $n2nport[1] =~ s/\n|\r//g;
 $n2ntunmtu[1] =~ s/\n|\r//g;
 $n2nremsub[1] =~ s/\n|\r//g;
 $n2nremsub[2] =~ s/\n|\r//g;
 $n2nlocalsub[2] =~ s/\n|\r//g;
 $n2nfragment[1] =~ s/\n|\r//g;
-$n2nmgmt[2] =~ s/\n|\r//g;
 $n2ncipher[1] =~ s/\n|\r//g;
 $n2nauth[1] =~ s/\n|\r//g;
 chomp ($complzoactive);
@@ -3577,7 +3475,7 @@ foreach my $dkey (keys %confighash) {
 	$confighash{$key}[8] =  $n2nlocalsub[2];
 	$confighash{$key}[10] = $n2nremote[1];
 	$confighash{$key}[11] = "$n2nremsub[1]/$n2nremsub[2]";
-	$confighash{$key}[22] = $n2nmgmt[2];
+	$confighash{$key}[22] = '';
 	$confighash{$key}[23] = $mssfixactive;
 	$confighash{$key}[24] = $n2nfragment[1];
 	$confighash{$key}[25] = 'IPFire n2n Client';
@@ -3626,7 +3524,6 @@ foreach my $dkey (keys %confighash) {
 		<tr><td class='boldbase' nowrap='nowrap'>MSSFIX:</td><td><b>$confighash{$key}[23]</b></td></tr>
 		<tr><td class='boldbase' nowrap='nowrap'>Fragment:</td><td><b>$confighash{$key}[24]</b></td></tr>
 		<tr><td class='boldbase' nowrap='nowrap'>@{[ _('MTU Size:') ]}</td><td><b>$confighash{$key}[31]</b></td></tr>
-		<tr><td class='boldbase' nowrap='nowrap'>Management Port </td><td><b>$confighash{$key}[22]</b></td></tr>
 		<tr><td class='boldbase' nowrap='nowrap'>@{[ _('TLS Channel Protection:') ]}:</td><td><b>$confighash{$key}[39]</b></td></tr>
 		<tr><td class='boldbase' nowrap='nowrap'>@{[ _('Encryption:') ]}</td><td><b>$confighash{$key}[40]</b></td></tr>
 		<tr><td>&nbsp;</td><td>&nbsp;</td></tr>
@@ -3700,7 +3597,6 @@ if ($confighash{$cgiparams{'KEY'}}) {
 		$cgiparams{'LOCAL_SUBNET'}	= $confighash{$cgiparams{'KEY'}}[8];
 		$cgiparams{'REMOTE'}		= $confighash{$cgiparams{'KEY'}}[10];
 		$cgiparams{'REMOTE_SUBNET'} 	= $confighash{$cgiparams{'KEY'}}[11];
-		$cgiparams{'OVPN_MGMT'} 	= $confighash{$cgiparams{'KEY'}}[22];
 		$cgiparams{'MSSFIX'} 		= $confighash{$cgiparams{'KEY'}}[23];
 		$cgiparams{'FRAGMENT'} 		= $confighash{$cgiparams{'KEY'}}[24];
 		$cgiparams{'REMARK'}		= $confighash{$cgiparams{'KEY'}}[25];
@@ -3935,7 +3831,7 @@ if ($cgiparams{'TYPE'} eq 'net') {
 		}
     #Bugfix 10357
     foreach my $key (sort keys %confighash){
-		if ( ($confighash{$key}[22] eq $cgiparams{'DEST_PORT'} && $cgiparams{'NAME'} ne $confighash{$key}[1]) || ($confighash{$key}[29] eq $cgiparams{'DEST_PORT'} && $cgiparams{'NAME'} ne $confighash{$key}[1])){
+		if ($confighash{$key}[29] eq $cgiparams{'DEST_PORT'} && $cgiparams{'NAME'} ne $confighash{$key}[1]) {
 			$errormessage = _('The destination port is already used by another OpenVPN server.');
 			unlink ("${General::swroot}/ovpn/n2nconf/$cgiparams{'NAME'}/$cgiparams{'NAME'}.conf") or die "Removing Configfile fail: $!";
 	    rmdir ("${General::swroot}/ovpn/n2nconf/$cgiparams{'NAME'}") || die "Removing Directory fail: $!";
@@ -4006,16 +3902,6 @@ if ($cgiparams{'TYPE'} eq 'net') {
 		  goto VPNCONF_ERROR;
 		}
 
-	if ($cgiparams{'OVPN_MGMT'} eq '') {
-		$cgiparams{'OVPN_MGMT'} = $cgiparams{'DEST_PORT'};
-		}
-
-	if ($cgiparams{'OVPN_MGMT'} <= 1023) {
-		$errormessage = _('A port number of 1024 or higher is required.');
-		  unlink ("${General::swroot}/ovpn/n2nconf/$cgiparams{'NAME'}/$cgiparams{'NAME'}.conf") or die "Removing Configfile fail: $!";
-	    rmdir ("${General::swroot}/ovpn/n2nconf/$cgiparams{'NAME'}") || die "Removing Directory fail: $!";
-		  goto VPNCONF_ERROR;
-	}
 	#Check if remote subnet is used elsewhere
 	my ($n2nip,$n2nsub)=split("/",$cgiparams{'REMOTE_SUBNET'});
 	$warnmessage=&General::checksubnets('',$n2nip,'ovpn');
@@ -4426,11 +4312,8 @@ if ($cgiparams{'TYPE'} eq 'net') {
 	}
 	$confighash{$key}[8] 		= $cgiparams{'LOCAL_SUBNET'};
 	$confighash{$key}[10] 		= $cgiparams{'REMOTE'};
-	if ($cgiparams{'OVPN_MGMT'} eq '') {
-	$confighash{$key}[22] 		= $confighash{$key}[29];
-	} else {
-	$confighash{$key}[22] 		= $cgiparams{'OVPN_MGMT'};
-	}
+	# The management port is no longer used
+	$confighash{$key}[22] 		= '';
 	$confighash{$key}[23] 		= $cgiparams{'MSSFIX'};
 	$confighash{$key}[24] 		= $cgiparams{'FRAGMENT'};
 	$confighash{$key}[25] 		= $cgiparams{'REMARK'};
@@ -4710,13 +4593,6 @@ END
 			<td>@{[ _('Destination Port:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
 			<td>
 				<input type='TEXT' name='DEST_PORT' value='$cgiparams{'DEST_PORT'}' size='5' />
-			</td>
-		</tr>
-
-		<tr>
-			<td>Management Port (@{[ _('Default:') ]} <span class="base">@{[ _('Destination Port') ]}):</td>
-			<td>
-				<input type='TEXT' name='OVPN_MGMT' VALUE='$cgiparams{'OVPN_MGMT'}'size='5' />
 			</td>
 		</tr>
 	</table>
@@ -5104,12 +4980,12 @@ END
     &General::readhasharray("${General::swroot}/ovpn/caconfig", \%cahash);
     &General::readhasharray("${General::swroot}/ovpn/ovpnconfig", \%confighash);
 
-    my @status = ();
+    my %status = ();
 
     # Only load status when the RW server is enabled
     if ($vpnsettings{'ENABLED'} eq 'on') {
 	open(FILE, "/usr/local/bin/openvpnctrl rw log |");
-	@status = <FILE>;
+	%status = &General::parse_openvpn_status(<FILE>);
 	close(FILE);
     }
 
@@ -5224,7 +5100,7 @@ END
 				<th width='10%'>
 					@{[ _('Status') ]}
 				</th>
-				<th width='5%' colspan='8'>
+				<th width='5%' colspan='9'>
 					@{[ _('Action') ]}
 				</th>
 			</tr>
@@ -5306,31 +5182,13 @@ END
 		# N2N Connections
 		} elsif ($type eq "net") {
 			if (-e "/var/run/${name}n2n.pid") {
-				my $port = $confighash{$key}[22];
-
-				if ($port ne "") {
-					$connstatus = &openvpn_status($confighash{$key}[22]);
-				}
+				$connstatus = &OpenVPN::n2n_status($name);
 			}
 
 		# RW Connections
 	    } elsif ($type eq "host") {
-			my $cn;
-
-			foreach my $line (@status) {
-				chomp($line);
-
-				if ($line =~ /^(.+),(.+\:\d+\.\d+\.\d+\.\d+\:\d+),(\d+),(\d+),(.+)/) {
-					my @match = split(m/^(.+),(.+\:\d+\.\d+\.\d+\.\d+\:\d+),(\d+),(\d+),(.+)/, $line);
-
-					if ($match[1] ne "Common Name") {
-						$cn = $match[1];
-					}
-
-					if ($cn eq "$confighash{$key}[2]") {
-						$connstatus = "CONNECTED";
-					}
-				}
+			if (grep { $_->{'Common Name'} eq $confighash{$key}[2] } @{ $status{'clients'} }) {
+				$connstatus = "CONNECTED";
 			}
 	    }
 
@@ -5423,7 +5281,20 @@ END
 			$gif = 'off.gif';
 		}
 
+		# Link to the graph of this connection
+		my $graph = "";
+
+		if ($type eq "host") {
+			$graph = &Graphs::icon("OpenVPNClientThroughput", $confighash{$key}[2]);
+		} elsif ($type eq "net") {
+			$graph = &Graphs::icon("OpenVPNNetToNetThroughput", $confighash{$key}[1]);
+		}
+
 		print <<END;
+			<td class="text-center">
+				$graph
+			</td>
+
 			<td class="text-center">
 				<form method='post' name='frm${key}d'>
 					<input type='image' name='@{[ _('Enable or Disable') ]}' src='/images/$gif'
