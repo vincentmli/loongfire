@@ -171,7 +171,6 @@ var/ipfire/qos
 #var/ipfire/qos/bin/RRD-func.pl
 #var/ipfire/qos/bin/event-func.pl
 #var/ipfire/qos/bin/makeqosscripts.pl
-#var/ipfire/qos/bin/migrate.pl
 #var/ipfire/qos/bin/parse-func.pl
 #var/ipfire/qos/classes
 #var/ipfire/qos/level7config
