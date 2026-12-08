@@ -8,6 +8,10 @@ if test "${board}" = "ten64"; then
 fi;
 
 if test ${boot_dev} = ""; then
+	setenv boot_dev ${devtype}
+fi;
+
+if test ${boot_dev} = ""; then
 	setenv boot_dev mmc;
 	setenv root_dev /dev/mmcblk0p3;
 fi;
@@ -37,32 +41,29 @@ fi;
 
 # for compatiblity reasons set DTBSUNXI if we run on sunxi
 if test "${board}" = "sunxi"; then
-	setenv fdtfile ${DTBSUNXI};
+	if test ${DTBSUNXI} = ""; then
+		echo ...;
+	else
+		setenv fdtfile ${DTBSUNXI};
+	fi;
 fi;
+
+fatload ${boot_dev} ${boot_part} ${fdt_addr_r} dtb-${KVER}/${fdtfile};
 
 # Check if serial console is enabled
 if test "${SERIAL-CONSOLE}" = "ON"; then
 	if test ${console} = ""; then
 		if test "${board}" = "rpi"; then
 			if test ${cpu} = "armv8"; then
-				if test "${fdtfile}" = "broadcom/bcm2837-rpi-3-b-plus.dtb"; then
+				# Use the UART the device tree routes to the pin header:
+				# serial1 is the mini UART (ttyS1), serial0 the PL011 (ttyAMA0)
+				setenv stdout_path;
+				fdt addr ${fdt_addr_r};
+				fdt get value stdout_path /chosen stdout-path;
+				if test "${stdout_path}" = "serial1:115200n8"; then
 					setenv console ttyS1,115200n8;
 				else
-					if test "${fdtfile}" = "broadcom/bcm2837-rpi-3-b.dtb"; then
-						setenv console ttyS1,115200n8;
-					else
-						setenv console ttyAMA0,115200n8;
-					fi;
-				fi;
-			else
-				if test "${fdtfile}" = "bcm2837-rpi-3-b-plus.dtb"; then
-					setenv console ttyS1,115200n8;
-				else
-					if test "${fdtfile}" = "bcm2837-rpi-3-b.dtb"; then
-						setenv console ttyS1,115200n8;
-					else
-						setenv console ttyAMA0,115200n8;
-					fi;
+					setenv console ttyAMA0,115200n8;
 				fi;
 			fi;
 		else
@@ -76,9 +77,11 @@ else
 	setenv bootargs console=tty1 root=${root_dev} rootwait;
 fi;
 
-setenv fdt_high ffffffff;
+if test ${fdt_high} = ""; then
+	setenv fdt_high ffffffff;
+fi;
+
 fatload ${boot_dev} ${boot_part} ${kernel_addr_r} vmlinuz-${KVER};
-fatload ${boot_dev} ${boot_part} ${fdt_addr_r} dtb-${KVER}/${fdtfile};
 
 if test "${FDTCMDS}" = ""; then
 	echo ;
@@ -95,10 +98,8 @@ else
 	setenv ramdisk_addr -;
 fi;
 
-bootz ${kernel_addr_r} ${ramdisk_addr} ${fdt_addr_r};
 booti ${kernel_addr_r} ${ramdisk_addr} ${fdt_addr_r};
 
-bootz ${kernel_addr_r} - ${fdt_addr_r};
 booti ${kernel_addr_r} - ${fdt_addr_r};
 
 # Recompile with:
