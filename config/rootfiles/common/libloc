@@ -22,7 +22,7 @@ usr/bin/location
 #usr/lib/libloc.la
 #usr/lib/libloc.so
 usr/lib/libloc.so.1
-usr/lib/libloc.so.1.0.3
+usr/lib/libloc.so.1.1.0
 #usr/lib/lua/5.4/location.la
 usr/lib/lua/5.4/location.so
 usr/lib/perl5/site_perl/5.42.2/@ARCH@-linux-thread-multi/Location.pm
@@ -42,6 +42,7 @@ usr/lib/python3.10/site-packages/location/logger.py
 usr/share/bash-completion/completions/location
 #usr/share/locale/de/LC_MESSAGES/libloc.mo
 #usr/share/locale/ka/LC_MESSAGES/libloc.mo
+#usr/share/locale/lo/LC_MESSAGES/libloc.mo
 #usr/share/man/man3/Location.3
 #var/lib/location
 var/lib/location/database.db

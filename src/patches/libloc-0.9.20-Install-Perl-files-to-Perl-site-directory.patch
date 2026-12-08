@@ -1,0 +1,26 @@
+diff -Naur a/libloc-0.9.20/configure.ac b/libloc-0.9.20/configure.ac
+--- libloc-0.9.20.orig/configure.ac	2026-10-26 16:17:12.000000000 +0000
++++ libloc-0.9.20/configure.ac	2026-10-26 17:06:00.072372536 +0000
+@@ -413,8 +413,8 @@
+ AM_CONDITIONAL(ENABLE_PERL, test "$enable_perl" = "yes")
+ AS_IF([test "$enable_perl" = "yes"],
+       [
+-       PERL_MODPATH=$($PERL -MConfig -e 'print $Config{installvendorarch}')
+-       PERL_MANPATH=$($PERL -MConfig -e 'print $Config{installvendorman3dir}')
++       PERL_MODPATH=$($PERL -MConfig -e 'print $Config{installsitearch}')
++       PERL_MANPATH=$($PERL -MConfig -e 'print $Config{installsiteman3dir}')
+        AC_SUBST(PERL_MODPATH)
+        AC_SUBST(PERL_MANPATH)
+        ],
+diff -Naur a/libloc-0.9.20/Makefile.am b/libloc-0.9.20/Makefile.am
+--- libloc-0.9.20.orig/Makefile.am	2026-10-26 16:17:12.000000000 +0000
++++ libloc-0.9.20/Makefile.am	2026-10-26 17:06:00.068372497 +0000
+@@ -324,7 +324,7 @@
+ 	done
+ 
+ 	cd $(builddir)/src/perl && $(PERL) Makefile.PL NO_PACKLIST=1 NO_PERLLOCAL=1 \
+-		INSTALLDIRS=vendor \
++		INSTALLDIRS=site \
+ 		INC="-I$(abs_srcdir)/src" LIBS="-L$(abs_builddir)/src/.libs -lloc"
+ 	cd $(builddir)/src/perl && $(MAKE)
+ 	touch build-perl
