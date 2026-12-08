@@ -24,7 +24,7 @@
 
 include Config
 
-VER        = 7.1
+VER        = 7.3
 
 # https://mirrors.edge.kernel.org/pub/linux/kernel/people/kdave/btrfs-progs/
 
@@ -43,7 +43,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = b72e5a027261953fba7915a1f5242a1804c6d4335c4261391a938e1aca6314c193051a52a8c6e315cd8714fe7763a0b20564c67fc654492e4df6ac42daff04a4
+$(DL_FILE)_BLAKE2 = 726b9ff7d6b5ecd0aec50998016f3fc1f6196d1aa69286b445a01b332b7b3905efd7d9d65ec6bbf7ec8c726f49ba1f6ec5e2097b431a67d9f9064d94b9e00824
 
 install : $(TARGET)
 
