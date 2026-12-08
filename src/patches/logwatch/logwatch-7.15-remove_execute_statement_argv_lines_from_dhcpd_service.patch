@@ -1,0 +1,13 @@
+--- logwatch-7.15/scripts/services/dhcpd.orig	2026-10-20 17:37:26.280004330 +0200
++++ logwatch-7.15/scripts/services/dhcpd	2026-10-22 12:11:47.720231072 +0200
+@@ -259,6 +259,10 @@
+       $data{'Late or spurious Echo Reply for'}{$1}++;
+    } elsif ($line =~ /^ICMP Echo reply while lease ([\da-fA-F\.:]+) valid/) {
+       $data{'Echo reply while lease valid'}{$1}++;
++   } elsif ($line =~ /^execute_statement argv\[\d+\] =/) {
++      # Do nothing
++   } elsif ($line eq 'execute: /usr/sbin/dhcp-lease exit status 512') {
++      # Do nothing
+    } else {
+       $data{'Unknown Entries'}{$line}++;
+    }

@@ -1,0 +1,23 @@
+--- logwatch-7.15/scripts/services/syslogd.orig	2026-10-20 17:37:26.190001574 +0200
++++ logwatch-7.15/scripts/services/syslogd	2026-10-22 12:12:08.963750264 +0200
+@@ -27,7 +27,7 @@
+ my $Detail = $ENV{'LOGWATCH_DETAIL_LEVEL'} || 0;
+ 
+ #Init Counters
+-my $Kills=  my $Starts=     my $Errors=
++my $Kills=  my $Starts=  my $Errors= 
+ 0;
+ 
+ #Init Hashes
+@@ -49,6 +49,11 @@
+    elsif ($ThisLine =~ /^Cannot glue message parts together$/) {
+       $Errors++;
+    }
++   elsif ($ThisLine eq 'Opened inet socket *:514' ||
++	   $ThisLine eq 'Closing inet socket *:514' ||
++	   $ThisLine eq 'Created UNIX socket /dev/log') {
++      # Do nothing
++   }
+    else {
+       # Report any unmatched entries...
+       $OtherList{$ThisLine}++;
