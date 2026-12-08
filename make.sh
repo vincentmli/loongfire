@@ -1807,6 +1807,7 @@ fi
 	lfsmake2 efibootmgr
 	lfsmake2 p11-kit
 	lfsmake2 ca-certificates
+	lfsmake2 libcpuid
 	lfsmake2 fireinfo
 	lfsmake2 libnet
 	lfsmake2 libnl-3
