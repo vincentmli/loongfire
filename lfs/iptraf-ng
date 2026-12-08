@@ -84,7 +84,7 @@ $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
 	@rm -rf $(DIR_APP) && cd $(DIR_SRC) && tar xzf $(DIR_DL)/$(DL_FILE)
 	cd $(DIR_APP) &&  patch -Np1 -i $(DIR_SRC)/src/patches/iptraf-ng_set_path.patch
 
-	cd $(DIR_APP) && make $(MAKETUNING)
+	cd $(DIR_APP) && make $(MAKETUNING) CFLAGS="$(CFLAGS) -W -Werror=format-security" LDFLAGS="$(LDFLAGS)"
 	cd $(DIR_APP) && make install
 
 	# Directory install

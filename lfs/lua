@@ -74,7 +74,7 @@ $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
 	# install lua pkgconfig file
 	install -v -m 644 ${DIR_SRC}/config/lua/lua.pc \
 			/usr/lib/pkgconfig/lua.pc
-	cd $(DIR_APP) && make all $(MAKETUNING)
+	cd $(DIR_APP) && make all $(MAKETUNING) MYCFLAGS="$(CFLAGS)" MYLDFLAGS="$(LDFLAGS)"
 	cd $(DIR_APP) && make INSTALL_TOP=/usr                			\
 			      INSTALL_DATA="cp -d"            			\
 			      INSTALL_MAN=/usr/share/man/man1 			\

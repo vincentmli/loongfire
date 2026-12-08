@@ -74,6 +74,7 @@ $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
 
 	# Change prefix to /usr from default /usr/local
 	cd $(DIR_APP) && sed -i 's?PREFIX="/usr/local"?PREFIX="/usr"?' configure
+	cd $(DIR_APP) && printf '%s\n' 'CFLAGS="$(CFLAGS)"' 'LDFLAGS="$(LDFLAGS)"' > configure.local
 	cd $(DIR_APP) && ./configure
 	cd $(DIR_APP) && make
 	cd $(DIR_APP) && make install

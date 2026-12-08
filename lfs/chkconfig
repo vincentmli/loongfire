@@ -70,7 +70,7 @@ $(subst %,%_BLAKE2,$(objects)) :
 $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
 	@$(PREBUILD)
 	@rm -rf $(DIR_APP) && cd $(DIR_SRC) && tar axf $(DIR_DL)/$(DL_FILE)
-	cd $(DIR_APP) && make alternatives
+	cd $(DIR_APP) && make alternatives RPM_OPT_FLAGS="$(CFLAGS)"
 	cd $(DIR_APP) && install -v -m 755 alternatives /usr/sbin
 	ln -svf alternatives /usr/sbin/update-alternatives
 	-mkdir -pv /etc/alternatives /var/lib/alternatives

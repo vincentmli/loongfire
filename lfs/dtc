@@ -74,7 +74,7 @@ $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
 
 	cd $(DIR_APP) && patch -Np1 -i $(DIR_SRC)/src/patches/dtc/dtc-1.7.1-disable_Werror.patch
 
-	cd $(DIR_APP) && make HOME= $(MAKETUNING)
+	cd $(DIR_APP) && make HOME= $(MAKETUNING) EXTRA_CFLAGS="$(CFLAGS)"
 	cd $(DIR_APP) && make HOME=/usr install
 	@rm -rf $(DIR_APP)
 	@$(POSTBUILD)

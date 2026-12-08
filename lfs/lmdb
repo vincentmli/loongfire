@@ -74,7 +74,7 @@ $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
 	@$(PREBUILD)
 	@rm -rf $(DIR_APP) && cd $(DIR_SRC) && tar axf $(DIR_DL)/$(DL_FILE)
 
-	cd $(DIR_APP)/libraries/liblmdb && make $(MAKETUNING)
+	cd $(DIR_APP)/libraries/liblmdb && make $(MAKETUNING) XCFLAGS="$(CFLAGS)" LDFLAGS="$(LDFLAGS)"
 	cd $(DIR_APP)/libraries/liblmdb && sed -i 's| liblmdb.a||' Makefile
 	cd $(DIR_APP)/libraries/liblmdb && make prefix=/usr install
 
