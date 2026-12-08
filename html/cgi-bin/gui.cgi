@@ -46,15 +46,7 @@ $cgiparams{'ACTION'} = '';
 &General::readhash("${General::swroot}/main/settings",\%mainsettings);
 if ($cgiparams{'ACTION'} eq _('Save'))
 {
-	my $found=0;
-	foreach (@Lang::languages)
-	{
-		my ($lang, $natname, $engname) = @$_;
-		if ($cgiparams{'lang'} eq $lang)
-		{
-			$found=1;
-		}
-	}
+	my $found = grep { $_->[0] eq $cgiparams{'lang'} } @Lang::locales;
 	if ( $found == 0 )
 	{
 		$errormessage="$errormessage<p>@{[ _('Invalid Input') ]}</p>";
@@ -78,7 +70,7 @@ if ($cgiparams{'ACTION'} eq _('Save'))
         }
 
         # write cgi vars to the file.
-	$mainsettings{'LANGUAGE'} = $cgiparams{'lang'};
+	$mainsettings{'LANGUAGE'} = "$cgiparams{'lang'}.UTF-8";
 	$mainsettings{'WINDOWWITHHOSTNAME'} = $cgiparams{'WINDOWWITHHOSTNAME'};
 	$mainsettings{'PPPUPDOWNBEEP'} = $cgiparams{'PPPUPDOWNBEEP'};
 	$mainsettings{'SPEED'} = $cgiparams{'SPEED'};
@@ -175,17 +167,14 @@ print <<END
 END
 ;
 
-# The installer stores the whole locale (e.g. de_DE.utf8)
-my $language = &Lang::FindWebLanguage($mainsettings{'LANGUAGE'});
-unless (grep { $_->[0] eq $language } @Lang::languages) {
-	($language) = split(/_/, $language);
-}
+# Older versions have only stored the language (e.g. de)
+my ($locale) = split(/\./, &Lang::FindLocale($mainsettings{'LANGUAGE'}));
 
-foreach (@Lang::languages)
+foreach (@Lang::locales)
 {
 	my ($lang, $natname, $engname) = @$_;
 	print "<option value='$lang' ";
-	if ($lang eq $language)
+	if ($lang eq $locale)
 	{
 		print " selected='selected'";
 	}
