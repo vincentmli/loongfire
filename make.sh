@@ -2445,7 +2445,7 @@ SYSTEM_MEMORY="$(system_memory)"
 
 # Default settings
 BUILD_ARCH="${HOST_ARCH}"
-CCACHE_CACHE_SIZE="4G"
+CCACHE_CACHE_SIZE="12G"
 
 # Load configuration file
 if [ -f .config ]; then
