@@ -24,7 +24,7 @@
 
 include Config
 
-VER        = 2.7.1
+VER        = 2.7.2
 
 THISAPP    = openldap-$(VER)
 DL_FILE    = $(THISAPP).tgz
@@ -42,7 +42,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = cad365ea14819b4e78c0104c687a3b6c6aa67de2b48a2bdf6a31c0e39a9e5e49f8d0e61e80ee43ba5c84b0a986a4bc683b404b6ac6f391667aec3f16333244ff
+$(DL_FILE)_BLAKE2 = bc06199ffa1d1f0f96d6accafc66aeff1fd2053752443121b740d1a7dc63efa257f0bcf030a60b141ee486fd87ee5a27ba99b753024778e7c127ced49c70dce6
 
 install : $(TARGET)
 
