@@ -6,8 +6,14 @@ usr/lib/python3.10/site-packages/fireinfo/_fireinfo.so
 usr/lib/python3.10/site-packages/fireinfo/bios.py
 usr/lib/python3.10/site-packages/fireinfo/cpu.py
 usr/lib/python3.10/site-packages/fireinfo/device.py
+usr/lib/python3.10/site-packages/fireinfo/firmware.py
 usr/lib/python3.10/site-packages/fireinfo/hypervisor.py
+usr/lib/python3.10/site-packages/fireinfo/ids.py
+usr/lib/python3.10/site-packages/fireinfo/machine.py
 usr/lib/python3.10/site-packages/fireinfo/network.py
+usr/lib/python3.10/site-packages/fireinfo/sendprofile.py
+usr/lib/python3.10/site-packages/fireinfo/storage.py
 usr/lib/python3.10/site-packages/fireinfo/system.py
+usr/lib/python3.10/site-packages/fireinfo/util.py
 #usr/share/doc/fireinfo
 #usr/share/doc/fireinfo/COPYING
