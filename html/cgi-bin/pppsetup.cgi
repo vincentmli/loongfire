@@ -224,9 +224,8 @@ ERROR:
         &General::writehash("${General::swroot}/ppp/settings-$pppsettings{'PROFILE'}",
                 \%pppsettings);
 
-        # make link and write secret file.
+        # make link.
         &updatesettings();
-        &writesecrets();
 
         &General::log("@{[ _('Profile Saved:') ]} $pppsettings{'PROFILENAME'}");
 }
@@ -241,14 +240,12 @@ if ($pppsettings{'ACTION'} eq _('Select'))
         # make link.
         &updatesettings();
 
-        # read in the new params "early" so we can write secrets.
+        # read in the new params "early".
         %pppsettings = ();
         &General::readhash("${General::swroot}/ppp/settings", \%pppsettings);
         $pppsettings{'PROFILE'} = $profile;
         &General::writehash("${General::swroot}/ppp/settings-$pppsettings{'PROFILE'}",
                 \%pppsettings);
-
-        &writesecrets();
 
         &General::log("@{[ _('Profile Made Current:') ]} $pppsettings{'PROFILENAME'}");
 }
@@ -267,7 +264,7 @@ elsif ($pppsettings{'ACTION'} eq _('Delete'))
         # make link.
         &updatesettings();
 
-        # read in the new params "early" so we can write secrets.
+        # read in the new params "early".
         %pppsettings = ();
         &General::readhash("${General::swroot}/ppp/settings", \%pppsettings);
         $pppsettings{'PROFILE'} = $profile;
@@ -1000,18 +997,6 @@ sub updatesettings
 	# Write updatesettings file.
 	open(FILE, ">/${General::swroot}/ppp/updatesettings");
 	close(FILE);
-}
-
-sub writesecrets
-{
-        # write secrets file.
-        open(FILE, ">/${General::swroot}/ppp/secrets") or die "Unable to write secrets file.";
-        flock(FILE, 2);
-        my $username = $pppsettings{'USERNAME'};
-        my $password = $pppsettings{'PASSWORD'};
-        print FILE "'$username' * '$password'\n";
-        chmod 0600, "${General::swroot}/ppp/secrets";
-        close FILE;
 }
 
 sub initprofile
