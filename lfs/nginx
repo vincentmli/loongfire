@@ -25,7 +25,7 @@
 include Config
 
 SUMMARY    = A HTTP server and IMAP/POP3 proxy server
-VER        = 1.31.9
+VER        = 1.31.10
 
 THISAPP    = nginx-$(VER)
 DL_FILE    = $(THISAPP).tar.gz
@@ -33,7 +33,7 @@ DL_FROM    = $(URL_IPFIRE)
 DIR_APP    = $(DIR_SRC)/$(THISAPP)
 TARGET     = $(DIR_INFO)/$(THISAPP)
 PROG	    = nginx
-PAK_VER    = 19
+PAK_VER    = 20
 
 DEPS       =
 
@@ -47,7 +47,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = fc88e5899575b6f82a8427fc0db21a0c9868a52b605cf146b482cb56b997f13f03dfbec23296929679100ec506826cc6e7643119f7737f6b1acc3eada311f4d5
+$(DL_FILE)_BLAKE2 = f32c0bcb12f6441237bfbc8e05509f7f12ffdc59fb3b9c8459d24d083b6f511f85c1f6773986585854ed3ed3444015271a37d9e41d28e8a0e86d8c22c230c630
 
 install : $(TARGET)
 
