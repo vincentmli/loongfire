@@ -74,7 +74,9 @@ function _strip() {
 }
 
 for path in ${paths[@]}; do
-	for file in $(find -H "${path}" -xdev "${excludes[@]}" -type f \( -perm -0100 -or -perm -0010 -or -perm -0001 \) 2>/dev/null); do
+	# Find all executable files and all shared libraries (which are not always executable)
+	for file in $(find -H "${path}" -xdev "${excludes[@]}" -type f \( -perm -0100 -or -perm -0010 -or -perm -0001 \
+			-or -name "*.so" -or -name "*.so.*" \) 2>/dev/null); do
 		_strip "${file}" || exit $?
 	done
 done
