@@ -74,30 +74,6 @@ declare -A VHT_CAPS=(
 	[0x20000000]="[TX-ANTENNA-PATTERN]"
 )
 
-declare -A HE_MAC_CAPS=(
-	# Nothing, yet
-)
-
-declare -A HE_PHY_CAPS=(
-	# SU Beamformer
-	[0x08000000000]="he_su_beamformer=1"
-	# SU Beamformee
-	[0x10000000000]="he_su_beamformee=1"
-	# MU Beamformer
-	[0x20000000000]="he_mu_beamformer=1"
-)
-
-declare -A EHT_MAC_CAPS=(
-	# Nothing, yet
-)
-
-declare -A EHT_PHY_CAPS=(
-	# SU Beamformer
-	[0x0000000000000010]="eht_su_beamformer=1"
-	# SU Beamformee
-	[0x0000000000000020]="eht_su_beamformee=1"
-)
-
 find_interface() {
 	local address="${1}"
 
@@ -121,43 +97,84 @@ write_config() {
 	local flag
 	local ht_flags=0
 	local vht_flags=0
-	local he_mac_flags=0
-	local he_phy_flags=0
-	local eht_mac_flags=0
-	local eht_phy_flags=0
 	local channel_offset
+
+	local ht_caps=()
+	local vht_caps=()
+	local he_caps=()
+	local eht_caps=()
 
 	# Set some default BAND if none is set
 	if [ -z "${CONFIG["BAND"]}" ]; then
 		# Use 2.4 GHz for 802.11g/n and assume 5 GHz for anything else
 		case "${CONFIG["HW_MODE"]}" in
 			gn)
-				BAND="2g"
+				CONFIG["BAND"]="2g"
 				;;
 			*)
-				BAND="5g"
+				CONFIG["BAND"]="5g"
 				;;
 		esac
 	fi
 
 	# Fetch PHY information
+	local section
 	local line
 	while read -r line; do
 		case "${line}" in
-			"EHT MAC Capabilities"*)
-				eht_mac_flags="${line:22:6}"
+			# Forget anything that we have found for a previous band
+			"Band "*)
+				ht_flags=0
+				vht_flags=0
+				he_caps=()
+				eht_caps=()
+				section=
 				;;
-			"EHT PHY Capabilities"*)
-				eht_phy_flags="${line:23:18}"
+
+			# The HE/EHT capabilities are listed for each interface type,
+			# but we are only interested in those for the access point.
+			# iw prints them in a byte order that does not fit into a
+			# shell integer, so we use the decoded names instead.
+			"HE Iftypes: "*|"EHT Iftypes: "*)
+				section=
+
+				if [[ "${line}" =~ [:,]\ AP(,|$) ]]; then
+					section="${line%% *}"
+				fi
 				;;
-			"HE MAC Capabilities"*)
-				he_mac_flags="${line:21:14}"
+
+			"SU Beamformer"|"SU Beamformee"|"MU Beamformer")
+				case "${section}" in
+					HE)
+						case "${line}" in
+							"SU Beamformer")
+								he_caps+=( "he_su_beamformer=1" )
+								;;
+							"SU Beamformee")
+								he_caps+=( "he_su_beamformee=1" )
+								;;
+							"MU Beamformer")
+								he_caps+=( "he_mu_beamformer=1" )
+								;;
+						esac
+						;;
+
+					EHT)
+						case "${line}" in
+							"SU Beamformer")
+								eht_caps+=( "eht_su_beamformer=1" )
+								;;
+							"SU Beamformee")
+								eht_caps+=( "eht_su_beamformee=1" )
+								;;
+						esac
+						;;
+				esac
 				;;
-			"HE PHY Capabilities"*)
-				he_phy_flags="${line:22:24}"
-				;;
+
 			"VHT Capabilities"*)
 				vht_flags="${line:18:10}"
+				section=
 				;;
 			"Capabilities: "*)
 				ht_flags="${line:14}"
@@ -183,11 +200,6 @@ write_config() {
 				;;
 		esac
 	done <<<"$(iw phy "${phy}" info)"
-
-	local ht_caps=()
-	local vht_caps=()
-	local he_caps=()
-	local eht_caps=()
 
 	# Clear [HT40+][HT40-]
 	ht_flags="$(( ht_flags & ~0x0002 ))"
@@ -249,7 +261,7 @@ write_config() {
 	esac
 
 	# RX Spacial Streams
-	case "$(( (${vht_flags} >> 8) & 0x03 ))" in
+	case "$(( (${vht_flags} >> 8) & 0x07 ))" in
 		1)
 			vht_caps+=( "[RX-STBC-1]" )
 			;;
@@ -264,34 +276,39 @@ write_config() {
 			;;
 	esac
 
-	# Compressed Steering
-	case "$(( ((${vht_flags} >> 13) & 0x03) + 1 ))" in
+	# Compressed Steering (hostapd cannot advertise more than four antennas)
+	case "$(( ((${vht_flags} >> 13) & 0x07) + 1 ))" in
+		1)
+			;;
 		2)
 			vht_caps+=( "[BF-ANTENNA-2]" )
 			;;
 		3)
 			vht_caps+=( "[BF-ANTENNA-3]" )
 			;;
-		4)
+		*)
 			vht_caps+=( "[BF-ANTENNA-4]" )
 			;;
 	esac
 
-	# Sounding Dimension
-	case "$(( ((${vht_flags} >> 16) & 0x03) + 1 ))" in
+	# Sounding Dimension (hostapd cannot advertise more than four)
+	case "$(( ((${vht_flags} >> 16) & 0x07) + 1 ))" in
+		1)
+			;;
 		2)
 			vht_caps+=( "[SOUNDING-DIMENSION-2]" )
 			;;
 		3)
 			vht_caps+=( "[SOUNDING-DIMENSION-3]" )
 			;;
-		4)
+		*)
 			vht_caps+=( "[SOUNDING-DIMENSION-4]" )
 			;;
 	esac
 
-	local exponent="$(( (${vht_flags} >> 23) & 0x03 ))"
-	if [ "${exponent}" -ge 0 ] && [ "${exponent}" -le 7 ]; then
+	# Max A-MPDU Length Exponent
+	local exponent="$(( (${vht_flags} >> 23) & 0x07 ))"
+	if [ "${exponent}" -gt 0 ]; then
 		vht_caps+=( "[MAX-A-MPDU-LEN-EXP${exponent}]" )
 	fi
 
@@ -305,22 +322,8 @@ write_config() {
 			;;
 	esac
 
-	# HE PHY Capabilities
-	for flag in ${!HE_PHY_CAPS[@]}; do
-		if (( ${he_phy_flags} & ${flag} )); then
-			he_caps+=( "${HE_PHY_CAPS[${flag}]}" )
-		fi
-	done
-
-	# EHT PHY Capabilities
-	for flag in ${!EHT_PHY_CAPS[@]}; do
-		if (( ${eht_phy_flags} & ${flag} )); then
-			eht_caps+=( "${EHT_PHY_CAPS[${flag}]}" )
-		fi
-	done
-
-	# Set the channel to zero if not set
-	if [ -z "${CONFIG["CHANNEL"]}" ]; then
+	# Set the channel to zero if not set (or invalid)
+	if ! [[ "${CONFIG["CHANNEL"]}" =~ ^[0-9]+$ ]]; then
 		CONFIG["CHANNEL"]=0
 	fi
 
@@ -646,8 +649,8 @@ write_config() {
 		fi
 
 		# The antenna patterns don't change
-		he_6ghz_rx_ant_pat=1
-		he_6ghz_tx_ant_pat=1
+		echo "he_6ghz_rx_ant_pat=1"
+		echo "he_6ghz_tx_ant_pat=1"
 	fi
 
 	# Enable 802.11ac?
@@ -717,6 +720,25 @@ write_config() {
 		echo "noscan=0"
 	fi
 
+	# WPA1 is no longer supported, fall back to WPA2
+	case "${CONFIG["ENC"]}" in
+		wpa1|wpa1+2)
+			CONFIG["ENC"]="wpa2"
+			;;
+	esac
+
+	# WPA3 and OWE require Management Frame Protection
+	case "${CONFIG["ENC"]}" in
+		wpa3|owe)
+			CONFIG["IEEE80211W"]="on"
+			;;
+		wpa2+3)
+			if [ "${CONFIG["IEEE80211W"]}" != "on" ]; then
+				CONFIG["IEEE80211W"]="optional"
+			fi
+			;;
+	esac
+
 	# Management Frame Protection (802.11w)
 	case "${CONFIG["IEEE80211W"]}" in
 		on)
@@ -745,36 +767,37 @@ write_config() {
 
 	# Encryption
 	case "${CONFIG["ENC"]}" in
+		owe)
+			echo "wpa=2"
+			echo "wpa_key_mgmt=OWE"
+			echo "rsn_pairwise=CCMP"
+			;;
 		wpa3)
 			echo "wpa=2"
 			echo "wpa_passphrase=${CONFIG["PWD"]}"
 			echo "wpa_key_mgmt=SAE"
 			echo "rsn_pairwise=CCMP"
+
+			# Support both, Hash-to-Element and Hunting-and-Pecking
+			echo "sae_pwe=2"
 			;;
 		wpa2+3)
 			echo "wpa=2"
 			echo "wpa_passphrase=${CONFIG["PWD"]}"
 			echo "wpa_key_mgmt=WPA-PSK WPA-PSK-SHA256 SAE"
 			echo "rsn_pairwise=CCMP"
+
+			# Support both, Hash-to-Element and Hunting-and-Pecking
+			echo "sae_pwe=2"
+
+			# Require MFP for WPA3 clients, even if it is optional for WPA2
+			echo "sae_require_mfp=1"
 			;;
 		wpa2)
 			echo "wpa=2"
 			echo "wpa_passphrase=${CONFIG["PWD"]}"
 			echo "wpa_key_mgmt=WPA-PSK WPA-PSK-SHA256"
 			echo "rsn_pairwise=CCMP"
-			;;
-		wpa1+2)
-			echo "wpa=3"
-			echo "wpa_passphrase=${CONFIG["PWD"]}"
-			echo "wpa_key_mgmt=WPA-PSK WPA-PSK-SHA256"
-			echo "wpa_pairwise=TKIP"
-			echo "rsn_pairwise=CCMP"
-			;;
-		wpa1)
-			echo "wpa=1"
-			echo "wpa_passphrase=${CONFIG["PWD"]}"
-			echo "wpa_key_mgmt=WPA-PSK WPA-PSK-SHA256"
-			echo "wpa_pairwise=TKIP"
 			;;
 	esac
 
@@ -793,8 +816,8 @@ write_config() {
 	# Extended Key ID support for Individually Addressed frames
 	echo "extended_key_id=1"
 
-	# Fully enable Optimized Connectivity Experience
-	echo "oce=7"
+	# Enable Optimized Connectivity Experience in AP mode
+	echo "oce=4"
 
 	# Enable 802.11u Interworking Support
 	echo "interworking=1"
@@ -856,6 +879,13 @@ case "${1}" in
 
 		boot_mesg "Starting hostapd... "
 		loadproc "${args[@]}"
+
+		# Limit the transmit power (the regulatory limit always applies)
+		if [[ "${CONFIG["TXPOWER"]}" =~ ^[0-9]+$ ]]; then
+			iw dev "${interface}" set txpower limit "$(( CONFIG["TXPOWER"] * 100 ))" &>/dev/null
+		else
+			iw dev "${interface}" set txpower auto &>/dev/null
+		fi
 		;;
 
 	stop)
