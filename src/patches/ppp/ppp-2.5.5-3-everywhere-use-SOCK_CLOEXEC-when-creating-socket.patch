@@ -1,6 +1,6 @@
 diff -Naur pppd.orig/plugins/pppoatm/pppoatm.c pppd/plugins/pppoatm/pppoatm.c
---- pppd.orig/plugins/pppoatm/pppoatm.c	2023-03-25 05:38:30.000000000 +0100
-+++ pppd/plugins/pppoatm/pppoatm.c	2023-06-30 13:21:33.397378347 +0200
+--- pppd.orig/plugins/pppoatm/pppoatm.c	2026-10-31 00:02:07.000000000 +0100
++++ pppd/plugins/pppoatm/pppoatm.c	2026-11-12 12:29:52.914103725 +0100
 @@ -146,7 +146,7 @@
  
  	if (!device_got_set)
@@ -11,11 +11,11 @@ diff -Naur pppd.orig/plugins/pppoatm/pppoatm.c pppd/plugins/pppoatm/pppoatm.c
  		fatal("failed to create socket: %m");
  	memset(&qos, 0, sizeof qos);
 diff -Naur pppd.orig/plugins/pppoe/if.c pppd/plugins/pppoe/if.c
---- pppd.orig/plugins/pppoe/if.c	2022-12-30 02:12:39.000000000 +0100
-+++ pppd/plugins/pppoe/if.c	2023-06-30 13:24:11.372183452 +0200
-@@ -116,7 +116,7 @@
-     stype = SOCK_PACKET;
- #endif
+--- pppd.orig/plugins/pppoe/if.c	2026-10-31 00:02:07.000000000 +0100
++++ pppd/plugins/pppoe/if.c	2026-11-12 12:30:40.688340967 +0100
+@@ -121,7 +121,7 @@
+ 	return -1;
+     }
  
 -    if ((fd = socket(domain, stype, htons(type))) < 0) {
 +    if ((fd = socket(domain, stype | SOCK_CLOEXEC, htons(type))) < 0) {
@@ -23,9 +23,9 @@ diff -Naur pppd.orig/plugins/pppoe/if.c pppd/plugins/pppoe/if.c
  	if (errno == EPERM) {
  	    fatal("Cannot create raw socket -- pppoe must be run as root.");
 diff -Naur pppd.orig/plugins/pppoe/plugin.c pppd/plugins/pppoe/plugin.c
---- pppd.orig/plugins/pppoe/plugin.c	2023-03-25 05:38:30.000000000 +0100
-+++ pppd/plugins/pppoe/plugin.c	2023-06-30 13:25:58.798782323 +0200
-@@ -155,7 +155,7 @@
+--- pppd.orig/plugins/pppoe/plugin.c	2026-10-31 00:02:07.000000000 +0100
++++ pppd/plugins/pppoe/plugin.c	2026-11-12 12:32:19.848885925 +0100
+@@ -150,7 +150,7 @@
      /* server equipment).                                                  */
      /* Opening this socket just before waitForPADS in the discovery()      */
      /* function would be more appropriate, but it would mess-up the code   */
@@ -34,7 +34,7 @@ diff -Naur pppd.orig/plugins/pppoe/plugin.c pppd/plugins/pppoe/plugin.c
      if (conn->sessionSocket < 0) {
  	error("Failed to create PPPoE socket: %m");
  	return -1;
-@@ -166,7 +166,7 @@
+@@ -161,7 +161,7 @@
      lcp_wantoptions[0].mru = conn->mru = conn->storedmru;
  
      /* Update maximum MRU */
@@ -43,7 +43,7 @@ diff -Naur pppd.orig/plugins/pppoe/plugin.c pppd/plugins/pppoe/plugin.c
      if (s < 0) {
  	error("Can't get MTU for %s: %m", conn->ifName);
  	goto errout;
-@@ -364,7 +364,7 @@
+@@ -366,7 +366,7 @@
      }
  
      /* Open a socket */
@@ -53,9 +53,9 @@ diff -Naur pppd.orig/plugins/pppoe/plugin.c pppd/plugins/pppoe/plugin.c
      }
  
 diff -Naur pppd.orig/plugins/pppol2tp/openl2tp.c pppd/plugins/pppol2tp/openl2tp.c
---- pppd.orig/plugins/pppol2tp/openl2tp.c	2023-03-10 02:50:41.000000000 +0100
-+++ pppd/plugins/pppol2tp/openl2tp.c	2023-06-30 13:22:30.055768865 +0200
-@@ -93,7 +93,7 @@
+--- pppd.orig/plugins/pppol2tp/openl2tp.c	2026-10-31 00:02:07.000000000 +0100
++++ pppd/plugins/pppol2tp/openl2tp.c	2026-11-12 12:32:57.130835623 +0100
+@@ -92,7 +92,7 @@
  	int result;
  
  	if (openl2tp_fd < 0) {
@@ -65,9 +65,9 @@ diff -Naur pppd.orig/plugins/pppol2tp/openl2tp.c pppd/plugins/pppol2tp/openl2tp.
  			error("openl2tp connection create: %m");
  			return -ENOTCONN;
 diff -Naur pppd.orig/plugins/pppol2tp/pppol2tp.c pppd/plugins/pppol2tp/pppol2tp.c
---- pppd.orig/plugins/pppol2tp/pppol2tp.c	2022-12-30 02:12:39.000000000 +0100
-+++ pppd/plugins/pppol2tp/pppol2tp.c	2023-06-30 13:23:13.493756755 +0200
-@@ -220,7 +220,7 @@
+--- pppd.orig/plugins/pppol2tp/pppol2tp.c	2026-10-31 00:02:07.000000000 +0100
++++ pppd/plugins/pppol2tp/pppol2tp.c	2026-11-12 12:33:36.408832408 +0100
+@@ -221,7 +221,7 @@
  		struct ifreq ifr;
  		int fd;
  
@@ -77,9 +77,9 @@ diff -Naur pppd.orig/plugins/pppol2tp/pppol2tp.c pppd/plugins/pppol2tp/pppol2tp.
  			memset (&ifr, '\0', sizeof (ifr));
  			ppp_get_ifname(ifr.ifr_name, sizeof(ifr.ifr_name));
 diff -Naur pppd.orig/sys-linux.c pppd/sys-linux.c
---- pppd.orig/sys-linux.c	2023-06-30 13:11:25.715511251 +0200
-+++ pppd/sys-linux.c	2023-06-30 13:32:50.021272249 +0200
-@@ -499,12 +499,12 @@
+--- pppd.orig/sys-linux.c	2026-10-31 00:02:07.000000000 +0100
++++ pppd/sys-linux.c	2026-11-12 12:36:15.477835260 +0100
+@@ -483,12 +483,12 @@
  void sys_init(void)
  {
      /* Get an internet socket for doing socket ioctls. */
@@ -94,7 +94,7 @@ diff -Naur pppd.orig/sys-linux.c pppd/sys-linux.c
      if (sock6_fd < 0)
  	sock6_fd = -errno;	/* save errno for later */
  #endif
-@@ -2675,7 +2675,7 @@
+@@ -2671,7 +2671,7 @@
  	struct ifreq ifreq;
  	int ret, sock_fd;
  
@@ -103,7 +103,7 @@ diff -Naur pppd.orig/sys-linux.c pppd/sys-linux.c
  	if (sock_fd < 0)
  		return -1;
  	memset(&ifreq.ifr_hwaddr, 0, sizeof(struct sockaddr));
-@@ -2698,7 +2698,7 @@
+@@ -2694,7 +2694,7 @@
  	struct ifreq ifreq;
  	int ret, sock_fd;
  
@@ -112,7 +112,7 @@ diff -Naur pppd.orig/sys-linux.c pppd/sys-linux.c
  	if (sock_fd < 0)
  		return -1;
  
-@@ -2915,7 +2915,7 @@
+@@ -2942,7 +2942,7 @@
  /*
   * Open a socket for doing the ioctl operations.
   */
@@ -122,9 +122,9 @@ diff -Naur pppd.orig/sys-linux.c pppd/sys-linux.c
  	return 0;
  
 diff -Naur pppd.orig/tty.c pppd/tty.c
---- pppd.orig/tty.c	2023-06-30 13:14:06.450418113 +0200
-+++ pppd/tty.c	2023-06-30 13:33:31.285858278 +0200
-@@ -942,7 +942,7 @@
+--- pppd.orig/tty.c	2026-10-31 00:02:07.000000000 +0100
++++ pppd/tty.c	2026-11-12 12:36:47.785642537 +0100
+@@ -938,7 +938,7 @@
      *sep = ':';
  
      /* get a socket and connect it to the other end */

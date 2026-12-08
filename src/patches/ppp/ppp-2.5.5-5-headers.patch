@@ -1,7 +1,7 @@
 diff -Naur pppd.orig/plugins/pppoe/plugin.c pppd/plugins/pppoe/plugin.c
---- pppd.orig/plugins/pppoe/plugin.c	2023-06-30 13:25:58.798782323 +0200
-+++ pppd/plugins/pppoe/plugin.c	2023-06-30 13:50:23.150026201 +0200
-@@ -46,6 +46,8 @@
+--- pppd.orig/plugins/pppoe/plugin.c	2026-10-31 00:02:07.000000000 +0100
++++ pppd/plugins/pppoe/plugin.c	2026-11-12 12:42:29.523097123 +0100
+@@ -43,6 +43,8 @@
  #include <signal.h>
  #include <net/if_arp.h>
  #include <linux/ppp_defs.h>
