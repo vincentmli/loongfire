@@ -25,7 +25,9 @@
 
 include Config
 
-VER        = 1.52.0
+VER        = 1.53.0
+
+#          https://dist.libuv.org/dist/
 
 THISAPP    = libuv-v$(VER)
 DL_FILE    = $(THISAPP).tar.gz
@@ -42,7 +44,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = e43b3f9cc40c3da0a30336906b3a43285ec7129f826d9be0835ebb984a312fcd21a8b45a1fc678da59f4a2aa0f4fd9c9a2513374758ce317a326d2c7f9a9b62a
+$(DL_FILE)_BLAKE2 = 91f07e6c6c66e59234e2fc40d13a553d047f3548c650b182cbd045650f3fa4e764727b0db4491640e338522dbd42ee146e3d1fd444aa6d8bdad751e0ba007092
 
 install : $(TARGET)
 
