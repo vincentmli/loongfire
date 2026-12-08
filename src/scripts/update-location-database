@@ -40,8 +40,23 @@ if [[ $UPSTREAM_PROXY ]]; then
 	export HTTPS_PROXY="$PROXYSETTINGS"
 fi
 
+# Returns the version of the database that we have (which is when it has
+# been created), or nothing if there is no database.
+database_version() {
+	/usr/bin/location version 2>/dev/null
+}
+
+# Remember which database we have
+OLD_VERSION="$(database_version)"
+
 # Get the latest location database from server.
 if /usr/bin/location update --cron=$UPDATE_INTERVAL; then
+	# The update is successful if there was nothing to do, so there
+	# is no need to reload anything if we still have the same database.
+	if [ "$(database_version)" = "${OLD_VERSION}" ]; then
+		exit 0
+	fi
+
 	# Call location and export all countries in an ipset compatible format.
 	if /usr/bin/location export --directory=/var/lib/location/ipset --family=ipv4 --format=ipset; then
 
