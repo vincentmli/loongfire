@@ -175,9 +175,12 @@ $(TARGET) :
 	    -e "s+VERSION+$(VERSION)+g" \
 	    $(CONFIG_ROOT)/general-functions.pl
 
-	# Compile the translations
+	# Compile the translations, but skip those without any translated strings
 	for i in $(DIR_SRC)/po/*.po; do \
 		lang="$$(basename $${i} .po)"; \
+		msgfmt --check-format -o /dev/null $${i} || exit 1; \
+		translated="$$(msgfmt --statistics -o /dev/null $${i} 2>&1 | sed -n 's/^\([0-9]*\) translated.*/\1/p')"; \
+		[ "$${translated:-0}" -gt 0 ] || continue; \
 		mkdir -p /usr/share/locale/$${lang}/LC_MESSAGES; \
 		msgfmt --check-format -o /usr/share/locale/$${lang}/LC_MESSAGES/ipfire.mo $${i} || exit 1; \
 	done

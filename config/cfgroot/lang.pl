@@ -44,18 +44,34 @@ $Lang::localedir = "/usr/share/locale";
 # always running in this one. The language is selected with $LANGUAGE.
 $Lang::locale = "en_US.UTF-8";
 
-# All languages that the web user interface has been translated to
-@Lang::languages = (
-	# Code, native name, English name
-	[ "de", "Deutsch", "German" ],
-	[ "en", "English", "English" ],
-	[ "es", "Español", "Spanish" ],
-	[ "fr", "Français", "French" ],
-	[ "it", "Italiano", "Italian" ],
-	[ "nl", "Nederlands", "Dutch" ],
-	[ "pl", "Polski", "Polish" ],
-	[ "ru", "Русский", "Russian" ],
-	[ "tr", "Türkçe", "Turkish" ],
+# The locales that can be selected. The language selects the translation, which
+# is the same for all regions, and the region selects the units (e.g. °C or °F).
+@Lang::locales = (
+	# Locale, native name, English name
+	[ "cs_CZ", "Čeština", "Czech" ],
+	[ "de_DE", "Deutsch, Deutschland", "German, Germany" ],
+	[ "de_AT", "Deutsch, Österreich", "German, Austria" ],
+	[ "de_CH", "Deutsch, Schweiz", "German, Switzerland" ],
+	[ "en_AU", "English, Australia", "English, Australia" ],
+	[ "en_CA", "English, Canada", "English, Canada" ],
+	[ "en_IE", "English, Ireland", "English, Ireland" ],
+	[ "en_NZ", "English, New Zealand", "English, New Zealand" ],
+	[ "en_GB", "English, United Kingdom", "English, United Kingdom" ],
+	[ "en_US", "English, United States", "English, United States" ],
+	[ "es_AR", "Español, Argentina", "Spanish, Argentina" ],
+	[ "es_ES", "Español, España", "Spanish, Spain" ],
+	[ "es_MX", "Español, México", "Spanish, Mexico" ],
+	[ "fr_BE", "Français, Belgique", "French, Belgium" ],
+	[ "fr_CA", "Français, Canada", "French, Canada" ],
+	[ "fr_FR", "Français, France", "French, France" ],
+	[ "fr_CH", "Français, Suisse", "French, Switzerland" ],
+	[ "it_IT", "Italiano, Italia", "Italian, Italy" ],
+	[ "it_CH", "Italiano, Svizzera", "Italian, Switzerland" ],
+	[ "nl_BE", "Nederlands, België", "Dutch, Belgium" ],
+	[ "nl_NL", "Nederlands, Nederland", "Dutch, Netherlands" ],
+	[ "pl_PL", "Polski", "Polish" ],
+	[ "ru_RU", "Русский", "Russian" ],
+	[ "tr_TR", "Türkçe", "Turkish" ],
 	[ "zh_CN", "简体中文", "Simplified Chinese" ],
 	[ "zh_TW", "繁體中文", "Traditional Chinese" ],
 );
@@ -65,6 +81,21 @@ $Lang::locale = "en_US.UTF-8";
 my %locales = (
 	"tw" => "zh_TW",
 	"zh" => "zh_CN",
+);
+
+# Older versions have only stored the language. This is the region that we
+# assume for them. English is British so that only Americans get Fahrenheit.
+my %regions = (
+	"cs" => "cs_CZ",
+	"de" => "de_DE",
+	"en" => "en_GB",
+	"es" => "es_ES",
+	"fr" => "fr_FR",
+	"it" => "it_IT",
+	"nl" => "nl_NL",
+	"pl" => "pl_PL",
+	"ru" => "ru_RU",
+	"tr" => "tr_TR",
 );
 
 ### Initialize language
@@ -152,6 +183,23 @@ sub FindWebLanguage() {
 	}
 
 	return undef;
+}
+
+#
+# Returns the locale (e.g. "de_DE.UTF-8") of the language setting for other
+# programs, even if only a language (e.g. "de") has been stored.
+#
+sub FindLocale($) {
+	my $setting = shift // "";
+
+	my $locale = &FindWebLanguage($setting);
+	return "C" unless ($locale);
+
+	# Assume a region if there is none
+	$locale = $regions{$locale} if (exists $regions{$locale});
+
+	# Without an encoding, some locales would be using Latin-1
+	return "${locale}.UTF-8";
 }
 
 sub DetectBrowserLanguages() {
