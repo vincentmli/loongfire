@@ -24,7 +24,7 @@
 
 include Config
 
-VER        = 2.56.0
+VER        = 2.56.1
 SUMMARY    = Fast, scalable, distributed revision control system
 
 THISAPP    = git-$(VER)
@@ -33,7 +33,7 @@ DL_FROM    = $(URL_IPFIRE)
 DIR_APP    = $(DIR_SRC)/$(THISAPP)
 TARGET     = $(DIR_INFO)/$(THISAPP)
 PROG       = git
-PAK_VER    = 44
+PAK_VER    = 45
 
 DEPS       = perl-Authen-SASL perl-Net-SMTP-SSL
 
@@ -47,7 +47,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = 578a2e503a085acd1a98d6623b6294916397979a6089f3ccb063dfa39a4f0a8349bb3f4f8ce6de508ef0e1b53c259e33c791a495b090e54d62d213ccd28f62b4
+$(DL_FILE)_BLAKE2 = 21ebca20f19268b9a17ab28e855dbc5d6fd46d41203139a3c800ae8e0ea594e8e21d6f5ea4220e1cac0de6d893202a6c4217e226100787402c066015de9f9bc7
 
 install : $(TARGET)
 
