@@ -26,15 +26,15 @@ include Config
 
 SUMMARY    = A Network Benchmarking Tool
 
-VER        = 0.2.0
+VER        = 0.4.0
 
 THISAPP    = fireperf-$(VER)
-DL_FILE    = $(THISAPP).tar.gz
+DL_FILE    = $(THISAPP).tar.xz
 DL_FROM    = $(URL_IPFIRE)
 DIR_APP    = $(DIR_SRC)/$(THISAPP)
 TARGET     = $(DIR_INFO)/$(THISAPP)
 PROG       = fireperf
-PAK_VER    = 3
+PAK_VER    = 5
 
 DEPS       =
 
@@ -48,7 +48,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE)                    = https://source.ipfire.org/releases/fireperf/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = 0ff72d810e97d0f553f2fc43d4fb4b5af275e156599ac0b982651b584859cbe394a8168e2d0436329053ee0e406ef764d054d1433999cf3d5194d66a656d274e
+$(DL_FILE)_BLAKE2 = 656110e655504b6db493f72c9df2bb81208829abe3369c4558b13c50218bdeb16f614ff1e776f0385fb4a39e955e67f2a52eec71bf9899ba98b570cc5b1e841b
 
 install : $(TARGET)
 
@@ -81,11 +81,11 @@ $(subst %,%_BLAKE2,$(objects)) :
 $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
 	@$(PREBUILD)
 	@rm -rf $(DIR_APP) && cd $(DIR_SRC) && tar xvf $(DIR_DL)/$(DL_FILE)
-	cd $(DIR_APP) && patch -Np1 -i $(DIR_SRC)/src/patches/fireperf-0.2.0_gettext-0.25_fix.patch
-	cd $(DIR_APP) && ./autogen.sh
 	cd $(DIR_APP) && ./configure \
 				--prefix=/usr \
-				--disable-man-pages
+				--disable-man-pages \
+				--without-systemd \
+				--with-uring
 	cd $(DIR_APP) && make $(MAKETUNING)
 	cd $(DIR_APP) && make install
 	@rm -rf $(DIR_APP)
