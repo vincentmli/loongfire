@@ -8,6 +8,7 @@
 usr/lib/libfl.so.2
 usr/lib/libfl.so.2.0.0
 #usr/lib/libl.a
+#usr/lib/pkgconfig/libfl.pc
 #usr/share/doc/flex
 #usr/share/doc/flex/AUTHORS
 #usr/share/doc/flex/COPYING
