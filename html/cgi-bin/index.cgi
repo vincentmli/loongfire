@@ -20,7 +20,6 @@
 ###############################################################################
 
 use strict;
-use Net::Telnet;
 use Sort::Naturally;
 
 # enable only the following on debugging purpose
@@ -31,6 +30,7 @@ require '/var/ipfire/general-functions.pl';
 require "${General::swroot}/lang.pl";
 require "${General::swroot}/header.pl";
 require "${General::swroot}/wireguard-functions.pl";
+require "${General::swroot}/ovpn-functions.pl";
 require "/opt/pakfire/lib/functions.pl";
 
 my %cgiparams=();
@@ -62,6 +62,25 @@ $pppsettings{'PROFILENAME'} = 'None';
 &General::readhash("${General::swroot}/proxy/advanced/settings", \%proxysettings);
 &General::readhash("${General::swroot}/vpn/settings", \%vpnsettings);
 
+# Returns the names of all enabled IPsec connections that use IKEv1
+sub ikev1_connections() {
+	my @names = ();
+
+	# There is nothing to warn about if IPsec is disabled
+	return @names unless ($vpnsettings{'ENABLED'} eq 'on' || $vpnsettings{'ENABLED_BLUE'} eq 'on');
+
+	foreach my $key (sort { ncmp($vpnconfig{$a}[1], $vpnconfig{$b}[1]) } keys %vpnconfig) {
+		next unless ($vpnconfig{$key}[0] eq 'on');
+
+		# Connections without an IKE version default to IKEv1
+		next if ($vpnconfig{$key}[29] eq 'ikev2');
+
+		push(@names, $vpnconfig{$key}[1]);
+	}
+
+	return @names;
+}
+
 my %color = ();
 my %mainsettings = ();
 &General::readhash("${General::swroot}/main/settings", \%mainsettings);
@@ -89,22 +108,13 @@ if ($cgiparams{'ACTION'} eq _('Connect With Profile'))
 		"${General::swroot}/ppp/settings");
 	open (TMP, ">${General::swroot}/ppp/updatesettings");
 	close TMP;
-	# read in the new params "early" so we can write secrets.
+	# read in the new params "early".
 	%cgiparams = ();
 	&General::readhash("${General::swroot}/ppp/settings", \%cgiparams);
 	$cgiparams{'PROFILE'} = $profile;
 	$cgiparams{'BACKUPPROFILE'} = $profile;
 	&General::writehash("${General::swroot}/ppp/settings-$cgiparams{'PROFILE'}",
 		\%cgiparams);
-
-	# write secrets file.
-	open(FILE, ">/${General::swroot}/ppp/secrets") or die "Unable to write secrets file.";
-	flock(FILE, 2);
-	my $username = $cgiparams{'USERNAME'};
-	my $password = $cgiparams{'PASSWORD'};
-	print FILE "'$username' * '$password'\n";
-	chmod 0600, "${General::swroot}/ppp/secrets";
-	close FILE;
 
 	&General::log("@{[ _('Profile Made Current:') ]} $tempcgiparams{'PROFILENAME'}");
 	$cgiparams{'ACTION'} = _('Connect');
@@ -138,6 +148,17 @@ my $dialButtonDisabled = "disabled='disabled'";
 
 &Header::openpage(_('Main Page'), 1, $refresh);
 &Header::openbigbox('', 'center');
+
+# Warn about IPsec connections that still use IKEv1 which will be removed from strongSwan
+&General::readhasharray("${General::swroot}/vpn/config", \%vpnconfig);
+my @ikev1 = &ikev1_connections();
+if (@ikev1) {
+	&Header::warningbox(sprintf(
+		_('Support for IKEv1 will be removed from strongSwan in a future release. Please migrate the following IPsec connections to IKEv2: %s'),
+		join(", ", map { &Header::escape($_) } @ikev1)
+	));
+}
+
 if (open(IPADDR,"${General::swroot}/red/local-ipaddress")) {
 	    $ipaddr = <IPADDR>;
 	    close IPADDR;
@@ -391,7 +412,6 @@ print"</table>";
 &Header::closesection();
 
 #Check if there are any vpns configured (ipsec and openvpn)
-&General::readhasharray("${General::swroot}/vpn/config", \%vpnconfig);
 foreach my $key (sort { ncmp($vpnconfig{$a}[1],$vpnconfig{$b}[1]) } keys %vpnconfig) {
 	if ($vpnconfig{$key}[0] eq 'on' && $vpnconfig{$key}[3] ne 'host'){
 		$showipsec=1;
@@ -502,19 +522,11 @@ END
 			foreach my $dkey (sort { ncmp ($ovpnconfig{$a}[1],$ovpnconfig{$b}[1])} keys %ovpnconfig) {
 				if (($ovpnconfig{$dkey}[3] eq 'net') && (-e "/var/run/$ovpnconfig{$dkey}[1]n2n.pid")){
 					$count++;
-					my $tport = $ovpnconfig{$dkey}[22];
-					next if ($tport eq '');
-					my $tnet = new Net::Telnet ( Timeout=>5, Errmode=>'return', Port=>$tport);
-					$tnet->open('127.0.0.1');
-					my @output = $tnet->cmd(String => 'state', Prompt => '/(END.*\n|ERROR:.*\n)/');
-					my @tustate = split(/\,/, $output[1]);
-					my $display;
+					my $display = _('DISCONNECTED');
 					my $display_colour = $Header::colourred;
-					if ( $tustate[1] eq 'CONNECTED' || ($tustate[1] eq 'WAIT')) {
+					if (&OpenVPN::n2n_status($ovpnconfig{$dkey}[1]) eq "CONNECTED") {
 						$display_colour = $Header::colourgreen;
 						$display = _('CONNECTED');
-					} else {
-						$display = $tustate[1];
 					}
 					if ($count %2){
 						$col = $color{'color22'};
@@ -595,7 +607,8 @@ if (defined $coredb{'AvailableRelease'}) {
 	push(@warnings, "<a href='pakfire.cgi'>@{[ sprintf(_('<strong>Notice:</strong> There is a core update from %s to %s available.'), $coredb{'Release'}, $coredb{'AvailableRelease'}) ]}</a>");
 }
 
-if ( -e "/var/run/need_reboot" ) {
+# Don't ask for a restart while pakfire is still running
+if ( -e "/var/run/need_reboot" && !&Pakfire::is_locked() ) {
 	push(@warnings, _('An Update Requires a Restart'));
 }
 
