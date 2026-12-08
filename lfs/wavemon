@@ -1,7 +1,7 @@
 ###############################################################################
 #                                                                             #
 # IPFire.org - A linux based firewall                                         #
-# Copyright (C) 2007-2024  IPFire Team  <info@ipfire.org>                     #
+# Copyright (C) 2007-2026  IPFire Team  <info@ipfire.org>                     #
 #                                                                             #
 # This program is free software: you can redistribute it and/or modify        #
 # it under the terms of the GNU General Public License as published by        #
@@ -27,7 +27,7 @@ include Config
 
 SUMMARY    = An ncurses monitoring application for wireless network devices
 
-VER        = 0.9.5
+VER        = 0.9.7
 
 THISAPP    = wavemon-$(VER)
 DL_FILE    = $(THISAPP).tar.gz
@@ -35,7 +35,7 @@ DL_FROM    = $(URL_IPFIRE)
 DIR_APP    = $(DIR_SRC)/$(THISAPP)
 TARGET     = $(DIR_INFO)/$(THISAPP)
 PROG       = wavemon
-PAK_VER    = 3
+PAK_VER    = 4
 
 DEPS       =
 
@@ -49,7 +49,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = ce43307f53c0e903cb59534ef18fda6c4eed4e925d42fac8a444c50f78f249fdf52f6b8ff618d8364128e42a9d77238d100d32d6f93a40b4bef5fce849356b98
+$(DL_FILE)_BLAKE2 = 0505ef326d02ebf792c5f341d4c5e33448ad5978812133e6067789f421dd319423a2ef845f645037ffdde547c40fc3a49fcab0ebafc100e32477064c4c4b3b7b
 
 install : $(TARGET)
 
