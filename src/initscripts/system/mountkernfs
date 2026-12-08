@@ -56,10 +56,14 @@ case "${1}" in
 			mount -t debugfs none /sys/kernel/debug || failed=1
 		fi
 
-
 		if ! mountpoint /sys/firmware/efi/efivars &>/dev/null && [ -d "/sys/firmware/efi" ]; then
 			boot_mesg -n " /sys/firmware/efi/efivars" ${NORMAL}
 			mount -t efivarfs efivarfs /sys/firmware/efi/efivars || failed=1
+		fi
+
+		if ! mountpoint /sys/kernel/security &>/dev/null && [ -d "/sys/kernel/security" ]; then
+			boot_mesg -n " /sys/kernel/security" ${NORMAL}
+			mount -n -t securityfs -o nosuid,nodev,noexec securityfs /sys/kernel/security || failed=1
 		fi
 
 		# create folder for dhcpcd changeroot
