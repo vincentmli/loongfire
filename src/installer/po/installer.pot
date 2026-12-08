@@ -1,0 +1,338 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR The IPFire Project (www.ipfire.org)
+# This file is distributed under the same license as the installer package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: installer\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-11-17 16:59+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: main.c:79 main.c:407 main.c:665 main.c:691 main.c:898
+msgid "OK"
+msgstr ""
+
+#: main.c:80 main.c:464 main.c:491 main.c:520 main.c:608 main.c:618 main.c:665
+#: main.c:691
+msgid "Cancel"
+msgstr ""
+
+#: main.c:387
+msgid "Warning: Unattended installation will start in 10 seconds..."
+msgstr ""
+
+#: main.c:406
+msgid "Language selection"
+msgstr ""
+
+#: main.c:406
+msgid "Select the language you wish to use for the installation."
+msgstr ""
+
+#: main.c:421
+msgid "Unattended mode"
+msgstr ""
+
+#: main.c:423
+msgid "<Tab>/<Alt-Tab> between elements | <Space> selects | <F12> next screen"
+msgstr ""
+
+#: main.c:430
+#, c-format
+msgid ""
+"Welcome to the %s installation program.\n"
+"\n"
+"Selecting Cancel on any of the following screens will reboot the computer."
+msgstr ""
+
+#: main.c:432
+msgid "Start installation"
+msgstr ""
+
+#: main.c:453
+#, c-format
+msgid "The installer will now try downloading the installation image."
+msgstr ""
+
+#: main.c:456
+#, c-format
+msgid ""
+"No source drive could be found.\n"
+"\n"
+"You can try downloading the required installation image."
+msgstr ""
+
+#: main.c:460
+msgid ""
+"Please make sure to connect your machine to a network and the installer will "
+"try connect to acquire an IP address."
+msgstr ""
+
+#: main.c:464
+msgid "Download installation image"
+msgstr ""
+
+#: main.c:477
+msgid "Trying to start networking (DHCP)..."
+msgstr ""
+
+#: main.c:488
+msgid ""
+"Networking could not be started but is required to go on with the "
+"installation.\n"
+"\n"
+"Please connect your machine to a network with a DHCP server and retry."
+msgstr ""
+
+#: main.c:491 main.c:520
+msgid "Retry"
+msgstr ""
+
+#: main.c:505
+msgid "Downloading installation image..."
+msgstr ""
+
+#: main.c:514
+#, c-format
+msgid "BLAKE2 checksum mismatch"
+msgstr ""
+
+#: main.c:517
+#, c-format
+msgid ""
+"The installation image could not be downloaded.\n"
+"  Reason: %s\n"
+"\n"
+"%s"
+msgstr ""
+
+#: main.c:535
+#, c-format
+msgid ""
+"Could not mount %s to %s:\n"
+"  %s\n"
+msgstr ""
+
+#: main.c:554
+msgid "No hard disk found."
+msgstr ""
+
+#: main.c:575
+msgid "Disk Selection"
+msgstr ""
+
+#: main.c:576
+msgid ""
+"Select the disk(s) you want to install IPFire on. First those will be "
+"partitioned, and then the partitions will have a filesystem put on them.\n"
+"\n"
+"ALL DATA ON THE DISK WILL BE DESTROYED."
+msgstr ""
+
+#: main.c:587
+msgid ""
+"No disk has been selected.\n"
+"\n"
+"Please select one or more disks you want to install IPFire on."
+msgstr ""
+
+#: main.c:605
+#, c-format
+msgid ""
+"The installation program will now prepare the chosen harddisk:\n"
+"\n"
+"  %s\n"
+"\n"
+"Do you agree to continue?"
+msgstr ""
+
+#: main.c:607
+msgid "Disk Setup"
+msgstr ""
+
+#: main.c:608 main.c:618
+msgid "Delete all data"
+msgstr ""
+
+#: main.c:615
+#, c-format
+msgid ""
+"The installation program will now set up a RAID configuration on the "
+"selected harddisks:\n"
+"\n"
+"  %s\n"
+"  %s\n"
+"\n"
+"Do you agree to continue?"
+msgstr ""
+
+#: main.c:617
+msgid "RAID Setup"
+msgstr ""
+
+#: main.c:628
+msgid "Your disk configuration is currently not supported."
+msgstr ""
+
+#: main.c:648
+msgid "ext4 Filesystem"
+msgstr ""
+
+#: main.c:649
+msgid "XFS Filesystem"
+msgstr ""
+
+#: main.c:650
+msgid "BTRFS Filesystem (EXPERIMENTAL)"
+msgstr ""
+
+#: main.c:664
+msgid "Filesystem Selection"
+msgstr ""
+
+#: main.c:664
+msgid "Please choose your filesystem:"
+msgstr ""
+
+#: main.c:676
+msgid "Your harddisk is too small."
+msgstr ""
+
+#: main.c:692
+msgid ""
+"Your harddisk is very small, but you can continue without a swap partition."
+msgstr ""
+
+#: main.c:701
+msgid "Building RAID..."
+msgstr ""
+
+#: main.c:705
+msgid "Unable to build the RAID."
+msgstr ""
+
+#: main.c:717
+msgid "Partitioning disk..."
+msgstr ""
+
+#: main.c:721
+msgid "Unable to partition the disk."
+msgstr ""
+
+#: main.c:728
+msgid "Creating filesystems..."
+msgstr ""
+
+#: main.c:732
+msgid "Unable to create filesystems."
+msgstr ""
+
+#: main.c:738
+msgid "Unable to mount filesystems."
+msgstr ""
+
+#: main.c:749
+msgid "Installing the system..."
+msgstr ""
+
+#: main.c:750
+msgid "Unable to install the system."
+msgstr ""
+
+#: main.c:766
+msgid "Trigger udev to redetect partitions..."
+msgstr ""
+
+#: main.c:767
+msgid "Error triggering udev to redetect partitions."
+msgstr ""
+
+#: main.c:772
+msgid "Installing the bootloader..."
+msgstr ""
+
+#: main.c:779 main.c:795
+msgid "Unable to open /etc/default/grub for writing."
+msgstr ""
+
+#: main.c:805
+msgid "Unable to install the bootloader."
+msgstr ""
+
+#: main.c:816
+msgid ""
+"A backup file has been found on the installation image.\n"
+"\n"
+"Do you want to restore the backup?"
+msgstr ""
+
+#: main.c:817
+msgid "Yes"
+msgstr ""
+
+#: main.c:817
+msgid "No"
+msgstr ""
+
+#: main.c:824
+msgid "An error occured when the backup file was restored."
+msgstr ""
+
+#: main.c:837
+msgid "Running post-install script..."
+msgstr ""
+
+#: main.c:838
+msgid "Post-install script failed."
+msgstr ""
+
+#: main.c:844
+msgid "Umounting filesystems..."
+msgstr ""
+
+#: main.c:850
+#, c-format
+msgid ""
+"Could not umount all filesystems successfully:\n"
+"\n"
+"  %s"
+msgstr ""
+
+#: main.c:878
+msgid ""
+"Unattended installation has finished. The system will be shutting down in a "
+"moment..."
+msgstr ""
+
+#: main.c:882
+#, c-format
+msgid ""
+"%s was successfully installed!\n"
+"\n"
+"Please remove any installation mediums from this system and hit the reboot "
+"button. Once the system has restarted you will be asked to setup networking "
+"and system passwords. After that, you should point your web browser at "
+"https://%s:444 (or what ever you name your %s) for the web configuration "
+"console."
+msgstr ""
+
+#: main.c:887
+msgid "Congratulations!"
+msgstr ""
+
+#: main.c:887
+msgid "Reboot"
+msgstr ""
+
+#: main.c:898
+msgid "Setup has failed. Press Ok to reboot."
+msgstr ""

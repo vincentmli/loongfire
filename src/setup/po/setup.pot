@@ -1,0 +1,529 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR The IPFire Project (www.ipfire.org)
+# This file is distributed under the same license as the setup package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: setup\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-11-17 16:59+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#: dhcp.c:50
+msgid "Start address:"
+msgstr ""
+
+#: dhcp.c:51
+msgid "End address:"
+msgstr ""
+
+#: dhcp.c:52
+msgid "Primary DNS:"
+msgstr ""
+
+#: dhcp.c:53
+msgid "Secondary DNS:"
+msgstr ""
+
+#: dhcp.c:54
+msgid "Default lease (mins):"
+msgstr ""
+
+#: dhcp.c:55
+msgid "Max lease (mins):"
+msgstr ""
+
+#: dhcp.c:56
+msgid "Domain name suffix:"
+msgstr ""
+
+#: dhcp.c:86 dhcp.c:93 dhcp.c:101 domainname.c:34 hostname.c:37 keymap.c:70
+#: misc.c:33 netstuff.c:427 netstuff.c:594 netstuff.c:732 networking.c:123
+#: networking.c:236 networking.c:272 networking.c:327 networking.c:418
+#: networking.c:525 networking.c:576 networking.c:583 timezone.c:63
+msgid "Unable to open settings file"
+msgstr ""
+
+#: dhcp.c:111
+msgid "DHCP server configuration"
+msgstr ""
+
+#: dhcp.c:116
+msgid "Configure the DHCP server by entering the settings information."
+msgstr ""
+
+#: dhcp.c:125
+msgid "Enabled"
+msgstr ""
+
+#: dhcp.c:142 domainname.c:43 hostname.c:47 keymap.c:86 main.c:102 main.c:169
+#: main.c:171 netstuff.c:199 netstuff.c:761 netstuff.c:784 networking.c:135
+#: networking.c:156 networking.c:176 networking.c:196 networking.c:250
+#: networking.c:286 networking.c:390 networking.c:533 networking.c:615
+#: networking.c:626 passwords.c:89 timezone.c:78
+msgid "OK"
+msgstr ""
+
+#: dhcp.c:143 domainname.c:43 hostname.c:47 keymap.c:86 netstuff.c:200
+#: netstuff.c:701 netstuff.c:761 netstuff.c:784 networking.c:286
+#: networking.c:391 networking.c:533 networking.c:626 passwords.c:89
+#: timezone.c:78
+msgid "Cancel"
+msgstr ""
+
+#: dhcp.c:156
+msgid ""
+"The following fields are invalid:\n"
+"\n"
+msgstr ""
+
+#: dhcp.c:159
+msgid "Start address"
+msgstr ""
+
+#: dhcp.c:165
+msgid "End address"
+msgstr ""
+
+#: dhcp.c:173
+msgid "Primary DNS"
+msgstr ""
+
+#: dhcp.c:182
+msgid "Secondary DNS"
+msgstr ""
+
+#: dhcp.c:189
+msgid "Default lease time"
+msgstr ""
+
+#: dhcp.c:195
+msgid "Max. lease time"
+msgstr ""
+
+#: domainname.c:42 main.c:74
+msgid "Domain name"
+msgstr ""
+
+#: domainname.c:42
+msgid "Enter Domain name"
+msgstr ""
+
+#: domainname.c:48
+msgid "Domain name cannot be empty."
+msgstr ""
+
+#: domainname.c:50
+msgid "Domain name cannot contain spaces."
+msgstr ""
+
+#: domainname.c:53
+msgid "Domain name may only contain letters, numbers, hyphens and periods."
+msgstr ""
+
+#: hostname.c:46 main.c:73
+msgid "Hostname"
+msgstr ""
+
+#: hostname.c:46
+msgid "Enter the machine's hostname."
+msgstr ""
+
+#: hostname.c:53
+msgid "Hostname cannot be empty."
+msgstr ""
+
+#: hostname.c:55
+msgid "Hostname cannot contain spaces."
+msgstr ""
+
+#: hostname.c:58
+msgid "Hostname may only contain letters, numbers and hyphens."
+msgstr ""
+
+#: keymap.c:84 main.c:71
+msgid "Keyboard mapping"
+msgstr ""
+
+#: keymap.c:85
+msgid "Choose the type of keyboard you are using from the list below."
+msgstr ""
+
+#: main.c:72 timezone.c:77
+msgid "Timezone"
+msgstr ""
+
+#: main.c:75 networking.c:100 networking.c:105
+msgid "Networking"
+msgstr ""
+
+#: main.c:76
+msgid "'root' password"
+msgstr ""
+
+#: main.c:77
+msgid "'admin' password"
+msgstr ""
+
+#: main.c:93
+msgid "              <Tab>/<Alt-Tab> between elements   |  <Space> selects"
+msgstr ""
+
+#: main.c:100
+msgid "Section menu"
+msgstr ""
+
+#: main.c:101
+msgid "Select the item you wish to configure."
+msgstr ""
+
+#: main.c:102
+msgid "Quit"
+msgstr ""
+
+#: main.c:169
+msgid "Setup is complete."
+msgstr ""
+
+#: main.c:171 netstuff.c:761 networking.c:533 networking.c:626
+msgid "Warning"
+msgstr ""
+
+#: main.c:172
+msgid ""
+"Initial setup was not entirely complete. You must ensure that Setup is "
+"properly finished by running setup again at the shell."
+msgstr ""
+
+#: misc.c:44
+msgid "Unable to set hostname."
+msgstr ""
+
+#: netstuff.c:97
+#, c-format
+msgid "Interface - %s"
+msgstr ""
+
+#: netstuff.c:102
+#, c-format
+msgid "Enter the IP address information for the %s interface."
+msgstr ""
+
+#: netstuff.c:123
+msgid "Static"
+msgstr ""
+
+#: netstuff.c:124
+msgid "DHCP"
+msgstr ""
+
+#: netstuff.c:125
+msgid "PPP DIALUP (PPPoE, modem, ATM ...)"
+msgstr ""
+
+#: netstuff.c:133
+msgid "DHCP Hostname:"
+msgstr ""
+
+#: netstuff.c:135
+msgid "Force DHCP MTU:"
+msgstr ""
+
+#: netstuff.c:137
+msgid "Rapid Commit:"
+msgstr ""
+
+#: netstuff.c:161
+msgid "IP address:"
+msgstr ""
+
+#: netstuff.c:173
+msgid "Network mask:"
+msgstr ""
+
+#: netstuff.c:187
+msgid "Gateway:"
+msgstr ""
+
+#: netstuff.c:215
+msgid "The following fields are invalid:"
+msgstr ""
+
+#: netstuff.c:225
+msgid "IP address"
+msgstr ""
+
+#: netstuff.c:231
+msgid "Network mask"
+msgstr ""
+
+#: netstuff.c:237
+msgid "Gateway"
+msgstr ""
+
+#: netstuff.c:247
+msgid "DHCP hostname"
+msgstr ""
+
+#: netstuff.c:446 netstuff.c:737
+msgid "Unset"
+msgstr ""
+
+#: netstuff.c:697
+#, c-format
+msgid "Please choose a networkcard for the following interface - %s."
+msgstr ""
+
+#: netstuff.c:700
+msgid "Extended Network Menu"
+msgstr ""
+
+#: netstuff.c:701 networking.c:493
+msgid "Select"
+msgstr ""
+
+#: netstuff.c:701
+msgid "Identify"
+msgstr ""
+
+#: netstuff.c:706
+msgid "Device Identification"
+msgstr ""
+
+#: netstuff.c:706
+msgid "The lights on the selected port should flash now for 10 seconds..."
+msgstr ""
+
+#: netstuff.c:707
+msgid "Identification is not supported by this interface."
+msgstr ""
+
+#: netstuff.c:719
+msgid "There are no unassigned interfaces on your system."
+msgstr ""
+
+#: netstuff.c:760
+#, c-format
+msgid "Do you really want to remove the assigned %s interface?"
+msgstr ""
+
+#: netstuff.c:783
+msgid "Select network driver"
+msgstr ""
+
+#: netstuff.c:783
+msgid "Set additional module parameters"
+msgstr ""
+
+#: netstuff.c:790
+msgid "Loading module..."
+msgstr ""
+
+#: netstuff.c:805
+msgid "Unable to load driver module."
+msgstr ""
+
+#: netstuff.c:808
+msgid "Module name cannot be blank."
+msgstr ""
+
+#: networking.c:100
+msgid "Stopping network..."
+msgstr ""
+
+#: networking.c:105
+msgid "Restarting network..."
+msgstr ""
+
+#: networking.c:135 networking.c:156 networking.c:176 networking.c:196
+msgid "Error"
+msgstr ""
+
+#: networking.c:135 networking.c:156 networking.c:176 networking.c:196
+msgid "Ignore"
+msgstr ""
+
+#: networking.c:136
+msgid "No GREEN interface assigned."
+msgstr ""
+
+#: networking.c:145
+msgid "Missing an IP address on GREEN."
+msgstr ""
+
+#: networking.c:157
+msgid "No RED interface assigned."
+msgstr ""
+
+#: networking.c:166
+msgid "Missing an IP address on RED."
+msgstr ""
+
+#: networking.c:177
+msgid "No ORANGE interface assigned."
+msgstr ""
+
+#: networking.c:186
+msgid "Missing an IP address on ORANGE."
+msgstr ""
+
+#: networking.c:197
+msgid "No BLUE interface assigned."
+msgstr ""
+
+#: networking.c:206
+msgid "Missing an IP address on BLUE."
+msgstr ""
+
+#: networking.c:219 networking.c:285
+msgid "Network configuration type"
+msgstr ""
+
+#: networking.c:220 networking.c:390
+msgid "Drivers and card assignments"
+msgstr ""
+
+#: networking.c:221 networking.c:613
+msgid "Address settings"
+msgstr ""
+
+#: networking.c:241
+msgid "When configuration is complete, a network restart will be required."
+msgstr ""
+
+#: networking.c:248
+#, c-format
+msgid ""
+"Current config: %s\n"
+"\n"
+"%s"
+msgstr ""
+
+#: networking.c:249
+msgid "Network configuration menu"
+msgstr ""
+
+#: networking.c:250 networking.c:493 networking.c:615
+msgid "Done"
+msgstr ""
+
+#: networking.c:281
+#, c-format
+msgid ""
+"Select the network configuration for %s. The following configuration types "
+"list those interfaces which have ethernet attached. If you change this "
+"setting, a network restart will be required, and you will have to "
+"reconfigure the network driver assignments."
+msgstr ""
+
+#: networking.c:288
+#, c-format
+msgid ""
+"Not enough netcards for your choice.\n"
+"\n"
+"Needed: %d - Available: %d\n"
+msgstr ""
+
+#: networking.c:340
+msgid ""
+"Configure network drivers, and which interface each card is assigned to. The "
+"current configuration is as follows:\n"
+"\n"
+msgstr ""
+
+#: networking.c:389
+msgid "Do you wish to change these settings?"
+msgstr ""
+
+#: networking.c:437
+msgid ""
+"Please choose the interface you wish to change.\n"
+"\n"
+msgstr ""
+
+#: networking.c:492
+msgid "Assigned Cards"
+msgstr ""
+
+#: networking.c:493
+msgid "Remove"
+msgstr ""
+
+#: networking.c:529 networking.c:622
+#, c-format
+msgid ""
+"If you change this IP address, and you are logged in remotely, your "
+"connection to the %s machine will be broken, and you will have to reconnect "
+"on the new IP. This is a risky operation, and should only be attempted if "
+"you have physical access to the machine, should something go wrong."
+msgstr ""
+
+#: networking.c:614
+msgid "Select the interface you wish to reconfigure."
+msgstr ""
+
+#: passwords.c:33
+msgid ""
+"Enter the 'root' user password. Login as this user for commandline access."
+msgstr ""
+
+#: passwords.c:38 passwords.c:61
+msgid "Setting password"
+msgstr ""
+
+#: passwords.c:38
+msgid "Setting 'root' password...."
+msgstr ""
+
+#: passwords.c:39
+msgid "Problem setting 'root' password."
+msgstr ""
+
+#: passwords.c:53
+#, c-format
+msgid ""
+"Enter %s 'admin' user password. This is the user to use for logging into the "
+"%s web administration pages."
+msgstr ""
+
+#: passwords.c:60
+#, c-format
+msgid "Setting %s 'admin' user password..."
+msgstr ""
+
+#: passwords.c:62
+#, c-format
+msgid "Problem setting %s 'admin' user password."
+msgstr ""
+
+#: passwords.c:76
+msgid "Password:"
+msgstr ""
+
+#: passwords.c:77
+msgid "Again:"
+msgstr ""
+
+#: passwords.c:95
+msgid "Password cannot be blank."
+msgstr ""
+
+#: passwords.c:102
+msgid "Passwords do not match."
+msgstr ""
+
+#: passwords.c:109
+msgid "Password cannot contain spaces."
+msgstr ""
+
+#: timezone.c:77
+msgid "Choose the timezone you are in from the list below."
+msgstr ""

@@ -1172,6 +1172,32 @@ update_language_list() {
 	done | sort -u > "${path}/LINGUAS"
 }
 
+update_pot_file() {
+        local path="${1}"
+        local name="${2}"
+
+        local pot="$(mktemp)"
+
+        # Extract all strings that are listed in POTFILES.in
+        if ! (cd "${path}/.." && xgettext --from-code=UTF-8 --keyword=_ --keyword=N_ \
+                        --package-name="${name}" \
+                        --copyright-holder="The IPFire Project (www.ipfire.org)" \
+                        --files-from=po/POTFILES.in --output="${pot}"); then
+                rm -f "${pot}"
+                return 1
+        fi
+
+        sed -i "s/charset=CHARSET/charset=UTF-8/" "${pot}"
+
+        # Only replace the template if more than its timestamp has changed
+        if ! diff -q <(grep -v "^\"POT-Creation-Date: " "${pot}") \
+                        <(grep -v "^\"POT-Creation-Date: " "${path}/${name}.pot" 2>/dev/null) &>/dev/null; then
+                cp "${pot}" "${path}/${name}.pot"
+        fi
+
+        rm -f "${pot}"
+}
+
 contributors() {
 	local commits name
 
@@ -2775,6 +2801,15 @@ lang)
         else
                 print_status FAIL
         fi
+
+        for path in installer setup; do
+                echo -ne "Updating the template of the ${path}..."
+                if update_pot_file "${BASEDIR}/src/${path}/po" "${path}"; then
+                        print_status DONE
+                else
+                        print_status FAIL
+                fi
+        done
 
 	echo -ne "Updating language lists..."
 	update_language_list ${BASEDIR}/src/installer/po
