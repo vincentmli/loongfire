@@ -629,6 +629,9 @@ execute() {
 		[CXXFLAGS]="${CFLAGS[@]}"
 		[RUSTFLAGS]="${RUSTFLAGS[@]}"
 
+		# Don't generate any debugging information in Rust (some crates enable it)
+		[CARGO_PROFILE_RELEASE_DEBUG]="false"
+
 		# ccache
 		[CCACHE_DIR]="${CCACHE_DIR}"
 		[CCACHE_TEMPDIR]="${CCACHE_TEMPDIR}"
