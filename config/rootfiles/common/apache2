@@ -498,6 +498,7 @@ srv/web/ipfire/html/captive
 #srv/web/ipfire/manual/howto/ssi.html.ja.utf8
 #srv/web/ipfire/manual/howto/ssi.html.ko.euc-kr
 #srv/web/ipfire/manual/images
+#srv/web/ipfire/manual/images/README.md
 #srv/web/ipfire/manual/images/apache_header.gif
 #srv/web/ipfire/manual/images/bal-man-b.png
 #srv/web/ipfire/manual/images/bal-man-w.png
@@ -534,8 +535,16 @@ srv/web/ipfire/html/captive
 #srv/web/ipfire/manual/images/reverse-proxy-arch.png
 #srv/web/ipfire/manual/images/rewrite_backreferences.png
 #srv/web/ipfire/manual/images/rewrite_backreferences.svg
+#srv/web/ipfire/manual/images/rewrite_l_flag_looping.png
+#srv/web/ipfire/manual/images/rewrite_l_flag_looping.svg
+#srv/web/ipfire/manual/images/rewrite_module_order.png
+#srv/web/ipfire/manual/images/rewrite_module_order.svg
+#srv/web/ipfire/manual/images/rewrite_path_stripping.png
+#srv/web/ipfire/manual/images/rewrite_path_stripping.svg
 #srv/web/ipfire/manual/images/rewrite_process_uri.png
 #srv/web/ipfire/manual/images/rewrite_process_uri.svg
+#srv/web/ipfire/manual/images/rewrite_simplified_overview.png
+#srv/web/ipfire/manual/images/rewrite_simplified_overview.svg
 #srv/web/ipfire/manual/images/right.gif
 #srv/web/ipfire/manual/images/ssl_intro_fig1.gif
 #srv/web/ipfire/manual/images/ssl_intro_fig1.png
