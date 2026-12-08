@@ -1,13 +1,13 @@
 #!/bin/bash
 
-URL="https://git.ipfire.org/?p=thirdparty/linux-firmware.git;a=snapshot;h=TAG;sf=tgz"
+URL="https://gitlab.com/kernel-firmware/linux-firmware/-/archive/TAG/linux-firmware-TAG.tar.gz?ref_type=tags"
 
 download() {
 	local version="${1}"
 	local install="${2}"
 	local target
 
-	local url="${URL/TAG/${version}}"
+	local url="${URL//TAG/${version}}"
 
 	echo "Downloading ${version}..."
 
@@ -22,17 +22,8 @@ download() {
 	# Install
 	pushd "linux-firmware-${version}" &>/dev/null
 
-	case "${version}" in
-		2023*)
-			target="install"
-			;;
-		*)
-			target="install-nodedup"
-			;;
-	esac
-
 	# Install to a new directory
-	if ! make "${target}" DESTDIR="${install}"; then
+	if ! make install DESTDIR="${install}"; then
 		echo "${0}: Could not install ${version}" >&2
 		popd &>/dev/null
 		return 1
@@ -53,10 +44,10 @@ compare() {
 		if [[ ${line} =~ ^Files\ OLD/(.*)\ and ]]; then
 			changed_files+=( "${BASH_REMATCH[1]}" )
 
-		elif [[ ${line} =~ ^Only\ in\ NEW/(.*):\ (.*)$ ]]; then
+		elif [[ ${line} =~ ^Only\ in\ NEW/(.*):\ \'?([^\']*)\'?$ ]]; then
 			changed_files+=( "${BASH_REMATCH[1]}/${BASH_REMATCH[2]}" )
 
-		elif [[ ${line} =~ ^Only\ in\ OLD/(.*):\ (.*)$ ]]; then
+		elif [[ ${line} =~ ^Only\ in\ OLD/(.*):\ \'?([^\']*)\'?$ ]]; then
 			removed_files+=( "${BASH_REMATCH[1]}/${BASH_REMATCH[2]}" )
 
 		# Handle unknown lines
