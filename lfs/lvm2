@@ -24,7 +24,7 @@
 
 include Config
 
-VER        = 2.03.43
+VER        = 2.03.44
 
 THISAPP    = LVM2.$(VER)
 DL_FILE    = $(THISAPP).tgz
@@ -40,7 +40,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = 2d0c5dadb6c9795b98b9c53dc834bf6d3cd3a82a3247e79f9ec70b917c966474fdcb382b2c07e39e37208ed969a9ba823f53a32280cc2c727ad8d286cc82d764
+$(DL_FILE)_BLAKE2 = be0dfc989d15e9c43374872eb64cc5d527e18c0f05456299eabf11ee8a56e9e2f4df87cab2dd0876bd84e81fae8e0f9cdf557e4a83a8ce08d1856f9a00056822
 
 install : $(TARGET)
 
