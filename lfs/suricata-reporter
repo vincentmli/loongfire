@@ -89,7 +89,7 @@ $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
 	chown nobody:nobody /var/ipfire/suricata/reporter.conf
 
 	# Install suricata-report-cron file.
-	install -m 0644 $(DIR_SRC)/config/suricata/suricata-report-cron /usr/bin/suricata-report-cron
+	install -m 0755 $(DIR_SRC)/config/suricata/suricata-report-cron /usr/bin/suricata-report-cron
 
 	@rm -rf $(DIR_APP)
 	@$(POSTBUILD)
