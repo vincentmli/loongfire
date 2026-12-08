@@ -6,6 +6,7 @@ etc/udev/hwdb.d
 #etc/udev/rules.d
 etc/udev/udev.conf
 sbin/udevd
+usr/bin/systemd-detect-virt
 usr/bin/udev-hwdb
 #usr/include/libudev.h
 #usr/include/systemd
@@ -59,6 +60,7 @@ usr/bin/udev-hwdb
 #usr/lib/libsystemd.so
 usr/lib/libsystemd.so.0
 usr/lib/libsystemd.so.0.44.0
+usr/lib/libsystemd-shared-261.so
 #usr/lib/libudev.so
 usr/lib/libudev.so.1
 usr/lib/libudev.so.1.7.14
