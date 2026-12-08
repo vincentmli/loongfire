@@ -24,7 +24,7 @@
 
 include Config
 
-VER        = 0.26.5
+VER        = 0.26.6
 
 THISAPP    = p11-kit-$(VER)
 DL_FILE    = $(THISAPP).tar.xz
@@ -43,7 +43,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = 3588e4abeca13450c8228b4e104942b459c86fa5bf07fd391b895ff99694e37a20562462fd3e5290dce79a45a16cc821da4ed86d9d4446beb1305d4638421589
+$(DL_FILE)_BLAKE2 = c9a0dfad7f205f23d157852077654e26b8a1adfed46170f0784ee4a2ce83a35f00e3af2683b44514ff869b9fa1976205e79e7b04096ee87067bd7b73ad31ba81
 
 install : $(TARGET)
 
@@ -76,7 +76,8 @@ $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
 	$(UPDATE_AUTOMAKE)
 	cd $(DIR_APP) && ./configure \
 				--prefix=/usr \
-				--with-trust-paths=/etc/pki/ca-trust/source
+				--with-trust-paths=/etc/pki/ca-trust/source \
+				--enable-debug=no
 	cd $(DIR_APP) && make $(MAKETUNING)
 	cd $(DIR_APP) && make install
 	@rm -rf $(DIR_APP)
