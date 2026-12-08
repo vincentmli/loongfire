@@ -25,7 +25,7 @@
 
 include Config
 
-VER        = 1.6.5
+VER        = 1.6.6
 
 THISAPP    = apr-util-$(VER)
 DL_FILE    = $(THISAPP).tar.bz2
@@ -44,7 +44,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = ee11e45f0029b336c80536f0b98b48f044229d5b9d8669471a1f0641eee8aa6ddbd8f2249ce6116294dc3d3c5b8b939532c366e6208dafe325eeba1db2603300
+$(DL_FILE)_BLAKE2 = b4062cbdf8ef9ba1f83879695eb16fb7344760c0c1642365353f2c225bb3fc2fbb6389fd08edb594d7c6fa62492735045d652db969e52262994830e70e3e92dc
 
 install : $(TARGET)
 
