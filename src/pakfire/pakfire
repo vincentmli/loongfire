@@ -29,6 +29,8 @@
 
 	require "/opt/pakfire/lib/functions.pl";
 
+	use Fcntl qw(:DEFAULT :flock);
+
 	my $interactive = 1;
 	my $force = "noforce";
 	my $locked;
@@ -49,20 +51,25 @@
 		exit 2;
 	}
 
-	# Check if a lockfile already exists.
-	if (-e "$Pakfire::lockfile") {
+	# Open (or create) the lockfile without following any symlinks
+	unless (sysopen(LOCK, "$Pakfire::lockfile", O_WRONLY|O_CREAT|O_NOFOLLOW, 0644)) {
+		&Pakfire::message("PAKFIRE ERROR: Could not open $Pakfire::lockfile: $!");
+		exit 1;
+	}
+
+	# Take the lock. The kernel releases it when pakfire exits in any way,
+	# so a lockfile that was left behind by a killed instance won't block us.
+	unless (flock(LOCK, LOCK_EX|LOCK_NB)) {
 		&Pakfire::message("PAKFIRE ERROR: Another instance of pakfire is already running!");
 		exit 1;
 	}
 
-	# Write lockfile.
-	open(LOCK, ">$Pakfire::lockfile");
+	# Update the timestamp of the lockfile (shown in the web user interface)
+	utime(undef, undef, "$Pakfire::lockfile");
 
 	# Pakfire has locked in this session set locket to "1".
+	# The lockfile stays open until pakfire exits.
 	$locked = "1";
-
-	# Close filehandle.
-	close(LOCK);
 
 	### Check if we are started by another name
 	#
@@ -188,6 +195,11 @@
 #		my %sort = map{ $_, 1 } @all;
 #		@all = sort keys %sort;
 
+		### Make sure that everything fits on disk
+		unless (&Pakfire::check_download_space(@all)) {
+			exit 1;
+		}
+
 		### Download first
 		foreach $pak (@all) {
 			&Pakfire::getpak("$pak", "");
@@ -304,6 +316,11 @@
 				}
 			}
 		
+			# Make sure that everything fits on disk
+			unless (&Pakfire::check_download_space(keys %upgradepaks, @deps)) {
+				exit 1;
+			}
+
 			# Download packages
 			foreach $pak (sort keys %upgradepaks) {
 				&Pakfire::getpak("$pak", "");
@@ -326,6 +343,32 @@
 		} else {
 			&Pakfire::message("PAKFIRE WARN: No new package upgrades available.");
 		}
+
+		# Remove anything that has been left behind in the cache
+		&Pakfire::tidy_cache();
+
+	} elsif ("$ARGV[0]" eq "reinstall-core") {
+		my $tree = &Pakfire::get_tree();
+
+		unless ($tree eq "testing" || $tree eq "unstable") {
+			&Pakfire::message("CORE ERROR: Core Updates can only be re-installed on the testing or unstable tree.");
+			exit 1;
+		}
+
+		&Pakfire::message("PAKFIRE INFO: Release $Conf::core_mine will be downloaded and re-installed.");
+
+		if ($interactive) {
+			&Pakfire::message("PAKFIRE INFO: Is this okay? [y/N]");
+			my $ret = <STDIN>;
+			chomp($ret);
+			&Pakfire::logger("PAKFIRE INFO: Answer: $ret");
+			if ( $ret ne "y" ) {
+				&Pakfire::message("PAKFIRE ERROR: Re-installation aborted.");
+				exit 1;
+			}
+		}
+
+		&Pakfire::reinstallcore();
 
 	} elsif ("$ARGV[0]" eq "list") {
 		my $count;
@@ -416,7 +459,7 @@
 			### Check if pakfile was actually found
 			if ($metadata{'Installed'} eq "no" && $metadata{'Available'} eq "no") {
 				Pakfire::message("PAKFIRE WARN: Pak '$pak' not found.");
-				last;
+				next;
 			}
 
 			unless (defined $metadata{'Available'}) {
@@ -485,7 +528,7 @@
 		print "Reboot required: $status{'RebootRequired'}\n";
 
 		$exitcode += 2 if ($status{'CoreUpdateAvailable'} eq "yes");
-		$exitcode += 3 if ($status{'PakUpdatesAvailable'} eq "yes");
+		$exitcode += 3 if ($status{'PakUpdatesAvailable'} > 0);
 		$exitcode += 4 if ($status{'RebootRequired'} eq "yes");
 		exit $exitcode;
 	} else {

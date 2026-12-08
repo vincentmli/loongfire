@@ -24,6 +24,8 @@ require "/var/ipfire/general-functions.pl";
 
 use File::Basename;
 use File::Copy;
+use Fcntl qw(:flock);
+use Time::HiRes;
 use LWP::UserAgent;
 use HTTP::Response;
 use HTTP::Headers;
@@ -37,10 +39,10 @@ use Switch;
 package Pakfire;
 
 my @VALID_KEY_FINGERPRINTS = (
+	# 2022
+	"98448779295007D302A91E32A551AE95C8DCE211",
 	# 2018
 	"3ECA8AA4478208B924BB96206FEF7A8ED713594B",
-	# 2007
-	"179740DC4D8C47DC63C099C74BDE364C64D96617",
 );
 
 # A small color-hash :D
@@ -64,7 +66,14 @@ our %color;
 	$color{'white'}       = "\033[1;37m";
 our $enable_colors = 1;
 
-my $final_data;
+my $download_fh;
+my $download_size;
+my $download_error;
+my $download_offset;
+my $download_min_speed;
+my $download_too_slow;
+my $download_window_start;
+my $download_window_size;
 my $total_size;
 my $bfile;
 
@@ -75,7 +84,28 @@ my %pakfiresettings = ();
 $Conf::version = &make_version();
 
 # Pakfire lock file.
-our $lockfile = "/tmp/pakfire_lock";
+our $lockfile = "/run/pakfire.lock";
+
+# Always keep this much space free on disk (in bytes)
+our $space_reserve = 64 * 1024 * 1024;
+
+# Downloads that are slower than this (in bytes per second) are moved to another mirror
+our $min_download_speed = 128 * 1024;
+
+# The download speed is measured over this many seconds
+our $download_speed_interval = 15;
+
+sub is_locked {
+	### This subroutine returns 1 if a running instance of pakfire holds the lock.
+	#   A lockfile that has been left behind by a killed instance is ignored.
+	open(my $fh, "<", "$lockfile") or return 0;
+
+	# We can't get a shared lock while pakfire is holding its exclusive lock
+	my $locked = !flock($fh, Fcntl::LOCK_SH | Fcntl::LOCK_NB);
+	close($fh);
+
+	return $locked ? 1 : 0;
+}
 
 sub message {
 	my $message = shift;
@@ -105,7 +135,8 @@ sub message {
 sub logger {
 	my $log = shift;
 	if ($log) {
-		system("logger -t pakfire \"$log\"");
+		# Don't pass the message through a shell
+		system("/usr/bin/logger", "-t", "pakfire", "--", "$log");
 	}
 }
 
@@ -119,6 +150,9 @@ sub usage {
   &Pakfire::message("  remove       - remove one or more packages");
   &Pakfire::message("  update       - update the pakfire database");
   &Pakfire::message("  upgrade      - upgrade all packages to the latest version");
+  &Pakfire::message("  reinstall-core");
+  &Pakfire::message("               - download and re-install the current Core Update");
+  &Pakfire::message("                 (only on the testing and unstable trees)");
   &Pakfire::message("  list [installed | notinstalled | upgrade]");
   &Pakfire::message("               - display a list of installed, notinstalled,");
   &Pakfire::message("                 upgradeable or all packages");
@@ -141,24 +175,34 @@ sub fetchfile {
 	my $gethost = shift;
 	my (@server, $host, $proto, $file, $i);
 	my $allok = 0;
+	my $switchable = 0;
+
+	# Hosts that failed to deliver the file
+	my %failed;
+	my $signature_failed = 0;
 
 	use File::Basename;
 	$bfile = basename("$getfile");
 
 	logger("DOWNLOAD STARTED: $getfile");
 
+	# Don't continue anything that might have been left behind
+	unlink("$Conf::tmpdir/$bfile");
+
 	$i = 0;
 	while (($allok == 0) && $i < 5) {
 		$i++;
 
 		if ("$gethost" eq "") {
-			@server = selectmirror();
+			@server = selectmirror(\%failed);
 			$proto = $server[0];
 			$host = $server[1];
 			$file = "$server[2]/$getfile";
+			$switchable = $server[3];
 		} else {
 			$host = $gethost;
 			$file = $getfile;
+			$switchable = 0;
 		}
 
 		$proto = "HTTPS" unless $proto;
@@ -174,6 +218,9 @@ sub fetchfile {
 			}
 		);
 		$ua->agent("Pakfire/$Conf::version");
+
+		# Only use HTTPS, also when following redirects
+		$ua->protocols_allowed(["https"]);
 		$ua->timeout(20);
 
 		my %proxysettings=();
@@ -189,11 +236,8 @@ sub fetchfile {
 			}
 		}
 
-		$final_data = undef;
-
 		my $url;
 		switch ($proto) {
-			case "HTTP" { $url = "http://$host/$file"; }
 			case "HTTPS" { $url = "https://$host/$file"; }
 			else {
 				# skip all lines with unknown protocols
@@ -207,38 +251,107 @@ sub fetchfile {
 		$total_size = $remote_headers->content_length;
 		logger("DOWNLOAD INFO: $file has size of $total_size bytes");
 
-		my $response = $ua->get($url, ':content_cb' => \&callback );
+		# Continue where a previous attempt has stopped
+		$download_offset = (-s "$Conf::tmpdir/$bfile") || 0;
+
+		if ($total_size && $download_offset >= $total_size) {
+			unlink("$Conf::tmpdir/$bfile");
+			$download_offset = 0;
+		}
+
+		# Don't start the download if it won't fit on disk
+		if ($total_size && !&check_free_space($Conf::tmpdir, $total_size - $download_offset, "download $bfile")) {
+			exit 1;
+		}
+
+		my @headers;
+		if ($download_offset) {
+			logger("DOWNLOAD INFO: Continuing $bfile at byte $download_offset");
+			push(@headers, "Range" => "bytes=$download_offset-");
+		}
+
+		# Move on to another mirror if this one is too slow, but accept any speed
+		# on the last attempt and if there is no other mirror to go to
+		$download_min_speed = ($switchable && $i < 5) ? $min_download_speed : 0;
+		$download_too_slow = undef;
+
+		# The file is opened when the first data arrives
+		$download_fh = undef;
+		$download_size = $download_offset;
+		$download_error = undef;
+
+		my $response = $ua->get($url, @headers, ':content_cb' => \&callback );
 		message("");
+
+		if ($download_fh) {
+			unless (close($download_fh)) {
+				$download_error //= "$!";
+			}
+			$download_fh = undef;
+		}
 
 		my $code = $response->code();
 		my $log = $response->status_line;
 		logger("DOWNLOAD INFO: HTTP-Status-Code: $code - $log");
 
-		if ($response->is_success) {
-			if (open(FILE, ">$Conf::tmpdir/$bfile")) {
-				print FILE $final_data;
-				close(FILE);
-				logger("DOWNLOAD INFO: File received. Start checking signature...");
-				if (&valid_signature("$Conf::tmpdir/$bfile")) {
-					logger("DOWNLOAD INFO: Signature of $bfile is fine.");
-					move("$Conf::tmpdir/$bfile","$Conf::cachedir/$bfile");
-				} else {
-					message("DOWNLOAD ERROR: The downloaded file ($file) wasn't verified by IPFire.org. Sorry - Exiting...");
-					my $ntp = `ntpdate -q -t 10 pool.ntp.org 2>/dev/null | tail -1`;
-					if ( $ntp !~ /time\ server(.*)offset(.*)/ ){message("TIME ERROR: Unable to get the nettime, this may lead to the verification error.");}
-					else { $ntp =~ /time\ server(.*)offset(.*)/; message("TIME INFO: Time Server$1has$2 offset to localtime.");}
-					exit 1;
-				}
-				logger("DOWNLOAD FINISHED: $file");
-				$allok = 1;
-				return 1;
-			} else {
-				logger("DOWNLOAD ERROR: Could not open $Conf::tmpdir/$bfile for writing.");
+		# Abort if we could not write the file (e.g. because the disk is full)
+		if (defined $download_error) {
+			unlink("$Conf::tmpdir/$bfile");
+			message("DOWNLOAD ERROR: Could not write $Conf::tmpdir/$bfile: $download_error");
+			exit 1;
+		}
+
+		# Keep what we have and continue with another mirror if this one was too slow
+		if (defined $download_too_slow) {
+			message("DOWNLOAD WARN: $host is too slow (" . beautifysize($download_too_slow)
+				. "/s). Trying another mirror...");
+			$failed{$host} = 1;
+			next;
+		}
+
+		if ($response->is_success && !$response->header("X-Died")) {
+			# Continue with another mirror if the connection was closed too early
+			if ($total_size && ((-s "$Conf::tmpdir/$bfile") || 0) < $total_size) {
+				logger("DOWNLOAD ERROR: $host: Received an incomplete file");
+				$failed{$host} = 1;
+				next;
 			}
+
+			logger("DOWNLOAD INFO: File received. Start checking signature...");
+			unless (&valid_signature("$Conf::tmpdir/$bfile")) {
+				# Try another mirror
+				message("DOWNLOAD WARN: The file received from $host could not be verified. Trying another mirror...");
+				unlink("$Conf::tmpdir/$bfile");
+				$failed{$host} = 1;
+				$signature_failed = 1;
+				next;
+			}
+
+			logger("DOWNLOAD INFO: Signature of $bfile is fine.");
+			move("$Conf::tmpdir/$bfile","$Conf::cachedir/$bfile");
+
+			logger("DOWNLOAD FINISHED: $file");
+			$allok = 1;
+			return 1;
 		} else {
-			logger("DOWNLOAD ERROR: $log");
+			# Keep what we have received so far so that the next mirror can continue
+			# unless the server told us that the requested range is invalid
+			unlink("$Conf::tmpdir/$bfile") if ($code == 416);
+
+			logger("DOWNLOAD ERROR: $host: $log");
+			$failed{$host} = 1;
 		}
 	}
+
+	# If no file could be verified, the local clock might be wrong
+	if ($signature_failed) {
+		message("DOWNLOAD ERROR: The downloaded file ($getfile) wasn't verified by IPFire.org. Sorry - Exiting...");
+		my $ntp = `ntpdate -q -t 10 pool.ntp.org 2>/dev/null | tail -1`;
+		if ( $ntp !~ /time\ server(.*)offset(.*)/ ){message("TIME ERROR: Unable to get the nettime, this may lead to the verification error.");}
+		else { $ntp =~ /time\ server(.*)offset(.*)/; message("TIME INFO: Time Server$1has$2 offset to localtime.");}
+		exit 1;
+	}
+
 	message("DOWNLOAD ERROR: There was no chance to get the file \"$getfile\" from any available server.\nMay be you should run \"pakfire update\" to get some new servers.");
 	return 0;
 }
@@ -316,12 +429,18 @@ sub valid_signature($) {
 }
 
 sub selectmirror {
+	### This subroutine returns a randomly chosen mirror as (protocol, host, path, switchable).
+	#   Mirrors whose host is in the (optional) hash of failed hosts are avoided
+	#   unless there are no others left. switchable is 1 if there are other mirrors
+	#   that could be used instead.
+	my $failed = shift || {};
+
 	if (defined ${Conf::mirror}) {
 		my $uri = URI->new("${Conf::mirror}");
 
 		# Only accept HTTPS mirrors
 		if ($uri->scheme eq "https") {
-			return ("HTTPS", $uri->host, $uri->path . "/" . ${Conf::version});
+			return ("HTTPS", $uri->host, $uri->path . "/" . ${Conf::version}, 0);
 		} else {
 			message("MIRROR ERROR: Unsupported mirror: " . ${Conf::mirror});
 		}
@@ -329,53 +448,38 @@ sub selectmirror {
 
 	### Check if there is a current server list and read it.
 	#   If there is no list try to get one.
-	unless (open(FILE, "<$Conf::dbdir/lists/server-list.db")) {
+	unless ( -e "$Conf::dbdir/lists/server-list.db" ) {
 		unless (getmirrors("noforce")) {
 			message("MIRROR ERROR: Could not find or download a server list");
 			exit 1;
 		}
 	}
 
-	my @lines = <FILE>;
-	close(FILE);
-
-	### Count the number of the servers in the list
-	my $scount = 0;
-	my @newlines;
-	foreach (@lines) {
-		if ("$_" =~ /.*;.*;.*;/ ) {
-			push(@newlines,$_);
-			$scount++;
-		}
+	my @lines;
+	if (open(FILE, "<$Conf::dbdir/lists/server-list.db")) {
+		@lines = <FILE>;
+		close(FILE);
 	}
+
+	### Collect all servers in the list
+	my @servers = grep { /.*;.*;.*;/ } @lines;
+	my $scount = scalar @servers;
+
 	logger("MIRROR INFO: $scount servers found in list");
 
-	if ($scount eq 0) {
+	if ($scount == 0) {
 		logger("MIRROR INFO: Could not find any servers. Falling back to main server $Conf::mainserver");
-		return ("HTTPS", $Conf::mainserver, "/$Conf::version");
+		return ("HTTPS", $Conf::mainserver, "/$Conf::version", 0);
 	}
 
-	### Choose a random server and test if it is online
-	#   If the check fails try a new server.
-	#   This will never give up.
-	my $servers = 0;
-	while (1) {
-		$server = int(rand($scount) + 1);
-		$servers = 0;
-		my ($line, $proto, $path, $host);
-		my @templine;
-		foreach $line (@newlines) {
-			$servers++;
-			if ($servers eq $server) {
-				@templine = split(/\;/, $line);
-				$proto = $templine[0];
-				$host = $templine[1];
-				$path = $templine[2];
+	### Prefer servers that have not failed yet
+	my @candidates = grep { my @t = split(/\;/, $_); !$failed->{$t[1]} } @servers;
+	@candidates = @servers unless (@candidates);
 
-				return ($proto, $host, $path);
-			}
-		}
-	}
+	### Choose a random server
+	my @templine = split(/\;/, $candidates[int(rand(scalar @candidates))]);
+
+	return ($templine[0], $templine[1], $templine[2], ($scount > 1) ? 1 : 0);
 }
 
 sub dbgetlist {
@@ -401,7 +505,7 @@ sub dbgetlist {
 	if ("$force" eq "force") {
 		if (fetchfile("lists/packages_list.db", "")) {
 			move("$Conf::cachedir/packages_list.db", "$Conf::dbdir/lists/packages_list.db");
-		} elsif ( -e "$Conf::dbdir/lists/packages_list.db" ) {
+		} elsif (! -e "$Conf::dbdir/lists/packages_list.db" ) {
 			# If we end up with no db file after download error there
 			# is nothing more we can do here.
 			return 0;
@@ -441,7 +545,18 @@ sub coredbinfo {
 	### This subroutine returns core db version information in a hash.
 	# Usage is without arguments
 
-	eval(`grep "core_" $Conf::dbdir/lists/core-list.db`);
+	# Read the latest release from the core list
+	$core_release = 0;
+
+	if (open(my $fh, "<", "$Conf::dbdir/lists/core-list.db")) {
+		while (<$fh>) {
+			if (/^\$core_release\s*=\s*"(\d+)";/) {
+				$core_release = $1;
+				last;
+			}
+		}
+		close($fh);
+	}
 
 	my %coredb = (
 		CoreVersion => $Conf::version,
@@ -646,6 +761,28 @@ sub cleanup {
 	}
 }
 
+sub remove_from_cache {
+	### This subroutine removes the downloaded file of a package from the cache.
+	my $pak = shift;
+
+	return unless ( -e "$Conf::dbdir/meta/meta-$pak" );
+
+	my %metadata = parsemetafile("$Conf::dbdir/meta/meta-$pak");
+
+	if ($metadata{'File'}) {
+		unlink("$Conf::cachedir/$metadata{'File'}");
+	}
+}
+
+sub tidy_cache {
+	### This subroutine removes all downloaded packages from the cache.
+	#   They are only needed until they have been installed.
+	foreach my $file (glob("$Conf::cachedir/*.ipfire")) {
+		logger("CLEANUP: Removing $file");
+		unlink($file);
+	}
+}
+
 sub getmetafile {
 	my $pak = shift;
 	
@@ -815,12 +952,15 @@ sub setuppak {
 	message("PAKFIRE INST: $pak: Decrypting...");
 	decryptpak("$pak");
 
+	check_install_space("$pak");
+
 	message("PAKFIRE INST: $pak: Copying files and running post-installation scripts...");
 	my $return = system("cd $Conf::tmpdir && NAME=$pak ./install.sh >> $Conf::logdir/install-$pak.log 2>&1");
 	$return %= 255;
 	if ($return == 0) {
 	  move("$Conf::tmpdir/ROOTFILES", "$Conf::dbdir/rootfiles/$pak");
 	  cleanup("tmp");
+	  remove_from_cache("$pak");
 	  copy("$Conf::dbdir/meta/meta-$pak","$Conf::dbdir/installed/");
 		message("PAKFIRE INST: $pak: Finished.");
 		message("");
@@ -842,18 +982,67 @@ sub upgradecore {
 	
 	my @seq = ($Conf::core_mine .. $core_release);
 	shift @seq;
-	my $release;
-	foreach $release (@seq) {
-		chomp($release);
-		getpak("core-upgrade-$release");
+
+	# Download and install one update after the other so that we never
+	# need space for more than one of them at a time
+	foreach my $release (@seq) {
+		# Always fetch the release that is being re-installed again,
+		# because it might have been rebuilt in the meantime
+		my $force = ($release == $Conf::core_mine + 1 && $tree ne "stable") ? "force" : "noforce";
+
+		installcore($release, $force);
 	}
-	
-	foreach $release (@seq) {
-		chomp($release);
-		upgradepak("core-upgrade-$release");
+}
+
+sub reinstallcore {
+	### This subroutine downloads the currently installed Core Update again
+	#   and re-installs it. This is only allowed for testers.
+	my $tree = &get_tree();
+
+	unless ($tree eq "testing" || $tree eq "unstable") {
+		message("CORE ERROR: Core Updates can only be re-installed on the testing or unstable tree.");
+		exit 1;
 	}
-	
-	system("echo $core_release > $Conf::coredir/mine");
+
+	unless ($Conf::core_mine > 0) {
+		message("CORE ERROR: Could not determine which Core Update is installed.");
+		exit 1;
+	}
+
+	message("CORE UPGR: Re-installing release $Conf::core_mine");
+
+	installcore($Conf::core_mine, "force");
+}
+
+sub installcore($$) {
+	### This subroutine downloads and installs a single Core Update.
+	#   If force is passed, metadata and package are always downloaded again.
+	my ($release, $force) = @_;
+	my $pak = "core-upgrade-$release";
+
+	# Remove any cached package and metadata
+	if ("$force" eq "force") {
+		remove_from_cache($pak);
+		unlink("$Conf::dbdir/meta/meta-$pak");
+	}
+
+	unless (getmetafile($pak)) {
+		message("CORE ERROR: Could not retrieve the metadata for release $release.");
+		exit 1;
+	}
+
+	unless (check_download_space($pak)) {
+		exit 1;
+	}
+
+	getpak($pak);
+	upgradepak($pak);
+
+	# Remember which release we are on now
+	if (open(my $fh, ">", "$Conf::coredir/mine")) {
+		print $fh "$release\n";
+		close($fh);
+	}
 }
 
 sub isinstalled {
@@ -872,12 +1061,15 @@ sub upgradepak {
 	message("PAKFIRE UPGR: $pak: Decrypting...");
 	decryptpak("$pak");
 
+	check_install_space("$pak");
+
 	message("PAKFIRE UPGR: $pak: Upgrading files and running post-upgrading scripts...");
 	my $return = system("cd $Conf::tmpdir && NAME=$pak ./update.sh >> $Conf::logdir/update-$pak.log 2>&1");
 	$return %= 255;
 	if ($return == 0) {
 	  move("$Conf::tmpdir/ROOTFILES", "$Conf::dbdir/rootfiles/$pak");
 	  cleanup("tmp");
+	  remove_from_cache("$pak");
 		copy("$Conf::dbdir/meta/meta-$pak", "$Conf::dbdir/installed/");
 		message("PAKFIRE UPGR: $pak: Finished.");
 		message("");
@@ -901,6 +1093,7 @@ sub removepak {
 	  unlink("$Conf::dbdir/rootfiles/$pak");
 	  unlink("$Conf::dbdir/installed/meta-$pak");
 	  cleanup("tmp");
+	  remove_from_cache("$pak");
 		message("PAKFIRE REMV: $pak: Finished.");
 		message("");
 	} else {
@@ -929,6 +1122,148 @@ sub beautifysize {
 	return $string;
 }
 
+sub free_space($) {
+	### This subroutine returns the number of bytes that are available
+	#   on the file system that holds the given path.
+	#   It returns undef if this could not be determined.
+	my $path = shift;
+
+	open(my $cmd, "-|", "/bin/df", "--portability", "--block-size=1", $path) or return undef;
+	my @lines = <$cmd>;
+	close($cmd);
+
+	return undef unless (@lines >= 2);
+
+	# Filesystem, Size, Used, Available, Use%, Mounted on
+	my @fields = split(/\s+/, $lines[-1]);
+
+	return undef unless ($fields[3] =~ /^\d+$/);
+
+	return $fields[3];
+}
+
+sub check_free_space($$$) {
+	### This subroutine checks if there are at least the given number of bytes
+	#   (plus some reserve) available on the file system that holds the given
+	#   path. It prints an error and returns 0 if that is not the case.
+	my ($path, $required, $action) = @_;
+
+	my $available = &free_space($path);
+
+	# Don't stop anything if we could not determine the free space
+	unless (defined $available) {
+		logger("PAKFIRE WARN: Could not determine the free space on $path");
+		return 1;
+	}
+
+	$required += $space_reserve;
+
+	logger("PAKFIRE INFO: $action requires " . beautifysize($required)
+		. ", " . beautifysize($available) . " are available on $path");
+
+	if ($available < $required) {
+		message("PAKFIRE ERROR: There is not enough free disk space to $action.");
+		message("PAKFIRE ERROR: Required: " . beautifysize($required)
+			. ", available: " . beautifysize($available));
+		return 0;
+	}
+
+	return 1;
+}
+
+sub download_size {
+	### This subroutine returns the number of bytes that need to be downloaded
+	#   for the given packages. Packages that are already in the cache are skipped.
+	my @paks = @_;
+	my $size = 0;
+
+	foreach my $pak (@paks) {
+		next unless (getmetafile("$pak"));
+
+		my %metadata = parsemetafile("$Conf::dbdir/meta/meta-$pak");
+
+		# Skip anything that we have already downloaded
+		next if ($metadata{'File'} && -e "$Conf::cachedir/$metadata{'File'}");
+
+		$size += $metadata{'Size'} || 0;
+	}
+
+	return $size;
+}
+
+sub check_download_space {
+	### This subroutine checks if there is enough space to download all
+	#   given packages and to decrypt the largest of them.
+	my @paks = @_;
+
+	my $largest = 0;
+	foreach my $pak (@paks) {
+		my $size = &getsize("$pak") || 0;
+
+		$largest = $size if ($size > $largest);
+	}
+
+	return check_free_space($Conf::cachedir, &download_size(@paks) + $largest,
+		"download " . join(", ", @paks));
+}
+
+sub install_size() {
+	### This subroutine returns how many bytes the files of the currently
+	#   decrypted package will additionally occupy on disk once extracted.
+	#   Files that already exist are only counted if they grow.
+	#   It returns undef if this could not be determined.
+	my $block_size = 4096;
+	my $size = 0;
+
+	my ($archive) = glob("$Conf::tmpdir/files*");
+	return undef unless ($archive);
+
+	open(my $cmd, "-|", "/bin/tar", "--list", "--verbose", "--numeric-owner", "--file", $archive)
+		or return undef;
+
+	while (<$cmd>) {
+		chomp;
+
+		# Only regular files take up space (hard links are listed as "h")
+		next unless (/^-\S*\s+\S+\s+(\d+)\s+\S+\s+\S+\s+(.+)$/);
+
+		my $new_size = $1;
+		my $path = "/$2";
+
+		# Round up to whole blocks
+		my $new_blocks = int(($new_size + $block_size - 1) / $block_size);
+		my $old_blocks = 0;
+
+		if (-f $path && ! -l $path) {
+			$old_blocks = int(((-s $path || 0) + $block_size - 1) / $block_size);
+		}
+
+		$size += ($new_blocks - $old_blocks) * $block_size if ($new_blocks > $old_blocks);
+	}
+
+	close($cmd) or return undef;
+
+	return $size;
+}
+
+sub check_install_space {
+	### This subroutine checks if there is enough space to extract the
+	#   currently decrypted package and exits if that is not the case.
+	my $pak = shift;
+
+	my $size = &install_size();
+
+	unless (defined $size) {
+		logger("PAKFIRE WARN: Could not determine the installed size of $pak");
+		return;
+	}
+
+	unless (check_free_space("/", $size, "install $pak")) {
+		cleanup("tmp");
+		exit 1;
+	}
+}
+
 sub makeuuid {
 	unless ( -e "$Conf::dbdir/uuid" ) {
 		open(FILE, "</proc/sys/kernel/random/uuid");
@@ -944,9 +1279,53 @@ sub makeuuid {
 }
 
 sub callback {
-   my ($data, $response, $protocol) = @_;
-   $final_data .= $data;
-   print progress_bar( length($final_data), $total_size, 30, '=' );
+	my ($data, $response, $protocol) = @_;
+
+	# Open the file when the first data arrives
+	unless ($download_fh) {
+		# Append if the server continues a previous download, otherwise start over
+		my $mode = ($download_offset && $response->code == 206) ? ">>" : ">";
+		$download_size = ($mode eq ">>") ? $download_offset : 0;
+
+		unless (open($download_fh, $mode, "$Conf::tmpdir/$bfile")) {
+			$download_error = "$!";
+			die "$download_error\n";
+		}
+		binmode($download_fh);
+
+		# Start measuring the speed
+		$download_window_start = Time::HiRes::time();
+		$download_window_size = 0;
+	}
+
+	# Write the received data to disk, abort the download if that fails
+	unless (print $download_fh $data) {
+		$download_error = "$!";
+		die "$download_error\n";
+	}
+
+	$download_size += length($data);
+	$download_window_size += length($data);
+
+	# Abort if the download has been too slow for a while
+	if ($download_min_speed) {
+		my $elapsed = Time::HiRes::time() - $download_window_start;
+
+		if ($elapsed >= $download_speed_interval) {
+			my $speed = $download_window_size / $elapsed;
+
+			if ($speed < $download_min_speed) {
+				$download_too_slow = $speed;
+				die "Download too slow\n";
+			}
+
+			# Start the next interval
+			$download_window_start = Time::HiRes::time();
+			$download_window_size = 0;
+		}
+	}
+
+	print progress_bar($download_size, $total_size, 30, '=') if ($total_size);
 }
 
 sub progress_bar {

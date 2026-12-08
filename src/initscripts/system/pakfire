@@ -24,6 +24,12 @@
 
 export GNUPGHOME="/opt/pakfire/etc/.gnupg"
 
+# The lock that is held while pakfire is running
+LOCKFILE="/run/pakfire.lock"
+
+# Don't wait longer than this (in seconds) when shutting down
+TIMEOUT=1800
+
 case "${1}" in
 	start)
 		boot_mesg "Setting up Pakfire Package Manager..."
@@ -31,8 +37,17 @@ case "${1}" in
 		evaluate_retval
 		;;
 
+	stop)
+		# Wait for a running instance of pakfire to finish before shutting down
+		if [ -e "${LOCKFILE}" ] && ! flock --nonblock --shared "${LOCKFILE}" true; then
+			boot_mesg "Waiting for Pakfire to finish..."
+			flock --timeout "${TIMEOUT}" --shared "${LOCKFILE}" true
+			evaluate_retval
+		fi
+		;;
+
 	*)
-		echo "Usage: ${0} {start}"
+		echo "Usage: ${0} {start|stop}"
 		exit 1
 		;;
 esac

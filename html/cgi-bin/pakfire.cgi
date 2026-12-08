@@ -362,7 +362,7 @@ END
 	# display summary
 	print "\n@{[ _('Package Dependencies:') ]}\n";
 	my $package_display;
-	if ($mainsettings{'LANGUAGE'} eq "ru")
+	if ($Lang::language =~ m/^ru/)
 	{
 		$package_display = _('Package:') . " ";
 	} else {
@@ -539,7 +539,7 @@ END
 	# display summary
 	print "\n@{[ _('Package Dependencies:') ]}\n";
 	my $package_display;
-	if ($mainsettings{'LANGUAGE'} eq "ru")
+	if ($Lang::language =~ m/^ru/)
 	{
 		$package_display = _('Package:') . " ";
 	} else {
@@ -715,7 +715,8 @@ $selected{"TREE"}{$pakfiresettings{"TREE"}} = "selected";
 print <<END;
 	<table id="pfmain">
 END
-if ($pakfire_status{'RebootRequired'} eq "yes")
+# Don't ask for a restart while pakfire is still running
+if (($pakfire_status{'RebootRequired'} eq "yes") && !&_is_pakfire_busy())
 {
 	print <<END;
 		<tr>
@@ -868,8 +869,8 @@ END
 
 # Check if pakfire is already running (extend test here if necessary)
 sub _is_pakfire_busy {
-	# Return immediately if lockfile is present
-	if(-e "$Pakfire::lockfile") {
+	# Return immediately if another instance holds the lock
+	if(&Pakfire::is_locked()) {
 		return 1;
 	}
 
