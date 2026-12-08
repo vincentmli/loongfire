@@ -34,7 +34,7 @@ DL_FROM    = $(URL_IPFIRE)
 DIR_APP    = $(DIR_SRC)/observium
 TARGET     = $(DIR_INFO)/$(THISAPP)
 PROG       = observium-agent
-PAK_VER    = 6
+PAK_VER    = 7
 
 DEPS       = xinetd perl-Encode-Locale
 
@@ -83,6 +83,10 @@ $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
 	@rm -rf $(DIR_APP) && cd $(DIR_SRC) && tar axf $(DIR_DL)/$(DL_FILE)
 	cd $(DIR_APP) && patch -Np2 < $(DIR_SRC)/src/patches/observium/redirect_apache_localhost_to_port_81.patch
 
+	# Replace the PHP ntpd script with the bash port from upstream
+	# This patch can be removed with the next release of Observium
+	cd $(DIR_APP) && patch -Np2 < $(DIR_SRC)/src/patches/observium/ntpd-port-to-bash.patch
+
 	# Install xinet.d configuration
 	mkdir -pv /etc/xinetd.d
 	cd $(DIR_APP) && install -m 644 scripts/observium_agent_xinetd \
@@ -94,8 +98,12 @@ $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
 
 	# Install modules
 	mkdir -pv /usr/lib/observium_agent/scripts-{available,enabled}
-	install -m 755 $(DIR_APP)/scripts/agent-local/{apache,dmi,ksm,lmsensors,nfs,nfsd,nginx,postfix_mailgraph,postfix_qshape,vmwaretools} \
+	install -m 755 $(DIR_APP)/scripts/agent-local/{apache,dmi,ksm,lmsensors,nfs,nfsd,nginx,ntpd,postfix_mailgraph,postfix_qshape,vmwaretools} \
 		/usr/lib/observium_agent/scripts-available/
+
+	# Enable ntpd by default
+	ln -svf ../scripts-available/ntpd \
+		/usr/lib/observium_agent/scripts-enabled/ntpd
 
 	# Backup
 	install -v -m 644 $(DIR_SRC)/config/backup/includes/observium-agent \

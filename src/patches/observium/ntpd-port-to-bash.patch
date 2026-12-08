@@ -1,0 +1,186 @@
+--- a/observium/scripts/agent-local/ntpd	2026-10-30 19:11:21.179633235 +0000
++++ b/observium/scripts/agent-local/ntpd	2026-10-30 19:11:25.851572571 +0000
+@@ -1,88 +1,97 @@
+-#!/usr/bin/env php
+-<?php
++#!/usr/bin/env bash
++# Report ntpd statistics to the Observium agent.
++# Based on the PHP agent by Dennis de Houx (All In One).
++# Requires bash and ntpq. Set these paths if the commands are not in PATH.
++ntpq="ntpq"
++ntpdc="ntpq" # Older installations may need ntpdc for iostats.
++
++export LC_ALL=C
++
++trim() {
++    REPLY=$1
++    REPLY=${REPLY#"${REPLY%%[![:space:]]*}"}
++    REPLY=${REPLY%"${REPLY##*[![:space:]]}"}
++}
++
++version=N/A stratum=U offset=U frequency=U
++jitter=U noise=U stability=U clk_jitter=U sys_jitter=U clk_wander=U
++uptime=U buffer_recv=U buffer_free=U buffer_used=U
++packets_drop=U packets_ignore=U packets_recv=U packets_sent=U
++have_clk_jitter=0 have_rv=0 have_io=0 result=0
++
++if rv_output=$("$ntpq" -c rv); then
++    while IFS= read -r -d ',' item || [[ -n $item ]]; do
++        [[ $item == *=* ]] || continue
++        trim "${item%%=*}"
++        key=$REPLY
++        trim "${item#*=}"
++        value=${REPLY:-U}
++        if [[ $key != version && ! $value =~ ^[-+]?([0-9]+([.][0-9]*)?|[.][0-9]+)([eE][-+]?[0-9]+)?$ ]]; then
++            value=U
++        fi
++        case $key in
++            version) version=$value ;;
++            stratum) stratum=$value; [[ $value != U ]] && have_rv=1 ;;
++            offset) offset=$value; [[ $value != U ]] && have_rv=1 ;;
++            frequency) frequency=$value ;;
++            jitter) jitter=$value ;;
++            noise) noise=$value ;;
++            stability) stability=$value ;;
++            clk_jitter) clk_jitter=$value; have_clk_jitter=1 ;;
++            sys_jitter) sys_jitter=$value ;;
++            clk_wander) clk_wander=$value ;;
++        esac
++    done <<< "$rv_output"
++fi
++
++if (( ! have_rv )); then
++    printf '%s\n' 'ntpd agent: ntpq did not return usable system variables' >&2
++    result=1
++fi
++
++if io_output=$("$ntpdc" -c iostats); then
++    while IFS= read -r line || [[ -n $line ]]; do
++        line=${line// /}
++        [[ $line == *:* ]] || continue
++        trim "${line%%:*}"
++        key=$REPLY
++        trim "${line#*:}"
++        value=${REPLY:-U}
++        if [[ ! $value =~ ^[0-9]+$ ]]; then
++            value=U
++        fi
++        case $key in
++            timesincereset|receivebuffers|freereceivebuffers|usedreceivebuffers|droppedpackets|ignoredpackets|receivedpackets|packetssent)
++                [[ $value != U ]] && have_io=1 ;;
++        esac
++        case $key in
++            timesincereset) uptime=$value ;;
++            receivebuffers) buffer_recv=$value ;;
++            freereceivebuffers) buffer_free=$value ;;
++            usedreceivebuffers) buffer_used=$value ;;
++            droppedpackets) packets_drop=$value ;;
++            ignoredpackets) packets_ignore=$value ;;
++            receivedpackets) packets_recv=$value ;;
++            packetssent) packets_sent=$value ;;
++        esac
++    done <<< "$io_output"
++fi
++if (( ! have_io )); then
++    printf '%s\n' 'ntpd agent: ntpq did not return usable iostats' >&2
++fi
++
++if (( have_clk_jitter )); then
++    jitter=$clk_jitter noise=$sys_jitter stability=$clk_wander
++fi
++
++# A daemon remains the same application while unsynchronized or unreachable.
++# Always use the server RRD so synchronization changes do not split its history.
++printf '%s\n' '<<<app-ntpd>>>' \
++    "version:$version" "stratum:$stratum" "offset:$offset" "frequency:$frequency" \
++    "jitter:$jitter" "noise:$noise" "stability:$stability" 'server:1' \
++    "uptime:$uptime" "buffer_recv:$buffer_recv" "buffer_free:$buffer_free" \
++    "buffer_used:$buffer_used" "packets_drop:$packets_drop" \
++    "packets_ignore:$packets_ignore" "packets_recv:$packets_recv" "packets_sent:$packets_sent"
+ 
+-    ///////////////////////////////////////////////////////////////////////////////////////
+-    ///
+-    //      A small script to grab the NTPD Server statistics from a NTPD server
+-    //      Needed commands: php, ntpd, ntpq, ntpdc
+-    ///
+-    //      Version 1.3 By:
+-    //              All In One - Dennis de Houx <info@all-in-one.be>
+-    ///
+-    ///////////////////////////////////////////////////////////////////////////////////////
+-
+-
+-    // START SETTINGS ///
+-
+-	$ntpq		= "ntpq";
+-	$ntpdc		= "ntpq";
+-
+-    // END SETTINGS ///
+-
+-
+-
+-    ///
+-    // DO NOT EDIT BENEATH THIS LINE
+-    ///
+-    ///////////////////////////////////////////////////////////////////////////////////////
+-
+-	$cmd	= shell_exec($ntpq." -c rv");
+-	$cmd2	= shell_exec($ntpdc." -c iostats");
+-	$vars	= array();
+-	$vars2	= array();
+-	$vars	= explode(',', $cmd);
+-	//$vars2	= eregi_replace(' ', '', $cmd2);
+-	$vars2	= preg_replace('/ /', '', $cmd2);
+-	$vars2	= explode("\n", $vars2);
+-
+-	function doUnixAgent($vars, $vars2) {
+-	    $ntpd	= array();
+-	    foreach ($vars as $item=>$value) {
+-		if (!empty($value)) {
+-		    $temp = explode('=', $value);
+-		    if (isset($temp[1])) {
+-			$ntpd[trim($temp[0])] = trim($temp[1]);
+-		    }
+-		}
+-	    }
+-	    foreach ($vars2 as $item=>$value) {
+-		if (!empty($value)) {
+-		    $temp = explode(':', $value);
+-		    if (isset($temp[1])) {
+-			$ntpd[trim($temp[0])] = trim($temp[1]);
+-		    }
+-		}
+-	    }
+-	    $var['version']			= (isset($ntpd['version']) ? $ntpd['version'] : "N/A");
+-	    $var['stratum']			= (isset($ntpd['stratum']) ? $ntpd['stratum'] : "U");
+-	    $var['offset']			= (isset($ntpd['offset']) ? $ntpd['offset'] : "U");
+-	    $var['frequency']			= (isset($ntpd['frequency']) ? $ntpd['frequency'] : "U");
+-	    if (isset($ntpd['clk_jitter'])) {
+-		$var['jitter']			= (isset($ntpd['clk_jitter']) ? $ntpd['clk_jitter'] : "U");
+-		$var['noise']			= (isset($ntpd['sys_jitter']) ? $ntpd['sys_jitter'] : "U");
+-		$var['stability']		= (isset($ntpd['clk_wander']) ? $ntpd['clk_wander'] : "U");
+-	    } else {
+-		$var['jitter']			= (isset($ntpd['jitter']) ? $ntpd['jitter'] : "U");
+-		$var['noise']			= (isset($ntpd['noise']) ? $ntpd['noise'] : "U");
+-		$var['stability']		= (isset($ntpd['stability']) ? $ntpd['stability'] : "U");
+-	    }
+-	    if (!empty($ntpdc) || $var['stratum'] < 16) {
+-		$var['server']			= true;
+-		$var['uptime']			= (isset($ntpd['timesincereset']) ? $ntpd['timesincereset'] : "U");
+-		$var['buffer_recv']		= (isset($ntpd['receivebuffers']) ? $ntpd['receivebuffers'] : "U");
+-		$var['buffer_free']		= (isset($ntpd['freereceivebuffers']) ? $ntpd['freereceivebuffers'] : "U");
+-		$var['buffer_used']		= (isset($ntpd['usedreceivebuffers']) ? $ntpd['usedreceivebuffers'] : "U");
+-		$var['packets_drop']		= (isset($ntpd['droppedpackets']) ? $ntpd['droppedpackets'] : "U");
+-		$var['packets_ignore']		= (isset($ntpd['ignoredpackets']) ? $ntpd['ignoredpackets'] : "U");
+-		$var['packets_recv']		= (isset($ntpd['receivedpackets']) ? $ntpd['receivedpackets'] : "U");
+-		$var['packets_sent']		= (isset($ntpd['packetssent']) ? $ntpd['packetssent'] : "U");
+-	    }
+-	    echo "<<<app-ntpd>>>\n";
+-	    foreach ($var as $item=>$count) {
+-		echo $item.":".$count."\n";
+-	    }
+-	}
++exit "$result"
+ 
+-	doUnixAgent($vars, $vars2);
+-
+-?>
