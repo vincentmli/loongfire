@@ -2,12 +2,13 @@ etc/dracut.conf
 etc/dracut.conf.d
 usr/bin/dracut
 usr/bin/dracut-catimages
+usr/bin/dracut-extractinitrd
+usr/bin/dracut-install
 usr/bin/lsinitrd
 #usr/lib/dracut
 usr/lib/dracut/dracut-functions
 usr/lib/dracut/dracut-functions.sh
 usr/lib/dracut/dracut-initramfs-restore
-usr/lib/dracut/dracut-install
 usr/lib/dracut/dracut-logger.sh
 usr/lib/dracut/dracut-util
 usr/lib/dracut/dracut.conf.d
@@ -15,6 +16,8 @@ usr/lib/dracut/dracut.conf.d/01-ipfire.conf
 #usr/lib/dracut/modules.d
 usr/lib/dracut/modules.d/10bash
 usr/lib/dracut/modules.d/10bash/module-setup.sh
+#usr/lib/dracut/modules.d/10busybox
+#usr/lib/dracut/modules.d/10busybox/module-setup.sh
 #usr/lib/dracut/modules.d/10dash
 #usr/lib/dracut/modules.d/10dash/module-setup.sh
 #usr/lib/dracut/modules.d/10systemd
@@ -186,9 +189,6 @@ usr/lib/dracut/modules.d/45drm/module-setup.sh
 #usr/lib/dracut/modules.d/70bluetooth
 #usr/lib/dracut/modules.d/70bluetooth/module-setup.sh
 usr/lib/dracut/modules.d/70btrfs
-usr/lib/dracut/modules.d/70btrfs/80-btrfs.rules
-usr/lib/dracut/modules.d/70btrfs/btrfs_device_ready.sh
-usr/lib/dracut/modules.d/70btrfs/btrfs_finished.sh
 usr/lib/dracut/modules.d/70btrfs/btrfs_timeout.sh
 usr/lib/dracut/modules.d/70btrfs/module-setup.sh
 #usr/lib/dracut/modules.d/70crypt
@@ -429,6 +429,7 @@ usr/lib/dracut/modules.d/74udev-rules/module-setup.sh
 #usr/lib/dracut/modules.d/76biosdevname/parse-biosdevname.sh
 #usr/lib/dracut/modules.d/76masterkey
 #usr/lib/dracut/modules.d/76masterkey/README
+#usr/lib/dracut/modules.d/76masterkey/masterkey-lib.sh
 #usr/lib/dracut/modules.d/76masterkey/masterkey.sh
 #usr/lib/dracut/modules.d/76masterkey/module-setup.sh
 #usr/lib/dracut/modules.d/76systemd-emergency
@@ -478,6 +479,7 @@ usr/lib/dracut/modules.d/77initqueue/module-setup.sh
 #usr/lib/dracut/modules.d/77integrity/README
 #usr/lib/dracut/modules.d/77integrity/evm-enable.sh
 #usr/lib/dracut/modules.d/77integrity/ima-keys-load.sh
+#usr/lib/dracut/modules.d/77integrity/ima-lib.sh
 #usr/lib/dracut/modules.d/77integrity/ima-policy-load.sh
 #usr/lib/dracut/modules.d/77integrity/module-setup.sh
 #usr/lib/dracut/modules.d/77pollcdrom
@@ -509,8 +511,6 @@ usr/lib/dracut/modules.d/80base/module-setup.sh
 usr/lib/dracut/modules.d/80base/parse-kernel.sh
 usr/lib/dracut/modules.d/80base/parse-root-opts.sh
 usr/lib/dracut/modules.d/80base/rdsosreport.sh
-#usr/lib/dracut/modules.d/81busybox
-#usr/lib/dracut/modules.d/81busybox/module-setup.sh
 #usr/lib/dracut/modules.d/84memstrack
 #usr/lib/dracut/modules.d/84memstrack/memstrack-report.sh
 #usr/lib/dracut/modules.d/84memstrack/memstrack-start.sh
@@ -526,7 +526,6 @@ usr/lib/dracut/modules.d/80base/rdsosreport.sh
 #usr/lib/dracut/modules.d/88squash-lib
 #usr/lib/dracut/modules.d/88squash-lib/init-squash.sh
 #usr/lib/dracut/modules.d/88squash-lib/module-setup.sh
-usr/lib/dracut/skipcpio
 #usr/lib/kernel
 #usr/lib/kernel/install.d
 #usr/lib/kernel/install.d/50-dracut.install
