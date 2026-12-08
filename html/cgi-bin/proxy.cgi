@@ -3045,6 +3045,9 @@ END
 ;
 		}
 	}
+
+	# Fall back to a direct connection if nothing else matched
+	print FILE "\n    return \"DIRECT\";\n";
 	print FILE "}\n";
 	close(FILE);
 }
