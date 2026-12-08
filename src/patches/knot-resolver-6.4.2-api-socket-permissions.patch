@@ -1,0 +1,14 @@
+diff --git a/python/knot_resolver/manager/server.py b/python/knot_resolver/manager/server.py
+--- a/python/knot_resolver/manager/server.py
++++ b/python/knot_resolver/manager/server.py
+@@ -410,6 +410,10 @@ class Server:
+                 raise KresManagerBaseError("Requested API on unsupported configuration format.")
+             await nsite.start()
+ 
++            # Make the socket accessible for the owner and the group only
++            if mgn.unix_socket:
++                os.chmod(str(mgn.unix_socket), 0o660)
++
+             # stop the old listen
+             assert (self.listen is None) == (self.site is None)
+             if self.listen is not None and self.site is not None:

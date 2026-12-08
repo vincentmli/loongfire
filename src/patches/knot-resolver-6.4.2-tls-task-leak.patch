@@ -1,0 +1,28 @@
+daemon/worker: do not register tasks with sessions closed while sending
+
+When a write on a TLS connection to an upstream server cannot be completed
+at once, kresd closes the session from within session2_wrap(). qr_task_send()
+still returned success and added the task to the task list of the closed
+session, which had already been cleaned up. The task was never freed again.
+
+Upstream: https://gitlab.nic.cz/knot/knot-resolver/-/work_items/967
+
+diff --git a/daemon/worker.c b/daemon/worker.c
+index 63d07a644..47e591754 100644
+--- a/daemon/worker.c
++++ b/daemon/worker.c
+@@ -675,6 +675,14 @@ static int qr_task_send(struct qr_task *task, struct session2 *session,
+ 	payload.ttl = packet_ttl(pkt);
+ 	ret = session2_wrap(session, payload, comm, &task->ctx->req, qr_task_wrap_finished, task);
+ 
++	/* The session might have been closed while sending (e.g. when the OS
++	 * buffer was full). It has already been cleaned up by then, so the task
++	 * must not be registered with it, or it would never be released. */
++	if (ret >= 0 && session->closing) {
++		VERBOSE_MSG(NULL, "session closed while sending, not registering task\n");
++		ret = kr_error(ECONNRESET);
++	}
++
+ 	if (ret >= 0) {
+ 		session2_touch(session);
+ 		if (session->outgoing) {

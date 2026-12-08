@@ -14,8 +14,10 @@ network:
   do-ipv4: true
   do-ipv6: false
 
-# Start as many workers as we have CPU threads
+# Start as many workers as we have CPU threads, but not more than eight
+# because every worker uses its own memory
 workers: auto
+workers-max: 8
 
 # Enable a persistent cache
 cache:

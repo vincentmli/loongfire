@@ -70,7 +70,10 @@ $(subst %,%_BLAKE2,$(objects)) :
 $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
 	@$(PREBUILD)
 	@rm -rf $(DIR_APP) && cd $(DIR_SRC) && tar axf $(DIR_DL)/$(DL_FILE)
-	cd $(DIR_APP) && patch -Np1 < $(DIR_SRC)/src/patches/knot-resolver-6.5-keep-dst-ip.patch
+	cd $(DIR_APP) && patch -Np1 --no-backup-if-mismatch < $(DIR_SRC)/src/patches/knot-resolver-6.5-keep-dst-ip.patch
+	cd $(DIR_APP) && patch -Np1 --no-backup-if-mismatch < $(DIR_SRC)/src/patches/knot-resolver-6.4.2-api-socket-permissions.patch
+	cd $(DIR_APP) && patch -Np1 --no-backup-if-mismatch < $(DIR_SRC)/src/patches/knot-resolver-6.4.2-workers-max.patch
+	cd $(DIR_APP) && patch -Np1 --no-backup-if-mismatch < $(DIR_SRC)/src/patches/knot-resolver-6.4.2-tls-task-leak.patch
 	cd $(DIR_APP) && meson setup \
 		--buildtype=release \
 		--prefix=/usr \
