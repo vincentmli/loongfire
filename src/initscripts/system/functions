@@ -522,7 +522,7 @@ loadproc()
 
 	# Start as a different user
 	if [ -n "${user}" ]; then
-		cmd=( "setpriv" "--reuid=${user}" "--init-groups" "--" "$@" )
+		cmd=( "setpriv" "--reuid=${user}" "--regid=$(id -g "${user}")" "--init-groups" "--" "$@" )
 	fi
 
 	if [ -n "${nicelevel}" ]; then
