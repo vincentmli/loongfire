@@ -24,7 +24,7 @@
 
 include Config
 
-VER        = 2.18.3
+VER        = 2.18.4
 SUMMARY    = Library for configuring and customizing font access
 
 THISAPP    = fontconfig-$(VER)
@@ -41,7 +41,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = 33b7d89e7f3d4c43cbd4129e75f9ff2ddd8358aa9e7a9bd72ee72fe64beacbf0ab7e7760c91bc35a77548ffcc367acf7280ea56f002c6d9afa3f0e286831d6b6
+$(DL_FILE)_BLAKE2 = 0a53084123778dd909c09c465707b6edfe9f8fadb3a4c636e045494bee198597f174a60cc93f43bcffd444336f233a621148d773c1ee26684d775ffc19b04f63
 
 install : $(TARGET)
 
