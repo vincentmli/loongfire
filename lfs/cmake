@@ -24,7 +24,7 @@
 
 include Config
 
-VER        = 4.4.3
+VER        = 4.5.0
 
 THISAPP    = cmake-$(VER)
 DL_FILE    = $(THISAPP).tar.gz
@@ -45,7 +45,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = d30fc821adf3a8ba1dd2b64a62a4245ab0a4f97fc2295db8abfae3cffec566a7eee621fd722c5041df44b0bd767051c78b2f0898dec92c65ed3cf66ad9a59506
+$(DL_FILE)_BLAKE2 = 8df2a9cfcda208eb2e47634b1e0052dc8133367ee954d8a5e5ea4171826ab081a2c6d739318f69f2bf73a4d18defeb8dff91c86cf9c622dc7b6d4b8a49d1ac55
 
 install : $(TARGET)
 
@@ -77,20 +77,20 @@ $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
 	@rm -rf $(DIR_APP) && cd $(DIR_SRC) && tar axf $(DIR_DL)/$(DL_FILE)
 	cd $(DIR_APP) && sed -i '/"lib64"/s/64//' Modules/GNUInstallDirs.cmake
 	cd $(DIR_APP) && ./bootstrap \
-			--prefix=/usr \
-			--mandir=/share/man \
-			--system-bzip2 \
-			--system-curl \
-			--system-expat \
-			--system-libarchive \
-			--system-liblzma \
-			--system-zlib \
-			--system-zstd \
-			--no-system-jsoncpp \
-			--no-system-librhash \
-			--no-system-libuv \
-			--docdir=/share/doc/cmake \
-			--parallel=$(PARALLELISM)
+				--prefix=/usr \
+				--mandir=/share/man \
+				--system-bzip2 \
+				--system-curl \
+				--system-expat \
+				--system-libarchive \
+				--system-liblzma \
+				--system-zlib \
+				--system-zstd \
+				--no-system-jsoncpp \
+				--no-system-librhash \
+				--no-system-libuv \
+				--docdir=/share/doc/cmake \
+				--parallel=$(PARALLELISM)
 	cd $(DIR_APP) && make $(MAKETUNING)
 	cd $(DIR_APP) && make install
 	@rm -rf $(DIR_APP)
