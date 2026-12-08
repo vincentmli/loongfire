@@ -80,7 +80,6 @@ $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
 				--enable-dhcp \
 				--enable-farp \
 				--enable-openssl \
-				--enable-gcrypt \
 				--enable-ccm \
 				--enable-ctr \
 				--enable-gcm \
