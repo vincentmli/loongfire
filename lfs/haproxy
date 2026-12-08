@@ -26,7 +26,7 @@ include Config
 
 SUMMARY    = The Reliable, High Performance TCP/HTTP Load Balancer
 
-VER        = 3.4.3
+VER        = 3.4.8
 
 # From: https://www.haproxy.org/download/
 
@@ -54,7 +54,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = 75e8edf463e1e9a53a17aee51ef5995c800fe8e1bc043bb08aee55eb528b937f382f2488a8c7e155bbe5fad979c268cbc427d9317ef2bc9ac117940e7ac5bdd0
+$(DL_FILE)_BLAKE2 = 2000fb0c5a1d8402eb854c70f6af18d9e5334ddf5f6a8d71f72dcbc44671adc13c234905b47ca3581599b6666d9b2373084291ec1325a1d26018df47019b9d13
 
 install : $(TARGET)
 
