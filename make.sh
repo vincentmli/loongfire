@@ -1578,6 +1578,7 @@ build_system() {
 	lfsmake2 bc
 	lfsmake2 cpio
 	lfsmake2 libaio
+	lfsmake2 liburing
 	lfsmake2 freetype
 	lfsmake2 jansson
 	lfsmake2 libmnl
