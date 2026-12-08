@@ -38,7 +38,7 @@ usr/bin/dbus-uuidgen
 #usr/lib/dbus-1.0/include/dbus/dbus-arch-deps.h
 #usr/lib/libdbus-1.so
 usr/lib/libdbus-1.so.3
-usr/lib/libdbus-1.so.3.38.3
+usr/lib/libdbus-1.so.3.38.5
 #usr/lib/pkgconfig/dbus-1.pc
 usr/libexec/dbus-daemon-launch-helper
 #usr/share/dbus-1
