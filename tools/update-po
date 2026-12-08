@@ -31,6 +31,10 @@
 # The arguments have to be string literals. xgettext does not find any calls
 # in interpolated strings and here documents, so every source file is reduced
 # to its calls, on the very same line, before it is passed on to xgettext.
+#
+# loongfire prefer to run ./make.sh lang to update the po/* since no weblate
+# for loongfire, so ipfire commit 1fc0419 update-po: Do not touch the translations
+# not commited
 
 use strict;
 
