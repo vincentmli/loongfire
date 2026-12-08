@@ -335,5 +335,25 @@ print "</form>\n";
 
 &Header::closebigbox();
 
+# Show how well the clock is being synchronised
+&Graphs::show(
+	# ntpd
+	{ graph => "NtpdOffset" },
+	{ graph => "NtpdSources" },
+
+	# chrony
+	{ graph => "ChronyOffset" },
+	{ graph => "ChronySources" },
+
+	# Kernel
+	{ graph => "ClockOffset" },
+
+	# Details
+	{ graph => "NtpdStratum",    detail => 1 },
+	{ graph => "NtpdRequests",   detail => 1 },
+	{ graph => "ChronyStratum",  detail => 1 },
+	{ graph => "ClockFrequency", detail => 1 },
+);
+
 &Header::closepage();
 
