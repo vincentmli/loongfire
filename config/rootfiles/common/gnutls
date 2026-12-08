@@ -27,7 +27,7 @@ usr/bin/psktool
 #usr/lib/libgnutls.la
 #usr/lib/libgnutls.so
 usr/lib/libgnutls.so.30
-usr/lib/libgnutls.so.30.42.0
+usr/lib/libgnutls.so.30.43.0
 #usr/lib/libgnutlsxx.la
 #usr/lib/libgnutlsxx.so
 usr/lib/libgnutlsxx.so.30
@@ -70,6 +70,7 @@ usr/lib/libgnutlsxx.so.30.0.0
 #usr/share/locale/fr/LC_MESSAGES/gnutls.mo
 #usr/share/locale/it/LC_MESSAGES/gnutls.mo
 #usr/share/locale/ka/LC_MESSAGES/gnutls.mo
+#usr/share/locale/lv/LC_MESSAGES/gnutls.mo
 #usr/share/locale/ms/LC_MESSAGES/gnutls.mo
 #usr/share/locale/nl/LC_MESSAGES/gnutls.mo
 #usr/share/locale/pl/LC_MESSAGES/gnutls.mo
@@ -80,6 +81,7 @@ usr/lib/libgnutlsxx.so.30.0.0
 #usr/share/locale/uk/LC_MESSAGES/gnutls.mo
 #usr/share/locale/vi/LC_MESSAGES/gnutls.mo
 #usr/share/locale/zh_CN/LC_MESSAGES/gnutls.mo
+#usr/share/locale/zh_TW/LC_MESSAGES/gnutls.mo
 #usr/share/man/man1/certtool.1
 #usr/share/man/man1/gnutls-cli-debug.1
 #usr/share/man/man1/gnutls-cli.1
@@ -393,6 +395,8 @@ usr/lib/libgnutlsxx.so.30.0.0
 #usr/share/man/man3/gnutls_hpke_derive_keypair.3
 #usr/share/man/man3/gnutls_hpke_encap.3
 #usr/share/man/man3/gnutls_hpke_export.3
+#usr/share/man/man3/gnutls_hpke_export_pubkey.3
+#usr/share/man/man3/gnutls_hpke_import_pubkey.3
 #usr/share/man/man3/gnutls_hpke_init.3
 #usr/share/man/man3/gnutls_hpke_open.3
 #usr/share/man/man3/gnutls_hpke_seal.3
@@ -724,6 +728,7 @@ usr/lib/libgnutlsxx.so.30.0.0
 #usr/share/man/man3/gnutls_pubkey_export_ecc_raw2.3
 #usr/share/man/man3/gnutls_pubkey_export_ecc_x962.3
 #usr/share/man/man3/gnutls_pubkey_export_gost_raw2.3
+#usr/share/man/man3/gnutls_pubkey_export_mldsa_raw.3
 #usr/share/man/man3/gnutls_pubkey_export_rsa_raw.3
 #usr/share/man/man3/gnutls_pubkey_export_rsa_raw2.3
 #usr/share/man/man3/gnutls_pubkey_get_key_id.3
@@ -738,6 +743,7 @@ usr/lib/libgnutlsxx.so.30.0.0
 #usr/share/man/man3/gnutls_pubkey_import_ecc_raw.3
 #usr/share/man/man3/gnutls_pubkey_import_ecc_x962.3
 #usr/share/man/man3/gnutls_pubkey_import_gost_raw.3
+#usr/share/man/man3/gnutls_pubkey_import_mldsa_raw.3
 #usr/share/man/man3/gnutls_pubkey_import_openpgp.3
 #usr/share/man/man3/gnutls_pubkey_import_openpgp_raw.3
 #usr/share/man/man3/gnutls_pubkey_import_pkcs11.3
