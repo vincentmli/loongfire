@@ -41,7 +41,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = db47efa7bb9d12dc0206341f43b1d83c2d556ffb50b78876f0c4b87785ca01140dfffd18e1f555b9dafb4ffd08fe1d8d1999818b8e75d3aa9b08528d8a00433b
+$(DL_FILE)_BLAKE2 = b5fbbbd42c99e503e9b78699cb08d6088146beff59302ad770035d0023f72b7b6baec60fd4883ec3da54959194ae0eb586caea90ddde83c72af0d46ac74ba59f
 
 install : $(TARGET)
 
@@ -78,7 +78,7 @@ ifeq "$(BUILD_ARCH)" "x86_64"
 endif
 
 	cd $(DIR_APP) && mkdir -p /opt/loxilb/dp 
-	cd $(DIR_APP) && CGO_LDFLAGS_ALLOW='-l:.*' make
+	cd $(DIR_APP) && make
 	cd $(DIR_APP)/loxilb-ebpf/kernel && cp -f *.o /opt/loxilb/
 	cd $(DIR_APP) && cp -f loxilb /usr/bin/loxilb
 
