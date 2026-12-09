@@ -1945,6 +1945,7 @@ build_system() {
 	lfsmake2 rpcsvc-proto
 	lfsmake2 lmdb
 	lfsmake2 samba
+	lfsmake2 iniparser
 	lfsmake2 netatalk
 	lfsmake2 sudo
 	lfsmake2 mc
@@ -2162,7 +2163,11 @@ build_system() {
 	lfsmake2 frr
 	lfsmake2 dmidecode
 	lfsmake2 mcelog
+	lfsmake2 socat
+	lfsmake2 libtpms
+	lfsmake2 swtpm
 	lfsmake2 libpciaccess
+	lfsmake2 ovmf
 	lfsmake2 libvirt
 	lfsmake2 freeradius
 	lfsmake2 perl-common-sense
@@ -2202,7 +2207,6 @@ build_system() {
 	lfsmake2 libloc
 	lfsmake2 ncdu
 	lfsmake2 lshw
-	lfsmake2 socat
 	lfsmake2 libcdada
 	lfsmake2 pmacct
 	lfsmake2 squid-asnbl
