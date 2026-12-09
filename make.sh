@@ -1845,6 +1845,7 @@ build_system() {
 	lfsmake2 ntfs-3g
 	lfsmake2 ethtool
 	lfsmake2 fcron
+	lfsmake2 wireguard-tools
 	lfsmake2 perl-ExtUtils-PkgConfig
 	lfsmake2 perl-GD
 	lfsmake2 perl-GD-Graph
@@ -1952,11 +1953,9 @@ build_system() {
 	lfsmake2 smartmontools
 	lfsmake2 htop
 	lfsmake2 chkconfig
-	#lfsmake2 postfix
+	lfsmake2 postfix
 	lfsmake2 fetchmail
-if [ "${BUILD_ARCH}" != "loongarch64" ]; then
 	lfsmake2 clamav
-fi
 	lfsmake2 perl-NetAddr-IP
 	lfsmake2 dma
 	lfsmake2 alsa
@@ -2229,7 +2228,6 @@ fi
 	lfsmake2 ply
 	lfsmake2 pwru
 	lfsmake2 loxicmd
-	lfsmake2 wireguard-tools
 	lfsmake2 arpwatch
 	lfsmake2 suricata-reporter
 	lfsmake2 lldpd
