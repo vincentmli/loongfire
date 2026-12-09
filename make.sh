@@ -2370,9 +2370,9 @@ check_rootfiles_for_arch() {
 		args+=( "--exclude" "${x}" )
 	done
 
-	# Search for all files that contain the architecture, but exclude commented lines
+	# Search for all files that contain the architecture
 	local files=(
-		$(grep --files-with-matches -r "^[^#].*${arch}" "${args[@]}")
+		$(grep --files-with-matches -r "^.*${arch}" "${args[@]}")
 	)
 
 	local file
