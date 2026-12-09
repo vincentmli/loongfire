@@ -1797,6 +1797,7 @@ build_system() {
 	lfsmake2 rust-linux-raw-sys
 	lfsmake2 rust-rustix
 	lfsmake2 rust-tempfile
+	lfsmake2 cbindgen
 	lfsmake2 gdb
 	lfsmake2 grub
 	lfsmake2 mandoc
