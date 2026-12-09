@@ -240,6 +240,8 @@ print_runtime() {
 	fi
 
 	printf "[ ${BOLD}%$(( TIME_WIDTH - 4 ))s${NORMAL} ]" "${runtime}"
+
+	HAVE_RUNTIME="true"
 }
 
 print_status() {
