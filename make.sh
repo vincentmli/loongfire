@@ -2061,6 +2061,7 @@ build_system() {
 	lfsmake2 ddrescue
 	lfsmake2 parted
 	lfsmake2 swig
+	lfsmake2 python3-pyelftools
 	lfsmake2 u-boot
 	lfsmake2 wireless-regdb
 	lfsmake2 ddns
@@ -2106,6 +2107,8 @@ build_system() {
 	lfsmake2 python3-pyfuse3
 	lfsmake2 python3-pillow
 	lfsmake2 python3-reportlab
+	lfsmake2 python3-wcwidth
+	lfsmake2 python3-prompt-toolkit
 	lfsmake2 aws-cli
 	lfsmake2 oci-python-sdk
 	lfsmake2 oci-cli
@@ -2175,6 +2178,17 @@ build_system() {
 	lfsmake2 nqptp
 	lfsmake2 shairport-sync
 	lfsmake2 borgbackup
+	lfsmake2 python3-multidict
+	lfsmake2 python3-expandvars
+	lfsmake2 python3-propcache
+	lfsmake2 python3-yarl
+	lfsmake2 python3-async-timeout
+	lfsmake2 python3-aiohappyeyeballs
+	lfsmake2 python3-aiosignal
+	lfsmake2 python3-frozenlist
+	lfsmake2 python3-aiohttp
+	lfsmake2 python3-supervisor
+	lfsmake2 python3-watchdog
 	lfsmake2 spectre-meltdown-checker
 	lfsmake2 zabbix_agentd
 	lfsmake2 flashrom
@@ -2234,17 +2248,6 @@ build_system() {
 	lfsmake2 linux-initrd
 
 	lfsmake2 xdp-tools
-	lfsmake2 python3-multidict
-	lfsmake2 python3-expandvars
-	lfsmake2 python3-propcache
-	lfsmake2 python3-yarl
-	lfsmake2 python3-async-timeout
-	lfsmake2 python3-aiohappyeyeballs
-	lfsmake2 python3-aiosignal
-	lfsmake2 python3-frozenlist
-	lfsmake2 python3-aiohttp
-	lfsmake2 python3-supervisor
-	lfsmake2 python3-watchdog
 	lfsmake2 knot
 	lfsmake2 knot-resolver
 	lfsmake2 dnsdist
