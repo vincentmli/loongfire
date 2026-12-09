@@ -1458,7 +1458,7 @@ build_toolchain() {
 	lfsmake1 ccache
 	lfsmake1 tcl
 	lfsmake1 expect
-	#lfsmake1 dejagnu
+	lfsmake1 dejagnu
 	lfsmake1 pkg-config
 	lfsmake1 ncurses
 	lfsmake1 bash
@@ -1507,6 +1507,7 @@ build_system() {
 	lfsmake2 --enable-toolchain gmp
 	lfsmake2 --enable-toolchain mpfr
 	lfsmake2 --enable-toolchain libmpc
+	lfsmake2 --enable-toolchain pkg-config
 	lfsmake2 --enable-toolchain libxcrypt
 	lfsmake2 --enable-toolchain file
 	lfsmake2 --enable-toolchain gcc
@@ -1542,7 +1543,6 @@ build_system() {
 	lfsmake2 --enable-toolchain whois
 	lfsmake2 --enable-toolchain kbd
 	lfsmake2 --enable-toolchain less
-	lfsmake2 --enable-toolchain pkg-config
 	lfsmake2 --enable-toolchain procps
 	lfsmake2 --enable-toolchain make
 	lfsmake2 --enable-toolchain libpipeline
@@ -1614,8 +1614,6 @@ build_system() {
 	lfsmake2 libnetfilter_cthelper
 	lfsmake2 libnetfilter_cttimeout
 	lfsmake2 iptables
-	lfsmake2 libsepol
-	lfsmake2 libselinux
 	lfsmake2 iproute2
 	lfsmake2 screen
 	lfsmake2 elfutils
@@ -1636,6 +1634,7 @@ build_system() {
 	lfsmake2 lvm2
 	lfsmake2 multipath-tools
 	lfsmake2 glib
+	lfsmake2 json-glib
 	lfsmake2 libgudev
 	lfsmake2 libgpg-error
 	lfsmake2 libgcrypt
