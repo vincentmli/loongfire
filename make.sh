@@ -1656,7 +1656,6 @@ build_system() {
 	lfsmake2 boost
 	lfsmake2 libqmi
 	lfsmake2 c-ares
-if [ "${BUILD_ARCH}" != "loongarch64" ] && [ "${BUILD_ARCH}" != "x86_64" ]; then
 	lfsmake2 rust-cfg-if
 	lfsmake2 rust-libc
 	lfsmake2 rust-windows-link
@@ -1798,7 +1797,6 @@ if [ "${BUILD_ARCH}" != "loongarch64" ] && [ "${BUILD_ARCH}" != "x86_64" ]; then
 	lfsmake2 rust-linux-raw-sys
 	lfsmake2 rust-rustix
 	lfsmake2 rust-tempfile
-fi
 	lfsmake2 gdb
 	lfsmake2 grub
 	lfsmake2 mandoc
