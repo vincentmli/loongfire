@@ -2010,8 +2010,8 @@ build_system() {
 	lfsmake2 qemu
 	lfsmake2 nagios_nrpe
 	lfsmake2 nagios-plugins
-	lfsmake2 observium-agent
 	lfsmake2 perl-Encode-Locale
+	lfsmake2 observium-agent
 	lfsmake2 ebtables
 	lfsmake2 faad2
 	lfsmake2 ffmpeg
@@ -2022,7 +2022,7 @@ build_system() {
 	lfsmake2 vdr_eepg
 	lfsmake2 w_scan
 	lfsmake2 fmt
-	#lfsmake2 mpd
+	lfsmake2 mpd
 	lfsmake2 libmpdclient
 	lfsmake2 mpc
 	lfsmake2 perl-Net-CIDR-Lite
@@ -2051,7 +2051,7 @@ build_system() {
 	lfsmake2 perl-DBD-SQLite
 	lfsmake2 perl-File-ReadBackwards
 	lfsmake2 openvmtools
-	#lfsmake2 joe
+	lfsmake2 joe
 	lfsmake2 monit
 	lfsmake2 watchdog
 	lfsmake2 usb_modeswitch
@@ -2113,9 +2113,9 @@ fi
 	lfsmake2 aws-cli
 	lfsmake2 oci-python-sdk
 	lfsmake2 oci-cli
-	#lfsmake2 transmission
+	lfsmake2 transmission
 	lfsmake2 mtr
-	#lfsmake2 minidlna
+	lfsmake2 minidlna
 	lfsmake2 acpid
 	lfsmake2 fping
 	lfsmake2 telnet
@@ -2177,7 +2177,7 @@ fi
 	lfsmake2 dehydrated
 	lfsmake2 libplist
 	lfsmake2 nqptp
-	#lfsmake2 shairport-sync
+	lfsmake2 shairport-sync
 	lfsmake2 borgbackup
 	lfsmake2 spectre-meltdown-checker
 	lfsmake2 zabbix_agentd
