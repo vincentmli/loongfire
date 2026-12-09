@@ -153,12 +153,12 @@ find_base() {
 }
 
 system_processors() {
-        # On some systems, the build system might run in a CPU affinity group
-        # which means that some CPUs are not available to be used. getconf will
-        # however report the total number which launches more processes than
-        # we want. nproc gets this right (without --all) so we will prefer
-        # nproc, but fall back to getconf.
-        nproc 2>/dev/null || getconf _NPROCESSORS_ONLN 2>/dev/null || echo "1"
+	# On some systems, the build system might run in a CPU affinity group
+	# which means that some CPUs are not available to be used. getconf will
+	# however report the total number which launches more processes than
+	# we want. nproc gets this right (without --all) so we will prefer
+	# nproc, but fall back to getconf.
+	nproc 2>/dev/null || getconf _NPROCESSORS_ONLN 2>/dev/null || echo "1"
 }
 
 system_memory() {
@@ -193,17 +193,17 @@ format_runtime() {
 }
 
 print_line() {
-        # Reset the runtime flag for this line
-        HAVE_RUNTIME="false"
+	# Reset the runtime flag for this line
+	HAVE_RUNTIME="false"
 
-        # Print the string all the way to the status column.
-        # Without a terminal we cannot move the cursor, so we only pad up to the
-        # time column and let the runtime or empty padding fill the rest.
-        if is_terminal; then
-                printf "%-${STATUS_COL}s" "$*"
-        else
-                printf "%-${TIME_COL}s" "$*"
-        fi
+	# Print the string all the way to the status column.
+	# Without a terminal we cannot move the cursor, so we only pad up to the
+	# time column and let the runtime or empty padding fill the rest.
+	if is_terminal; then
+		printf "%-${STATUS_COL}s" "$*"
+	else
+		printf "%-${TIME_COL}s" "$*"
+	fi
 }
 
 print_headline() {
@@ -268,14 +268,14 @@ print_status() {
 	if is_terminal; then
 		tput hpa "${STATUS_COL}"
 
-        # Fill the space of the missing runtime so that the status stays aligned
-        elif [ "${HAVE_RUNTIME}" != "true" ]; then
-                printf "%${TIME_WIDTH}s" ""
-        fi
+	# Fill the space of the missing runtime so that the status stays aligned
+	elif [ "${HAVE_RUNTIME}" != "true" ]; then
+		printf "%${TIME_WIDTH}s" ""
+	fi
 
-        HAVE_RUNTIME="false"
+	HAVE_RUNTIME="false"
 
-        printf "[ ${color}%$(( STATUS_WIDTH - 4 ))s${NORMAL} ]\n" "${status}"
+	printf "[ ${color}%$(( STATUS_WIDTH - 4 ))s${NORMAL} ]\n" "${status}"
 }
 
 print_build_summary() {
@@ -288,27 +288,27 @@ print_build_summary() {
 
 # Called when the build is being interrupted (e.g. by pressing Ctrl+C)
 interrupted() {
-        local pid="${EXECUTE_PID}"
+	local pid="${EXECUTE_PID}"
 
-        # Terminate whatever we are currently running
-        if [ -n "${pid}" ]; then
-                EXECUTE_PID=
+	# Terminate whatever we are currently running
+	if [ -n "${pid}" ]; then
+		EXECUTE_PID=
 
-                # unshare blocks SIGINT and SIGTERM while it is waiting, and the
-                # first process in a PID namespace does not receive any signals it
-                # does not handle. So there is no way to ask nicely, but if we kill
-                # unshare, the kernel will kill everything in the namespace for us.
-                if [ -n "${IN_NAMESPACE}" ]; then
-                        kill -KILL "${pid}" 2>/dev/null
-                else
-                        kill -TERM "${pid}" 2>/dev/null
-                fi
+		# unshare blocks SIGINT and SIGTERM while it is waiting, and the
+		# first process in a PID namespace does not receive any signals it
+		# does not handle. So there is no way to ask nicely, but if we kill
+		# unshare, the kernel will kill everything in the namespace for us.
+		if [ -n "${IN_NAMESPACE}" ]; then
+			kill -KILL "${pid}" 2>/dev/null
+		else
+			kill -TERM "${pid}" 2>/dev/null
+		fi
 
-                # Wait until it is gone
-                wait "${pid}" 2>/dev/null
-        fi
+		# Wait until it is gone
+		wait "${pid}" 2>/dev/null
+	fi
 
-        exiterror "Build process interrupted"
+	exiterror "Build process interrupted"
 }
 
 exiterror() {
@@ -441,21 +441,21 @@ prepareenv() {
 	while read -r name type major minor mode; do
 		mknod --mode="${mode}" "${BUILD_DIR}/dev/${name}" "${type}" "${major}" "${minor}"
 	done <<-EOF
-		console c       5       1       0600
-		full    c       1       7       0666
-		null    c       1       3       0666
-		random  c       1       8       0666
-		tty     c       5       0       0666
-		urandom c       1       9       0666
-		zero    c       1       5       0666
+		console	c	5	1	0600
+		full	c	1	7	0666
+		null	c	1	3	0666
+		random	c	1	8	0666
+		tty	c	5	0	0666
+		urandom	c	1	9	0666
+		zero	c	1	5	0666
 	EOF
 
 	# Create the usual symlinks
-	ln -s "/proc/self/fd"           "${BUILD_DIR}/dev/fd"
-	ln -s "/proc/self/fd/0"         "${BUILD_DIR}/dev/stdin"
-	ln -s "/proc/self/fd/1"         "${BUILD_DIR}/dev/stdout"
-	ln -s "/proc/self/fd/2"         "${BUILD_DIR}/dev/stderr"
-	ln -s "pts/ptmx"                        "${BUILD_DIR}/dev/ptmx"
+	ln -s "/proc/self/fd"		"${BUILD_DIR}/dev/fd"
+	ln -s "/proc/self/fd/0"		"${BUILD_DIR}/dev/stdin"
+	ln -s "/proc/self/fd/1"		"${BUILD_DIR}/dev/stdout"
+	ln -s "/proc/self/fd/2"		"${BUILD_DIR}/dev/stderr"
+	ln -s "pts/ptmx"		"${BUILD_DIR}/dev/ptmx"
 
 	# Create mountpoints
 	mkdir -p "${BUILD_DIR}/dev/pts" "${BUILD_DIR}/dev/shm"
@@ -810,11 +810,11 @@ execute() {
 				)
 				;;
 
-                        loongarch64)
-                                environ+=(
-                                        [QEMU_CPU]="${QEMU_CPU:-la464}"
-                                )
-                                ;;
+			loongarch64)
+				environ+=(
+					[QEMU_CPU]="${QEMU_CPU:-la464}"
+				)
+				;;
 
 			riscv64)
 				environ+=(
@@ -849,7 +849,7 @@ execute() {
 	if [ -n "${IN_NAMESPACE}" ]; then
 		# Don't allow the build to change any settings of the host
 		execute+=( "--proc=${BUILD_DIR}/proc" )
-        fi
+	fi
 
 	# Run in chroot?
 	if [ "${chroot}" = "true" ]; then
@@ -990,45 +990,45 @@ lfsmake1() {
 }
 
 lfsmake2() {
-        local args=()
-        local pkg
+	local args=()
+	local pkg
 
-        # Parse command line arguments
-        while [ $# -gt 0 ]; do
-                local arg="${1}"
-                shift
+	# Parse command line arguments
+	while [ $# -gt 0 ]; do
+		local arg="${1}"
+		shift
 
-                case "${arg}" in
-                        # Collect any arguments
-                        --*)
-                                args+=( "${arg}" )
-                                ;;
+		case "${arg}" in
+			# Collect any arguments
+			--*)
+				args+=( "${arg}" )
+				;;
 
-                        # Abort once we found the package
-                        *)
-                                pkg="${arg}"
-                                break
-                                ;;
-                esac
-        done
+			# Abort once we found the package
+			*)
+				pkg="${arg}"
+				break
+				;;
+		esac
+	done
 
-        # Run the common check
-        lfsmakecommoncheck "${pkg}" "$@"
-        [ $? == 1 ] && return 0
+	# Run the common check
+	lfsmakecommoncheck "${pkg}" "$@"
+	[ $? == 1 ] && return 0
 
-        # Download source outside of the toolchain
-        if ! make_pkg --network "${args[@]}" "${pkg}" download "$@"; then
-                exiterror "Downloading ${pkg}"
-        fi
+	# Download source outside of the toolchain
+	if ! make_pkg --network "${args[@]}" "${pkg}" download "$@"; then
+		exiterror "Downloading ${pkg}"
+	fi
 
-        # Run install on the package
+	# Run install on the package
 	if ! make_pkg --chroot --timer "${args[@]}" "${pkg}" b2 install "$@"; then
-                print_status FAIL
+		print_status FAIL
 
-                exiterror "Building ${pkg}"
-        fi
+		exiterror "Building ${pkg}"
+	fi
 
-        print_status DONE
+	print_status DONE
 }
 
 ipfiredist() {
@@ -1123,9 +1123,9 @@ qemu_find_build_helper_name() {
 		arm*)
 			magic="7f454c4601010100000000000000000002002800"
 			;;
-                loongarch64)
-                        magic="7f454c4602010100000000000000000002000201"
-                        ;;
+		loongarch64)
+			magic="7f454c4602010100000000000000000002000201"
+			;;
 		riscv64)
 			magic="7f454c460201010000000000000000000200f300"
 			;;
@@ -1173,29 +1173,29 @@ update_language_list() {
 }
 
 update_pot_file() {
-        local path="${1}"
-        local name="${2}"
+	local path="${1}"
+	local name="${2}"
 
-        local pot="$(mktemp)"
+	local pot="$(mktemp)"
 
-        # Extract all strings that are listed in POTFILES.in
-        if ! (cd "${path}/.." && xgettext --from-code=UTF-8 --keyword=_ --keyword=N_ \
-                        --package-name="${name}" \
-                        --copyright-holder="The IPFire Project (www.ipfire.org)" \
-                        --files-from=po/POTFILES.in --output="${pot}"); then
-                rm -f "${pot}"
-                return 1
-        fi
+	# Extract all strings that are listed in POTFILES.in
+	if ! (cd "${path}/.." && xgettext --from-code=UTF-8 --keyword=_ --keyword=N_ \
+			--package-name="${name}" \
+			--copyright-holder="The IPFire Project (www.ipfire.org)" \
+			--files-from=po/POTFILES.in --output="${pot}"); then
+		rm -f "${pot}"
+		return 1
+	fi
 
-        sed -i "s/charset=CHARSET/charset=UTF-8/" "${pot}"
+	sed -i "s/charset=CHARSET/charset=UTF-8/" "${pot}"
 
-        # Only replace the template if more than its timestamp has changed
-        if ! diff -q <(grep -v "^\"POT-Creation-Date: " "${pot}") \
-                        <(grep -v "^\"POT-Creation-Date: " "${path}/${name}.pot" 2>/dev/null) &>/dev/null; then
-                cp "${pot}" "${path}/${name}.pot"
-        fi
+	# Only replace the template if more than its timestamp has changed
+	if ! diff -q <(grep -v "^\"POT-Creation-Date: " "${pot}") \
+			<(grep -v "^\"POT-Creation-Date: " "${path}/${name}.pot" 2>/dev/null) &>/dev/null; then
+		cp "${pot}" "${path}/${name}.pot"
+	fi
 
-        rm -f "${pot}"
+	rm -f "${pot}"
 }
 
 contributors() {
@@ -2352,12 +2352,12 @@ check_rootfiles_for_arch() {
 		"--exclude" "update.sh"
 	)
 
-        # A list of files that are not scanned because they carry the name of
-        # an architecture on all architectures (ROOTFILE_KEEP_LITERAL)
-        local excluded_files=(
-                $(grep --files-with-matches "^ROOTFILE_KEEP_LITERAL\s*=\s*1" \
-                        "${BASEDIR}/lfs"/* | xargs --no-run-if-empty -n 1 basename)
-        )
+	# A list of files that are not scanned because they carry the name of
+	# an architecture on all architectures (ROOTFILE_KEEP_LITERAL)
+	local excluded_files=(
+		$(grep --files-with-matches "^ROOTFILE_KEEP_LITERAL\s*=\s*1" \
+			"${BASEDIR}/lfs"/* | xargs --no-run-if-empty -n 1 basename)
+	)
 
 	# Exclude any architecture-specific directories
 	local a
@@ -2575,14 +2575,14 @@ case "${BUILD_ARCH}" in
 		)
 		;;
 
-        loongarch64)
-                CFLAGS+=(
-                        "-march=loongarch64"
-                        "-mabi=lp64d"
-                )
-                ;;
+	loongarch64)
+		CFLAGS+=(
+			"-march=loongarch64"
+			"-mabi=lp64d"
+		)
+		;;
 
-        riscv64)
+	riscv64)
 		CFLAGS+=(
 			# Build for RVA22/23
 			"-march=rv64gc"
@@ -2796,21 +2796,21 @@ uploadsrc)
 	exit 0
 	;;
 lang)
-        echo -ne "Updating the translations of the web user interface..."
-        if (cd "${BASEDIR}" && tools/update-po); then
-                print_status DONE
-        else
-                print_status FAIL
-        fi
+	echo -ne "Updating the translations of the web user interface..."
+	if (cd "${BASEDIR}" && tools/update-po); then
+		print_status DONE
+	else
+		print_status FAIL
+	fi
 
-        for path in installer setup; do
-                echo -ne "Updating the template of the ${path}..."
-                if update_pot_file "${BASEDIR}/src/${path}/po" "${path}"; then
-                        print_status DONE
-                else
-                        print_status FAIL
-                fi
-        done
+	for path in installer setup; do
+		echo -ne "Updating the template of the ${path}..."
+		if update_pot_file "${BASEDIR}/src/${path}/po" "${path}"; then
+			print_status DONE
+		else
+			print_status FAIL
+		fi
+	done
 
 	echo -ne "Updating language lists..."
 	update_language_list ${BASEDIR}/src/installer/po
