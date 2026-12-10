@@ -12,8 +12,6 @@ usr/lib/libcap.so.2.78
 usr/lib/libpsx.so.2.78
 #usr/lib/pkgconfig/libcap.pc
 #usr/lib/pkgconfig/libpsx.pc
-#usr/lib/security
-usr/lib/security/pam_cap.so
 #usr/share/man/man1/capsh.1
 #usr/share/man/man3/__psx_syscall.3
 #usr/share/man/man3/cap_clear.3
