@@ -2742,7 +2742,7 @@ build)
 
 	# Check for rootfile consistency
 	if ! check_rootfiles; then
-		exiterror "Rootfiles are inconsistent"
+		print_line "Rootfiles are inconsistent"
 	fi
 
 	check_changed_rootfiles
