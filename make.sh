@@ -489,7 +489,7 @@ prepareenv() {
 	# Optionally make /usr/src a ramdisk for less disk I/O
 	if [ "${ENABLE_RAMDISK}" = "on" ]; then
 		mount build_usr_src "${BUILD_DIR}/usr/src" \
-			-t tmpfs -o size=8G,nr_inodes=1M,mode=1777
+			-t tmpfs -o size=${USR_SRC_RAMDISK_SIZE},nr_inodes=1M,mode=1777
 	fi
 
 	# Create directories in /usr/src
@@ -2502,6 +2502,7 @@ SYSTEM_MEMORY="$(system_memory)"
 # Default settings
 BUILD_ARCH="${HOST_ARCH}"
 CCACHE_CACHE_SIZE="12G"
+USR_SRC_RAMDISK_SIZE="8G"
 
 # Auto use ramdisk the host system more than 10GB of RAM or more
 if [ ${SYSTEM_MEMORY} -ge 10240 ]; then
