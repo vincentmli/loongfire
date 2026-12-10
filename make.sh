@@ -1583,7 +1583,6 @@ build_system() {
 	lfsmake2 --enable-toolchain sysvinit
 	lfsmake2 --enable-toolchain tar
 	lfsmake2 --enable-toolchain texinfo
-	lfsmake2 --enable-toolchain pam
 	lfsmake2 --enable-toolchain libcap
 	lfsmake2 --enable-toolchain libcap-ng
 	lfsmake2 --enable-toolchain util-linux
@@ -1624,6 +1623,7 @@ build_system() {
 	lfsmake2 cython
 	lfsmake2 ninja
 	lfsmake2 meson
+	lfsmake2 pam
 	lfsmake2 libpcap
 	lfsmake2 ppp
 	lfsmake2 pptp
