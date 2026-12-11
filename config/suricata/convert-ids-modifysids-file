@@ -34,7 +34,7 @@ exit unless(-f $IDS::ids_settings_file and -f $IDS::rules_settings_file);
 &IDS::write_modify_sids_file();
 
 # Set correct ownership.
-&IDS::set_ownership("$IDS::modify_sids_file");
+&General::set_ownership("$IDS::modify_sids_file");
 
 #
 ## Step 2: Call oinkmaster to extract and setup the rules structures.
@@ -46,7 +46,7 @@ if (-f $IDS::rulestarball) {
 	&IDS::oinkmaster();
 
 	# Set correct ownership for the rulesdir and files.
-	&IDS::set_ownership("$IDS::rulespath");
+	&General::set_ownership("$IDS::rulespath");
 }
 
 #

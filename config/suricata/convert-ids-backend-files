@@ -69,11 +69,8 @@ if(&IDS::ids_is_running()) {
 
 my $old_dl_rulesfiles_dir = "/var/tmp";
 
-# Open old rules directory and do a directory listsing.
-opendir(DIR, "$old_dl_rulesfiles_dir");
-
-# Loop through the files of the directory.
-while (my $file = readdir(DIR)) {
+# Loop through the files of the old rules directory.
+foreach my $file (&General::list_directory($old_dl_rulesfiles_dir)) {
 	# Check if the file starts with an "idsrules-".
 	if ($file =~ /^idsrules-/) {
 		# Grab the mtime of the file.
@@ -83,15 +80,12 @@ while (my $file = readdir(DIR)) {
 		move("$old_dl_rulesfiles_dir/$file", "$IDS::dl_rules_path/$file");
 
 		# Set correct ownership.
-		&IDS::set_ownership("$IDS::dl_rules_path/$file");
+		&General::set_ownership("$IDS::dl_rules_path/$file");
 
 		# Restore the mtime on the file.
 		utime(time(), "$mtime", "$IDS::dl_rules_path/$file");
 	}
 }
-
-# Close directory handle.
-closedir(DIR);
 
 # Get all supported providers.
 my @providers = &IDS::get_ruleset_providers();
@@ -110,14 +104,8 @@ foreach my $provider (@providers) {
 	# Skip the provider if there is no used rulesfiles file available.
 	next unless (-f $old_used_rulesfiles_file);
 
-	# Open the used rulesfiles file.
-	open(FILE, "$old_used_rulesfiles_file");
-
 	# Read-in the file content.
-	my @file = <FILE>;
-
-	# Close file handle.
-	close(FILE);
+	my @file = &General::read_file($old_used_rulesfiles_file);
 
 	# Loop through the file content.
 	foreach my $line(@file) {
@@ -139,7 +127,7 @@ foreach my $provider (@providers) {
 	&General::writehash("$used_rulesfiles_file", \%used_rulesfiles);
 
 	# Set the correct ownership for the new file.
-	&IDS::set_ownership("$used_rulesfiles_file");
+	&General::set_ownership("$used_rulesfiles_file");
 
 	# Delete old used rulesfiles file.
 	unlink("$old_used_rulesfiles_file");
@@ -159,14 +147,8 @@ foreach my $provider (@providers) {
 	# Skip provider if there is no modifications file.
 	next unless (-f $old_modifications_file);
 
-	# Open modifications file.
-	open(FILE, "$old_modifications_file");
-
 	# Read-in file content.
-	my @file = <FILE>;
-
-	# Close file handle.
-	close(FILE);
+	my @file = &General::read_file($old_modifications_file);
 
 	# Loop through the file content.
 	foreach my $line (@file) {
@@ -195,7 +177,7 @@ foreach my $provider (@providers) {
 	&General::writehash("$new_modifications_file", \%modifications);
 
 	# Set correct ownership for the new modifications file.
-	&IDS::set_ownership("$new_modifications_file");
+	&General::set_ownership("$new_modifications_file");
 
 	# Delete old modifications file.
 	unlink("$old_modifications_file");
@@ -253,7 +235,7 @@ my @enabled_providers = &IDS::get_enabled_providers();
 &IDS::write_used_rulefiles_file(@enabled_providers);
 
 # Set the correct ownership for the new file.
-&IDS::set_ownership("$IDS::suricata_used_rulesfiles_file");
+&General::set_ownership("$IDS::suricata_used_rulesfiles_file");
 
 #
 ## Step 8: Remove unneeded orphaned files.
