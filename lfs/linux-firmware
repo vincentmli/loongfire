@@ -32,15 +32,21 @@ DL_FROM    = $(URL_IPFIRE)
 DIR_APP    = $(DIR_SRC)/$(THISAPP)
 TARGET     = $(DIR_INFO)/$(THISAPP)
 
+# Older release to take the BCM43455 firmware from
+OLD_VER    = 20250211
+OLD_FILE   = linux-firmware-$(OLD_VER).tar.xz
+
 ###############################################################################
 # Top-level Rules
 ###############################################################################
 
-objects = $(DL_FILE)
+objects = $(DL_FILE) $(OLD_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
+$(OLD_FILE) = $(DL_FROM)/$(OLD_FILE)
 
 $(DL_FILE)_BLAKE2 = 68f03628eb17539f4dd59466eb93cc1311360c0c90fda7089cc812f8e7c95917efc851ba34d07053f0b6ac1c13a48beb88617718449f0fa74403148e45be2d8e
+$(OLD_FILE)_BLAKE2 = 65531857e4225dca6f8acbc84f539b2f44c8aac3f0949ee1c6b54596c1232738ee0a98ca5025e0b6fe60862fe2d7d20b708854f917d2da9b708a7a5d6f41ab6b
 
 install : $(TARGET)
 
@@ -73,6 +79,13 @@ $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
 
 	mkdir -p /lib/firmware
 	cd $(DIR_APP) && make install
+
+	# Keep the previous firmware for the BCM43455 (Raspberry Pi 4) because
+	# Android clients cannot connect to an access point with version 7.45.286
+	# (https://bugzilla.ipfire.org/show_bug.cgi?id=15180)
+	tar axf $(DIR_DL)/$(OLD_FILE) -C /lib/firmware --strip-components=1 \
+		linux-firmware-$(OLD_VER)/cypress/cyfmac43455-sdio.bin \
+		linux-firmware-$(OLD_VER)/cypress/cyfmac43455-sdio.clm_blob
 
 	# Hardlink any identical files
 	hardlink -c -vv /lib/firmware
