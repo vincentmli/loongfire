@@ -25,7 +25,7 @@
 include Config
 
 # This is a development snapshot (there is no release, yet)
-VER        = 0.99.0-git20261203-c283a9c
+VER        = 0.99.0-git20261207-eaf3564
 
 THISAPP    = telemetry-$(VER)
 DL_FILE    = $(THISAPP).tar.xz
@@ -41,7 +41,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = 9f6b7bac1e7e9c1d6e4c91cf7f39c0eddad7c374b7d3c095a6ca02dfaf8a2e50c3662edfc855f5a6202f2d7d3c22e91c13e48aa262945f63354bce5dd7f7b16d
+$(DL_FILE)_BLAKE2 = 66a30108e38c27edb85a4685d0295efa015ce511ed7f2d6096dbcbd696ff1e509ae74e3e86b30ba5a1cfb3008a1f90447c51dfa57a401e94c938c096c75d6552
 
 install : $(TARGET)
 
