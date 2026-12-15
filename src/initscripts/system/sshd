@@ -27,10 +27,19 @@ case "$1" in
 	for algo in ecdsa ed25519; do
 		keyfile="/etc/ssh/ssh_host_${algo}_key"
 
-		# If the key already exists, there is nothing to do.
-		[ -e "${keyfile}" ] && continue
+		# If the key exists and is valid, there is nothing to do.
+		if [ -s "${keyfile}" ] && ssh-keygen -l -f "${keyfile}" >/dev/null 2>&1; then
+			continue
+		fi
 
-		boot_mesg "Generating SSH key (${algo})..."
+		# Abnormal: key exists but is empty or invalid (e.g. interrupted boot).
+		if [ -e "${keyfile}" ]; then
+			boot_mesg "WARNING: SSH host key (${algo}) is empty or invalid - regenerating!" ${RED}
+		else
+			boot_mesg "Generating SSH key (${algo})..."
+		fi
+
+		rm -f "${keyfile}" "${keyfile}.pub"
 		ssh-keygen -qf "${keyfile}" -N '' -b 521 -t ${algo}
 		evaluate_retval
 	done
