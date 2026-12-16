@@ -1,0 +1,12 @@
+usr/bin/hostapd
+usr/bin/hostapd_cli
+#usr/include/linux/genetlink.h
+#usr/include/linux/netfilter/nfnetlink.h
+#usr/include/linux/netfilter/nfnetlink_compat.h
+var/ipfire/backup/addons/includes/hostapd
+#var/ipfire/wlanap
+var/ipfire/wlanap/settings
+srv/web/ipfire/cgi-bin/wlanap.cgi
+var/ipfire/menu.d/EX-wlanap.menu
+etc/rc.d/init.d/hostapd
+usr/local/bin/wlanapctrl
