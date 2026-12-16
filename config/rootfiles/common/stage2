@@ -24,6 +24,7 @@ etc/modprobe.d
 etc/modprobe.d/btmrvl_sdio.conf
 etc/modprobe.d/nf_conntrack.conf
 etc/modprobe.d/pcspeaker.conf
+etc/modprobe.d/rtw89.conf
 etc/modules.conf
 etc/mtab
 etc/nsswitch.conf
