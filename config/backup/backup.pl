@@ -138,6 +138,37 @@ restore_backup() {
 			knot-resolver
 	fi
 
+	# Create the telemetry group
+	if ! getent group telemetry &>/dev/null; then
+		groupadd -g 121 telemetry
+	fi
+
+	# Create the telemetry user
+	if ! getent passwd telemetry &>/dev/null; then
+		useradd \
+			-c "Telemetry Daemon" \
+			-d /var/lib/telemetry \
+			-g telemetry \
+			-s /bin/false \
+			-u 121 \
+			telemetry
+	fi
+
+	# Create the ipsec group which can talk to charon
+	if ! getent group ipsec &>/dev/null; then
+		groupadd -g 122 ipsec
+	fi
+
+	# Create the openvpn group which can talk to the management sockets
+	if ! getent group openvpn &>/dev/null; then
+		groupadd -g 123 openvpn
+	fi
+
+	# Allow telemetryd to talk to the daemons that it collects data from
+	for group in ipsec suricata knot-resolver openvpn; do
+		usermod -a -G "${group}" telemetry
+	done
+
 	# Run converters
 
 	# Outgoing Firewall
@@ -332,6 +363,10 @@ restore_backup() {
 
 	# mount the rrd ramdisk again after restore
 	/etc/rc.d/init.d/rrd start
+
+	# D-Bus only looks up the users in its configuration when it is started,
+	# so it has to be restarted for telemetryd to be allowed to register
+	/etc/rc.d/init.d/messagebus restart
 
 	# start telemetryd after restore
 	/etc/rc.d/init.d/telemetryd start
