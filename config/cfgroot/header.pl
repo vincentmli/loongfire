@@ -613,6 +613,9 @@ sub getcgihash {
 sub escape($) {
 	my $s = shift;
 
+	# Return an empty string for undefined values
+	return "" unless (defined $s);
+
 	# Decode from UTF-8 as HTML::Entitites::encode_entities
 	# does not support it.
 	$s = &Encode::decode("UTF-8", $s);
