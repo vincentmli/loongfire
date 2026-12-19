@@ -19,14 +19,17 @@ credits.cgi=configuration/system/credits
 
 #	Status menu
 system.cgi=configuration/status/system
-hardwaregraphs.cgi=configuration/status/hardware
-media.cgi=configuration/status/storage
+hardwaregraphs.cgi=configuration/status/hardware_diagrams
+media.cgi=configuration/status/drives
 network.cgi=configuration/status/network
 vpnstatus.cgi=configuration/status/vpn
-ipsstatus.cgi=configuration/status/ips
+ipsstatus.cgi=configuration/firewall/ips
 services.cgi=configuration/status/services
 wio.cgi=addons/wio
 connections.cgi=configuration/status/connections
+traffic.cgi=configuration/status/nettraffic
+dnsstatus.cgi=configuration/network/dns-server
+firewallstatus.cgi=configuration/firewall
 
 #	Network menu
 zoneconf.cgi=configuration/network/zoneconf
