@@ -11330,38 +11330,6 @@ msgstr ""
 msgid "XDPSNI log"
 msgstr ""
 
-#: html/cgi-bin/memory.cgi
-#, fuzzy
-msgid "Available"
-msgstr "Nejsou k dispozici žádná data"
-
-#: html/cgi-bin/memory.cgi
-msgid "Buffers"
-msgstr ""
-
-#: html/cgi-bin/memory.cgi
-#, fuzzy
-msgid "Cached"
-msgstr "Velikost mezipaměti"
-
-#: html/cgi-bin/memory.cgi
-#, fuzzy
-msgid "Memory Information"
-msgstr "Informace o modemu"
-
-#: html/cgi-bin/memory.cgi
-msgid "RAM"
-msgstr ""
-
-#: html/cgi-bin/memory.cgi
-#, fuzzy
-msgid "Shared"
-msgstr "Sdílení"
-
-#: html/cgi-bin/memory.cgi
-msgid "Swap"
-msgstr ""
-
 #: html/cgi-bin/optionsfw.cgi
 #, fuzzy
 msgid "Firewall Bridge IP"

@@ -11474,35 +11474,6 @@ msgstr ""
 msgid "XDPSNI log"
 msgstr ""
 
-#: html/cgi-bin/memory.cgi
-#, fuzzy
-msgid "Available"
-msgstr "Mevcut veri yok"
-
-#: html/cgi-bin/memory.cgi
-msgid "Buffers"
-msgstr "arabellek"
-
-#: html/cgi-bin/memory.cgi
-msgid "Cached"
-msgstr "önbellek"
-
-#: html/cgi-bin/memory.cgi
-msgid "Memory Information"
-msgstr "Bellek bilgisi"
-
-#: html/cgi-bin/memory.cgi
-msgid "RAM"
-msgstr "RAM"
-
-#: html/cgi-bin/memory.cgi
-msgid "Shared"
-msgstr "paylaşılan"
-
-#: html/cgi-bin/memory.cgi
-msgid "Swap"
-msgstr "takas alanı"
-
 #: html/cgi-bin/optionsfw.cgi
 #, fuzzy
 msgid "Firewall Bridge IP"

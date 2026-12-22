@@ -11567,34 +11567,6 @@ msgstr ""
 msgid "XDPSNI log"
 msgstr ""
 
-#: html/cgi-bin/memory.cgi
-msgid "Available"
-msgstr "verfügbar"
-
-#: html/cgi-bin/memory.cgi
-msgid "Buffers"
-msgstr "Puffer"
-
-#: html/cgi-bin/memory.cgi
-msgid "Cached"
-msgstr "zwischengespeichert"
-
-#: html/cgi-bin/memory.cgi
-msgid "Memory Information"
-msgstr "Speicherinformationen"
-
-#: html/cgi-bin/memory.cgi
-msgid "RAM"
-msgstr "RAM-Speicher"
-
-#: html/cgi-bin/memory.cgi
-msgid "Shared"
-msgstr "shared"
-
-#: html/cgi-bin/memory.cgi
-msgid "Swap"
-msgstr "Swap"
-
 #: html/cgi-bin/optionsfw.cgi
 #, fuzzy
 msgid "Firewall Bridge IP"

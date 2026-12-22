@@ -1926,9 +1926,6 @@ msgstr ""
 msgid "CPU Features"
 msgstr ""
 
-msgid "Swap"
-msgstr ""
-
 msgid "Virtual machine"
 msgstr ""
 
@@ -4607,9 +4604,6 @@ msgid "Upgrades"
 msgstr ""
 
 msgid "Installed"
-msgstr ""
-
-msgid "Available"
 msgstr ""
 
 msgid "No upgrades available"
@@ -8820,26 +8814,6 @@ msgstr ""
 
 #: html/cgi-bin/mail.cgi
 msgid "Info Messages"
-msgstr ""
-
-#: html/cgi-bin/memory.cgi
-msgid "Memory Information"
-msgstr ""
-
-#: html/cgi-bin/memory.cgi
-msgid "RAM"
-msgstr ""
-
-#: html/cgi-bin/memory.cgi
-msgid "Shared"
-msgstr ""
-
-#: html/cgi-bin/memory.cgi
-msgid "Buffers"
-msgstr ""
-
-#: html/cgi-bin/memory.cgi
-msgid "Cached"
 msgstr ""
 
 #: html/cgi-bin/modem.cgi
