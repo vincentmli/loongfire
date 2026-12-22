@@ -24,15 +24,16 @@ int main(int argc, char *argv[]) {
 	}
 
 	if (strcmp(argv[1], "start") == 0) {
-		safe_system("/etc/rc.d/init.d/xdpipblocklist start");
+		run_initscript("xdpipblocklist", "start", 0);
 	} else if (strcmp(argv[1], "stop") == 0) {
-		safe_system("/etc/rc.d/init.d/xdpipblocklist stop");
+		run_initscript("xdpipblocklist", "stop", 0);
 	} else if (strcmp(argv[1], "restart") == 0) {
-		safe_system("/etc/rc.d/init.d/xdpipblocklist restart");
+		run_initscript("xdpipblocklist", "restart", 0);
 	} else if (strcmp(argv[1], "clear") == 0) {
-		safe_system("/usr/sbin/xdp_ipblocklist clear");
+		char* args[] = { "clear", NULL };
+		run("/usr/sbin/xdp_ipblocklist", args);
 	} else if (strcmp(argv[1], "status") == 0) {
-		safe_system("/etc/rc.d/init.d/xdpipblocklist status");
+		run_initscript("xdpipblocklist", "status", 0);
 	} else {
 		fprintf(stderr, "\nBad argument given.\n\nxdpipblocklistctrl (start|stop|restart|status)\n\n");
 		exit(1);

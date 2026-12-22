@@ -24,13 +24,13 @@ int main(int argc, char *argv[]) {
 	}
 
 	if (strcmp(argv[1], "start") == 0) {
-		safe_system("/etc/rc.d/init.d/xdpsni start");
+		run_initscript("xdpsni", "start", 0);
 	} else if (strcmp(argv[1], "stop") == 0) {
-		safe_system("/etc/rc.d/init.d/xdpsni stop");
+		run_initscript("xdpsni", "stop", 0);
 	} else if (strcmp(argv[1], "restart") == 0) {
-		safe_system("/etc/rc.d/init.d/xdpsni restart");
+		run_initscript("xdpsni", "restart", 0);
 	} else if (strcmp(argv[1], "status") == 0) {
-		safe_system("/etc/rc.d/init.d/xdpsni status");
+		run_initscript("xdpsni", "status", 0);
 	} else {
 		fprintf(stderr, "\nBad argument given.\n\nxdpsnictrl (start|stop|restart|status)\n\n");
 		exit(1);

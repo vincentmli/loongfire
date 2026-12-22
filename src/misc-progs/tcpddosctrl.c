@@ -24,11 +24,11 @@ int main(int argc, char *argv[]) {
 	}
 
 	if (strcmp(argv[1], "start") == 0) {
-		safe_system("/etc/rc.d/init.d/tcp-ddos start");
+		run_initscript("tcp-ddos", "start", 0);
 	} else if (strcmp(argv[1], "stop") == 0) {
-		safe_system("/etc/rc.d/init.d/tcp-ddos stop");
+		run_initscript("tcp-ddos", "stop", 0);
 	} else if (strcmp(argv[1], "restart") == 0) {
-		safe_system("/etc/rc.d/init.d/tcp-ddos restart");
+		run_initscript("tcp-ddos", "restart", 0);
 	} else {
 		fprintf(stderr, "\nBad argument given.\n\ntcpddosctrl (start|stop|restart)\n\n");
 		exit(1);

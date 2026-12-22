@@ -24,27 +24,29 @@ int main(int argc, char *argv[]) {
 	}
 
 	if (strcmp(argv[1], "start") == 0) {
-		safe_system("/etc/rc.d/init.d/dnsfw start");
+		run_initscript("dnsfw", "start", 0);
 	} else if (strcmp(argv[1], "stop") == 0) {
-		safe_system("/etc/rc.d/init.d/dnsfw stop");
+		run_initscript("dnsfw", "stop", 0);
 	} else if (strcmp(argv[1], "restart") == 0) {
-		safe_system("/etc/rc.d/init.d/dnsfw restart");
+		run_initscript("dnsfw", "restart", 0);
 	} else if (strcmp(argv[1], "clear") == 0) {
 		// Clear both blocklist and custom map
-		safe_system("/usr/sbin/dns_fw /sys/fs/bpf/dns-fw/dns_fw_blocklist clear");
-		safe_system("/usr/sbin/dns_fw /sys/fs/bpf/dns-fw/dns_fw_custom_map custom-clear");
+		char* blocklist_args[] = { "/sys/fs/bpf/dns-fw/dns_fw_blocklist", "clear", NULL };
+		char* custom_args[] = { "/sys/fs/bpf/dns-fw/dns_fw_custom_map", "custom-clear", NULL };
+		run("/usr/sbin/dns_fw", blocklist_args);
+		run("/usr/sbin/dns_fw", custom_args);
 	} else if (strcmp(argv[1], "sync") == 0) {
-		safe_system("/etc/rc.d/init.d/dnsfw sync");
+		run_initscript("dnsfw", "sync", 0);
 	} else if (strcmp(argv[1], "status") == 0) {
-		safe_system("/etc/rc.d/init.d/dnsfw status");
+		run_initscript("dnsfw", "status", 0);
 	} else if (strcmp(argv[1], "custom-sync") == 0) {
-		safe_system("/etc/rc.d/init.d/dnsfw custom-sync");
+		run_initscript("dnsfw", "custom-sync", 0);
 	} else if (strcmp(argv[1], "custom-reload") == 0) {
-		safe_system("/etc/rc.d/init.d/dnsfw custom-reload");
+		run_initscript("dnsfw", "custom-reload", 0);
 	} else if (strcmp(argv[1], "custom-clear") == 0) {
-		safe_system("/etc/rc.d/init.d/dnsfw custom-clear");
+		run_initscript("dnsfw", "custom-clear", 0);
 	} else if (strcmp(argv[1], "custom-status") == 0) {
-		safe_system("/etc/rc.d/init.d/dnsfw custom-status");
+		run_initscript("dnsfw", "custom-status", 0);
 	} else {
 		fprintf(stderr, "\nBad argument given.\n\ndnsfwctrl (start|stop|restart|clear|sync|status|custom-sync|custom-reload|custom-clear|custom-status)\n\n");
 		exit(1);

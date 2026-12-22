@@ -24,15 +24,15 @@ int main(int argc, char *argv[]) {
 	}
 
 	if (strcmp(argv[1], "start") == 0) {
-		safe_system("/etc/rc.d/init.d/xdpdns start");
+		run_initscript("xdpdns", "start", 0);
 	} else if (strcmp(argv[1], "stop") == 0) {
-		safe_system("/etc/rc.d/init.d/xdpdns stop");
+		run_initscript("xdpdns", "stop", 0);
 	} else if (strcmp(argv[1], "restart") == 0) {
-		safe_system("/etc/rc.d/init.d/xdpdns restart");
+		run_initscript("xdpdns", "restart", 0);
 	} else if (strcmp(argv[1], "reload") == 0) {
-		safe_system("/etc/rc.d/init.d/xdpdns reload");
+		run_initscript("xdpdns", "reload", 0);
 	} else if (strcmp(argv[1], "status") == 0) {
-		safe_system("/etc/rc.d/init.d/xdpdns status");
+		run_initscript("xdpdns", "status", 0);
 	} else {
 		fprintf(stderr, "\nBad argument given.\n\nxdpdnsctrl (start|stop|restart|reload|status)\n\n");
 		exit(1);
