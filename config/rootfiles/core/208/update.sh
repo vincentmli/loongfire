@@ -104,6 +104,11 @@ rm -rvf \
 	/usr/lib/python3.10 \
 	/usr/lib/pkgconfig/python-3.10*.pc
 
+# The tools of libatasmart have moved
+rm -rvf \
+	/usr/sbin/skdump \
+	/usr/sbin/sktest
+
 # Remove files that are not used any more by the web user interface
 rm -rvf \
 	/srv/web/ipfire/html/blob.gif \
