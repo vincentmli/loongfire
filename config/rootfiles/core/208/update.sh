@@ -91,6 +91,11 @@ rm -rvf \
 	/lib/modules
 
 # Remove files
+# Remove the old addon dbus from pakfire cache and rootfiles directories
+rm -rvf \
+	/var/cache/pakfire/dbus-*.ipfire \
+	/opt/pakfire/db/rootfiles/dbus
+
 # Remove Python 3.10 which has been replaced by Python 3.14
 rm -rvf \
 	/usr/bin/2to3-3.10 \
