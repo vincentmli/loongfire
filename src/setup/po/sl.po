@@ -1,0 +1,404 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR The IPFire Project (www.ipfire.org)
+# This file is distributed under the same license as the setup package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: setup\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-11-23 17:28+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: Automatically generated\n"
+"Language-Team: none\n"
+"Language: sl\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=4; plural=n%100==1 ? 0 : n%100==2 ? 1 : n%100==3 || "
+"n%100==4 ? 2 : 3;\n"
+
+msgid "Start address:"
+msgstr ""
+
+msgid "End address:"
+msgstr ""
+
+msgid "Primary DNS:"
+msgstr ""
+
+msgid "Secondary DNS:"
+msgstr ""
+
+msgid "Default lease (mins):"
+msgstr ""
+
+msgid "Max lease (mins):"
+msgstr ""
+
+msgid "Domain name suffix:"
+msgstr ""
+
+msgid "Unable to open settings file"
+msgstr ""
+
+msgid "DHCP server configuration"
+msgstr ""
+
+msgid "Configure the DHCP server by entering the settings information."
+msgstr ""
+
+msgid "Enabled"
+msgstr ""
+
+msgid "OK"
+msgstr ""
+
+msgid "Cancel"
+msgstr ""
+
+msgid ""
+"The following fields are invalid:\n"
+"\n"
+msgstr ""
+
+msgid "Start address"
+msgstr ""
+
+msgid "End address"
+msgstr ""
+
+msgid "Primary DNS"
+msgstr ""
+
+msgid "Secondary DNS"
+msgstr ""
+
+msgid "Default lease time"
+msgstr ""
+
+msgid "Max. lease time"
+msgstr ""
+
+msgid "Domain name"
+msgstr ""
+
+msgid "Enter Domain name"
+msgstr ""
+
+msgid "Domain name cannot be empty."
+msgstr ""
+
+msgid "Domain name cannot contain spaces."
+msgstr ""
+
+msgid "Domain name may only contain letters, numbers, hyphens and periods."
+msgstr ""
+
+msgid "Hostname"
+msgstr ""
+
+msgid "Enter the machine's hostname."
+msgstr ""
+
+msgid "Hostname cannot be empty."
+msgstr ""
+
+msgid "Hostname cannot contain spaces."
+msgstr ""
+
+msgid "Hostname may only contain letters, numbers and hyphens."
+msgstr ""
+
+msgid "Keyboard mapping"
+msgstr ""
+
+msgid "Choose the type of keyboard you are using from the list below."
+msgstr ""
+
+msgid "Timezone"
+msgstr ""
+
+msgid "Networking"
+msgstr ""
+
+msgid "'root' password"
+msgstr ""
+
+msgid "'admin' password"
+msgstr ""
+
+msgid "              <Tab>/<Alt-Tab> between elements   |  <Space> selects"
+msgstr ""
+
+msgid "Section menu"
+msgstr ""
+
+msgid "Select the item you wish to configure."
+msgstr ""
+
+msgid "Quit"
+msgstr ""
+
+msgid "Setup is complete."
+msgstr ""
+
+msgid "Warning"
+msgstr ""
+
+msgid ""
+"Initial setup was not entirely complete. You must ensure that Setup is "
+"properly finished by running setup again at the shell."
+msgstr ""
+
+msgid "Unable to set hostname."
+msgstr ""
+
+#, c-format
+msgid "Interface - %s"
+msgstr ""
+
+#, c-format
+msgid "Enter the IP address information for the %s interface."
+msgstr ""
+
+msgid "Static"
+msgstr ""
+
+msgid "DHCP"
+msgstr ""
+
+msgid "PPP DIALUP (PPPoE, modem, ATM ...)"
+msgstr ""
+
+msgid "DHCP Hostname:"
+msgstr ""
+
+msgid "Force DHCP MTU:"
+msgstr ""
+
+msgid "Rapid Commit:"
+msgstr ""
+
+msgid "IP address:"
+msgstr ""
+
+msgid "Network mask:"
+msgstr ""
+
+msgid "Gateway:"
+msgstr ""
+
+msgid "The following fields are invalid:"
+msgstr ""
+
+msgid "IP address"
+msgstr ""
+
+msgid "Network mask"
+msgstr ""
+
+msgid "Gateway"
+msgstr ""
+
+msgid "DHCP hostname"
+msgstr ""
+
+msgid "Unset"
+msgstr ""
+
+#, c-format
+msgid "Please choose a networkcard for the following interface - %s."
+msgstr ""
+
+msgid "Extended Network Menu"
+msgstr ""
+
+msgid "Select"
+msgstr ""
+
+msgid "Identify"
+msgstr ""
+
+msgid "Device Identification"
+msgstr ""
+
+msgid "The lights on the selected port should flash now for 10 seconds..."
+msgstr ""
+
+msgid "Identification is not supported by this interface."
+msgstr ""
+
+msgid "There are no unassigned interfaces on your system."
+msgstr ""
+
+#, c-format
+msgid "Do you really want to remove the assigned %s interface?"
+msgstr ""
+
+msgid "Select network driver"
+msgstr ""
+
+msgid "Set additional module parameters"
+msgstr ""
+
+msgid "Loading module..."
+msgstr ""
+
+msgid "Unable to load driver module."
+msgstr ""
+
+msgid "Module name cannot be blank."
+msgstr ""
+
+msgid "Stopping network..."
+msgstr ""
+
+msgid "Restarting network..."
+msgstr ""
+
+msgid "Error"
+msgstr ""
+
+msgid "Ignore"
+msgstr ""
+
+msgid "No GREEN interface assigned."
+msgstr ""
+
+msgid "Missing an IP address on GREEN."
+msgstr ""
+
+msgid "No RED interface assigned."
+msgstr ""
+
+msgid "Missing an IP address on RED."
+msgstr ""
+
+msgid "No ORANGE interface assigned."
+msgstr ""
+
+msgid "Missing an IP address on ORANGE."
+msgstr ""
+
+msgid "No BLUE interface assigned."
+msgstr ""
+
+msgid "Missing an IP address on BLUE."
+msgstr ""
+
+msgid "Network configuration type"
+msgstr ""
+
+msgid "Drivers and card assignments"
+msgstr ""
+
+msgid "Address settings"
+msgstr ""
+
+msgid "When configuration is complete, a network restart will be required."
+msgstr ""
+
+#, c-format
+msgid ""
+"Current config: %s\n"
+"\n"
+"%s"
+msgstr ""
+
+msgid "Network configuration menu"
+msgstr ""
+
+msgid "Done"
+msgstr ""
+
+#, c-format
+msgid ""
+"Select the network configuration for %s. The following configuration types "
+"list those interfaces which have ethernet attached. If you change this "
+"setting, a network restart will be required, and you will have to "
+"reconfigure the network driver assignments."
+msgstr ""
+
+#, c-format
+msgid ""
+"Not enough netcards for your choice.\n"
+"\n"
+"Needed: %d - Available: %d\n"
+msgstr ""
+
+msgid ""
+"Configure network drivers, and which interface each card is assigned to. The "
+"current configuration is as follows:\n"
+"\n"
+msgstr ""
+
+msgid "Do you wish to change these settings?"
+msgstr ""
+
+msgid ""
+"Please choose the interface you wish to change.\n"
+"\n"
+msgstr ""
+
+msgid "Assigned Cards"
+msgstr ""
+
+msgid "Remove"
+msgstr ""
+
+#, c-format
+msgid ""
+"If you change this IP address, and you are logged in remotely, your "
+"connection to the %s machine will be broken, and you will have to reconnect "
+"on the new IP. This is a risky operation, and should only be attempted if "
+"you have physical access to the machine, should something go wrong."
+msgstr ""
+
+msgid "Select the interface you wish to reconfigure."
+msgstr ""
+
+msgid ""
+"Enter the 'root' user password. Login as this user for commandline access."
+msgstr ""
+
+msgid "Setting password"
+msgstr ""
+
+msgid "Setting 'root' password...."
+msgstr ""
+
+msgid "Problem setting 'root' password."
+msgstr ""
+
+#, c-format
+msgid ""
+"Enter %s 'admin' user password. This is the user to use for logging into the "
+"%s web administration pages."
+msgstr ""
+
+#, c-format
+msgid "Setting %s 'admin' user password..."
+msgstr ""
+
+#, c-format
+msgid "Problem setting %s 'admin' user password."
+msgstr ""
+
+msgid "Password:"
+msgstr ""
+
+msgid "Again:"
+msgstr ""
+
+msgid "Password cannot be blank."
+msgstr ""
+
+msgid "Passwords do not match."
+msgstr ""
+
+msgid "Password cannot contain spaces."
+msgstr ""
+
+msgid "Choose the timezone you are in from the list below."
+msgstr ""
