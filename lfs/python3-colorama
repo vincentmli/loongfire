@@ -24,7 +24,7 @@
 
 include Config
 
-VER        = 0.4.5
+VER        = 0.4.6
 SUMMARY    = Cross-platform colored terminal text
 
 THISAPP    = colorama-$(VER)
@@ -33,7 +33,7 @@ DL_FROM    = $(URL_IPFIRE)
 DIR_APP    = $(DIR_SRC)/$(THISAPP)
 TARGET     = $(DIR_INFO)/$(THISAPP)
 PROG       = python3-colorama
-PAK_VER    = 5
+PAK_VER    = 6
 
 DEPS       =
 
@@ -47,7 +47,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = 373e080e45092a106e1c9c58961a1742ceb3a409f8f40c9ea313cb6be1a36878c1000c0b7b6d7a3eb67a842f558d395f343938de2a98bb3fab3fc16c62fa80f6
+$(DL_FILE)_BLAKE2 = 3c83c2b898340435019475a91b0546f28024609e2f69b7d067b4ebc3a48df027a18ae17d270ea80b731a08c2c8e197e51503ab006cfe255befc181bab5efb433
 
 install : $(TARGET)
 
@@ -80,7 +80,9 @@ $(subst %,%_BLAKE2,$(objects)) :
 $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
 	@$(PREBUILD)
 	@rm -rf $(DIR_APP) && cd $(DIR_SRC) && tar zxf $(DIR_DL)/$(DL_FILE)
-	cd $(DIR_APP) && python3 setup.py build
-	cd $(DIR_APP) && python3 setup.py install --root=/
+	cd $(DIR_APP) && python3 -m build \
+					--no-isolation \
+					--wheel
+	cd $(DIR_APP) && python3 -m installer dist/*.whl
 	@rm -rf $(DIR_APP)
 	@$(POSTBUILD)

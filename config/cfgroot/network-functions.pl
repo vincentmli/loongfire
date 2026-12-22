@@ -25,7 +25,6 @@ package Network;
 
 require "/var/ipfire/general-functions.pl";
 
-use experimental 'smartmatch';
 use Socket;
 
 our %ethernet = ();
@@ -98,6 +97,30 @@ sub ip2bin($) {
 
 # Does the reverse of ip2bin().
 # Will return undef for invalid inputs.
+# Compares two IP addresses (optionally with a prefix or netmask) numerically
+# so that it can be used with sort. Anything that isn't an IP address is
+# compared as a string after all IP addresses.
+sub compare_ip_addresses($$) {
+	my ($a, $b) = @_;
+
+	my ($address_a) = split(/\//, $a // "", 2);
+	my ($address_b) = split(/\//, $b // "", 2);
+
+	my $bin_a = &ip2bin($address_a);
+	my $bin_b = &ip2bin($address_b);
+
+	# Compare IP addresses numerically
+	if (defined $bin_a && defined $bin_b) {
+		return ($bin_a <=> $bin_b) || (($a // "") cmp ($b // ""));
+	}
+
+	# Sort IP addresses first
+	return -1 if (defined $bin_a);
+	return 1 if (defined $bin_b);
+
+	return ($a // "") cmp ($b // "");
+}
+
 sub bin2ip($) {
 	my $address_bin = shift;
 
@@ -229,6 +252,13 @@ sub check_subnet($) {
 
 # For internal use only. Will take an IP address and
 # return it in a normalised style. Like 8.8.8.010 -> 8.8.8.8.
+# Returns True if the input is either an IP address or a subnet
+sub check_ip_address_or_subnet($) {
+	my $input = shift;
+
+	return &check_ip_address($input) || &check_subnet($input);
+}
+
 sub _normalise_ip_address($) {
 	my $address = shift;
 
@@ -395,11 +425,28 @@ sub ip_address_in_range($$) {
 	return (($ipaddress_bin >= $ipstart_bin) && ($ipaddress_bin <= $ipend_bin));
 }
 
+# Returns true if the IPv4 address can be reached from the Internet, i.e. it
+# isn't in any of the special-purpose ranges that aren't globally reachable
+# (based on the IANA registry).
+sub ip_address_is_global($) {
+	my $address = shift;
+
+	return 0 unless (&check_ip_address($address));
+
+	foreach my $network ("0.0.0.0/8", "10.0.0.0/8", "100.64.0.0/10", "127.0.0.0/8",
+			"169.254.0.0/16", "172.16.0.0/12", "192.0.0.0/24", "192.0.2.0/24", "192.168.0.0/16",
+			"198.18.0.0/15", "198.51.100.0/24", "203.0.113.0/24", "240.0.0.0/4") {
+		return 0 if (&ip_address_in_network($address, $network));
+	}
+
+	return 1;
+}
+
 sub check_port
 {
 	$_ = $_[0];
 
-	if (!/^\d+$/) {
+	if (!/^\d+\z/) {
 		return 0; }
 	if (/^0./) {
 		return 0; }
@@ -418,7 +465,7 @@ sub check_hostname
 	if (length ($hostname) < 1 || length ($hostname) > 63) {
 		return 0;}
 	# Only valid characters are a-z, A-Z, 0-9 and -
-	if ($hostname !~ /^[a-zA-Z0-9-]*$/) {
+	if ($hostname !~ /^[a-zA-Z0-9-]*\z/) {
 		return 0;}
 	# First character can only be a letter or a digit
 	if (substr ($hostname, 0, 1) !~ /^[a-zA-Z0-9]*$/) {
@@ -434,7 +481,11 @@ sub check_domainname
 	my $part;
 
 	# Checks a domain name against RFC1035 and RFC2181
-        my $domainname = $_[0];
+	my $domainname = $_[0];
+
+	# An empty domain name is not valid
+	return 0 if (($domainname // "") eq "");
+
 	my @parts = split (/\./, $domainname);	# Split domain name at the '.'
 
 	foreach $part (@parts) {
@@ -443,7 +494,7 @@ sub check_domainname
 		if (length ($part) < 1 || length ($part) > 63) {
 			return 0;}
 		# Only valid characters are a-z, A-Z, 0-9, _ and -
-		if ($part !~ /^[a-zA-Z0-9_-]*$/) {
+		if ($part !~ /^[a-zA-Z0-9_-]*\z/) {
 			return 0;}
 	}
 	return 1;
@@ -477,7 +528,7 @@ sub check_fqdn
 		if ($index eq 0) {
 			# This is the hostname part
 			# Only valid characters are a-z, A-Z, 0-9 and -
-			if ($parts[$index] !~ /^[a-zA-Z0-9-]*$/) {
+			if ($parts[$index] !~ /^[a-zA-Z0-9-]*\z/) {
 				return 0;}
 			# First character can only be a letter or a digit
 			if (substr ($parts[$index], 0, 1) !~ /^[a-zA-Z0-9]*$/) {
@@ -488,7 +539,7 @@ sub check_fqdn
 		} else{
 			# This is the domain part
 			# Only valid characters are a-z, A-Z, 0-9, _ and -
-			if ($parts[$index] !~ /^[a-zA-Z0-9_-]*$/) {
+			if ($parts[$index] !~ /^[a-zA-Z0-9_-]*\z/) {
 				return 0;}
 		}
 	}
@@ -523,15 +574,7 @@ sub setup_upstream_proxy() {
 # Function which will return the used interface for the red network zone (red0, ppp0, etc).
 # if you change this also check speed.cgi that include a local copy for systemload reasons
 sub get_red_interface() {
-	my $interface;
-	my $red_iface_file = "${General::swroot}/red/iface";
-
-	if (-e $red_iface_file) {
-		open(IFACE, "$red_iface_file") or die "Could not open $red_iface_file";
-		$interface = <IFACE>;
-		close(IFACE);
-		chomp $interface;
-	}
+	my ($interface) = &General::read_file("${General::swroot}/red/iface");
 
 	return $interface;
 }
@@ -543,15 +586,7 @@ sub get_red_interfaces() {
 		$default,
 	);
 
-	opendir(INTERFACES, "/sys/class/net");
-
-	while (my $intf = readdir(INTERFACES)) {
-		if ($intf =~ m/^red[0-9]+$/) {
-			push(@intfs, $intf);
-		}
-	}
-
-	closedir(INTERFACES);
+	push(@intfs, grep { m/^red[0-9]+\z/ } &General::list_directory("/sys/class/net"));
 
 	return &General::uniq(@intfs);
 }
@@ -788,7 +823,7 @@ sub get_nic_property {
 sub valid_mac($) {
 	my $mac = shift;
 
-	return $mac =~ /^([0-9A-Fa-f]{2}[:]){5}([0-9A-Fa-f]{2})$/;
+	return $mac =~ /^([0-9A-Fa-f]{2}[:]){5}([0-9A-Fa-f]{2})\z/;
 }
 
 # Compares two MAC addresses and returns true if they are equal
@@ -886,11 +921,11 @@ sub is_zone_available($) {
 	my $zone = lc shift;
 
 	# Make sure the zone is valid
-	die("Unknown network zone '$zone'") unless ($zone ~~ @known_network_zones);
+	die("Unknown network zone '$zone'") unless (&General::is_one_of($zone, @known_network_zones));
 
 	# Get available zones and return result
 	my @available_zones = get_available_network_zones();
-	return ($zone ~~ @available_zones);
+	return &General::is_one_of($zone, @available_zones);
 }
 
 # Returns true if the RED device is a wireless device
@@ -920,7 +955,7 @@ sub is_red_mode_ip() {
 	my $red_type = $ethernet{'RED_TYPE'};
 
 	# RED must be a network device (configuration 1-4) with dynamic or static IP
-	return (($config_type ~~ [1..4]) && ($red_type ~~ ["DHCP", "STATIC"]));
+	return (&General::is_one_of($config_type, 1..4) && &General::is_one_of($red_type, "DHCP", "STATIC"));
 }
 
 1;
@@ -1003,6 +1038,18 @@ sub testsuite() {
 
 	$result = &ip_address_in_range("192.168.30.21", "192.168.30.10", "192.168.30.20");
 	assert('ip_address_in_range("192.168.30.21", "192.168.30.10", "192.168.30.20")', !$result);
+
+	# Check &ip_address_is_global()
+	foreach my $address ("81.3.27.37", "8.8.8.8", "1.0.0.0", "100.63.255.255", "100.128.0.0",
+			"169.253.255.255", "172.15.255.255", "172.32.0.0", "224.0.0.1", "239.255.255.255") {
+		assert("ip_address_is_global(\"$address\")", &ip_address_is_global($address));
+	}
+
+	foreach my $address ("10.1.2.3", "172.16.0.0", "172.31.255.255", "192.168.1.1", "100.64.0.0",
+			"100.127.255.255", "127.0.0.1", "169.254.0.0", "169.254.255.255", "0.255.255.255",
+			"192.0.2.1", "198.18.0.1", "240.0.0.0", "255.255.255.255", "a.b.c.d", "") {
+		assert("!ip_address_is_global(\"$address\")", !&ip_address_is_global($address));
+	}
 
 	# Check &get_prefix()
 	$result = &get_prefix("192.168.0.0/24");

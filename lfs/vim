@@ -24,7 +24,7 @@
 
 include Config
 
-VER        = 9.2.1320
+VER        = 9.2.1470
 
 THISAPP    = vim-$(VER)
 DL_FILE    = $(THISAPP).tar.gz
@@ -44,7 +44,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = 42c06bf86db1979089c2a6d5da05984ff0c04adf0bef2b6d5b672b14744ffdb0c616a15f3a004024b849099603cd93cb19a09c1a561e45f3332f3ca009f0f294
+$(DL_FILE)_BLAKE2 = b82d5312236fe1d9f198d9f898d8e5ecaad9e715d1d50d2f215941cc30b4260e7278f6d3fdf5ea279f9a4c2f231cda0fc313b70e2021e65d9d9ccc9aaf5045ca
 
 install : $(TARGET)
 

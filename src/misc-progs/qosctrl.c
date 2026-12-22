@@ -11,10 +11,18 @@
 #include <unistd.h>
 #include <sys/types.h>
 #include <fcntl.h>
+#include <sys/stat.h>
 #include "setuid.h"
 #include "libsmooth.h"
 
 #define QOS_SH "/var/ipfire/qos/bin/qos.sh"
+
+static int qos_sh(char* action) {
+	// qos.sh has no valid shebang line, so launch it with bash
+	char* argv[] = { QOS_SH, action, NULL };
+
+	return run("/bin/bash", argv);
+}
 
 int main(int argc, char *argv[]) {
 	struct keyvalue* kv = NULL;
@@ -41,9 +49,11 @@ int main(int argc, char *argv[]) {
 		if (!findkey(kv, "ENABLED", enabled))
 			strcpy(enabled, "off");
 
-		if (strcmp(enabled, "on") == 0)
-	                safe_system("/usr/bin/perl /var/ipfire/qos/bin/makeqosscripts.pl > " QOS_SH);
-		else
+		if (strcmp(enabled, "on") == 0) {
+			char* args[] = { "/var/ipfire/qos/bin/makeqosscripts.pl", NULL };
+
+			run_output("/usr/bin/perl", args, QOS_SH);
+		} else
 			unlink(QOS_SH);
         }
 
@@ -54,15 +64,15 @@ int main(int argc, char *argv[]) {
                 goto END;
         }
 
-        safe_system("chmod 755 " QOS_SH " &>/dev/null");
+        chmod(QOS_SH, 0755);
         if (strcmp(argv[1], "start") == 0) {
-                safe_system(QOS_SH " start");
+                qos_sh("start");
         } else if (strcmp(argv[1], "stop") == 0) {
-                safe_system(QOS_SH " clear");
+                qos_sh("clear");
         } else if (strcmp(argv[1], "status") == 0) {
-                safe_system(QOS_SH " status");
+                qos_sh("status");
         } else if (strcmp(argv[1], "restart") == 0) {
-                safe_system(QOS_SH " restart");
+                qos_sh("restart");
         } else {
                 if (strcmp(argv[1], "generate") == 0) {exit(0);}
                 fprintf(stderr, "\nBad argument given.\n\nqosctrl (start|stop|restart|status|generate)\n\n");

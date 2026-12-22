@@ -23,6 +23,10 @@ package UPDXLT;
 
 use strict;
 
+use HTTP::Date ();
+
+require '/var/ipfire/general-functions.pl';
+
 $|=1; # line buffering
 
 $UPDXLT::swroot='/var/ipfire';
@@ -40,9 +44,7 @@ $UPDXLT::useragent="Mozilla/4.0 (compatible; MSIE 6.0; Windows NT 5.1)";
 
 sub diskfree
 {
-	open(DF,"/bin/df --block-size=1 $_[0]|");
-	my @dfdata = <DF>;
-	close DF;
+	my @dfdata = &General::system_output({ stderr => 0 }, "/bin/df", "--block-size=1", $_[0]);
 	shift(@dfdata);
 	chomp(@dfdata);
 	my $dfstr = join(' ',@dfdata);
@@ -57,9 +59,7 @@ sub diskfree
 
 sub diskusage
 {
-	open(DF,"/bin/df $_[0]|");
-	my @dfdata = <DF>;
-	close DF;
+	my @dfdata = &General::system_output({ stderr => 0 }, "/bin/df", $_[0]);
 	shift(@dfdata);
 	chomp(@dfdata);
 	my $dfstr = join(' ',@dfdata);
@@ -73,79 +73,72 @@ sub diskusage
 
 # -------------------------------------------------------------------
 
-# dotzball (2008-05-26): Copied from IPCop general-functions.pl
-sub writehash
-{
-	my $filename = $_[0];
-	my $hash = $_[1];
-	my ($var, $val);
-
-	# write cgi vars to the file.
-	open(FILE, ">${filename}") or die "Unable to write file $filename";
-	flock FILE, 2;
-	foreach $var (keys %$hash)
-	{
-		$val = $hash->{$var};
-		# Darren Critchley Jan 17, 2003 added the following because when submitting with a graphic, the x and y
-		# location of the mouse are submitted as well, this was being written to the settings file causing
-		# some serious grief! This skips the variable.x and variable.y
-		if (!($var =~ /(.x|.y)$/)) {
-			if ($val =~ / /) {
-				$val = "\'$val\'"; }
-			if (!($var =~ /^ACTION/)) {
-				print FILE "${var}=${val}\n"; }
-		}
-	}
-	close FILE;
-}
-
-# -------------------------------------------------------------------
-
-sub readhash
-{
-	my $filename = $_[0];
-	my $hash = $_[1];
-	my ($var, $val);
-
-	if (-e $filename)
-	{
-		open(FILE, $filename) or die "Unable to read file $filename";
-		while (<FILE>)
-		{
-			chop;
-			($var, $val) = split /=/, $_, 2;
-			if ($var)
-			{
-				$val =~ s/^\'//g;
-				$val =~ s/\'$//g;
-
-				# Untaint variables read from hash
-				$var =~ /([A-Za-z0-9_-]*)/; $var = $1;
-				$val =~ /([\w\W]*)/; $val = $1;
-				$hash->{$var} = $val;
-			}
-		}
-		close FILE;
-	}
-}
-
-# -------------------------------------------------------------------
-
-sub getmtime
-{
-	my ($dev,$ino,$mode,$nlink,$uid,$gid,$rdev,$size,$atime,$mtime,$ctime,$blksize,$blocks) = stat($_[0]);
-
-	return $mtime;
-}
-
-# -------------------------------------------------------------------
-
 sub setcachestatus
 {
-	open (FILE,">$_[0]");
-	print FILE "$_[1]\n";
-	close FILE;
+	&General::write_file($_[0], "$_[1]\n");
 }
 
 # -------------------------------------------------------------------
 
+# Appends a message with a timestamp and the PID to the given log file
+sub writelog($$)
+{
+	my ($file, $message) = @_;
+
+	my @now = localtime(time);
+	&General::append_file($file, sprintf("%04d-%02d-%02d %02d:%02d:%02d [%d] %s\n",$now[5]+1900,$now[4]+1,$now[3],$now[2],$now[1],$now[0],$$,$message));
+}
+
+# -------------------------------------------------------------------
+
+# Returns the wget arguments to log in to the upstream proxy (if any)
+sub proxy_login($)
+{
+	my $proxysettings = shift;
+	my @login = ();
+
+	if (($proxysettings->{'UPSTREAM_PROXY'}) && ($proxysettings->{'UPSTREAM_USER'}))
+	{
+		push(@login, "--proxy-user=$proxysettings->{'UPSTREAM_USER'}");
+		if ($proxysettings->{'UPSTREAM_PASSWORD'})
+		{
+			push(@login, "--proxy-password=$proxysettings->{'UPSTREAM_PASSWORD'}");
+		}
+	}
+
+	return @login;
+}
+
+# -------------------------------------------------------------------
+
+# Asks the server (through the upstream proxy, if any) for the headers of
+# the given URL and returns a hash with the HTTP status ("200 OK", or
+# "000 n/a" if there was no response), the size and the modification time
+# of the file (0 if unknown) and the original Last-Modified header.
+# Any further arguments are passed to wget (e.g. the proxy login).
+sub get_remote_info($$@)
+{
+	my ($url, $proxy, @args) = @_;
+
+	my %info = (
+		"status" => "000 n/a",
+		"size"   => 0,
+		"mtime"  => 0,
+	);
+
+	$ENV{'http_proxy'} = $proxy;
+	my @http_header = &General::system_output($UPDXLT::wget, @args, "--user-agent=$UPDXLT::useragent", "--spider", "-S", "--", $url);
+	$ENV{'http_proxy'} = '';
+
+	foreach (@http_header)
+	{
+		chomp;
+		if (/^\s*HTTP\/\d+\.\d+\s\d+\s+\w+/) { $info{'status'} = $_; $info{'status'} =~ s/^\s*HTTP\/\d+\.\d+\s+//; }
+		if (/^\s*Content-Length:\s/) { $info{'size'} = $_; $info{'size'} =~ s/[^0-9]//g; }
+		if (/^\s*Last-Modified:\s/) { $info{'last_modified'} = $_; $info{'last_modified'} =~ s/^\s*Last-Modified:\s//; $info{'mtime'} = HTTP::Date::str2time($info{'last_modified'}); }
+	}
+
+	return %info;
+}
+
+# -------------------------------------------------------------------

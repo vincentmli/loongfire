@@ -30,6 +30,8 @@ require "${General::swroot}/lang.pl";
 require "${General::swroot}/header.pl";
 require "${General::swroot}/modem-lib.pl";
 
+use UI::Table;
+
 my $modem;
 my %ethsettings = {};
 my %pppsettings = {};
@@ -49,157 +51,100 @@ if ($ethsettings{"RED_TYPE"} eq "PPPOE") {
 
 &Header::showhttpheaders();
 &Header::openpage(_('Modem Information'), 1, '');
-&Header::openbigbox('100%', 'left');
 
 if ($modem) {
-	&Header::openbox("100%", "center", _('Modem Hardware'));
-
-	print <<END;
-		<table width="100%">
-			<tbody>
-END
+	# Hardware
+	my $table = UI::Table->new(
+		columns => [
+			{ row_header => 1 },
+			{ },
+		],
+		header => 0,
+	);
 
 	my $vendor = $modem->get_vendor();
 	if ($vendor) {
-		print <<END;
-			<tr>
-				<td width="33%">@{[ _('Vendor') ]}</td>
-				<td>$vendor</td>
-			</tr>
-END
+		$table->add_row([ _('Vendor'), $vendor ]);
 	}
 
 	my $model = $modem->get_model();
 	if ($model) {
-		print <<END;
-			<tr>
-				<td width="33%">@{[ _('Model') ]}</td>
-				<td>$model</td>
-			</tr>
-END
+		$table->add_row([ _('Model'), $model ]);
 	}
 
 	my $software_version = $modem->get_software_version();
 	if ($software_version) {
-		print <<END;
-			<tr>
-				<td width="33%">@{[ _('Software Version') ]}</td>
-				<td>$software_version</td>
-			</tr>
-END
+		$table->add_row([ _('Software Version'), $software_version ]);
 	}
 
 	my $imei = $modem->get_imei();
 	if ($imei) {
-		print <<END;
-			<tr>
-				<td width="33%">@{[ _('IMEI') ]}</td>
-				<td>$imei</td>
-			</tr>
-END
+		$table->add_row([ _('IMEI'), $imei ]);
 	}
 
 	my @caps = $modem->get_capabilities();
 	if (@caps) {
-		my $caps_string = join(", ", @caps);
-
-		print <<END;
-			<tr>
-				<td width="33%">@{[ _('Capabilities') ]}</td>
-				<td>$caps_string</td>
-			</tr>
-END
+		$table->add_row([ _('Capabilities'), join(", ", @caps) ]);
 	}
 
-	print <<END;
-			</tbody>
-		</table>
-END
+	&Header::openbox("100%", "center", _('Modem Hardware'));
+	print $table->render();
 	&Header::closebox();
 
-
-	&Header::openbox("100%", "center", _('SIM Information'));
-	print <<END;
-		<table width="100%">
-			<tbody>
-END
+	# SIM
+	$table = UI::Table->new(
+		columns => [
+			{ row_header => 1 },
+			{ },
+		],
+		header => 0,
+	);
 
 	my $imsi = $modem->get_sim_imsi();
 	if ($imsi) {
-		print <<END;
-			<tr>
-				<td width="33%">@{[ _('IMSI') ]}</td>
-				<td>$imsi</td>
-			</tr>
-END
+		$table->add_row([ _('IMSI'), $imsi ]);
 	}
 
-	print <<END;
-			</tbody>
-		</table>
-END
+	&Header::openbox("100%", "center", _('SIM Information'));
+	print $table->render();
 	&Header::closebox();
 
-	&Header::openbox("100%", "center", _('Network Information'));
-	print <<END;
-		<table width="100%">
-			<tbody>
-END
+	# Network
+	$table = UI::Table->new(
+		columns => [
+			{ row_header => 1 },
+			{ },
+		],
+		header => 0,
+	);
 
 	my $network_registration = $modem->get_network_registration();
 	if ($network_registration) {
-		print <<END;
-			<tr>
-				<td width="33%">@{[ _('Network Registration') ]}</td>
-				<td>$network_registration</td>
-			</tr>
-END
+		$table->add_row([ _('Network Registration'), $network_registration ]);
 	}
 
 	my $network_operator = $modem->get_network_operator();
 	if ($network_operator) {
-		print <<END;
-			<tr>
-				<td width="33%">@{[ _('Network Operator') ]}</td>
-				<td>$network_operator</td>
-			</tr>
-END
+		$table->add_row([ _('Network Operator'), $network_operator ]);
 	}
 
 	my $network_mode = $modem->get_network_mode();
 	if ($network_mode) {
-		print <<END;
-			<tr>
-				<td width="33%">@{[ _('Network Mode') ]}</td>
-				<td>$network_mode</td>
-			</tr>
-END
+		$table->add_row([ _('Network Mode'), $network_mode ]);
 	}
 
 	my $signal_quality = $modem->get_signal_quality();
 	if ($signal_quality) {
-		print <<END;
-			<tr>
-				<td width="33%">@{[ _('Signal Quality') ]}</td>
-				<td>$signal_quality dBm</td>
-			</tr>
-END
+		$table->add_row([ _('Signal Quality'), "$signal_quality dBm" ]);
 	}
 
 	my $bit_error_rate = $modem->get_bit_error_rate();
 	if ($bit_error_rate) {
-		print <<END;
-			<tr>
-				<td width="33%">@{[ _('Bit Error Rate') ]}</td>
-				<td>$bit_error_rate</td>
-			</tr>
-END
+		$table->add_row([ _('Bit Error Rate'), $bit_error_rate ]);
 	}
-	print <<END;
-			</tbody>
-		</table>
-END
 
+	&Header::openbox("100%", "center", _('Network Information'));
+	print $table->render();
 	&Header::closebox();
 } else {
 	&Header::openbox("100%", "center", _('No Connection'));
@@ -207,5 +152,4 @@ END
 	&Header::closebox();
 }
 
-&Header::closebigbox();
 &Header::closepage();

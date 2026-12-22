@@ -28,6 +28,8 @@ use GD::Graph::bars;
 use LWP::UserAgent;
 use POSIX;
 use locale;
+use UI::Form;
+use UI::Table;
 
 # enable only the following on debugging purpose
 #use warnings;
@@ -43,9 +45,11 @@ unless (-e "${General::swroot}/accounting/settings.conf")	{ open(FILE, ">>${Gene
 my $settingsfile="${General::swroot}/accounting/settings.conf";
 my $proxyenabled="${General::swroot}/proxy/enable";
 my $logopath="/srv/web/ipfire/html/accounting/logo";
+
+# The name of a billing group is a directory name for its logo and its bills
+my $groupname = qr/\A[^\/\x00-\x1f.][^\/\x00-\x1f]*\z/;
 my %settings=();
 my %mainsettings;
-my %color;
 my %cgiparams=();
 my ($sec,$min,$hour,$mday,$mon,$year,$wday,$ydat,$isdst)=localtime();
 my $dbh;
@@ -60,7 +64,6 @@ my $mailfile="${General::swroot}/dma/mail.conf";
 
 &Header::getcgihash(\%cgiparams);
 &General::readhash("${General::swroot}/main/settings", \%mainsettings);
-&General::readhash("/srv/web/ipfire/html/themes/ipfire/include/colors.txt", \%color);
 &General::readhash("$settingsfile", \%settings) if(-f $settingsfile);
 
 if ( -f $mailfile){
@@ -72,14 +75,26 @@ my $uplang=uc($mainsettings{'LANGUAGE'});
 setlocale LC_NUMERIC,"$mainsettings{'LANGUAGE'}_$uplang";
 
 if ($cgiparams{'BILLVIEW'} eq "show"){
-	my $file=$cgiparams{'file'};
-	my $name=$cgiparams{'name'};
-	open(DLFILE, "<$file") or die "Unable to open $file: $!";
-	my @fileholder = <DLFILE>;
+	# Only send bills that are in the database (and never any other files)
+	my ($bill) = grep { $_->[0] eq $cgiparams{'no'} } @{ &ACCT::getbills($cgiparams{'grp'}) };
+	die "Unknown bill\n" unless ($bill);
+
+	my (undef, $path, $name) = @$bill;
+	my $file = "$path/$name";
+
+	open(my $fh, "<", $file) or die "Unable to open $file: $!";
+	binmode($fh);
+	my @fileholder = <$fh>;
+	close($fh);
+
+	# The name must not end the header
+	$name =~ s/["\\\r\n]//g;
+
 	print "Content-Type:application/pdf\n";
-	my @fileinfo = stat("$file");
+	my @fileinfo = stat($file);
 	print "Content-Length:$fileinfo[7]\n";
-	print "Content-Disposition:attachment;filename='$name';\n\n";
+	print "Content-Disposition:attachment;filename=\"$name\"\n\n";
+	binmode(STDOUT);
 	print @fileholder;
 	exit (0);
 }
@@ -270,10 +285,10 @@ if ($cgiparams{'ACTION'} eq "del_addr"){ #Trash icon in Address overview on Addr
 	foreach my $line (@$res){
 		my ($grp,$host,$cust) = @$line;
 		if ($cgiparams{'txt_company'} eq $host){
-			$errormessage="@{[ _('Address cannot be deleted. It is defined as provider in a Bill group - Bill group') ]} $grp";
+			$errormessage="@{[ _('Address cannot be deleted. It is defined as provider in a Bill group - Bill group') ]} @{[ &Header::escape($grp) ]}";
 		}
 		if ($cgiparams{'txt_company'} eq $cust){
-			$errormessage="@{[ _('Address cannot be deleted. It is defined as customer in a Bill group - Bill group') ]} $grp";
+			$errormessage="@{[ _('Address cannot be deleted. It is defined as customer in a Bill group - Bill group') ]} @{[ &Header::escape($grp) ]}";
 		}
 	}
 	if (! $errormessage){
@@ -289,7 +304,7 @@ if ($cgiparams{'BILLACTION'} eq _('Save')){ #SaveButton when adding BillingGroup
 	foreach my $row (@$res) {
 		my ($group)=@$row;
 		if ($group eq $cgiparams{'txt_billgroup'}){
-			$errormessage.=_('A billing group with this name already exists');
+			$errormessage.="@{[ _('A billing group with this name already exists') ]}<br>";
 		}
 	}
 	#Check if a selected user is in another group already
@@ -301,13 +316,13 @@ if ($cgiparams{'BILLACTION'} eq _('Save')){ #SaveButton when adding BillingGroup
 			my ($grp,$usr)=@$val;
 			foreach my $wanted (@user){
 				if($usr eq $wanted){
-					$errormessage.="@{[ sprintf(_('%s is already in group %s'), $usr, $grp) ]}<br>";
+					$errormessage.="@{[ sprintf(_('%s is already in group %s'), &Header::escape($usr), &Header::escape($grp)) ]}<br>";
 				}
 			}
 		}
 	}
 	#validate namefield
-	if(!&validtextfield($cgiparams{'txt_billgroup'})){
+	if(!&validtextfield($cgiparams{'txt_billgroup'}) || $cgiparams{'txt_billgroup'} !~ $groupname){
 		$errormessage.="@{[ sprintf(_('Invalid value for %s'), _('Name')) ]}<br>";
 	}
 	#FIXME: Validate CENT amount (num with .)
@@ -366,6 +381,12 @@ if ($cgiparams{'BILLACTION'} eq _('Update')){ #UpdateButton when editing Billing
 
 
 	my $filename=$cgiparams{'uploaded_file'};
+
+	#The logo is stored in the directory of an existing billing group
+	if($filename && (($cgiparams{'logo_grp'} !~ $groupname) || !grep { $_->[0] eq $cgiparams{'logo_grp'} } @{ &ACCT::getbillgroups })){
+		$errormessage.="@{[ sprintf(_('Invalid value for %s'), _('Name')) ]}<br>";
+		$filename="";
+	}
 	if($filename){
 		#First check if logo dir exists
 		if (! -d "$logopath/$cgiparams{'logo_grp'}"){
@@ -401,7 +422,7 @@ if ($cgiparams{'BILLACTION'} eq _('Update')){ #UpdateButton when editing Billing
 	foreach my $row (@$res) {
 		my ($group)=@$row;
 		if (($group eq $cgiparams{'txt_billgroup'}) && ($cgiparams{'oldname'} ne $cgiparams{'txt_billgroup'})){
-			$errormessage.=_('A billing group with this name already exists');
+			$errormessage.="@{[ _('A billing group with this name already exists') ]}<br>";
 		}
 	}
 	#Check if a selected user is in another group already
@@ -413,14 +434,18 @@ if ($cgiparams{'BILLACTION'} eq _('Update')){ #UpdateButton when editing Billing
 			my ($grp,$usr)=@$val;
 			foreach my $wanted (@user){
 				if($usr eq $wanted && $grp ne $cgiparams{'txt_billgroup'}){
-					$errormessage.="@{[ sprintf(_('%s is already in group %s'), $usr, $grp) ]}<br>";
+					$errormessage.="@{[ sprintf(_('%s is already in group %s'), &Header::escape($usr), &Header::escape($grp)) ]}<br>";
 				}
 			}
 		}
 	}
 	#Validate namefield
-	if(!&validtextfield($cgiparams{'txt_billgroup'})){
-		$errormessage.="@{[ sprintf(_('Invalid value for %s'), _('Name')) ]}";
+	if(!&validtextfield($cgiparams{'txt_billgroup'}) || $cgiparams{'txt_billgroup'} !~ $groupname){
+		$errormessage.="@{[ sprintf(_('Invalid value for %s'), _('Name')) ]}<br>";
+	}
+	#The old name is used for the directories that are renamed
+	if($cgiparams{'oldname'} ne $cgiparams{'txt_billgroup'} && $cgiparams{'oldname'} !~ $groupname){
+		$errormessage.="@{[ sprintf(_('Invalid value for %s'), _('Name')) ]}<br>";
 	}
 	#Validate CENT amount (num with .)
 	#if used colon, replace with .
@@ -455,7 +480,7 @@ if ($cgiparams{'BILLACTION'} eq _('Update')){ #UpdateButton when editing Billing
 		my @ccaddr = split(",",$cgiparams{'txt_ccmail'});
 		foreach my $cc (@ccaddr){
 			if (! &General::validemail($cc)){
-				$errormessage.="@{[ sprintf(_('Invalid value for %s'), _('Email CC-Addresses')) ]} $cc<br>";
+				$errormessage.="@{[ sprintf(_('Invalid value for %s'), _('Email CC-Addresses')) ]} @{[ &Header::escape($cc) ]}<br>";
 			}
 		}
 	}
@@ -566,138 +591,54 @@ sub configsite{
 		$settings{'MAILSUB'} = $cgiparams{'txt_mailsubject'};
 		$settings{'MAILTXT'} = $cgiparams{'txt_mailtxt'};
 	}
-	#find preselections
-	$checked{'expert'}{$settings{'EXPERT'}}					= 'CHECKED';
-	$checked{'logging'}{$settings{'LOG'}}					= 'CHECKED';
-	$checked{'multiuser'}{$settings{'MULTIUSER'}}			= 'CHECKED';
-	$checked{'usemail'}{$settings{'USEMAIL'}}				= 'CHECKED';
-
 	#Open site
 	&Header::openpage(_('Proxy Accounting Settings'), 1, '');
-	&Header::openbigbox('100%', 'center');
 	&error;
 	&Header::openbox('100%', 'left', _('Configuration'));
 
-	#### JAVA SCRIPT ####
-	print<<END;
-<script>
-	\$(document).ready(function() {
-		// Show/Hide elements when NAT checkbox is checked.
-		if (\$("#MAIL").attr("checked")) {
-			
-		} else {
-			\$(".MAILSRV").hide();
-		}
-
-		// Show NAT area when "use nat" checkbox is clicked
-		\$("#MAIL").change(function() {
-			\$(".MAILSRV").toggle();
-			
-		});
-	});
-</script>
-END
-#######################	
 	$settings{'SKIPURLS'} =~ tr/|/\r\n/;
 	$settings{'MAILTXT'} =~ tr/|/\r\n/;
-	my $col="style='background-color:$color{'color22'}'";
-	print<<END;
-	<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-	<table style='width:100%'>
-	<tr>
-		<th colspan='3'></th>
-	</tr>
-	<tr>
-		<td style='width:24em'>@{[ _('Activate Logging (/var/log/accounting.log)') ]}</td>
-		<td><input type='checkbox' name='logging' $checked{'logging'}{'on'}></td>
-		<td></td>
-	</tr>
-	<tr>
-		<td>@{[ _('Activate Maintenance Area') ]}</td>
-		<td><input type='checkbox' name='expert' $checked{'expert'}{'on'}></td>
-		<td></td>
-	</tr>
-	<tr>
-		<td>@{[ _('User can be in multiple groups') ]}</td>
-		<td><input type='checkbox' name='multiuser' $checked{'multiuser'}{'on'}></td>
-		<td></td>
-	</tr>
-	<tr>
-		<td>@{[ _('Tax Rate') ]}</td>
-		<td><input type='text' name='txt_mwst' value='$settings{'MWST'}' style='width:22em;'></td>
-		<td></td>
-	</tr>
-	<tr>
-		<td>@{[ _('Currency (EUR,USD)') ]}</td>
-		<td><input type='text' name='txt_currency' value='$settings{'CURRENCY'}' style='width:22em;'></td>
-		<td></td>
-	</tr>
-	<tr>
-		<td valign='top'>@{[ _('Skip these URLs (Intranet)') ]}</td>
-		<td style='padding-left:0.2em;'><textarea name="txt_skipurls" cols="20" rows="6" style='width:22em;'>$settings{'SKIPURLS'}</textarea></td>
-		<td></td>
-	</tr>
-END
 
-if ($mail{'USEMAIL'} eq 'on'){
-	if (!$settings{'MAILSENDER'}){
-		$settings{'MAILSENDER'} = $mail{'SENDER'};
+	my $form = UI::Form->new();
+
+	$form->checkbox("logging", _('Activate Logging (/var/log/accounting.log)'), checked => ($settings{'LOG'} eq 'on'));
+	$form->checkbox("expert", _('Activate Maintenance Area'), checked => ($settings{'EXPERT'} eq 'on'));
+	$form->checkbox("multiuser", _('User can be in multiple groups'), checked => ($settings{'MULTIUSER'} eq 'on'));
+	$form->text("txt_mwst", _('Tax Rate'), value => $settings{'MWST'});
+	$form->text("txt_currency", _('Currency (EUR,USD)'), value => $settings{'CURRENCY'});
+	$form->textarea("txt_skipurls", _('Skip these URLs (Intranet)'), value => $settings{'SKIPURLS'}, cols => 20, rows => 6);
+
+	if ($mail{'USEMAIL'} eq 'on'){
+		if (!$settings{'MAILSENDER'}){
+			$settings{'MAILSENDER'} = $mail{'SENDER'};
+		}
+
+		$form->checkbox("USEMAIL", _('Send Bills via Mail'), id => "accounting-usemail", checked => ($settings{'USEMAIL'} eq 'on'));
 	}
-print <<END;
-	<tr>
-		<td>@{[ _('Send Bills via Mail') ]}</td>
-		<td><label><input type='checkbox' name='USEMAIL' id='MAIL' $checked{'usemail'}{'on'}></label></td>
-		<td></td>
-	</tr>
-END
-}
 
-print <<END;
-	</table><br>
-	<div class="MAILSRV">
-		<table style='width:100%;'>
-		<tr>
-			<td style='width:24em'>@{[ _('Email Sender') ]}</td>
-			<td><input type='text' name='txt_mailsender' value='$settings{'MAILSENDER'}' style='width:22em;'></td>
-		</tr>
-		<tr>
-			<td>@{[ _('Subject') ]}</td>
-			<td><input type='text' name='txt_mailsubject' value='$settings{'MAILSUB'}' style='width:22em;'></td>
-		</tr>
-		<tr>
-		<td valign='top' >@{[ _('Text for Bill Mail') ]}</td>
-		<td style='padding-left:0.2em;'><textarea name="txt_mailtxt" cols="34" rows="6" style='width: 22em;'>$settings{'MAILTXT'}</textarea></td>
-		
-		</table>
-	</div>
+	# The settings for mails are only shown when bills are sent by mail
+	my $hidden = ($mail{'USEMAIL'} eq 'on' && $settings{'USEMAIL'} eq 'on') ? "" : " class='is-hidden'";
+	$form->html("<div id='accounting-mail'$hidden>");
+	$form->text("txt_mailsender", _('Email Sender'), value => $settings{'MAILSENDER'});
+	$form->text("txt_mailsubject", _('Subject'), value => $settings{'MAILSUB'});
+	$form->textarea("txt_mailtxt", _('Text for Bill Mail'), value => $settings{'MAILTXT'}, cols => 34, rows => 6);
+	$form->html("</div>");
 
-	<table style='width:100%;'>
-	<tr>
-		<td colspan='3' display:inline align='right'><input type='submit' name='ACTION' value='@{[ _('Save') ]}'></td>
-	</tr>
-	</table>
-	<br>
-	</form>
-END
-&Header::closebox();
+	$form->submit(_('Save'));
+
+	print $form->render();
+
+	&Header::closebox();
 #BackButton
-	print<<END;
-	<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-	<table style='width:100%;'>
-	<tr>
-		<td></td>
-		<td align='right'><input type='submit' name='ACTION' value='@{[ _('Back') ]}'></td>
-	</tr>
-	</table>
-	</form>
-END
-	&Header::closebigbox();
+	print UI::Form::button_bar({ label => _('Back') });
 	&Header::closepage();
 	exit 0;
 }
 
 sub deletefiles{
 	my $grp=shift;
+	#Never delete anything outside of the directories of the groups
+	return unless ($grp =~ $groupname);
 	rmtree ("$logopath/$grp");
 	rmtree ("${General::swroot}/accounting/bill/$grp");
 }
@@ -707,18 +648,15 @@ sub mainsite{
 	my $year=$_[1];
 	if ($_[0]){$mon=$_[0];}
 	&Header::openpage(_('Proxy Accounting'), 1, '');
-	&Header::openbigbox('100%', 'center');
 	&checkproxy;
 	&statusbox;
 	&menu;
 	&viewtablehosts(($mon),$year);
-	&Header::closebigbox();
 	&Header::closepage();
 }
 
 sub expertsite{
 	&Header::openpage(_('Maintenance'), 1, '');
-	&Header::openbigbox('100%', 'center');
 
 	#Get size of Databasefile
 	my $sizedb= -s "/var/ipfire/accounting/acct.db";
@@ -735,86 +673,53 @@ sub expertsite{
 	$max=&getdate($max);
 	#Print status table
 	&Header::openbox('100%', 'left', _('Status'));
-	print<<END;
-	<table style='width:100%;' cellspacong='0' class='tbl'>
-	<tr>
-		<th align='left' width='30%'>@{[ _('Name') ]}</th>
-		<th align='left'>@{[ _('Value') ]}</th>
-	</tr>
-	<tr>
-		<td>@{[ _('Database Size') ]}</td>
-		<td>$sizedb</td>
-	</tr>
-	<tr>
-		<td>@{[ _('Size of Bill Directory') ]}</td>
-		<td>$sizerrd</td>
-	</tr>
-	<tr>
-		<td>@{[ _('Fist DB Entry') ]}</td>
-		<td>$min</td>
-	</tr>
-	<tr>
-		<td>@{[ _('Last DB Entry') ]}</td>
-		<td>$max</td>
-	</tr>
-	</table>
-	<br>
-END
+
+	my $status = UI::Table->new(
+		columns => [
+			{ title => _('Name'),  align => "left" },
+			{ title => _('Value'), align => "left" },
+		],
+	);
+
+	$status->add_row([ _('Database Size'), $sizedb ]);
+	$status->add_row([ _('Size of Bill Directory'), $sizerrd ]);
+	$status->add_row([ _('Fist DB Entry'), $min ]);
+	$status->add_row([ _('Last DB Entry'), $max ]);
+
+	print $status->render();
+
 	&Header::closebox();
 	#print Database maintenance table
 	&Header::openbox('100%', 'left', _('Database Maintenance'));
-	print<<END;
-	<br>
-	<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-	<table style='width:100%;' cellspacing='0' class='tbl'>
-	<tr>
-		<th>@{[ _('Task') ]}</th>
-		<th>@{[ _('Parameter') ]}</th>
-		<th>@{[ _('Action') ]}</th>
-	</tr>
-	<tr>
-		<td>@{[ _('Erase Database (all data)') ]}</td>
-		<td></td>
-		<td><input type='submit' name='ACTION2' value='@{[ _('Execute') ]}' style='width:10em'></td>
-	</tr>
-	<tr>
-		<td>@{[ _('Erase Database (only traffic data)') ]}</td>
-		<td></td>
-		<td><input type='submit' name='ACTION' value='@{[ _('Execute') ]}' style='width:10em'></td>
-	</tr>
-	<tr>
-		<td>@{[ _('Delete All Entries Before') ]} (ACCT,ACCT_HIST)</td>
-		<td><select name='expmonth'>
-END
-	for(my $i=1;$i<13;$i++){
-		print"<option>$i</option>";
-	}
-	print"</select><select name='expyear'>";
-	for(my $i=2014;$i<=($year+1900);$i++){
-		print"<option>$i</option>";
-	}
-	print<<END;
-		</select></td>
-		<td><input type='submit' name='ACTION1' value='@{[ _('Execute') ]}' style='width:10em'></td>
-	</tr>
-	</table>
-	</form>
-END
+
+	my $months = join("", map { "<option>$_</option>" } (1 .. 12));
+	my $years  = join("", map { "<option>$_</option>" } (2014 .. ($year + 1900)));
+
+	my $tasks = UI::Table->new(
+		columns => [
+			{ title => _('Task') },
+			{ title => _('Parameter'), html => 1 },
+			{ title => _('Action'),    html => 1 },
+		],
+	);
+
+	$tasks->add_row([ _('Erase Database (all data)'), "",
+		"<input type='submit' name='ACTION2' value='@{[ &Header::escape(_('Execute')) ]}'>" ]);
+	$tasks->add_row([ _('Erase Database (only traffic data)'), "",
+		"<input type='submit' name='ACTION' value='@{[ &Header::escape(_('Execute')) ]}'>" ]);
+	$tasks->add_row([ _('Delete All Entries Before') . " (ACCT,ACCT_HIST)",
+		"<select name='expmonth'>$months</select><select name='expyear'>$years</select>",
+		"<input type='submit' name='ACTION1' value='@{[ &Header::escape(_('Execute')) ]}'>" ]);
+
+	print "<form method='post' action='$ENV{'SCRIPT_NAME'}'>@{[ &Header::csrf_field() ]}\n";
+	print $tasks->render();
+	print "</form>\n";
+
 	&Header::closebox();
 #BackButton
-	print<<END;
-	<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-	<table style='width:100%;'>
-	<tr>
-		<td></td>
-		<td align='right'><input type='submit' name='ACTION' value='@{[ _('Back') ]}'></td>
-	</tr>
-	</table>
-	</form>
-END
+	print UI::Form::button_bar({ label => _('Back') });
 
 
-	&Header::closebigbox();
 	&Header::closepage();
 	&ACCT::closedb;
 	exit 0;
@@ -836,25 +741,18 @@ sub getdate{
 }
 
 sub menu{
-	&Header::openbox('100%', 'left', _('Menu'));
-	print<<END;
-	<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-	<table style='width: 100%;'>
-	<tr>
-		<td style='display:inline;'>
-			<input type='submit' name='ACTION' value='@{[ _('Configuration') ]}'>
-			<input type='submit' name='ACTION' value='@{[ _('Address Management') ]}'>
-			<input type='submit' name='ACTION' value='@{[ _('Billing Groups') ]}'>
-END
+	my @buttons = (
+		{ label => _('Configuration') },
+		{ label => _('Address Management') },
+		{ label => _('Billing Groups') },
+	);
+
 	if ($settings{'EXPERT'} eq 'on'){
-		print "<input type='submit' name='ACTION' value='@{[ _('Maintenance') ]}'>";
+		push(@buttons, { label => _('Maintenance') });
 	}
-	print<<END;
-		</td>
-	</tr>
-	</table>
-	</form>
-END
+
+	&Header::openbox('100%', 'left', _('Menu'));
+	print UI::Form::button_bar(@buttons);
 	&Header::closebox();
 }
 
@@ -863,14 +761,10 @@ sub graphsite{
 	my $gryear=$_[1];
 	my $grhost=$_[2];
 
-	&Header::openpage("@{[ _('Host Details') ]} $grhost", 1, '');
-	&Header::openbigbox('100%', 'center');
-	&Header::openbox('100%', 'left', );
+	&Header::openpage("@{[ _('Host Details') ]} @{[ &Header::escape($grhost) ]}", 1, '');
 
 	&generatemonthgraph($grmon,$gryear,$grhost);
 
-	&Header::closebox();
-	&Header::closebigbox();
 	&Header::closepage();
 	exit 0;
 }
@@ -930,111 +824,42 @@ sub generatemonthgraph{
 	}
 	#Show Box with monthly graph for this host
 	&Header::openbox('100%', 'left', _('Monthly Data Volume'));
-	print "<center><img src='/accounting/tmpgraph.png' alt='$grhost'></center>";
-	print "<b>$cgiparams{'traffic'}</b>";
+	print "<p class='has-text-centered'><img src='/accounting/tmpgraph.png' alt='@{[ &Header::escape($grhost) ]}'></p>";
+	print "<p><strong>@{[ &Header::escape($cgiparams{'traffic'}) ]}</strong></p>";
 	&Header::closebox();
-	print<<END;
-	<table style='width:100%;'>
-		<tr>
-			<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-			<td align='right'><input type='submit' name='ACTION' value='@{[ _('Back') ]}'></td>
-			</form>
-		</tr>
-	</table>
-END
-}
-
-sub generatehourgraph{
-	my $grmon=$_[0];
-	my $gryear=$_[1];
-	my $grhost=$_[2];
-	my ($from,$till) = &ACCT::getmonth($grmon,$gryear);
-	my @values=();
-	my $sth;
-	my $cnt=0;
-	#If we want to show Data from within last 2 months, get DATA from ACCT
-	if ( ! $grmon < ($mon+1) && $gryear == ($year+1900)){
-		$sth=&ACCT::getgraphdata("ACCT",$from,$till,$grhost);
-	}else{
-		#If we want to show data from a date older than last two months, use ACCT_HIST
-		$sth=&ACCT::getgraphdata("ACCT_HIST",$from,$till,$grhost);
-	}
-	foreach( @$sth ) {
-		$cnt++;
-		foreach my $i (0..$#$_) {
-			#print "$_->[$i] "
-			if ($i == 1){
-				push (@{$values[$i]},($_->[$i]/1024/1024));
-			}else{
-				push (@{$values[$i]},$_->[$i]);
-			}
-		}
-	}
-
-	print"<br><br><br>";
-	
-	for my $graph (GD::Graph::area->new(600,200))
-	{
-		my $name = $cgiparams{'host'};
-		print STDERR "Processing $name mit sosse\n";
-	
-		$graph->set(
-						x_label => 'X Label',
-						y_label => 'Y label',
-						title => 'An Area Graph',
-						#y_max_value => 40,
-						#y_tick_number => 8,
-						#y_label_skip => 2,
-						#accent_treshold => 41,
-						transparent => 0,
-		);
-	
-		$graph->set_legend( 'one', 'two' );
-		my $gd=$graph->plot(\@values);
-		open(IMG, '>/srv/web/ipfire/html/test/file.png') or die $!;
-		binmode IMG;
-		print IMG $gd->png;
-	} 
-	sleep 1;
-	print "<img src='/test/file.png' alt='Tanzmaus'>";
+	print UI::Form::button_bar({ label => _('Back') });
 }
 
 sub statusbox{
-	my $bgcolor1='';
-	my $bgcolor2='';
-	my $message;
+	my $status1='is-running';
+	my $status2='is-running';
+	my @messages = ();
 	if ($proxsrv eq _('STOPPED')){
-		$bgcolor1="bgcolor='${Header::colourred}' align='center'";
-		$message="<br>@{[ _('Please activate proxy first') ]}";
-	}else{
-		$bgcolor1="bgcolor='${Header::colourgreen}' align='center'";
+		$status1='is-stopped';
+		push(@messages, _('Please activate proxy first'));
 	}
 	if ($proxlog eq _('STOPPED')){
-		$bgcolor2="bgcolor='${Header::colourred}' align='center'";
-		$message=$message."<br>@{[ _('Please activate the proxy log first') ]}";
-	}else{
-		$bgcolor2="bgcolor='${Header::colourgreen}' align='center'";
+		$status2='is-stopped';
+		push(@messages, _('Please activate the proxy log first'));
 	}
 	&Header::openbox('100%', 'left', );
-	print<<EOF;
-	<center><table width='50%' class='tbl'>
-	<tr>
-		<th>@{[ _('Service') ]}</th>
-		<th>@{[ _('Status') ]}</th>
-	</tr>
-	<tr>
-		<td bgcolor='$color{'color22'}'>@{[ _('Proxy') ]}</td>
-		<td $bgcolor1><font color='white'>$proxsrv</td>
-	<tr>
-	<tr>
-		<td bgcolor='$color{'color20'}'>@{[ _('Logging') ]}</td>
-		<td $bgcolor2><font color='white'>$proxlog</td>
-	</tr>
-EOF
-	if ($message){
-		print"<tr><td colspan='2'><font color='red'>$message<br>@{[ _('No Data Available') ]}</td></tr>";
+
+	my $table = UI::Table->new(
+		columns => [
+			{ title => _('Service') },
+			{ title => _('Status') },
+		],
+	);
+
+	$table->add_row([ _('Proxy'),   { text => $proxsrv, class => "status $status1" } ]);
+	$table->add_row([ _('Logging'), { text => $proxlog, class => "status $status2" } ]);
+
+	if (@messages){
+		$table->add_row([ { html => join("<br>", map { &Header::escape($_) } (@messages, _('No Data Available'))),
+			class => "has-text-danger", colspan => 2 } ]);
 	}
-	print"</table>";
+
+	print $table->render();
 	&Header::closebox();
 }
 
@@ -1066,11 +891,7 @@ sub calcbytes{
 sub addressmgmnt{
 	#This function shows the site "address management"
 	&Header::openpage(_('Address Management'), 1, '');
-	&Header::openbigbox('100%', 'center');
 	&error;
-	my $col1;
-	my $host=0;
-	my $cust=0;
 	#Get all Addresses from DB
 	my $res = &ACCT::getaddresses;
 
@@ -1080,355 +901,137 @@ sub addressmgmnt{
 if ($cgiparams{'rdo_companytype'} eq ''){
 	$cgiparams{'rdo_companytype'} = 'CUST';
 }
-$checked{'rdo_companytype'}{$cgiparams{'rdo_companytype'}}				= 'CHECKED';
+
+# The bank details are required for providers
+# TODO: when the type changes, the page needs to be reloaded to mark them
+my $provider = ($cgiparams{'rdo_companytype'} eq 'HOST');
 
 #NEW AddressBox
-print<<END;
-	<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-		<table style=width:100%;'>
-			<tr>
-				<td style='width:8em;'></td>
-				<td></td>
-				<td colspan='2'><font size="1">@{[ _('Has only to be filled when type "provider":') ]}</font></td>
-			</tr>
-			<tr>
-				<td>@{[ _('Type') ]}</td>
-<!-- TODO: when the value of this radio button changes, the layout needs to be reloaded so "blob.gif" gets displayed -->
-				<td>
-					<input type='radio' name='rdo_companytype' value='CUST' $checked{'rdo_companytype'}{'CUST'}>@{[ _('Customer') ]} &nbsp;
-					<input type='radio' name='rdo_companytype' value='HOST' $checked{'rdo_companytype'}{'HOST'}>@{[ _('Provider') ]}</td>
-				<td style='width:8em;'>@{[ _('Bank') ]}
-END
+my $form = UI::Form->new(values => \%cgiparams);
 
-if ($cgiparams{'rdo_companytype'} eq 'HOST'){
-	print "&nbsp;<img src='/blob.gif' alt='*' />";
+$form->radio("rdo_companytype", _('Type'), inline => 1, options => [
+	[ "CUST", _('Customer') ],
+	[ "HOST", _('Provider') ],
+]);
+$form->text("txt_company", _('Company'), mark_required => 1);
+$form->text("txt_name1", _('Name 1'));
+$form->text("txt_str", _('Street'), mark_required => 1);
+$form->text("txt_str_nr", _('No.'), mark_required => 1);
+$form->text("txt_plz", _('Postcode'), mark_required => 1);
+$form->text("txt_city", _('City'), mark_required => 1);
+
+$form->section(_('Has only to be filled when type "provider":'));
+
+$form->text("txt_bank", _('Bank'), mark_required => $provider);
+$form->text("txt_iban", _('IBAN'));
+$form->text("txt_bic", _('BIC'), maxlength => 8);
+$form->text("txt_blz", _('Bank Code'), maxlength => 8, mark_required => $provider);
+$form->text("txt_kto", _('Account Number'), mark_required => $provider);
+$form->text("txt_email", _('Email'), mark_required => 1);
+$form->text("txt_inet", _('Internet'));
+$form->text("txt_hrb", _('HRB-No'));
+$form->text("txt_ustid", _('USt-ID'));
+$form->text("txt_tel", _('Telephone'));
+$form->text("txt_fax", _('Fax'));
+
+$form->row(undef, &Header::required() . " " . &Header::escape(_('These fields are required')));
+
+if($cgiparams{'update'} eq 'on'){
+	$form->hidden("oldcompname", $cgiparams{'oldcompname'});
+	$form->submit(_('Update'));
+}else{
+	$form->submit(_('Save'), name => "ACTION1");
 }
 
-print <<END;
-				</td>
-				<td>
-					<input type='text' name='txt_bank' value='$cgiparams{'txt_bank'}' style='width:25em;'></td>
-			</tr>
-			<tr>
-				<td>@{[ _('Company') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
-				<td>
-					<input type='text' name='txt_company' value='$cgiparams{'txt_company'}' style='width:25em;'></td>
-				<td>@{[ _('IBAN') ]}</td>
-				<td>
-					<input type='text' name='txt_iban' value='$cgiparams{'txt_iban'}' style='width:25em;'></td>
-			</tr>
-			<tr>
-				<td>@{[ _('Name 1') ]}</td>
-				<td>
-					<input type='text' name='txt_name1' value='$cgiparams{'txt_name1'}' style='width:25em;'></td>
-				<td>@{[ _('BIC') ]}</td>
-				<td>
-					<input type='text' name='txt_bic' maxlength='8' value='$cgiparams{'txt_bic'}' style='width:25em;'></td>
-			</tr>
-			<tr>
-				<td>@{[ _('Street') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
-				<td align='left'>
-					<input type='text' name='txt_str' value='$cgiparams{'txt_str'}' style='width:25em;'></td>
-				<td>@{[ _('Bank Code') ]}
-END
-
-if ($cgiparams{'rdo_companytype'} eq 'HOST'){
-	print "&nbsp;<img src='/blob.gif' alt='*' />";
-}
-
-print <<END;
-				</td>
-				<td>
-					<input type='text' name='txt_blz' maxlength='8' value='$cgiparams{'txt_blz'}' style='width:25em;'></td>
-			</tr>
-			<tr>
-				<td>@{[ _('No.') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
-				<td><input type='text' name='txt_str_nr' value='$cgiparams{'txt_str_nr'}' style='width:25em;'></td>
-				<td>@{[ _('Account Number') ]}
-END
-
-if ($cgiparams{'rdo_companytype'} eq 'HOST'){
-	print "&nbsp;<img src='/blob.gif' alt='*' />";
-}
-
-print <<END;
-				</td>
-				<td>
-					<input type='text' name='txt_kto' value='$cgiparams{'txt_kto'}' style='width:25em;'></td>
-			</tr>
-
-			
-			<tr>
-				<td>@{[ _('Postcode') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
-				<td>
-					<input type='text' name='txt_plz' value='$cgiparams{'txt_plz'}' style='width:25em;'></td>
-				<td>@{[ _('Email') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
-				<td><input type='text' name='txt_email' value='$cgiparams{'txt_email'}' style='width:25em;'></td>
-			</tr>
-			<tr>
-				<td>@{[ _('City') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
-				<td><input type='text' name='txt_city' value='$cgiparams{'txt_city'}' style='width:25em;'></td>
-				<td>@{[ _('Internet') ]}</td>
-				<td>
-					<input type='text' name='txt_inet' value='$cgiparams{'txt_inet'}' style='width:25em;'></td>
-			</tr>
-			<tr>
-				<td></td>
-				<td></td>
-				<td>@{[ _('HRB-No') ]}</td>
-				<td>
-					<input type='text' name='txt_hrb' value='$cgiparams{'txt_hrb'}' style='width:25em;'></td>
-			</tr>
-			<tr>
-				<td></td>
-				<td></td>
-				<td>@{[ _('USt-ID') ]}</td>
-				<td><input type='text' name='txt_ustid' value='$cgiparams{'txt_ustid'}' style='width:25em;'></td>
-			</tr>
-			<tr>
-				<td></td>
-				<td></td>
-				<td>@{[ _('Telephone') ]}</td>
-				<td>
-					<input type='text' name='txt_tel' value='$cgiparams{'txt_tel'}' style='width:25em;'></td>
-			</tr>
-			<tr>
-				<td></td>
-				<td></td>
-				<td>@{[ _('Fax') ]}</td>
-				<td>
-					<input type='text' name='txt_fax' value='$cgiparams{'txt_fax'}' style='width:25em;'></td>
-			</tr>
-			<tr>
-				<td colspan='6'><img src='/blob.gif' alt='*' /><font size="1">&nbsp;@{[ _('These fields are required') ]}</font></td>
-			</tr>
-			<tr>
-END
-	if($cgiparams{'update'} eq 'on'){
-		print"<input type='hidden' name='oldcompname' value='$cgiparams{'oldcompname'}'>";
-		print "<td colspan='6' align='right' display:inline><input type='submit' name='ACTION' value='@{[ _('Update') ]}'></td>";
-	}else{
-		print "<td colspan='6' align='right' display:inline><input type='submit' name='ACTION1' value='@{[ _('Save') ]}'></td>";
-	}
-	print"</tr></table></form>";
+print $form->render();
 &Header::closebox();
 #Upper BackButton
-print<<END;
-	<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-	<table style='width:100%;'>
-		<tr>
-			<td align='right'><input type='submit' name='ACTION' value='@{[ _('Back') ]}'></td>
-		</tr>
-	</table>
-	</form>
-END
-#Check if we need to show HOSTBOX and/or CUSTBOX
+print UI::Form::button_bar({ label => _('Back') });
+#Show the HOSTER and CUSTOMER Addresses
+my @providers = ();
+my @customers = ();
 foreach my $row (@$res) {
 	my ($gr,$comp,$type,$name1,$str,$nr,$plz,$city,$bank,$iban,$bic,$blz,$kto,$email,$inet,$hrb,$ustid,$tel,$fax) = @$row;
+
+	my $edit = &Header::action_button(action => "edit_addr", image => "edit", hidden => {
+		rdo_companytype => $type,
+		txt_company     => $comp,
+		txt_name1       => $name1,
+		txt_str         => $str,
+		txt_str_nr      => $nr,
+		txt_plz         => $plz,
+		txt_city        => $city,
+		txt_bank        => $bank,
+		txt_iban        => $iban,
+		txt_bic         => $bic,
+		txt_blz         => $blz,
+		txt_kto         => $kto,
+		txt_email       => $email,
+		txt_inet        => $inet,
+		txt_hrb         => $hrb,
+		txt_ustid       => $ustid,
+		txt_tel         => $tel,
+		txt_fax         => $fax,
+	});
+	my $delete = &Header::action_button(action => "del_addr", image => "delete", hidden => { txt_company => $comp });
+
+	#Highlight the address that is being edited
+	my $highlight = ($cgiparams{'oldcompname'} eq $comp);
+	my $company = { html => "<strong>" . &Header::escape($comp) . "</strong>" };
+
 	if ($type eq 'HOST'){
-		$host=1;
+		my $table = UI::Table->new(
+			columns => [
+				{ title => _('Company'), align => "left" },
+				{ title => _('Bank'),    align => "left" },
+				{ title => "" },
+				{ title_html => $edit,   class => "action" },
+				{ title_html => $delete, class => "action" },
+			],
+		);
+
+		$table->add_row([ $company, "", { text => "", colspan => 3 } ], highlight => $highlight);
+		$table->add_row([ $name1, _('Bank'), { text => $bank, colspan => 3 } ], highlight => $highlight);
+		$table->add_row([ "", _('IBAN'), { text => $iban, colspan => 3 } ], highlight => $highlight);
+		$table->add_row([ "$str $nr", _('BIC'), { text => $bic, colspan => 3 } ], highlight => $highlight);
+		$table->add_row([ "$plz $city", _('Bank Code'), { text => $blz, colspan => 3 } ], highlight => $highlight);
+		$table->add_row([ "", _('Account Number'), { text => $kto, colspan => 3 } ], highlight => $highlight);
+
+		push(@providers, $table->render());
 	}
 	if ($type eq 'CUST'){
-		$cust=1;
+		my $table = UI::Table->new(
+			columns => [
+				{ title => _('Company'), align => "left" },
+				{ title_html => $edit,   class => "action" },
+				{ title_html => $delete, class => "action" },
+			],
+		);
+
+		$table->add_row([ { %$company, colspan => 3 } ], highlight => $highlight);
+		$table->add_row([ { text => $name1, colspan => 3 } ], highlight => $highlight);
+		$table->add_row([ { text => "$str $nr", colspan => 3 } ], highlight => $highlight);
+		$table->add_row([ { text => "$plz $city", colspan => 3 } ], highlight => $highlight);
+
+		push(@customers, $table->render());
 	}
 }
-#Show HOSTER Addresses if any
-	if ($host){
-		$count=0;
-		#EXISTING HOST BOX
-		&Header::openbox('100%', 'left',_('Provider Addresses') );
-		my $float;
-		print "<table style='width:100%'>";
-		foreach my $row (@$res) {
-			#SET colors for tablerows
-			$col="style='background-color:$color{'color22'}'";
-			$col1="style='background-color:#e2d8d8'";
-			my ($gr,$comp,$type,$name1,$str,$nr,$plz,$city,$bank,$iban,$bic,$blz,$kto,$email,$inet,$hrb,$ustid,$tel,$fax) = @$row;
-			if ($cgiparams{'oldcompname'} eq $comp){
-				$col="style='background-color:yellow'";
-				$col1="style='background-color:yellow'";
-			}
-			if ($type eq 'HOST'){
-				$count++;
-				if($count % 2){
-					print"<tr><td width='50%' valign='top' align='center'>";
-				}else{
-					print"</td><td width='50%' valign='top' align='center'>";
-				}
-				print<<END;
-				<table style='width:90%;' cellspacing='0' class='tbl'>
-				<tr>
-					<th align='left' width='50%'>@{[ _('Company') ]}</th>
-					<th align='left' width='10%' >@{[ _('Bank') ]}</th>
-					<th width='38%' ></th>
-					<th align='right' width='1%' style="PADDING: 0px">
-					<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-					<input type='image' src='/images/edit.gif' alt=@{[ _('Edit') ]} title='@{[ _('Edit') ]}' />
-					<input type='hidden' name='ACTION' value='edit_addr'>
-					<input type='hidden' name='rdo_companytype' value='$type'>
-					<input type='hidden' name='txt_company' value='$comp'>
-					<input type='hidden' name='txt_name1' value='$name1'>
-					<input type='hidden' name='txt_str' value='$str'>
-					<input type='hidden' name='txt_str_nr' value='$nr'>
-					<input type='hidden' name='txt_plz' value='$plz'>
-					<input type='hidden' name='txt_city' value='$city'>
-					<input type='hidden' name='txt_bank' value='$bank'>
-					<input type='hidden' name='txt_iban' value='$iban'>
-					<input type='hidden' name='txt_bic' value='$bic'>
-					<input type='hidden' name='txt_blz' value='$blz'>
-					<input type='hidden' name='txt_kto' value='$kto'>
-					<input type='hidden' name='txt_email' value='$email'>
-					<input type='hidden' name='txt_inet' value='$inet'>
-					<input type='hidden' name='txt_hrb' value='$hrb'>
-					<input type='hidden' name='txt_ustid' value='$ustid'>
-					<input type='hidden' name='txt_tel' value='$tel'>
-					<input type='hidden' name='txt_fax' value='$fax'>
-					</form></th>
-					<th width='1%' style="PADDING: 0px">
-					<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-					<input type='image' src='/images/delete.gif' alt=@{[ _('Delete') ]} title=@{[ _('Delete') ]} />
-					<input type='hidden' name='txt_company' value='$comp'>
-					<input type='hidden' name='ACTION' value='del_addr'>
-					</form>
-					</th>
-				</tr>
-				<tr>
-					<td $col><b>$comp</b></td>
-					<td $col1></td>
-					<td colspan='3' $col1></td>
-				</tr>
-				<tr>
-					<td $col>$name1</td>
-					<td $col1 width='35%'>@{[ _('Bank') ]}</td>
-					<td colspan='3' $col1>$bank</td>
-				</tr>
-				<tr>
-					<td $col></td>
-					<td $col1>@{[ _('IBAN') ]}</td>
-					<td colspan='3' $col1>$iban</td>
-				</tr>
-				<tr>
-					<td $col>$str $nr</td>
-					<td $col1>@{[ _('BIC') ]}</td>
-					<td colspan='3' $col1>$bic</td>
-				</tr>
-				<tr>
-					<td $col>$plz $city</td>
-					<td $col1>@{[ _('Bank Code') ]}</td>
-					<td colspan='3' $col1>$blz</td>
-				</tr>
-				<tr>
-					<td $col></td>
-					<td $col1>@{[ _('Account Number') ]}</td>
-					<td colspan='3' $col1>$kto</td>
-				</tr>
-				</table>
-				<br>
-			</td>
-END
-				if (! $count % 2){
-					print"</tr>";
-				}
-			}
-		}
-		if ( ($count % 2)){
-			print"<td width='50%' valign='top' align='center'></td></tr>";
-		}
-		print "</table>";
-		&Header::closebox();
+	#EXISTING HOST BOX
+	&Header::openbox('100%', 'left',_('Provider Addresses') );
+	if (@providers){
+		print "<div class='accounting-addresses'>\n@providers</div>\n";
 	}else{
-		&Header::openbox('100%', 'left',_('Provider Addresses') );
 		print _('No Provider Addresses Defined');
-		&Header::closebox();
 	}
-#Show CUSTOMER Addresses if any
-	if($cust){
-		$count=0;
-		#EXISTING CUSTOMER BOX
-		&Header::openbox('100%', 'left',_('Customer Addresses') );
-		print "<table style='width:100%;'><tr>";
-		foreach my $row (@$res) {
-			#SET colors for tablerows
-			$col="style='background-color:$color{'color22'}'";
-			my ($gr,$comp,$type,$name1,$str,$nr,$plz,$city,$bank,$iban,$bic,$blz,$kto,$email,$inet,$hrb,$ustid,$tel,$fax) = @$row;
-			if ($cgiparams{'oldcompname'} eq $comp){
-				$col="style='background-color:yellow'";
-			}
-			if ($type eq 'CUST'){
-				$count++;
-				print"<td width='15%' valign='top' align='center'>";
-				
-				print<<END;
-				<table style='width:90%;' cellspacing='0' class='tbl'>
-				<tr>
-					<th align='left'>
-						@{[ _('Company') ]}
-					</th>
-					<th width='1%' style="PADDING: 0px">
-						<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-						<input type='image' src='/images/edit.gif' alt='@{[ _('Edit') ]}' title='@{[ _('Edit') ]}' />
-						<input type='hidden' name='ACTION' value='edit_addr'>
-						<input type='hidden' name='rdo_companytype' value='$type'>
-						<input type='hidden' name='txt_company' value='$comp'>
-						<input type='hidden' name='txt_name1' value='$name1'>
-						<input type='hidden' name='txt_str' value='$str'>
-						<input type='hidden' name='txt_str_nr' value='$nr'>
-						<input type='hidden' name='txt_plz' value='$plz'>
-						<input type='hidden' name='txt_city' value='$city'>
-						<input type='hidden' name='txt_bank' value='$bank'>
-						<input type='hidden' name='txt_iban' value='$iban'>
-						<input type='hidden' name='txt_bic' value='$bic'>
-						<input type='hidden' name='txt_blz' value='$blz'>
-						<input type='hidden' name='txt_kto' value='$kto'>
-						<input type='hidden' name='txt_email' value='$email'>
-						<input type='hidden' name='txt_inet' value='$inet'>
-						<input type='hidden' name='txt_hrb' value='$hrb'>
-						<input type='hidden' name='txt_ustid' value='$ustid'>
-						<input type='hidden' name='txt_tel' value='$tel'>
-						<input type='hidden' name='txt_fax' value='$fax'>
-						</form>
-					</th>
-					<th width='1%' style="padding: 0px">
-						<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-						<input type='image' src='/images/delete.gif' alt=@{[ _('Delete') ]} title=@{[ _('Delete') ]} />
-						<input type='hidden' name='ACTION' value='del_addr' />
-						<input type='hidden' name='txt_company' value='$comp' />
-						</form>
-					</th>
-				</tr>
-				<tr>
-					<td colspan='3' $col><b>$comp</b></td>
-				</tr>
-				<tr>
-					<td colspan='3' $col>$name1</td>
-				</tr>
-				<tr>
-					<td colspan='3' $col>$str $nr</td>
-				</tr>
-				<tr>
-					<td colspan='3' $col>$plz $city</td>
-				</tr>
-				</table><br>
-				</td>
-	
-END
-				if(! ($count % 3)) {
-					print"</tr><tr>";
-				}
-			}
-			
-		}
-		if ($count %2){
-			print"<td width='15%' valign='top' align='center'></td></tr>";
-		}
-		print"</table>";
-		&Header::closebox();
+	&Header::closebox();
+	#EXISTING CUSTOMER BOX
+	&Header::openbox('100%', 'left',_('Customer Addresses') );
+	if (@customers){
+		print "<div class='accounting-addresses is-customers'>\n@customers</div>\n";
 	}else{
-		&Header::openbox('100%', 'left',_('Customer Addresses') );
 		print _('No Customer Addresses Defined');
-		&Header::closebox();
 	}
-	&Header::closebigbox();
+	&Header::closebox();
 	&Header::closepage();
 	exit 0;
 }
@@ -1455,7 +1058,7 @@ sub checkaddress{
 		foreach my $row (@$res) {
 			my ($anz,$name)=@$row;
 			if ($name eq $cgiparams{'txt_company'}){
-				$errormessage.=_('A Company with this name already exists');
+				$errormessage.="@{[ _('A Company with this name already exists') ]}<br>";
 			}
 		}
 	}
@@ -1501,7 +1104,7 @@ sub checkaddress{
 		$errormessage.="@{[ sprintf(_('Field must not be empty: %s'), _('Email')) ]}<br>";
 	}else{
 		if (! &General::validemail($cgiparams{'txt_email'})){
-			$errormessage.="<br>@{[ sprintf(_('Invalid value for %s'), _('Email')) ]}";
+			$errormessage.="@{[ sprintf(_('Invalid value for %s'), _('Email')) ]}<br>";
 		}
 	}
 
@@ -1674,17 +1277,12 @@ sub validalphanumfield{
 }
 
 sub error{
-	if ($errormessage) {
-		&Header::openbox('100%', 'left', _('Error Messages'));
-		print "<class name='base'>$errormessage\n";
-		print "&nbsp;</class>\n";
-		&Header::closebox();
-	}
+	# Show each message (they are separated by <br>) on its own line
+	&Header::errorbox($errormessage);
 }
 
 sub billgroupsite{
 	&Header::openpage(_('Billing Groups'), 1, '');
-	&Header::openbigbox('100%', 'center');
 	&error;
 	my $host;
 	my $cust;
@@ -1713,138 +1311,66 @@ if ($host && $cust){
 		$cgiparams{'txt_ccmail'}=$ccmailrcpt;
 	}
 	&Header::openbox('100%', 'left',_('Add / Edit') );
-	print<<END;
-	<form method='post' action='$ENV{'SCRIPT_NAME'}' ENCTYPE='multipart/form-data'>
-		<table style='width:100%;'>
-			<tr>
-				<td style='width: 22em;'>@{[ _('Name') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
-				<td><input type='text' name='txt_billgroup' value='$cgiparams{'txt_billgroup'}' style='width: 24em;'></td>
-			</tr>
-			<tr>
-				<td><br></td>
-			</tr>
-			<tr>
-				<td valign='top'>@{[ _('Bill Text') ]}</td>
-				<td><textarea name='txt_billtext1' cols='40' rows='5'  style='width: 24em;' maxlength='300'>$cgiparams{'txt_billtext1'}</textarea></td>
-			</tr>
-			<tr><td><br></td></tr>
-END
+
+	my $form = UI::Form->new(values => \%cgiparams, upload => 1);
+
+	$form->text("txt_billgroup", _('Name'), mark_required => 1);
+	$form->textarea("txt_billtext1", _('Bill Text'), cols => 40, rows => 5, maxlength => 300);
+
 	#Print Dropdown Menu for HOSTER and CUSTOMER
-	print "<tr><td>@{[ _('Provider') ]}</td><td><select name='dd_host' style='width: 24.3em;'>";
-	foreach my $row (@$res) {
-		my ($gr,$comp,$type) = @$row;
-		if ($type eq 'HOST'){
-			if($cgiparams{'dd_host'} eq $comp){
-				print"<option selected>$comp</option>";
-			}else{
-				print"<option>$comp</option>";
-			}
-		}
-	}
-	print "</select></td></tr><tr><td><br></td></tr>";
-	print "<tr><td>@{[ _('Customer') ]}</td><td><select name='dd_cust' style='width: 24.3em;'>";
-	foreach my $row (@$res) {
-		my ($gr,$comp,$type) = @$row;
-		if ($type eq 'CUST'){
-			if($cgiparams{'dd_cust'} eq $comp){
-				print"<option selected>$comp</option>";
-			}else{
-				print"<option>$comp</option>";
-			}
-		}
-	}
-	print "</select></td></tr>";
-	print "<tr><td><br></td></tr>";
+	my @providers = map { $_->[1] } grep { $_->[2] eq 'HOST' } @$res;
+	my @customers = map { $_->[1] } grep { $_->[2] eq 'CUST' } @$res;
+
+	$form->select("dd_host", _('Provider'), options => \@providers);
+	$form->select("dd_cust", _('Customer'), options => \@customers);
+
 	#Print multiselectbox for hosts/users which should be part of this group
 	my $hosts=&ACCT::gethosts;
-	print"<tr><td valign='top'>@{[ _('Members') ]}</td><td><select name='sel_hosts' multiple size='8' style='width: 24em;' >";
 	#If update, split $cgiparams{'sel_hosts'} and preselect values from selectbox
 	if($cgiparams{'update'} eq 'on'){
 		$cgiparams{'oldname'}=$cgiparams{'txt_billgroup'};
 		@oldhosts=split(/\|/,$cgiparams{'sel_hosts'});
 	}
-	foreach my $row (@$hosts) {
-		my ($val)=@$row;
-		my $sel=0;
-		foreach my $old (@oldhosts){
-			if ($old eq $val){
-				$sel=1;
-			}
-		}
-		if ($sel){
-			print"<option selected>$val</option>";
-		}else{
-			print"<option>$val</option>";
-		}
-	}
-	print"</select></td></tr>";
-	print "<tr><td><br></td></tr>";
+	$form->select("sel_hosts", _('Members'), options => [ map { $_->[0] } @$hosts ],
+		selected => \@oldhosts, multiple => 1, size => 8);
+
 	#set right decimal seperator for cent value
 	setlocale(LC_NUMERIC,"$mainsettings{'LANGUAGE'}_$uplang");
 	my $val=sprintf"%.3f",$cgiparams{'txt_cent'};
-	print"<tr><td>@{[ _('Price/MB (e.g. 0.003)') ]}</td><td><input type='text' name='txt_cent' value='$val' size='3'>$settings{'CURRENCY'} </td></tr>";
+	$form->group(_('Price/MB (e.g. 0.003)'), [
+		{ type => "text", name => "txt_cent", value => $val, size => 3 },
+		$settings{'CURRENCY'},
+	]);
 	#Optional note
-	print"<tr><td colspan='2' align='left'><img src='/blob.gif' alt='*' /><font size='1'>@{[ _('Required Field') ]}</font></td></tr>";
-	print"<tr><td colspan='2' align='right'><br><br>";
-	print"</td></tr></table>";
+	$form->row(undef, &Header::required() . " " . &Header::escape(_('Required Field')));
 
 	#LOGO Upload if update eq 'on'
 	if ($cgiparams{'update'} eq 'on'){
-		print<<END;
-		<table style='width:100%;'>
-		<tr>
-			<td style='width: 22em;'>@{[ _('Upload Logo (PNG, max. 400x150)') ]}</td>
-			<td><INPUT TYPE="file" NAME="uploaded_file" SIZE=30 MAXLENGTH=80></td>
-			<input type='hidden' name='logo_grp' value='$cgiparams{'txt_billgroup'}' />
-		</tr>
-		<tr>
-			<td><br>@{[ _('Actual Logo') ]}</td>
-END
+		$form->hidden("logo_grp", $cgiparams{'txt_billgroup'});
+		$form->file("uploaded_file", _('Upload Logo (PNG, max. 400x150)'), size => 30, maxlength => 80);
+
 		#Show Logo in webinterface with 1/2 size if set
 		if (-f "$logopath/$cgiparams{'txt_billgroup'}/logo.png"){
-			print"<td><img src='/accounting/logo/$cgiparams{'txt_billgroup'}/logo.png' alt='$logopath/$cgiparams{'txt_billgroup'}/logo.png' width='25%' height='25%' /></td></tr>";
+			$form->row(_('Actual Logo'), "<img src='/accounting/logo/@{[ &Header::escape($cgiparams{'txt_billgroup'}) ]}/logo.png' alt='@{[ &Header::escape($logopath . '/' . $cgiparams{'txt_billgroup'} . '/logo.png') ]}' width='25%' height='25%' />");
 		}else{
-			print"<td><br>@{[ _('No') ]}</td></tr>";
+			$form->row(_('Actual Logo'), &Header::escape(_('No')));
 		}
 		#Show optional CC Mailadresses
-		print<<END;
-		<tr>
-			<td><br>@{[ _('Email Recipient') ]}</td>
-			<td><br>$mailrcpt</td>
-		</tr>
-		<tr>
-			<td><br>@{[ _('Email CC-Addresses') ]}</td>
-			<td><br><input type='text' name='txt_ccmail' value='$cgiparams{'txt_ccmail'}' style='width: 24.3em;'></td>
-		</tr>
-		
-		
-		
-END
-		print"</table>";
+		$form->row(_('Email Recipient'), &Header::escape($mailrcpt));
+		$form->text("txt_ccmail", _('Email CC-Addresses'));
 	}
-	print"<table style='width:100%;'><tr><td align='right'>";
 	#Print SAVE or EDIT Button
 	if($cgiparams{'update'} eq 'on'){
-		print "<input type='submit' name='BILLACTION' value='@{[ _('Update') ]}'>";
-		print "<input type='hidden' name='oldname' value='$cgiparams{'oldname'}'>";
-		print "<input type='hidden' name='oldccmail' value='$ccmailrcpt'>";
+		$form->hidden("oldname", $cgiparams{'oldname'});
+		$form->hidden("oldccmail", $ccmailrcpt);
+		$form->submit(_('Update'), name => "BILLACTION");
 	}else{
-		print "<input type='submit' name='BILLACTION' value='@{[ _('Save') ]}'>";
+		$form->submit(_('Save'), name => "BILLACTION");
 	}
-	print"</td></tr></table><br></form><br>";
+	print $form->render();
 	&Header::closebox();
 #BackButton
-	print<<END;
-	<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-	<table style='width:100%;'>
-		<tr>
-			<td align='right'>
-				<input type='submit' name='ACTION' value='@{[ _('Back') ]}'>
-			</td>
-		</tr>
-	</table>
-	</form>
-END
+	print UI::Form::button_bar({ label => _('Back') });
 	#Show Box for fixed positions if update
 	if ($cgiparams{'update'} eq 'on'){
 		&viewtablebillpos($cgiparams{'txt_billgroup'});
@@ -1858,17 +1384,8 @@ END
 	print _('You have to define a provider and a customer address first');
 	&Header::closebox();
 	#BackButton
-print<<END;
-	<table style='width:100%;'>
-		<tr>
-			<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-			<td align='right'><input type='submit' name='ACTION' value='@{[ _('Back') ]}'></td>
-			</form>
-		</tr>
-	</table>
-END
+	print UI::Form::button_bar({ label => _('Back') });
 }
-	&Header::closebigbox();
 	&Header::closepage();
 	exit 0;
 }
@@ -1880,80 +1397,47 @@ sub viewtablebillgroups{
 	my $res = &ACCT::getbillgroups;
 
 	#Print table billinggroup
-	print<<END;
-		<table style='width:100%;' cellspacing='0' class='tbl'>
-		<tr>
-			<th align='left'>@{[ _('Name') ]}</th>
-			<th align='left'>@{[ _('Provider') ]}</th>
-			<th align='left'>@{[ _('Customer') ]}</th>
-			<th align='left'>@{[ _('Members') ]}</th>
-			<th align='left' colspan='5'></th>
-		</tr>
-END
+	my $table = UI::Table->new(
+		columns => [
+			{ title => _('Name'),     align => "left" },
+			{ title => _('Provider'), align => "left" },
+			{ title => _('Customer'), align => "left" },
+			{ title => _('Members'),  align => "left" },
+		],
+	);
+
 	foreach my $line (@$res){
 		$count++;
-		if($count % 2){
-			$col="style='background-color:$color{'color22'}'";
-		}else{
-			$col="style='background-color:$color{'color20'}'";
-		}
 		my ($name,$host,$cust,$txt,$amount,$cent) = @$line;
-		print<<END;
-		<tr>
-			<td $col>$name</td>
-			<td $col>$host</td>
-			<td $col>$cust</td>
-			<td $col>$amount</td>
-			<td width='1%'  $col>
-END
-			my $members=&ACCT::listhosts($name);
-			my @mem=split(/\|/,$members);
-			my $msg;
-			foreach my $m (@mem){
-				$msg.=$m."\n";
-			}
-		print"<img src='/images/computer.png' alt=@{[ _('Members') ]} title='".$msg."' /></td>";
-		print<<END;
-		
-		<td width='1%' $col>
-			<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-			<input type='image' src='/images/edit.gif' alt='@{[ _('Edit') ]}' title='@{[ _('Edit') ]}' />
-			<input type='hidden' name='BILLACTION' value='edit_billgroup'>
-			<input type='hidden' name='txt_billgroup' value='$name'>
-			<input type='hidden' name='txt_billtext1' value='$txt'>
-			<input type='hidden' name='dd_host' value='$host'>
-			<input type='hidden' name='dd_cust' value='$cust'>
-			<input type='hidden' name='sel_hosts' value='$members'>
-			<input type='hidden' name='txt_cent' value='$cent'>
-			</form>
-		</td>
-		
-		<td width='1%' $col>
-			<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-			<input type='image' src='/images/folder-open.png' alt='@{[ _('Edit') ]}' title='@{[ _('Bill Archive') ]}' />
-			<input type='hidden' name='BILLACTION' value='open_billgroup'>
-			<input type='hidden' name='txt_billgroup' value='$name'>
-			</form>
-		</td>
-		
-		<td width='1%' $col>
-			<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-			<input type='image' src='/images/document-new.png' alt='@{[ _('Bill Preview') ]}' title='@{[ _('Bill Preview') ]}' />
-			<input type='hidden' name='BILLACTION' value='open_preview'>
-			<input type='hidden' name='txt_billgroup' value='$name'>
-			</form>
-		</td>
-		<td width='1%' $col>
-			<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-			<input type='image' src='/images/delete.gif' alt=@{[ _('Delete') ]} title="@{[ _('Delete') ]}" />
-			<input type='hidden' name='BILLACTION' value='delete_billgroup'>
-			<input type='hidden' name='txt_billgroup' value='$name'>
-			</form>
-		</td>
-		</tr>
-END
+		my $members=&ACCT::listhosts($name);
+		my @mem=split(/\|/,$members);
+		my $msg;
+		foreach my $m (@mem){
+			$msg.=$m."\n";
+		}
+
+		$table->add_row([ $name, $host, $cust, $amount ],
+			actions => [
+				{ html => &Header::icon("computer", title => $msg, alt => _('Members')) },
+				{ field => "BILLACTION", action => "edit_billgroup", image => "edit", hidden => {
+					txt_billgroup => $name,
+					txt_billtext1 => $txt,
+					dd_host       => $host,
+					dd_cust       => $cust,
+					sel_hosts     => $members,
+					txt_cent      => $cent,
+				} },
+				{ field => "BILLACTION", action => "open_billgroup", image => "folder",
+					title => _('Bill Archive'), hidden => { txt_billgroup => $name } },
+				{ field => "BILLACTION", action => "open_preview", image => "new",
+					title => _('Bill Preview'), hidden => { txt_billgroup => $name } },
+				{ field => "BILLACTION", action => "delete_billgroup", image => "delete",
+					hidden => { txt_billgroup => $name } },
+			],
+		);
 	}
-	print "</table>";
+
+	print $table->render();
 	&ACCT::closedb;
 	&Header::closebox();
 }
@@ -1966,53 +1450,28 @@ sub viewtablehosts{
 	my ($from,$till)=&ACCT::getmonth($mon1,$year1);
 	$count=0;
 	#Menu to display another month
-	print<<END;
-	<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-	<table style='width:100%;'>
-	<tr>
-		<td style='width:5%; text-align:center;'>@{[ _('Month') ]}</td>
-		<td style='width:10%; text-align: center;'>@{[ _('Year') ]}</td>
-		<td></td>
-	</tr>
-	<tr>
-		<td><select name='month'>
-END
-	for (my $i=1;$i<13;$i++){
-		if(($_[0]) eq $i){
-			print"<option selected>$i</option>";
-		}else{
-			print"<option>$i</option>";
-		}
-	}
-	print<<END;
-		</select></td>
-		<td style='text-align: center;'><select name='year'>
-END
-	for (my $j=2014;$j<=($year1);$j++){
-		if(($_[1]) eq $j){
-			print"<option selected>$j</option>";
-		}else{
-			print"<option>$j</option>";
-		}
-	}
-	print<<END;
-		</select></td>
-		<td><input type='submit' name='ACTION' value='@{[ _('Show') ]}'></td>
-	</tr>
-	</table></form>
-	<br>
-END
+	my $form = UI::Form->new();
+
+	$form->group(_('Month'), [
+		{ type => "select", name => "month", options => [ 1 .. 12 ], selected => $mon1 },
+		_('Year'),
+		{ type => "select", name => "year", options => [ 2014 .. $year1 ], selected => $year1 },
+		{ type => "submit", label => _('Show') },
+	]);
+
+	print $form->render();
+
 	#View table with all hosts
-	print<<END;
-	<table style='width:100%;' class='tbl'>
-	<tr>
-		<th>@{[ _('Name') ]}</th>
-		<th>@{[ _('Traffic') ]}</th>
-		<th>@{[ _('From') ]}</th>
-		<th>@{[ _('To') ]}</th>
-		<th></th>
-	</tr>
-END
+	my $table = UI::Table->new(
+		columns => [
+			{ title => _('Name') },
+			{ title => _('Traffic'), align => "right" },
+			{ title => _('From'),    align => "center" },
+			{ title => _('To'),      align => "center" },
+		],
+		empty => _('No Data Available'),
+	);
+
 	my $res;
 	if (($mon)+1 == $mon1 && ($year)+1900 == $year1){
 		$res = $dbh->selectall_arrayref("SELECT SUM(BYTES),min(TIME_RUN),max(TIME_RUN),NAME from ACCT where TIME_RUN between ".$from." and ".$till." group by NAME;");
@@ -2022,40 +1481,24 @@ END
 	my $sumbytes;
 	my $type;
 	my $lineval;
-	if (@$res){
-		foreach my $row (@$res) {
-			$count++;
-			$lineval='';
-			$type='';
-			if($count % 2){
-				$col="background-color:$color{'color22'};";
-			}else{
-				$col="background-color:$color{'color20'};";
-			}
-			my ($bytes, $mintime, $maxtime, $name) = @$row;
-			$sumbytes +=$bytes;
-			($lineval,$type) = &calcbytes($bytes);
-			#Print Line
-			print"<tr><td style='$col'>$name</td><td style='$col text-align: right;'>$lineval $type</td><td style='$col text-align: center;'>".&getdate($mintime)."</td><td style='$col text-align: center;'>".&getdate($maxtime)."</td>";
-			print<<END;
-				<td style='$col'>
-					<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-					<input type='image' src='/images/utilities-system-monitor.png' alt="@{[ _('Status') ]}" title="@{[ _('Status') ]}" />
-					<input type='hidden' name='ACTION' value='viewgraph'>
-					<input type='hidden' name='host' value='$name'>
-					<input type='hidden' name='month' value='$mon1'>
-					<input type='hidden' name='year' value='$year1'>
-					<input type='hidden' name='traffic' value="@{[ _('Sum', 'accounting') ]} @{[ _('Traffic') ]} $lineval $type">
-					</form>
-					
-				</td>
-			</tr>
-END
-		}
-	}else{
-	print "<tr><td colspan='5'><center>@{[ _('No Data Available') ]}</td></tr>";
+	foreach my $row (@$res) {
+		$count++;
+		$lineval='';
+		$type='';
+		my ($bytes, $mintime, $maxtime, $name) = @$row;
+		$sumbytes +=$bytes;
+		($lineval,$type) = &calcbytes($bytes);
+
+		$table->add_row([ $name, "$lineval $type", &getdate($mintime), &getdate($maxtime) ],
+			actions => [
+				{ action => "viewgraph", image => "monitor", title => _('Status'),
+					hidden => { host => $name, month => $mon1, year => $year1,
+						traffic => _('Sum', 'accounting') . " " . _('Traffic') . " $lineval $type" } },
+			],
+		);
 	}
-	print "</table>";
+
+	print $table->render();
 	&Header::closebox();
 	&ACCT::closedb;
 }
@@ -2065,53 +1508,43 @@ sub viewtablebillpos{
 	#BOX for extra billpositions
 	&Header::openbox('100%', 'left',"@{[ _('Fixed Bill Positions of Bill Group') ]} $grp" );
 	#Table for optional billpositions
-	print<<END;
-	<center><table style='width:65%' cellspacing='0' class='tbl' border='0'>
-	<tr>
-		<th align='left'>@{[ _('Amount') ]}</th>
-		<th align='left' style='padding-left:1.2em'>@{[ _('Description') ]}</th>
-		<th align='left'>@{[ _('Unit Price') ]}</th>
-		<th></th>
-	</tr>
-END
+	my $table = UI::Table->new(
+		columns => [
+			{ title => _('Amount'),      align => "left" },
+			{ title => _('Description'), align => "left" },
+			{ title => _('Unit Price'),  align => "left" },
+		],
+	);
 	#Fill Table for extra billpositions if any
 	if ($cgiparams{'update'} eq 'on'){
 		my $res = &ACCT::getextrabillpos($cgiparams{'txt_billgroup'});
 		$count=0;
 		foreach my $line (@$res){
 			$count++;
-			if($count % 2){
-				$col="style='background-color:$color{'color22'}'";
-			}else{
-				$col="style='background-color:$color{'color20'}'";
-			}
 			my ($grp,$amnt,$pos,$price) = @$line;
 			setlocale(LC_NUMERIC,"$mainsettings{'LANGUAGE'}_$uplang");
 			my $locale_price=sprintf"%.2f",$price;
-			print "<tr><form method='post' action='$ENV{'SCRIPT_NAME'}'><td $col style='padding-right:1.2em' align='right'>$amnt</td><td $col style='padding-left:1.2em'>$pos</td><td $col style='padding-right:1.2em' align='right'>$locale_price $settings{'CURRENCY'}</td>";
-			print "<td $col><input type='image' src='/images/delete.gif' alt=@{[ _('Delete') ]} title=@{[ _('Delete') ]} >";
-			print "<input type='hidden' name='BILLPOS' value='delpos'>";
-			print "<input type='hidden' name='txt_billgroup' value='$grp'>";
-			print "<input type='hidden' name='txt_billpos' value='$pos'></form></tr>";
+			$table->add_row([
+				{ text => $amnt, class => "has-text-right" },
+				$pos,
+				{ text => "$locale_price $settings{'CURRENCY'}", class => "has-text-right" },
+			], actions => [
+				{ field => "BILLPOS", action => "delpos", image => "delete",
+					hidden => { txt_billgroup => $grp, txt_billpos => $pos } },
+			]);
 		}
 	}
-	print<<END;
-		<tr>
-			
-			<td ><form method='post' action='$ENV{'SCRIPT_NAME'}'><input type='text' name='txt_amount' value='$cgiparams{'txt_amount'}' size='3'></td>
-			<td><input type='text' name='txt_name' value='$cgiparams{'txt_name'}' size='40'></td>
-			<td ><input type='text' name='txt_price' value='$cgiparams{'txt_price'}' size='6'></td>
-			<td></td>
-		</tr>
-		</table><br>
-		<table style='width:100%'>
-		<tr>
-			<td align='right'><input type='submit' name='BILLPOS' value='@{[ _('Save') ]}'></td>
-			<input type='hidden' name='txt_billgroup' value='$grp'>
-			</form>
-		</tr>
-		</table></form>
-END
+	#The fields for a new position belong to the form below the table
+	$table->add_row([
+		{ html => "<input type='text' name='txt_amount' form='accounting-billpos' value='@{[ &Header::escape($cgiparams{'txt_amount'}) ]}' size='3'>" },
+		{ html => "<input type='text' name='txt_name' value='@{[ &Header::escape($cgiparams{'txt_name'}) ]}' size='40' form='accounting-billpos'>" },
+		{ html => "<input type='text' name='txt_price' value='@{[ &Header::escape($cgiparams{'txt_price'}) ]}' size='6' form='accounting-billpos'>" },
+	]);
+	print $table->render();
+
+	my $form = UI::Form->new(id => "accounting-billpos", hidden => { txt_billgroup => $grp });
+	$form->submit(_('Save'), name => "BILLPOS");
+	print $form->render();
 
 	&Header::closebox();
 }
@@ -2122,56 +1555,38 @@ sub billoverview{
 	my $count=0;
 	#Open site
 	&Header::openpage(_('Bill Overview'), 1, '');
-	&Header::openbigbox('100%', 'center');
 	&Header::openbox('100%', 'left', $grp);
 	my $res=&ACCT::getbills($grp);
 
 	if (@$res > 0){
-		print<<END;
-		<table style='width:100%' cellspacing='0' class='tbl' border='0'>
-		<tr>
-			<th>@{[ _('RG-No.') ]}</th>
-			<th>@{[ _('Path') ]}</th>
-			<th>@{[ _('Name') ]}</th>
-			<th>@{[ _('Generated') ]}</th>
-			<th></th>
-		</tr>
-	
-END
+		my $table = UI::Table->new(
+			columns => [
+				{ title => _('RG-No.') },
+				{ title => _('Path') },
+				{ title => _('Name') },
+				{ title => _('Generated') },
+			],
+		);
+
 		foreach my $row (@$res){
 			$count++;
-			if($count % 2){
-				$col="style='background-color:$color{'color22'}'";
-			}else{
-				$col="style='background-color:$color{'color20'}'";
-			}
 			my ($no,$path,$name,$date,$dbgrp) = @$row;
-			
-			print "<tr><td $col>$no</td><td $col>$path</td><td $col>$name</td><td $col>$date</td><td $col>";
-			print "<form method='post' action='$ENV{'SCRIPT_NAME'}'><input type='image' src='/images/updbooster/updxl-src-adobe.gif' alt='@{[ _('Edit') ]}' title='@{[ _('Edit') ]}' />";
-			print "<input type='hidden' name='BILLVIEW' value='show'>";
-			my $file="$path/$name";
-			print "<input type='hidden' name='file' value='$file'>";
-			print "<input type='hidden' name='name' value='$name'>";
-			print"</form></td></tr>";
+
+			$table->add_row([ $no, $path, $name, $date ],
+				actions => [
+					{ field => "BILLVIEW", action => "show", image => "file",
+						title => _('Edit'), hidden => { grp => $dbgrp, no => $no } },
+				],
+			);
 		}
-		print "</table><br>";
+		print $table->render();
 	}else{
-		print "<center>@{[ _('No Data Available') ]}";
+		print "<p class='has-text-centered'>@{[ _('No Data Available') ]}</p>";
 	}
 	&Header::closebox();
 
 	#BackButton
-print<<END;
-	<table style='width:100%'>
-		<tr>
-			<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-			<td align='right'><input type='submit' name='ACTION' value='@{[ _('Back') ]}'></td>
-			</form>
-		</tr>
-	</table>
-END
-	&Header::closebigbox();
+	print UI::Form::button_bar({ label => _('Back') });
 	&Header::closepage();
 	exit 0;
 }
@@ -2182,7 +1597,7 @@ sub checkmailsettings{
 		$errormessage.="@{[ sprintf(_('Field must not be empty: %s'), _('Email Sender')) ]}<br>";
 	}else{
 		if (! &General::validemail($cgiparams{'txt_mailsender'})){
-			$errormessage.="<br>@{[ sprintf(_('Invalid value for %s'), _('Email Sender')) ]}<br>";
+			$errormessage.="@{[ sprintf(_('Invalid value for %s'), _('Email Sender')) ]}<br>";
 		}
 	}
 	return $errormessage;

@@ -36,6 +36,20 @@ function device_is_wireless() {
 	return 1
 }
 
+# Values that may contain any character are stored base64 encoded (with a prefix)
+function decode_value() {
+	local value=${1}
+
+	if [ "${value:0:4}" = "b64:" ]; then
+		# Append a character to keep trailing newlines
+		value=$(echo "${value:4}" | base64 -d 2>/dev/null; echo x)
+		echo -n "${value%x}"
+		return 0
+	fi
+
+	echo -n "${value}"
+}
+
 function wpa_supplicant_make_config() {
 	local device=${1}
 	local config=${2}
@@ -73,13 +87,13 @@ function wpa_supplicant_make_config() {
 			--wireless="${wireless}" \
 			--mode="${line[3]}" \
 			--wpa-mode="${line[4]}" \
-			--ssid="${line[5]}" \
-			--psk="${line[6]}" \
+			--ssid="$(decode_value "${line[5]}")" \
+			--psk="$(decode_value "${line[6]}")" \
 			--priority="${line[7]}" \
 			--auth-mode="${line[8]}" \
-			--anonymous-identity="${line[9]}" \
-			--identity="${line[10]}" \
-			--password="${line[11]}"
+			--anonymous-identity="$(decode_value "${line[9]}")" \
+			--identity="$(decode_value "${line[10]}")" \
+			--password="$(decode_value "${line[11]}")"
 
 		items=$(( ${items} + 1 ))
 

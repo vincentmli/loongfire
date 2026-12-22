@@ -519,6 +519,7 @@ srv/web/ipfire/html/captive
 #srv/web/ipfire/manual/images/filter_arch.pt-br.png
 #srv/web/ipfire/manual/images/filter_arch.tr.png
 #srv/web/ipfire/manual/images/home.gif
+#srv/web/ipfire/manual/images/httpd_logo.png
 #srv/web/ipfire/manual/images/index.gif
 #srv/web/ipfire/manual/images/left.gif
 #srv/web/ipfire/manual/images/mod_filter_new.gif

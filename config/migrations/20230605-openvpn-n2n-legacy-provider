@@ -1,0 +1,40 @@
+#!/bin/bash
+###############################################################################
+#                                                                             #
+# IPFire.org - A linux based firewall                                         #
+# Copyright (C) 2007-2026  IPFire Team  <info@ipfire.org>                     #
+#                                                                             #
+# This program is free software: you can redistribute it and/or modify        #
+# it under the terms of the GNU General Public License as published by        #
+# the Free Software Foundation, either version 3 of the License, or           #
+# (at your option) any later version.                                         #
+#                                                                             #
+# This program is distributed in the hope that it will be useful,             #
+# but WITHOUT ANY WARRANTY; without even the implied warranty of              #
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the               #
+# GNU General Public License for more details.                                #
+#                                                                             #
+# You should have received a copy of the GNU General Public License           #
+# along with this program.  If not, see <http://www.gnu.org/licenses/>.       #
+#                                                                             #
+###############################################################################
+#
+# Adds the legacy provider to all OpenVPN N2N client configurations (#13137)
+#
+
+if [ ! -s "/var/ipfire/ovpn/ovpnconfig" ]; then
+	exit 0
+fi
+
+for name in $(awk -F, '$5 == "net" { print $3 }' /var/ipfire/ovpn/ovpnconfig); do
+	config="/var/ipfire/ovpn/n2nconf/${name}/${name}.conf"
+
+	# Only change client configurations
+	if ! grep -q "Open VPN Client Config" "${config}" 2>/dev/null; then
+		continue
+	fi
+
+	if ! grep -q "^providers legacy default" "${config}"; then
+		echo "providers legacy default" >> "${config}"
+	fi
+done

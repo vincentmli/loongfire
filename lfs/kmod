@@ -24,7 +24,7 @@
 
 include Config
 
-VER        = 34.3
+VER        = 34.4
 
 # https://www.kernel.org/pub/linux/utils/kernel/kmod/
 
@@ -42,7 +42,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = 69d90a912fc9176f6205ce0ce75c71cbbc179a27739ba671a0f5bc2ad7fa1c0f8ff2dcf52dccd0e6990ffa8b0373290257559b817fbdfa18450df74b05b93f69
+$(DL_FILE)_BLAKE2 = cfa4e6f97b896a76635bef56d86bdaa76137e4ce551ddac7fbca748681452689cf303b1d49fe8d5c9d727eef9b1efbf58e7678e640ce058f5300762d02efa09c
 
 install : $(TARGET)
 

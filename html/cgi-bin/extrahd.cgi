@@ -27,15 +27,16 @@ use strict;
 require '/var/ipfire/general-functions.pl';
 require "${General::swroot}/lang.pl";
 require "${General::swroot}/header.pl";
+require "${General::swroot}/filesystem-functions.pl";
+
+use UI::Table;
+use UI::Validate;
 
 my %extrahdsettings = ();
 my $errormessage = "";
 
 # Hash to store the configured drives.
 my %configured_drives;
-
-# SYSFS directory which contains all block device data.
-my $sysfs_block_dir = "/sys/class/block";
 
 # Array which contains the valid mount directories.
 # Only mounting to subdirectories inside them is allowed.
@@ -45,33 +46,17 @@ my @valid_mount_dirs = (
 	"/mnt",
 );
 
-# Grab all available block devices.
-my @devices = &get_block_devices();
+# Gather the details of all volumes.
+my %volumes = &Filesystem::volumes_status(
+	"devices" => "all",
+	"uuids" => "True"
+);
 
-# Grab all known UUID's.
-my %uuids = &get_uuids();
-
-# Detect device mapper devices.
-my %device_mapper = &get_device_mapper();
-
-# Grab members of group devices (RAID, LVM)
-my %grouped_devices = &collect_grouped_devices();
-
-# Grab all mountpoints.
-my %mountpoints = &get_mountpoints();
-
-# Omit the file system types of the mounted devices.
-my %filesystems = &get_mountedfs();
-
-# Gather all used swap devices.
-my @swaps = &get_swaps();
+# Grab the labels of all file systems.
+my %labels = &General::block_device_labels();
 
 # The config file which contains the configured devices.
 my $devicefile = "/var/ipfire/extrahd/devices";
-
-#workaround to suppress a warning when a variable is used only once
-my @dummy = ( ${Header::colourgreen}, ${Header::colourred} );
-undef (@dummy);
 
 &Header::showhttpheaders();
 
@@ -85,7 +70,6 @@ $extrahdsettings{'UUID'} = '';
 &Header::getcgihash(\%extrahdsettings);
 
 &Header::openpage('ExtraHD', 1, '');
-&Header::openbigbox('100%', 'left', '', $errormessage);
 
 ############################################################################################################################
 ############################################################################################################################
@@ -94,25 +78,37 @@ $extrahdsettings{'UUID'} = '';
 ## Add a new device.
 #
 if ($extrahdsettings{'ACTION'} eq _('Add')) {
-	# Check if a mount path has been given.
-	if (not $extrahdsettings{'PATH'}) {
-		$errormessage = "@{[ _('No Mount Point Given') ]}.";
-	
+	my @errors = &UI::Validate::check(\%extrahdsettings, [
+		# A mount path must be given
+		"PATH" => { required => 1, message => "@{[ _('No Mount Point Given') ]}." },
+
+		# The UUID must belong to a known device
+		"UUID" => { type => "one_of", choices => [ grep { defined } map { $volumes{$_}{'uuid'} } keys %volumes ], required => 1,
+			message => _('Invalid Input') },
+
+		# The file system type
+		"FS"   => { type => "one_of", choices => [ "auto" ], required => 1, message => _('Invalid Input') },
+	]);
+
+	if (@errors) {
+		$errormessage = $errors[0];
+
 	# Check if a valid mount path has been choosen.
 	} elsif(not &is_valid_dir("$extrahdsettings{'PATH'}")) {
-		$errormessage = sprintf(_('You can\'t mount %s to %s, because it is outside the allowed mount path.'), $extrahdsettings{'DEVICE'}, $extrahdsettings{'PATH'});
+		$errormessage = sprintf(_('You can\'t mount %s to %s, because it is outside the allowed mount path.'), &Header::escape($extrahdsettings{'DEVICE'}), &Header::escape($extrahdsettings{'PATH'}));
+		&UI::Validate::mark("PATH");
 
 	# Check if the given path allready is mounted somewhere.
 	} elsif(&is_mounted("$extrahdsettings{'PATH'}")) {
-		$errormessage = sprintf(_('You can\'t mount %s to %s, because there is already a device mounted.'), $extrahdsettings{'DEVICE'}, $extrahdsettings{'PATH'});
+		$errormessage = sprintf(_('You can\'t mount %s to %s, because there is already a device mounted.'), &Header::escape($extrahdsettings{'DEVICE'}), &Header::escape($extrahdsettings{'PATH'}));
+		&UI::Validate::mark("PATH");
 	}
 
 	# Check against may previously configured drives.
 	unless ($errormessage) {
-		# Open device file for reading.
-		open( FILE, "< $devicefile" ) or die "Unable to read $devicefile";
-		my @devices = <FILE>;
-		close FILE;
+		# Read the device file.
+		-e $devicefile or die "Unable to read $devicefile";
+		my @devices = &General::read_file($devicefile, { keep_newlines => 1 });
 
 		# Loop through the entries line-by-line.
 		foreach my $entry (sort @devices) {
@@ -124,26 +120,22 @@ if ($extrahdsettings{'ACTION'} eq _('Add')) {
 
 			# Check if the path is allready used.
 			if ( "$extrahdsettings{'PATH'}" eq "$path" ) {
-				$errormessage = sprintf(_('You can\'t mount %s to %s, because there is already a device mounted.'), $extrahdsettings{'DEVICE'}, $extrahdsettings{'PATH'});
+				$errormessage = sprintf(_('You can\'t mount %s to %s, because there is already a device mounted.'), &Header::escape($extrahdsettings{'DEVICE'}), &Header::escape($extrahdsettings{'PATH'}));
+				&UI::Validate::mark("PATH");
 			}
 
 			# Check if the uuid is allready used.
 			if ("$extrahdsettings{'UUID'}" eq "$uuid") {
-				$errormessage = "$extrahdsettings{'DEVICE'} is allready mounted.";
+				$errormessage = &Header::escape($extrahdsettings{'DEVICE'}) . " is allready mounted.";
 			}
 		}
 	}
 
 	# Go further if there was no error message.
 	unless($errormessage) {
-		# Re-open the device file for writing.
-		open(FILE, ">> $devicefile" ) or die "Unable to write $devicefile";
-
-		# Write the config line.
-		print FILE "UUID=$extrahdsettings{'UUID'};$extrahdsettings{'FS'};$extrahdsettings{'PATH'};\n";
-
-		# Close file handle.
-		close(FILE);
+		# Append the config line to the device file.
+		&General::append_file($devicefile, "UUID=$extrahdsettings{'UUID'};$extrahdsettings{'FS'};$extrahdsettings{'PATH'};\n")
+			or die "Unable to write $devicefile";
 
 		# Call helper binary to mount the device.
 		&General::system("/usr/local/bin/extrahdctrl", "mount", "$extrahdsettings{'PATH'}");
@@ -155,147 +147,138 @@ if ($extrahdsettings{'ACTION'} eq _('Add')) {
 } elsif ($extrahdsettings{'ACTION'} eq _('Delete'))  {
 	# Call helper binary to unmount the device.
 	unless(&General::system("/usr/local/bin/extrahdctrl", "umount", "$extrahdsettings{'PATH'}")) {
-		# Open the device file for reading.
-		open(FILE, "< $devicefile" ) or die "Unable to read $devicefile";
+		# Read the device file content into a temporary array.
+		-e $devicefile or die "Unable to read $devicefile";
+		my @tmp = &General::read_file($devicefile, { keep_newlines => 1 });
 
-		# Read the file content into a temporary array.
-		my @tmp = <FILE>;
-
-		# Close file handle.
-		close(FILE);
-
-		# Re-open device file for writing.
-		open(FILE, "> $devicefile" ) or die "Unable to write $devicefile";
+		my @lines = ();
 
 		# Loop through the previous read file content.
 		foreach my $line (sort @tmp) {
 			# Split line content and assign nice variables.
 			my ($uuid, $fs, $path) = split( /\;/, $line );
 
-			# Write the line in case it does not contain our element to delete.
+			# Keep the line in case it does not contain our element to delete.
 			if ($path ne $extrahdsettings{'PATH'}) {
-				print FILE "$line";
+				push(@lines, $line);
 			}
 		}
 
-		# Close file handle.
-		close(FILE);
+		# Write the device file.
+		&General::write_file($devicefile, @lines) or die "Unable to write $devicefile";
 	} else {
-		$errormessage = sprintf(_('Can\'t umount %s. Maybe the device is in use?'), $extrahdsettings{'PATH'});
+		$errormessage = sprintf(_('Can\'t umount %s. Maybe the device is in use?'), &Header::escape($extrahdsettings{'PATH'}));
 	}
 }
 
-if ($errormessage) {
-        &Header::openbox('100%', 'left', _('Error Messages'));
-        print "<class name='base'>$errormessage\n";
-        print "&nbsp;</class>\n";
-        &Header::closebox();
-}
+&Header::errorbox($errormessage);
 
 ############################################################################################################################
 ############################################################################################################################
 
 &Header::openbox('100%', 'center', _('Detected Drives'));
 
-	# Re-read mountpoints.
-	%mountpoints = &get_mountpoints();
+	# Re-read the volumes if an action has been performed.
+	if ($extrahdsettings{'ACTION'}) {
+		%volumes = &Filesystem::volumes_status(
+			"devices" => "all",
+			"uuids" => "True"
+		);
+	}
 
 	# Read-in the device config file.
-	open( FILE, "< $devicefile" ) or die "Unable to read $devicefile";
+	-e $devicefile or die "Unable to read $devicefile";
 
 	# Loop through the file content.
-	while (<FILE>) {
+	foreach my $line (&General::read_file($devicefile, { keep_newlines => 1 })) {
 		# Cut the line into pieces.
-		my ($uuid, $fs, $path) = split( /\;/, $_ );
+		my ($uuid, $fs, $path) = split( /\;/, $line );
 
 		# Add the found entry to the hash of configured drives.
 		$configured_drives{$uuid} = $path;
 	}
 
-	# Close the file handle.
-	close(FILE);
+	foreach my $block_device (&Filesystem::get_block_devices()) {
+		my $device = "/dev/" . $block_device;
 
-	print <<END
-		<table border='0' width='100%' cellspacing="0">
-END
-;
-	foreach my $device (sort @devices) {
 		# Grab the device details.
-		my $vendor = &get_device_vendor($device);
-		my $model = &get_device_model($device);
-		my $bsize = &get_device_size($device);
+		my $vendor = $volumes{$device}{'vendor'} // "";
+		my $model = $volumes{$device}{'model'} // "";
+		my $bsize = $volumes{$device}{'size'};
 
 		# Convert size into human-readable format.
 		my $size = &General::format_bytes($bsize);
 
-		print <<END
-			<tr><td colspan="5">&nbsp;</td></tr>
-			<tr><td align='left' colspan="2"><b>/dev/$device</b></td>
-			<td align='center' colspan="2">$vendor $model</td>
-
-			<td align='center'>@{[ _('Size') ]} $size</td>
-			<td>&nbsp;</td></tr>
-			<tr><td colspan="5">&nbsp;</td></tr>
-END
-;
+		# Show each device in its own table with its details as header
+		my $table = UI::Table->new(
+			columns => [
+				{ title => $device, header_span => 2, class => "has-text-left" },
+				{ align => "center" },
+				{ title => "$vendor $model", header_span => 2, align => "center" },
+				{ html => 1, align => "center" },
+				{ title => _('Size') . " $size", html => 1, align => "center", class => "action" },
+			],
+		);
 
 		# Grab the known partitions of the current block device.
-		my @partitions = &get_device_partitions($device);
+		my @partitions = @{ $volumes{$device}{'partitions'} // [] };
+
+		# The system disk (with the root file system or the boot files) is not shown
+		next if (grep { ($volumes{$_}{'mpoint'} // "") eq "/" || ($volumes{$_}{'mpoint'} // "") =~ m{^/boot} } ($device, @partitions));
 
 		# Check if the block device has any partitions for display.
 		if (@partitions) {
 			# Loop through the partitions.
 			foreach my $partition (@partitions) {
-				# Call function to display the row in the WUI.
-				&print_row($partition);
+				# Call function to add the row to the table.
+				&print_row($table, $partition);
 			}
 		}
 
 		# Also print rows for devices with an UUID.
-		&print_row($device) if($uuids{$device});
+		&print_row($table, $device) if($volumes{$device}{'uuid'});
+
+		print $table->render();
 	}
 
-        print <<END
-        <tr><td align="center" colspan="5">&nbsp;</td></tr>
-        <tr><td align="center" colspan="5">&nbsp;</td></tr>
-        <tr><td align="center" colspan="5">@{[ _('If your device isn\'t listed here, you need to install or load the driver.<br />If you can see your device but no partitions you have to create them first.') ]}</td></tr>
-        </table>
-END
-;
+	print "<p class='has-text-centered'>@{[ _('If your device isn\'t listed here, you need to install or load the driver.<br />If you can see your device but no partitions you have to create them first.') ]}</p>\n";
 
 &Header::closebox();
 
-&Header::closebigbox();
 &Header::closepage();
 
 
 #
-# Function to print a table row with device data on the WUI.
+# Function to add a table row with device data on the WUI.
 #
-sub print_row ($) {
-	my ($partition) = @_;
+sub print_row ($$) {
+	my ($table, $partition) = @_;
 
 	my $disabled;
 
 	# Omit the partition size.
-	my $bsize = &get_device_size($partition);
+	my $bsize = $volumes{$partition}{'size'};
 
 	# Convert into human-readable format.
 	my $size = &General::format_bytes($bsize);
 
 	# Try to omit the used filesystem.
-	my $fs = $filesystems{$partition};
+	my $fs = $volumes{$partition}{'filesystem'};
 
 	# Get the mountpoint.
-	my $mountpoint = $mountpoints{$partition};
+	my $mountpoint = $volumes{$partition}{'mpoint'};
+
+	# The name of the device without /dev/
+	my $name = $partition;
+	$name =~ s{^/dev/}{};
 
 	# Generate partition string.
-	my $partition_string = "/dev/$partition";
+	my $partition_string = $partition;
 
 	# Check if the given partition is managed by device mapper.
-	if (exists($device_mapper{$partition})) {
+	if ($volumes{$partition}{'lvm_group'}) {
 		# Alter the partition string to used one by the device mapper.
-		$partition_string = "$device_mapper{$partition}";
+		$partition_string = $volumes{$partition}{'lvm_group'};
 	}
 
 	# Check if the device is part of a group.
@@ -304,13 +287,10 @@ sub print_row ($) {
 	# If no mountpoint could be determined try to grab from
 	# configured drives.
 	unless($mountpoint) {
-		my $uuid = $uuids{$partition};
-
-		# Build uuid string.
-		$uuid = "UUID=" . $uuid;
+		my $uuid = $volumes{$partition}{'uuid'};
 
 		# Try to obtain a possible moutpoint from configured drives.
-		$mountpoint = $configured_drives{$uuid} if ($configured_drives{$uuid});
+		$mountpoint = $configured_drives{"UUID=" . $uuid} if ($uuid && $configured_drives{"UUID=" . $uuid});
 	}
 
 	# Check if the mountpoint is used as root or boot device.
@@ -322,7 +302,7 @@ sub print_row ($) {
 		$disabled = "disabled";
 
 	# Check if the device is used as swap.
-	} elsif (&is_swap($partition)) {
+	} elsif (($fs // "") eq "swap") {
 		$disabled = "disabled";
 		$mountpoint = "swap";
 		$fs = "swap";
@@ -330,452 +310,88 @@ sub print_row ($) {
 	# Check if the device is part of a group.
 	} elsif ($grouped_device) {
 		$disabled = "disabled";
-		$mountpoint = "/dev/$grouped_device";
-		$mountpoint = $device_mapper{$grouped_device} if (exists($device_mapper{$grouped_device}));
+		$mountpoint = $grouped_device;
+		$mountpoint = $volumes{$grouped_device}{'lvm_group'} if ($volumes{$grouped_device}{'lvm_group'});
 	}
 
-	print "<form method='post' action='$ENV{'SCRIPT_NAME'}'>\n";
+	# Show the label of the file system (if it has got one) and the UUID if an UUID could be obtained.
+	if ( $volumes{$partition}{'uuid'} ) {
+		my $html = "<strong>UUID=" . &Header::escape($volumes{$partition}{'uuid'}) . "</strong>";
 
-	# Only display UUID details if an UUID could be obtained.
-	if ( $uuids{$partition} ) {
-		print "<tr><td align='left' colspan=5><strong>UUID=$uuids{$partition}</strong></td></tr>\n";
+		if ( $labels{$name} ) {
+			$html = "<strong>" . &Header::escape($labels{$name}) . "</strong> "
+				. "<span class='has-text-muted'>UUID=" . &Header::escape($volumes{$partition}{'uuid'}) . "</span>";
+		}
+
+		$table->add_row([ { html => $html, colspan => 5 } ]);
 	}
 
-	print <<END
+	# The form is in the last cell, the field for the mount point refers to it
+	my $form = "extrahd-$name";
 
-	<tr>
-	<td align="list">$partition_string</td>
-		<td align="center">@{[ _('Size') ]} $size</td>
-		<td align="center">$fs</td>
-		<td align="center"><input type='text' name='PATH' value='$mountpoint' $disabled></td>
-		<td align="center">
-			<input type='hidden' name='DEVICE' value='$partition_string' />
-			<input type='hidden' name='UUID' value='$uuids{$partition}' />
-END
-;
-		# Check if the mountpoint refers to a known configured drive.
-		if(&is_configured($mountpoint)) {
-			print "<input type='hidden' name='ACTION' value='@{[ _('Delete') ]}'>\n";
-			print "<input type='hidden' name='PATH' value='$mountpoint'>\n";
+	# Check if the mountpoint refers to a known configured drive.
+	my $configured = &is_configured($mountpoint);
 
-			# Check if the device is mounted properly.
-			if(&is_mounted($mountpoint)) {
-				print "<img src='/images/updbooster/updxl-led-green.gif' alt='@{[ _('Mounted') ]}' title='@{[ _('Mounted') ]}'>&nbsp;\n";
-			} else {
-				print "<img src='/images/updbooster/updxl-led-red.gif' alt='@{[ _('Not mounted') ]}' title='@{[ _('Not mounted') ]}'>&nbsp;\n";
-			}
+	my $action = "";
 
-				print "<input type='image' alt='@{[ _('Delete') ]}' title='@{[ _('Delete') ]}' src='/images/delete.gif'>\n";
+	if ($configured) {
+		# Check if the device is mounted properly.
+		if(&is_mounted($mountpoint)) {
+			$action .= &Header::icon("led-green", title => _('Mounted')) . "\n";
 		} else {
-			unless($disabled) {
-				print "<input type='hidden' name='ACTION' value='@{[ _('Add') ]}'>\n";
-				print "<input type='hidden' name='FS' value='auto'>\n";
-				print "<img src='/images/updbooster/updxl-led-gray.gif' alt='@{[ _('Not configured') ]}' title='@{[ _('Not configured') ]}'>&nbsp;\n";
-				print "<input type='image' alt='@{[ _('Add') ]}' title='@{[ _('Add') ]}' src='/images/add.gif'>\n";
-			}
+			$action .= &Header::icon("led-red", title => _('Not mounted')) . "\n";
 		}
 
-	print <<END
-	</form></td></tr>
-END
-;
-}
+		$action .= &Header::action_button(
+			action => _('Delete'),
+			image  => "delete",
+			hidden => {
+				"DEVICE" => $partition_string,
+				"UUID"   => $volumes{$partition}{'uuid'},
+				"PATH"   => $mountpoint,
+			},
+		);
+	} else {
+		unless($disabled) {
+			$action .= &Header::icon("led-gray", title => _('Not configured')) . "\n";
 
-#
-## Function which return an array with all available block devices.
-#
-sub get_block_devices () {
-	my @devices;
-
-	# Open directory from kernel sysfs.
-	opendir(DEVICES, "/sys/block");
-
-	# Loop through the directory.
-	while(readdir(DEVICES)) {
-		# Skip . and ..
-		next if($_ =~ /^\.$/);
-		next if($_ =~ /^\..$/);
-
-		# Skip any loopback and ram devices.
-		next if($_ =~ "^loop");
-		next if($_ =~ "^ram");
-
-		# Add the device to the array of found devices.
-		push(@devices, $_);
-	}
-
-	# Close directory handle.
-	closedir(DEVICES);
-
-	# Return the devices array.
-	return @devices;
-}
-
-#
-## Function which return all partitions of a given block device.
-#
-sub get_device_partitions ($) {
-	my ($device) = @_;
-
-	# Array to store the known partitions for the given
-	# device.
-	my @partitions;
-
-	# Assign device directory.
-	my $device_dir = "$sysfs_block_dir/$device";
-
-	# Abort and return nothing if the device dir does not exist.
-	return unless(-d "$device_dir");
-
-	opendir(DEVICE, "$sysfs_block_dir/$device");
-	while(readdir(DEVICE)) {
-		next unless($_ =~ "^$device");
-
-		push(@partitions, $_);
-	}
-
-	closedir(DEVICE);
-
-	@partitions = sort(@partitions);
-
-	return @partitions;
-}
-
-#
-## Returns the vendor of a given block device.
-#
-sub get_device_vendor ($) {
-	my ($device) = @_;
-
-	# Assign device directory.
-	my $device_dir = "$sysfs_block_dir/$device";
-
-	# Abort and return nothing if the device dir does not exist
-	# or no vendor file exists.
-	return unless(-d "$device_dir");
-	return unless(-f "$device_dir/device/vendor");
-
-	# Open and read-in the device vendor.
-	open(VENDOR, "$device_dir/device/vendor");
-	my $vendor = <VENDOR>;
-	close(VENDOR);
-
-	# Abort and return nothing if no vendor could be read.
-	return unless($vendor);
-
-	# Remove any newlines from the vendor string.
-	chomp($vendor);
-
-	# Return the omited vendor.
-	return $vendor;
-}
-
-#
-## Returns the model name (string) of a given block device.
-#
-sub get_device_model ($) {
-	my ($device) = @_;
-
-	# Assign device directory.
-	my $device_dir = "$sysfs_block_dir/$device";
-
-	# Abort and return nothing if the device dir does not exist
-	# or no model file exists.
-	return unless(-d "$device_dir");
-	return unless(-f "$device_dir/device/model");
-
-	# Open and read-in the device model.
-	open(MODEL, "$device_dir/device/model");
-	my $model = <MODEL>;
-	close(MODEL);
-
-	# Abort and return nothing if no model could be read.
-	return unless($model);
-
-	# Remove any newlines from the model string.
-	chomp($model);
-
-	# Return the model string.
-	return $model;
-}
-
-#
-## Returns the size of a given device in bytes.
-#
-sub get_device_size ($) {
-	my ($device) = @_;
-
-	# Assign device directory.
-	my $device_dir = "$sysfs_block_dir/$device";
-
-	# Abort and return nothing if the device dir does not exist
-	# or no size file exists.
-	return unless(-d "$device_dir");
-	return unless(-f "$device_dir/size");
-
-	# Open and read-in the device size.
-	open(SIZE, "$device_dir/size");
-	my $size = <SIZE>;
-	close(SIZE);
-
-	# Abort and return nothing if the size could not be read.
-	return unless($size);
-
-	# Remove any newlines for the size string.
-	chomp($size);
-
-	# The omited size only contains the amount of blocks from the
-	# given device. To convert this into bytes we have to multiply this
-	# value with 512 bytes for each block. This is a static value used by
-	# the linux kernel.
-	$size = $size * 512;
-
-	# Return the size in bytes.
-	return $size;
-}
-
-#
-## Function which tries to detect if a block device is a device mapper device and returns the alias a
-## a hash. Example: "dm-0" -> "/dev/mapper/GROUP-DEVICE"
-#
-sub get_device_mapper () {
-	my %mapper_devices = ();
-
-	# Loop through all known block devices.
-	foreach my $block_device (@devices) {
-		# Generate  device directory.
-		my $device_dir = "$sysfs_block_dir/$block_device";
-
-		# Skip the device if it is not managed by device mapper
-		# In this case the "bd" is not present.
-		next unless (-e "$device_dir/dm");
-
-		# Grab the group and volume name.
-		open(NAME, "$device_dir/dm/name") if (-e "$device_dir/dm/name");
-		my $name = <NAME>;
-		close(NAME);
-
-		# Skip device if no name could be determined.
-		next unless($name);
-
-		# Remove any newlines from the name string.
-		chomp($name);
-
-		# Generate path to the dev node in devfs.
-		my $dev_path = "/dev/mapper/$name";
-
-		# Store the device and the omited mapper name in the hash.
-		$mapper_devices{$block_device} = $dev_path;
-	}
-
-	# Return the hash of omited device mapper devices.
-	return %mapper_devices;
-}
-
-#
-## Function which will collect grouped devices and their members as array in a hash and returns them.
-## For example: "sda1" -> "dm-0" in case /dev/sda1 is assigned to a device mapper group.
-#
-sub collect_grouped_devices () {
-	my %grouped_devices = ();
-
-	# Loop through the array of known block devices.
-	foreach my $device (@devices) {
-		# Generate device directory.
-		my $device_dir = "$sysfs_block_dir/$device";
-
-		# Skip device if it has no members.
-		# In this case the "slaves" directory does not exist.
-		next unless (-e "$device_dir/slaves");
-
-		# Tempoarary array to store the members of a group.
-		my @members = ();
-
-		# Grab all members.
-		opendir(MEMBERS, "$device_dir/slaves");
-		while(readdir(MEMBERS)) {
-			next if($_ eq ".");
-			next if($_ eq "..");
-
-			# Add the found member to the array of members.
-			push(@members, $_);
+			$action .= &Header::action_button(
+				action => _('Add'),
+				image  => "add",
+				id     => $form,
+				hidden => {
+					"DEVICE" => $partition_string,
+					"UUID"   => $volumes{$partition}{'uuid'},
+					"FS"     => "auto",
+				},
+			);
 		}
-
-		closedir(MEMBERS);
-
-		# Skip the device if no members could be grabbed.
-		next unless (@members);
-
-		# Add the array of found members as value to the hash of grouped devices.
-		$grouped_devices{$device} = [ @members ];
 	}
 
-	# Return the hash of found grouped devices and their members.
-	return %grouped_devices;
-}
+	# After an error the mount point that has been entered is shown again
+	my $value = $mountpoint;
+	my $submitted = 0;
 
-#
-## Function which returns all currently mounted devices as a hash.
-## example: "sda1" -> "/boot"
-#
-sub get_mountpoints () {
-	my %mounts;
-
-	# Open and read-in the current mounts from the
-	# kernel file system.
-	open(MOUNT, "/proc/mounts");
-
-	# Loop through the known mounts.
-	while(<MOUNT>) {
-		# Skip mounts which does not belong to a device.
-		next unless ($_ =~ "^/dev");
-
-		# Cut the line into pieces and assign nice variables.
-		my ($dev, $mpoint, $fs, $options, $a, $b) = split(/ /, $_);
-
-		# Split the device name.
-		my @tmp = split("/", $dev);
-
-		# Assign the plain device name to a new variable.
-		# It is the last element of the array.
-		my $device = $tmp[-1];
-
-		# Add the mountpoint to the hash of mountpoints.
-		$mounts{"$device"} = $mpoint;
+	if ($errormessage && !$configured && ($extrahdsettings{'ACTION'} eq _('Add'))
+			&& ($extrahdsettings{'UUID'} eq ($volumes{$partition}{'uuid'} // ""))) {
+		$value = $extrahdsettings{'PATH'};
+		$submitted = 1;
 	}
 
-	# Close file handle.
-	close(MOUNT);
+	# Configured drives send their mount point in a hidden field
+	my $path = "<input type='text' name='PATH' value='@{[ &Header::escape($value) ]}'";
+	$path .= " form='" . &Header::escape($form) . "'" unless ($configured);
+	$path .= " $disabled" if ($disabled);
+	$path .= " class='is-invalid' aria-invalid='true'" if (&UI::Validate::invalid("PATH") && $submitted);
+	$path .= " />";
 
-	# Return the hash of known mountpoints.
-	return %mounts;
-}
-
-sub get_swaps () {
-	my @swaps;
-
-	# Open and read the swaps file.
-	open(SWAP, "/proc/swaps");
-
-	# Loop though the file content.
-	while(<SWAP>) {
-		# Skip lines which does not belong to a device.
-		next unless ($_ =~ "^/dev");
-
-		# Split the line and assign nice variables.
-		my ($dev, $type, $size, $used, $prio) = split(/ /, $_);
-
-		# Cut the device line into pieces.
-		my @tmp = split("/", $dev);
-
-		my $device = @tmp[-1];
-
-		# Add the found swap to the array of swaps.
-		push(@swaps, $device);
-	}
-
-	# Close file handle.
-	close(SWAP);
-
-	# Sort the array.
-	@swaps = sort(@swaps);
-
-	# Return the array.
-	return @swaps;
-}
-
-#
-## Function with returns the mounted devices and the used filesystems as a hash.
-## Example: "sda1" -> "ext4"
-#
-sub get_mountedfs () {
-	my %mountedfs;
-
-	# Open and read the current mounts from the kernel
-	# file system.
-	open(MOUNT, "/proc/mounts");
-
-	# Loop through the known mounts.
-	while(<MOUNT>) {
-		# Skip mounts which does not belong to a device.
-		next unless ($_ =~ "^/dev");
-
-		# Split line and assign nice variables.
-		my ($dev, $mpoint, $fs, $options, $a, $b) = split(/ /, $_);
-
-		# Cut the device line into pieces.
-		my @tmp = split("/", $dev);
-
-		# Assign the plain device name to a variable
-		# It is the last element of the temporary array.
-		my $device = $tmp[-1];
-
-		# Convert the filesystem into lower case format.
-		$fs = lc($fs);
-
-		# Add the mounted file system.
-		$mountedfs{$device} = $fs;
-	}
-
-	# Close file handle.
-	close(MOUNT);
-
-	# Return the hash with the mounted filesystems.
-	return %mountedfs;
-}
-
-#
-## Function which returns all known UUID's as a hash.
-## Example: "sda1" -> "1234-5678-abcd"
-#
-sub get_uuids () {
-	my %uuids;
-
-	# Directory where the uuid mappings can be found.
-	my $uuid_dir = "/dev/disk/by-uuid";
-
-	# Open uuid directory and read-in the current known uuids.
-	opendir(UUIDS, "$uuid_dir");
-
-	# Loop through the uuids.
-	foreach my $uuid (readdir(UUIDS)) {
-		# Skip . and ..
-		next if($uuid eq "." or $uuid eq "..");
-
-		# Skip everything which is not a symbolic link.
-		next unless(-l "$uuid_dir/$uuid");
-
-		# Resolve the target of the symbolic link.
-		my $target = readlink("$uuid_dir/$uuid");
-
-		# Split the link target into pieces.
-		my @tmp = split("/", $target);
-
-		# Assign the last element of the array to the dev variable.
-		my $dev = "$tmp[-1]";
-
-		# Add the device and uuid to the hash of uuids.
-		$uuids{$dev} = $uuid;
-	}
-
-	# Close directory handle.
-	closedir(UUIDS);
-
-	# Return the hash of uuids.
-	return %uuids;
-}
-
-#
-## Returns the device name of a given uuid.
-#
-sub device_by_uuid ($) {
-	my ($uuid) = @_;
-
-	# Reverse the main uuids hash.
-	my %uuids = reverse %uuids;
-
-	# Lookup and return the device name.
-	return $uuids{$uuid};
+	$table->add_row([
+		$partition_string,
+		_('Size') . " $size",
+		$fs,
+		$path,
+		$action,
+	]);
 }
 
 #
@@ -784,11 +400,13 @@ sub device_by_uuid ($) {
 sub is_mounted ($) {
 	my ($mpoint) = @_;
 
-	my %mountpoints = reverse %mountpoints;
+	return unless(defined($mpoint) && length($mpoint));
 
-	# Return "True" if the requested mountpoint is known and
-	# therefore mounted.
-	return 1 if($mountpoints{$mpoint});
+	foreach my $device (keys %volumes) {
+		# Return "True" if the requested mountpoint is known and
+		# therefore mounted.
+		return 1 if(($volumes{$device}{'mpoint'} // "") eq $mpoint);
+	}
 }
 
 #
@@ -802,6 +420,13 @@ sub is_valid_dir ($) {
 	return if($mpoint eq "/mnt");
 	return if($mpoint eq "/media");
 
+	# The mount point must be an absolute path and must not contain
+	# any characters which would break the configuration file.
+	return unless($mpoint =~ m/^\/[^;\r\n]+\z/);
+
+	# Do not allow to leave the allowed directories.
+	return if($mpoint =~ m/(^|\/)\.\.?(\/|\z)/);
+
 	# Split the given mountpoint into pieces and store them
 	# in a temporay array.
 	my @tmp = split("/", $mpoint);
@@ -813,16 +438,7 @@ sub is_valid_dir ($) {
 	my $root_path = "/" . @tmp[1];
 
 	# Check if the root path is valid.
-	return 1 if(grep /$root_path/, @valid_mount_dirs);
-}
-
-#
-# Returns "True" if a device is used as swap.
-#
-sub is_swap ($) {
-	my ($device) = @_;
-
-	return 1 if(grep /$device/, @swaps);
+	return 1 if(grep { $_ eq $root_path } @valid_mount_dirs);
 }
 
 #
@@ -838,20 +454,18 @@ sub is_configured ($) {
 }
 
 #
-## Retruns the device name of the grouped device,if a given device is a group member.
+## Returns the name of the grouped device (RAID), if a given device is a member of it.
 #
 sub is_grouped_member ($) {
 	my ($device) = @_;
 
-	# Loop through the hash of found grouped devices.
-	foreach my $grouped_device(keys %grouped_devices) {
-		# The found members are stored as arrays.
-		my @members = @{ $grouped_devices{$grouped_device} };
+	# Loop through the volumes which have members.
+	foreach my $dev (keys %volumes) {
+		next unless ($volumes{$dev}{'mdraid_members'});
 
-		# Loop through array of members and check if the given
-		# device is part of it.
-		foreach my $member (@members) {
-			return $grouped_device if ($member eq $device);
+		# Check if the given device is part of the members.
+		foreach my $member (@{ $volumes{$dev}{'mdraid_members'} }) {
+			return $dev if ($member eq $device);
 		}
 	}
 }

@@ -24,7 +24,7 @@
 
 include Config
 
-VER        = 2026.9.28
+VER        = 2026.11.30
 
 THISAPP    = ntfs-3g-$(VER)
 DL_FILE    = ntfs-3g_ntfsprogs-$(VER).tgz
@@ -40,7 +40,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = 9afdaa18d8748cadcc9426e98350c3b56b7fbd682f643b8f8ca991207182b8ffb4dc508e52b3f5d3d8da14fc28e521f7f73f3fcbc84c409edbd27e2c9be28ac7
+$(DL_FILE)_BLAKE2 = e73b029b99f8f95f2355c5054a8abb7214910fa9b46526120da19e8de726a4635f15b93699f720666573e731ad34a8a0e38b719a8419f80e560482212d99ea54
 
 install : $(TARGET)
 

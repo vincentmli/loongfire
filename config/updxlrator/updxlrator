@@ -15,7 +15,9 @@
 #
 
 use strict;
-use HTTP::Date;
+use Digest::MD5 ();
+
+require '/var/ipfire/updatexlrator/updxlrator-lib.pl';
 
 $|=1;
 
@@ -23,7 +25,6 @@ my $swroot="/var/ipfire";
 my $updcachedir="/var/updatecache";
 my $apphome="/var/ipfire/updatexlrator";
 my $logfile="/var/log/updatexlrator/cache.log";
-my $wget="/usr/bin/wget";
 my $debug=(-e "$apphome/debug");
 my $http_port='81';
 my %netsettings=();
@@ -32,7 +33,7 @@ my %xlratorsettings=();
 my $logging=0;
 my $passive_mode=0;
 my $maxusage=0;
-my $nice='';
+my @nice=();
 my @tmp=();
 my $request='';
 my $xlrator_url=0;
@@ -43,20 +44,20 @@ my $method='';
 my $unique = 0;
 my $mirror = 1;
 
-readhash("${swroot}/ethernet/settings", \%netsettings);
+if (-e "${swroot}/ethernet/settings") { &General::readhash("${swroot}/ethernet/settings", \%netsettings); }
 
 if (-e "$swroot/updatexlrator/settings")
 {
-	&readhash("$swroot/updatexlrator/settings", \%xlratorsettings);
+	&General::readhash("$swroot/updatexlrator/settings", \%xlratorsettings);
 	if ($xlratorsettings{'ENABLE_LOG'} eq 'on') { $logging=1; };
 	if ($xlratorsettings{'PASSIVE_MODE'} eq 'on') { $passive_mode=1; };
 	$maxusage=$xlratorsettings{'MAX_DISK_USAGE'};
-	if ($xlratorsettings{'LOW_DOWNLOAD_PRIORITY'} eq 'on') { $nice='/bin/nice --adjustment=15 '; };
+	if ($xlratorsettings{'LOW_DOWNLOAD_PRIORITY'} eq 'on') { @nice=('/bin/nice', '--adjustment=15'); };
 }
 if (!$maxusage) { $maxusage=75; };
 
 # dotzball: check for dead downloads
-system("$apphome/bin/checkdeaddl &");
+&General::system_background("$apphome/bin/checkdeaddl");
 
 while (<>) {
 
@@ -80,8 +81,8 @@ while (<>) {
 	# -----------------------------------------------------------
 
 	if (
-	    (($source_url =~ m@^http://[^/]*\.microsoft\.com/.*\.(exe|psf|msi|msp|msu|cab)$@i) ||
-	     ($source_url =~ m@^http://[^/]*\.windowsupdate\.com/.*\.(exe|psf|msi|msp|msu|cab)$@i))
+	    (($source_url =~ m@^http://[^/]*\.microsoft\.com/.*\.(exe|psf|msi|msp|msu|cab|esd|appx|appxbundle|msix|msixbundle)$@i) ||
+	     ($source_url =~ m@^http://[^/]*\.windowsupdate\.com/.*\.(exe|psf|msi|msp|msu|cab|esd|appx|appxbundle|msix|msixbundle)$@i))
 	&&   ($source_url !~ m@^http://[^/]*\.microsoft\.com/.*(/autoupd|selfupdate/).*\.cab@i)
 	&&   ($source_url !~ m@\&@)
 	   )
@@ -110,7 +111,7 @@ while (<>) {
 	# -----------------------------------------------------------
 
 	if (
-		($source_url =~ m@^[h|f]t?tp://[^?]+\.(pkg\.tar\.xz|deb|rpm)$@i) ||
+		($source_url =~ m@^[h|f]t?tp://[^?]+\.(pkg\.tar\.(xz|zst)|deb|udeb|rpm|apk)$@i) ||
 		($source_url =~ m@^[h|f]t?tp://[^?]+/distfiles/[^?]+\.(tar\.gz|tar\.bz2|tar\.xz|tgz|zip|patch\.bz2|gz|docx|patch|pdf|exe)$@i)
 	)
 	{
@@ -154,28 +155,10 @@ while (<>) {
 	}
 
 	# -----------------------------------------------------------
-	#  Section: Avast Downloads
-	# -----------------------------------------------------------
-
-	if ($source_url =~ m@^http://(ion|download)[\d]+\.avast\.com/.*\.(exe|vpu|vpx)$@i)
-	{
-		$xlrator_url = &check_cache($source_url,$hostaddr,$username,"Avast",$mirror);
-	}
-
-        # -----------------------------------------------------------
-        #  Section: Mozilla Downloads
-        # -----------------------------------------------------------
-
-	if ($source_url=~ m@^http://.*\.mozilla\.net/.*\.((complete|partial)\.mar|exe)$@i)
-	{ 
-		$xlrator_url = &check_cache($source_url,$hostaddr,$username,"Mozilla",$unique);
-	}
-
-	# -----------------------------------------------------------
 	#  Section: Mcafee
 	# -----------------------------------------------------------
 	
-	if ($source_url =~ m@^http://update\.nai\.com/.*\.(mcs|z|gem|dat|zip)$@i)
+	if ($source_url =~ m@^http://(update|download)\.nai\.com/.*\.(mcs|z|gem|dat|zip)$@i)
 	{
 		$xlrator_url = &check_cache($source_url,$hostaddr,$username,"mcafee",$mirror);
 	}
@@ -197,11 +180,6 @@ while (<>) {
 	# Section: AVG Downloads
 	# -----------------------------------------------------------
 
-#	if ($source_url =~ m@^http://[^/]*\.(grisoft|avg)\.com/.*\.(bin)$@i)
-#	{
-#		$xlrator_url = &check_cache($source_url,$hostaddr,$username,"AVG",$mirror);
-#	}
-
 # ----------- ADD NEW SOURCES BEFORE THIS LINE !!! ------------------
 	}
 
@@ -214,43 +192,11 @@ while (<>) {
 
 # -------------------------------------------------------------------
 
-sub readhash
-{
-	my $filename = $_[0];
-	my $hash = $_[1];
-	my ($var, $val);
-
-	if (-e $filename)
-	{
-		open(FILE, $filename) or die "Unable to read file $filename";
-		while (<FILE>)
-		{
-			chop;
-			($var, $val) = split /=/, $_, 2;
-			if ($var)
-			{
-				$val =~ s/^\'//g;
-				$val =~ s/\'$//g;
-
-				# Untaint variables read from hash
-				$var =~ /([A-Za-z0-9_-]*)/; $var = $1;
-				$val =~ /([\w\W]*)/; $val = $1;
-				$hash->{$var} = $val;
-			}
-		}
-		close FILE;
-	}
-}
-
-# -------------------------------------------------------------------
-
 sub writelog
 {
 	if ($logging)
 	{
-		open(LOGFILE,">>$logfile");
-		print LOGFILE time." $_[0] $_[1] $_[2] $_[3] $_[4]\n";
-		close(LOGFILE);
+		&General::append_file($logfile, time." $_[0] $_[1] $_[2] $_[3] $_[4]\n");
 	}
 }
 
@@ -258,66 +204,7 @@ sub writelog
 
 sub debuglog
 {
-	if ($debug)
-	{
-		open(LOGFILE,">>/var/log/updatexlrator/debug.log");
-		my @now = localtime(time);
-		printf LOGFILE "%04d-%02d-%02d %02d:%02d:%02d [%d] [%s] %s\n",$now[5]+1900,$now[4]+1,$now[3],$now[2],$now[1],$now[0],$$,"updxlrator",$_[0];
-		close(LOGFILE);
-	}
-}
-
-# -------------------------------------------------------------------
-
-sub setcachestatus
-{
-	open (FILE,">>$_[0]");
-	print FILE "$_[1]\n";
-	close FILE;
-}
-
-# -------------------------------------------------------------------
-
-sub diskfree 
-{ 
-	open(DF,"/bin/df --block-size=1 $_[0]|");
-	my @dfdata = <DF>;
-	close DF;
-	shift(@dfdata);
-	chomp(@dfdata);
-	my $dfstr = join(' ',@dfdata);
-	my ($device,$size,$used,$free,$percent,$mount) = split(' ',$dfstr);
-	if ($free =~ m/^(\d+)$/)
-	{
-        	return $free;
-	}
-}
-
-# -------------------------------------------------------------------
-
-sub diskusage
-{
-	open(DF,"/bin/df $_[0]|");
-	my @dfdata = <DF>;
-	close DF;
-	shift(@dfdata);
-	chomp(@dfdata);
-	my $dfstr = join(' ',@dfdata);
-	my ($device,$size,$used,$free,$percent,$mount) = split(' ',$dfstr);
-	if ($percent =~ m/^(\d+)%$/)
-	{
-        	$percent =~ s/%$//;
-	        return $percent;
-	}
-}
-
-# -------------------------------------------------------------------
-
-sub getmtime
-{
-	my ($dev,$ino,$mode,$nlink,$uid,$gid,$rdev,$size,$atime,$mtime,$ctime,$blksize,$blocks) = stat($_[0]);
-
-	return $mtime;
+	&UPDXLT::writelog("/var/log/updatexlrator/debug.log", "[updxlrator] $_[0]") if ($debug);
 }
 
 # -------------------------------------------------------------------
@@ -329,11 +216,6 @@ sub check_cache
 	my $cacheurl='';
 	my $vendorid='';
 	my $uuid='';
-	my @http_header=();
-	my $remote_size=0;
-	my $remote_mtime=0;
-	my $login='';
-	my $useragent="Mozilla/4.0 (compatible; MSIE 6.0; Windows NT 5.1)";
 
 	my $sourceurl=$_[0];
 	my $cfmirror=$_[4];
@@ -344,11 +226,17 @@ sub check_cache
 	$updfile = substr($sourceurl,rindex($sourceurl,"/")+1);
 	$updfile =~ s@\%20@ @ig;
 
+	# Don't process any file names that cannot be used as a path component
+	if (($updfile eq '') || ($updfile eq '.') || ($updfile eq '..') || ($updfile =~ m/^-/))
+	{
+		return '';
+	}
+
 	if ($cfmirror)
 	{
-		$uuid = `echo $updfile | md5sum`;
+		$uuid = Digest::MD5::md5_hex("$updfile\n");
 	} else {
-		$uuid = `echo $sourceurl | md5sum`;
+		$uuid = Digest::MD5::md5_hex("$sourceurl\n");
 	}
 
 	$uuid =~ s/[^0-9a-f]//g;
@@ -361,37 +249,24 @@ sub check_cache
 	&debuglog("Vendor ID is $vendorid");
 	&debuglog("UUID is $uuid");
 
-	if (($proxysettings{'UPSTREAM_PROXY'}) && ($proxysettings{'UPSTREAM_USER'}))
-	{
-		$login = "--proxy-user=\"$proxysettings{'UPSTREAM_USER'}\"";
-		if ($proxysettings{'UPSTREAM_PASSWORD'})
-		{
-			$login .= " --proxy-password=\"$proxysettings{'UPSTREAM_PASSWORD'}\"";
-		}
-	}
+	my @login = &UPDXLT::proxy_login(\%proxysettings);
 
 	if ($proxysettings{'UPSTREAM_PROXY'}) { &debuglog("Using upstream proxy $proxysettings{'UPSTREAM_PROXY'}"); }
 
-	$ENV{'http_proxy'} = $proxysettings{'UPSTREAM_PROXY'};
-	@http_header = `$wget $login --user-agent="$useragent" --spider -S $sourceurl 2>&1`;
-	$ENV{'http_proxy'} = '';
+	my %remote = &UPDXLT::get_remote_info($sourceurl, $proxysettings{'UPSTREAM_PROXY'}, @login);
 
-	foreach (@http_header) 
-	{
-		chomp;
-		if (/^\s*Content-Length:\s/) { $remote_size = $_; $remote_size =~ s/[^0-9]//g; }
-		if (/^\s*Last-Modified:\s/) { $remote_mtime = $_; $remote_mtime =~ s/^\s*Last-Modified:\s//; $remote_mtime = HTTP::Date::str2time($remote_mtime) }
-	}
+	my $remote_size  = $remote{'size'};
+	my $remote_mtime = $remote{'mtime'};
 
 	if (
 		(-e "$updcachedir/$vendorid/$uuid/$updfile") && 
 		($remote_size == (-s "$updcachedir/$vendorid/$uuid/$updfile")) &&
-		($remote_mtime == &getmtime("$updcachedir/$vendorid/$uuid/$updfile"))
+		($remote_mtime == (stat("$updcachedir/$vendorid/$uuid/$updfile"))[9])
 	   )
 	{
 		&debuglog("File exists in cache and is up to date");
 		&debuglog("Retrieving file from cache ($updsource) for $hostaddr");
-		&setcachestatus("$updcachedir/$vendorid/$uuid/access.log",time);
+		&General::append_file("$updcachedir/$vendorid/$uuid/access.log", time . "\n");
 		$cacheurl="http://$netsettings{'GREEN_ADDRESS'}:$http_port/updatecache/$vendorid/$uuid/$updfile";
 	}
 	elsif (
@@ -410,19 +285,20 @@ sub check_cache
 		if (-e "$updcachedir/$vendorid/$uuid/$updfile")
 		{
 			&debuglog("Local filesize: " . (-s "$updcachedir/$vendorid/$uuid/$updfile"));
-			&debuglog("Local timestamp: " . &getmtime("$updcachedir/$vendorid/$uuid/$updfile"));
+			&debuglog("Local timestamp: " . (stat("$updcachedir/$vendorid/$uuid/$updfile"))[9]);
 		} else { &debuglog("File not found in cache"); }
 		$updsource="DLSOURCE";
 		&debuglog("Remote filesize: $remote_size");
 		&debuglog("Remote timestamp: $remote_mtime");
-		&debuglog("Free disk space: " . &diskfree($updcachedir));
-		&debuglog("Disk usage: " . &diskusage($updcachedir) . "% (max. $maxusage%)");
+		&debuglog("Free disk space: " . &UPDXLT::diskfree($updcachedir));
+		&debuglog("Disk usage: " . &UPDXLT::diskusage($updcachedir) . "% (max. $maxusage%)");
 		if (-e "$updcachedir/download/$vendorid/$updfile") { &debuglog("File download/$vendorid/$updfile exists"); }
 		&debuglog("Retrieving file from source ($updsource) for $hostaddr");
-		if ((!$passive_mode) && (&diskusage($updcachedir) <= $maxusage) && ($remote_size <= &diskfree($updcachedir)) && (!-e "$updcachedir/download/$vendorid/$updfile"))
+		if ((!$passive_mode) && (&UPDXLT::diskusage($updcachedir) <= $maxusage) && ($remote_size <= &UPDXLT::diskfree($updcachedir)) && (!-e "$updcachedir/download/$vendorid/$updfile"))
 		{
-			&debuglog("Running command $nice$apphome/bin/download $vendorid $sourceurl $cfmirror &");
-			system("$nice$apphome/bin/download $vendorid $sourceurl $cfmirror &");
+			my @command = (@nice, "$apphome/bin/download", $vendorid, $sourceurl, $cfmirror);
+			&debuglog("Running command @command");
+			&General::system_background(@command);
 		}
 		$cacheurl=$sourceurl;
 	}

@@ -33,6 +33,9 @@ install() {
     inst_multiple parted mkswap mke2fs mkfs.xfs mkfs.vfat mkfs.btrfs
     instmods ext4 iso9660 vfat xfs btrfs
 
+    # (VMware) SCSI drivers
+    instmods mptbase mptscsih mptspi mptsas vmw_pvscsi BusLogic
+
     # Extraction
     inst_multiple tar gzip zstd
 

@@ -24,7 +24,7 @@
 
 include Config
 
-VER        = 8.23.0
+VER        = 8.24.0
 
 THISAPP    = curl-$(VER)
 DL_FILE    = $(THISAPP).tar.xz
@@ -40,7 +40,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = ecfabdf0327114aff21430e2f4de788fd8fdc36db606ac70b45241225babac374c2f0334430f31dbc366f2d3a0c7e405b30d973da9b11ae84e6a0da396a4cf87
+$(DL_FILE)_BLAKE2 = 54b643bf9319ddcd74c95c45beeab4a3cf10fd69f1fac8b3131826ca1096b50da91c349c0180568d3dd3e32d8fbc2056556216f1ddce2d10ae4fa4467155c20c
 
 install : $(TARGET)
 

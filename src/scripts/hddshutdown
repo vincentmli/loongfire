@@ -22,8 +22,12 @@
 # IPFire HDD Shutdown state reader
 #
 
+require '/var/ipfire/general-functions.pl';
+require '/var/ipfire/disk-functions.pl';
+
 # Also devices that cannot shutdown must be here for mediagraphs.
-my @devices = `ls -1 /sys/block | grep -E '^sd|^xvd|^vd|^md' | sort | uniq`;
+# NVMe and MMC devices are skipped on purpose.
+my @devices = grep { /^(sd|xvd|vd|md)/ } &Disk::scan();
 my $diskstats = "";
 my $newdiskstats = "";
 my $debug = 1;
@@ -34,30 +38,41 @@ if ($debug){print "### Searching for available Disks ###\n";}
 foreach (@devices){
     chomp $_;
     my @array = split(/\//,$_);
-    $diskstats = `cat /var/run/hddstats-$array[$#array] 2>/dev/null`;
+    $diskstats = &General::read_file("/var/run/hddstats-$array[$#array]") // "";
     chomp $diskstats;
-    $newdiskstats = `iostat -d -t $_ | tail -3 | head -1 | awk '{ print \$6","\$7}'`;
-    chomp $newdiskstats;
-    $status = `hdparm -C /dev/$_ | tail -1 | cut -d: -f2`;
+
+    # Read the number of read and written blocks from the third last line
+    my @iostat = &General::system_output({ stderr => 0 }, "iostat", "-d", "-t", $_);
+    $newdiskstats = "";
+    if (@iostat) {
+	my @fields = split(" ", $iostat[@iostat > 3 ? -3 : 0]);
+	$newdiskstats = ($fields[5] // "") . "," . ($fields[6] // "");
+    }
+
+    # Read the power status from the last line
+    my @hdparm = &General::system_output({ stderr => 0 }, "hdparm", "-C", "/dev/$_");
+    $status = $hdparm[-1] // "";
     chomp $status;
+    my @fields = split(/:/, $status, -1);
+    $status = $fields[1] if (@fields > 1);
 
     if ($debug){print "Device ".$_." IDE Power status:".$status."\n";}
     if (-e "/var/run/hddshutdown-$array[$#array]" && $status !~/standby/)
     {
 	if ($debug){print "Remove wrong standby marking\n";}
-	if ( -e "/var/run/hddshutdown-$array[$#array]" ) { system("unlink /var/run/hddshutdown-$array[$#array]"); }
+	if ( -e "/var/run/hddshutdown-$array[$#array]" ) { unlink("/var/run/hddshutdown-$array[$#array]"); }
     }
 
     if ($debug){print "Device ".$_." has ".$newdiskstats." write and read Requests, was ".$diskstats." at last run.\n";}
     if ($diskstats eq $newdiskstats && (! -e "/var/run/hddshutdown-$array[$#array]") )
     {
 	if ($debug){print "Setting Device ".$_." to standby ... ";}
-	$status = `hdparm -y /dev/$_ 2>&1`;
+	$status = join("", &General::system_output("hdparm", "-y", "/dev/$_"));
 	chomp $status;
 	if ($status !~/Invalid/)
 	{
     	    if ($debug){print "OK\n";}
-	    system("touch /var/run/hddshutdown-$array[$#array]");
+	    &General::touch("/var/run/hddshutdown-$array[$#array]");
 	}
 	else
 	{
@@ -67,9 +82,9 @@ foreach (@devices){
     if ($diskstats ne $newdiskstats)
     {
 	if ($debug){print "Device ".$_." is active.\n";}
-	if ( -e "/var/run/hddshutdown-$array[$#array]" ) { system("unlink /var/run/hddshutdown-$array[$#array]"); }
+	if ( -e "/var/run/hddshutdown-$array[$#array]" ) { unlink("/var/run/hddshutdown-$array[$#array]"); }
     }
-    system("echo $newdiskstats > /var/run/hddstats-$array[$#array]");
+    &General::write_file("/var/run/hddstats-$array[$#array]", "$newdiskstats\n");
 }
 
 # end

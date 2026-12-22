@@ -41,7 +41,7 @@
 				'caption' => _('Blue Access'),
 				'uri' => '/cgi-bin/wireless.cgi',
 				'title' => _('Blue Access'),
-				'enabled' => 1,
+				'enabled' => (&Network::is_zone_available("blue") ? 1 : 0),
 				 };			 
     $subfirewall->{'90.iptables'} = {
 				'caption' => _('iptables'),

@@ -1069,6 +1069,7 @@ usr/share/vim
 #usr/share/vim/vim92/indent/sqlanywhere.vim
 #usr/share/vim/vim92/indent/sshconfig.vim
 #usr/share/vim/vim92/indent/stylus.vim
+#usr/share/vim/vim92/indent/swift.vim
 #usr/share/vim/vim92/indent/systemverilog.vim
 #usr/share/vim/vim92/indent/tcl.vim
 #usr/share/vim/vim92/indent/tcsh.vim

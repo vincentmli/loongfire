@@ -11,6 +11,7 @@
 #include <unistd.h>
 #include <sys/types.h>
 #include <fcntl.h>
+#include <glob.h>
 #include "setuid.h"
 
 int main(int argc, char *argv[]) {
@@ -24,19 +25,22 @@ int main(int argc, char *argv[]) {
 	}
 
 	if (strcmp(argv[1], "start") == 0) {
-		safe_system("/etc/rc.d/init.d/clamav start");
+		run_initscript("clamav", "start", 0);
 	} else if (strcmp(argv[1], "stop") == 0) {
-		safe_system("/etc/rc.d/init.d/clamav stop");
+		run_initscript("clamav", "stop", 0);
 	} else if (strcmp(argv[1], "restart") == 0) {
-		safe_system("/etc/rc.d/init.d/clamav restart");
+		run_initscript("clamav", "restart", 0);
 	} else if (strcmp(argv[1], "enable") == 0) {
-		safe_system("ln -fs ../init.d/clamav /etc/rc.d/rc3.d/S33clamav >/dev/null 2>&1");
-		safe_system("ln -fs ../init.d/clamav /etc/rc.d/rc0.d/K67clamav >/dev/null 2>&1");
-		safe_system("ln -fs ../init.d/clamav /etc/rc.d/rc6.d/K67clamav >/dev/null 2>&1");
-		safe_system("/etc/rc.d/init.d/clamav start");
+		unlink("/etc/rc.d/rc3.d/S33clamav");
+		symlink("../init.d/clamav", "/etc/rc.d/rc3.d/S33clamav");
+		unlink("/etc/rc.d/rc0.d/K67clamav");
+		symlink("../init.d/clamav", "/etc/rc.d/rc0.d/K67clamav");
+		unlink("/etc/rc.d/rc6.d/K67clamav");
+		symlink("../init.d/clamav", "/etc/rc.d/rc6.d/K67clamav");
+		run_initscript("clamav", "start", 0);
 	} else if (strcmp(argv[1], "disable") == 0) {
-		safe_system("/etc/rc.d/init.d/clamav stop");
-		safe_system("rm -f /etc/rc.d/rc*.d/*clamav >/dev/null 2>&1");
+		run_initscript("clamav", "stop", 0);
+		unlink_glob("/etc/rc.d/rc*.d/*clamav");
 	} else {
 		fprintf(stderr, "\nBad argument given.\n\nclamavctrl (start|stop|restart)\n\n");
 		exit(1);

@@ -19,6 +19,17 @@ usr/bin/qemu-x86_64
 usr/include/qemu-plugin.h
 usr/libexec/qemu-bridge-helper
 #usr/share/applications/qemu.desktop
+usr/share/glib-2.0/codegen/__pycache__
+usr/share/glib-2.0/codegen/__pycache__/__init__.cpython-314.pyc
+usr/share/glib-2.0/codegen/__pycache__/codegen.cpython-314.pyc
+usr/share/glib-2.0/codegen/__pycache__/codegen_docbook.cpython-314.pyc
+usr/share/glib-2.0/codegen/__pycache__/codegen_main.cpython-314.pyc
+usr/share/glib-2.0/codegen/__pycache__/codegen_md.cpython-314.pyc
+usr/share/glib-2.0/codegen/__pycache__/codegen_rst.cpython-314.pyc
+usr/share/glib-2.0/codegen/__pycache__/config.cpython-314.pyc
+usr/share/glib-2.0/codegen/__pycache__/dbustypes.cpython-314.pyc
+usr/share/glib-2.0/codegen/__pycache__/parser.cpython-314.pyc
+usr/share/glib-2.0/codegen/__pycache__/utils.cpython-314.pyc
 #usr/share/icons/hicolor/128x128
 #usr/share/icons/hicolor/128x128/apps
 #usr/share/icons/hicolor/128x128/apps/qemu.png

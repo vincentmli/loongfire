@@ -1,0 +1,435 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR The IPFire Project (www.ipfire.org)
+# This file is distributed under the same license as the setup package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: setup\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-11-23 17:28+0000\n"
+"PO-Revision-Date: 2026-12-14 11:15+0000\n"
+"Last-Translator: Pavel Borecki <pavel@borecki.cz>\n"
+"Language-Team: Czech <https://translate.ipfire.org/projects/ipfire-2/setup/"
+"cs/>\n"
+"Language: cs\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;\n"
+"X-Generator: Weblate 2026.12\n"
+
+msgid "Start address:"
+msgstr "Počáteční adresa:"
+
+msgid "End address:"
+msgstr "Koncová adresa:"
+
+msgid "Primary DNS:"
+msgstr "Hlavní DNS:"
+
+msgid "Secondary DNS:"
+msgstr "Záložní DNS:"
+
+msgid "Default lease (mins):"
+msgstr "Výchozí zápůjční doba (minut):"
+
+msgid "Max lease (mins):"
+msgstr "Zápůjčky na nejdéle (minut):"
+
+msgid "Domain name suffix:"
+msgstr "Přípona doménového názvu:"
+
+msgid "Unable to open settings file"
+msgstr "Nebylo možné otevřít soubor s nastaveními"
+
+msgid "DHCP server configuration"
+msgstr "Nastavení DHCP serveru"
+
+msgid "Configure the DHCP server by entering the settings information."
+msgstr "Nastavte DHCP server zadáním příslušných údajů."
+
+msgid "Enabled"
+msgstr "Povoleno"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "Cancel"
+msgstr "Zrušit"
+
+msgid ""
+"The following fields are invalid:\n"
+"\n"
+msgstr ""
+"Údaje v následujících kolonkách nejsou platné:\n"
+"\n"
+
+msgid "Start address"
+msgstr "Počáteční adresa"
+
+msgid "End address"
+msgstr "Koncová adresa"
+
+msgid "Primary DNS"
+msgstr "Hlavní DNS"
+
+msgid "Secondary DNS"
+msgstr "Záložní DNS"
+
+msgid "Default lease time"
+msgstr "Výchozí doba zápůjčky"
+
+msgid "Max. lease time"
+msgstr "Zápůjčky na nejdéle"
+
+msgid "Domain name"
+msgstr "Doménový název"
+
+msgid "Enter Domain name"
+msgstr "Zadejte doménový název"
+
+msgid "Domain name cannot be empty."
+msgstr "Doménový název je třeba vyplnit."
+
+msgid "Domain name cannot contain spaces."
+msgstr "Doménový název nemůže obsahovat mezery."
+
+msgid "Domain name may only contain letters, numbers, hyphens and periods."
+msgstr ""
+"Doménový název může obsahovat pouze písmena, číslice, spojovníky a tečky."
+
+msgid "Hostname"
+msgstr "Název hostitele"
+
+msgid "Enter the machine's hostname."
+msgstr "Zadejte název hostitele pro stroj."
+
+msgid "Hostname cannot be empty."
+msgstr "Název hostitele je třeba vyplnit."
+
+msgid "Hostname cannot contain spaces."
+msgstr "Název hostitele nemůže obsahovat mezery."
+
+msgid "Hostname may only contain letters, numbers and hyphens."
+msgstr "Název hostitele může obsahovat pouze písmena, číslice a spojovníky."
+
+msgid "Keyboard mapping"
+msgstr "Mapování klávesnice"
+
+msgid "Choose the type of keyboard you are using from the list below."
+msgstr "Z níže uvedeného seznamu zvolte typ klávesnice, který používáte."
+
+msgid "Timezone"
+msgstr "Časové pásmo"
+
+msgid "Networking"
+msgstr "Síť"
+
+msgid "'root' password"
+msgstr "Heslo pro účet „root“"
+
+msgid "'admin' password"
+msgstr "Heslo pro účet „admin“"
+
+msgid "              <Tab>/<Alt-Tab> between elements   |  <Space> selects"
+msgstr "              <Tab>/<Alt-Tab> mezi prvky   |  <Space> vybírá"
+
+msgid "Section menu"
+msgstr "Hlavní nabídka"
+
+msgid "Select the item you wish to configure."
+msgstr "Vyberte položku, kterou chcete nastavit."
+
+msgid "Quit"
+msgstr "Ukončit"
+
+msgid "Setup is complete."
+msgstr "Nastavování je dokončeno."
+
+msgid "Warning"
+msgstr "Varování"
+
+msgid ""
+"Initial setup was not entirely complete. You must ensure that Setup is "
+"properly finished by running setup again at the shell."
+msgstr ""
+"Úvodní nastavení nebylo zcela dokončeno. Je třeba zajistit, aby Nastavení "
+"bylo řádně dokončeno opětovným spuštěním setup v shellu."
+
+msgid "Unable to set hostname."
+msgstr "Nebylo možné nastavit název hostitele."
+
+#, c-format
+msgid "Interface - %s"
+msgstr "Rozhraní – %s"
+
+#, c-format
+msgid "Enter the IP address information for the %s interface."
+msgstr "Zadejte údaje o IP adrese pro rozhraní %s."
+
+msgid "Static"
+msgstr "Statické"
+
+msgid "DHCP"
+msgstr "DHCP"
+
+msgid "PPP DIALUP (PPPoE, modem, ATM ...)"
+msgstr "PPP VYTÁČENÉ (PPPoE, modem, ATM …)"
+
+msgid "DHCP Hostname:"
+msgstr "DHCP název hostitele:"
+
+msgid "Force DHCP MTU:"
+msgstr "Vynutit DHCP MTU:"
+
+msgid "Rapid Commit:"
+msgstr "Rychlé potvrzování:"
+
+msgid "IP address:"
+msgstr "IP adresa:"
+
+msgid "Network mask:"
+msgstr "Maska sítě:"
+
+msgid "Gateway:"
+msgstr "Brána:"
+
+msgid "The following fields are invalid:"
+msgstr "Údaje v následujících kolonkách nejsou platné:"
+
+msgid "IP address"
+msgstr "IP adresa"
+
+msgid "Network mask"
+msgstr "Maska sítě"
+
+msgid "Gateway"
+msgstr "Brána"
+
+msgid "DHCP hostname"
+msgstr "DHCP název hostitele"
+
+msgid "Unset"
+msgstr "Zrušit nastavení"
+
+#, c-format
+msgid "Please choose a networkcard for the following interface - %s."
+msgstr "Zvolte síťovou kartu pro následující rozhraní – %s."
+
+msgid "Extended Network Menu"
+msgstr "Rozšířená nabídka sítě"
+
+msgid "Select"
+msgstr "Vybrat"
+
+msgid "Identify"
+msgstr "Identifikovat"
+
+msgid "Device Identification"
+msgstr "Identifikace zařízení"
+
+msgid "The lights on the selected port should flash now for 10 seconds..."
+msgstr ""
+"Kontrolky na vybraném portu by se nyní měly na dobu 10 sekund rozblikat…"
+
+msgid "Identification is not supported by this interface."
+msgstr "Toto rozhraní nepodporuje provádění identifikace."
+
+msgid "There are no unassigned interfaces on your system."
+msgstr "Na tomto systému se nenacházejí žádná nepřiřazená rozhraní."
+
+#, c-format
+msgid "Do you really want to remove the assigned %s interface?"
+msgstr "Opravdu chcete odebrat přiřazené %s rozhraní?"
+
+msgid "Select network driver"
+msgstr "Vyberte ovladač pro síť"
+
+msgid "Set additional module parameters"
+msgstr "Nastavit dodatečné parametry pro modul"
+
+msgid "Loading module..."
+msgstr "Načítání modulu…"
+
+msgid "Unable to load driver module."
+msgstr "Nebylo možné načíst modul ovladače."
+
+msgid "Module name cannot be blank."
+msgstr "Název modulu je třeba vyplnit."
+
+msgid "Stopping network..."
+msgstr "Zastavování sítě…"
+
+msgid "Restarting network..."
+msgstr "Restartování sítě…"
+
+msgid "Error"
+msgstr "Chyba"
+
+msgid "Ignore"
+msgstr "Ignorovat"
+
+msgid "No GREEN interface assigned."
+msgstr "Nepřiřazeno žádné ZELENÉ rozhraní."
+
+msgid "Missing an IP address on GREEN."
+msgstr "Na ZELENÉM chybí IP adresa."
+
+msgid "No RED interface assigned."
+msgstr "Nepřiřazeno žádné ČERVENÉ rozhraní."
+
+msgid "Missing an IP address on RED."
+msgstr "Na ČERVENÉM chybí IP adresa."
+
+msgid "No ORANGE interface assigned."
+msgstr "Nepřiřazeno žádné ORANŽOVÉ rozhraní."
+
+msgid "Missing an IP address on ORANGE."
+msgstr "Na ORANŽOVÉM chybí IP adresa."
+
+msgid "No BLUE interface assigned."
+msgstr "Nepřiřazeno žádné MODRÉ rozhraní."
+
+msgid "Missing an IP address on BLUE."
+msgstr "Na MODRÉM chybí IP adresa."
+
+msgid "Network configuration type"
+msgstr "Typ nastavení sítě"
+
+msgid "Drivers and card assignments"
+msgstr "Ovladače a přiřazení karet"
+
+msgid "Address settings"
+msgstr "Nastavení adresy"
+
+msgid "When configuration is complete, a network restart will be required."
+msgstr "Po dokončení nastavení bude zapotřebí síť restartovat."
+
+#, c-format
+msgid ""
+"Current config: %s\n"
+"\n"
+"%s"
+msgstr ""
+"Stávající nastavení: %s\n"
+"\n"
+"%s"
+
+msgid "Network configuration menu"
+msgstr "Nabídka nastavení sítě"
+
+msgid "Done"
+msgstr "Hotovo"
+
+#, c-format
+msgid ""
+"Select the network configuration for %s. The following configuration types "
+"list those interfaces which have ethernet attached. If you change this "
+"setting, a network restart will be required, and you will have to "
+"reconfigure the network driver assignments."
+msgstr ""
+"Vyberte nastavení sítě pro %s. Následující typy nastavení vypisuje ta "
+"rozhraní, do kterých je připojený ethernet. Pokud toto nastavení změníte, "
+"bude zapotřebí síť restartovat a bude třeba přenastavit přiřazení ovladače "
+"sítě."
+
+#, c-format
+msgid ""
+"Not enough netcards for your choice.\n"
+"\n"
+"Needed: %d - Available: %d\n"
+msgstr ""
+"Nedostatek síťových karet pro vaši volbu.\n"
+"\n"
+"Zapotřebí: %d – k dispozici: %d\n"
+
+msgid ""
+"Configure network drivers, and which interface each card is assigned to. The "
+"current configuration is as follows:\n"
+"\n"
+msgstr ""
+"Nastavte ovladače sítě a to, kterému rozhraní je přiřazena jaká karta. "
+"Stávající nastavení je následující:\n"
+"\n"
+
+msgid "Do you wish to change these settings?"
+msgstr "Přejete si tato nastavení změnit?"
+
+msgid ""
+"Please choose the interface you wish to change.\n"
+"\n"
+msgstr ""
+"Zvolte rozhraní, které si přejete změnit.\n"
+"\n"
+
+msgid "Assigned Cards"
+msgstr "Přiřazené karty"
+
+msgid "Remove"
+msgstr "Odebrat"
+
+#, c-format
+msgid ""
+"If you change this IP address, and you are logged in remotely, your "
+"connection to the %s machine will be broken, and you will have to reconnect "
+"on the new IP. This is a risky operation, and should only be attempted if "
+"you have physical access to the machine, should something go wrong."
+msgstr ""
+"Pokud tuto IP adresu změníte a jste přihlášeni na dálku, vaše spojení se "
+"strojem %s přestane fungovat a bude třeba se připojit znovu, ovšem už na "
+"novou IP. Toto je riskantní operace a mělo by se o ní být pokoušeno pouze "
+"pokud máte ke stroji fyzický přístup pro případ, že se něco pokazí."
+
+msgid "Select the interface you wish to reconfigure."
+msgstr "Vyberte rozhraní které si přejete přenastavit."
+
+msgid ""
+"Enter the 'root' user password. Login as this user for commandline access."
+msgstr ""
+"Zadejte heslo pro uživatele „root“. Jako tento uživatel se přihlašujte pro "
+"přístup k příkazovému řádku."
+
+msgid "Setting password"
+msgstr "Nastavování hesla"
+
+msgid "Setting 'root' password...."
+msgstr "Nastavování heslo pro „root“…"
+
+msgid "Problem setting 'root' password."
+msgstr "Problém při nastavování hesla pro „root“."
+
+#, c-format
+msgid ""
+"Enter %s 'admin' user password. This is the user to use for logging into the "
+"%s web administration pages."
+msgstr ""
+"Zadejte heslo pro uživatele %s „admin“. Toto je uživatel kterého používat "
+"pro přihlašování se do webového rozhraní pro správu %s."
+
+#, c-format
+msgid "Setting %s 'admin' user password..."
+msgstr "Nastavování hesla uživatele %s „admin“…"
+
+#, c-format
+msgid "Problem setting %s 'admin' user password."
+msgstr "Problém při nastavování hesla pro uživatele %s „admin“."
+
+msgid "Password:"
+msgstr "Heslo:"
+
+msgid "Again:"
+msgstr "Zopakování:"
+
+msgid "Password cannot be blank."
+msgstr "Heslo je třeba vyplnit."
+
+msgid "Passwords do not match."
+msgstr "Zadání hesla se neshodují."
+
+msgid "Password cannot contain spaces."
+msgstr "Heslo nemůže obsahovat mezery."
+
+msgid "Choose the timezone you are in from the list below."
+msgstr ""
+"Z níže uvedeného seznamu zvolte časové pásmo, ve kterém se stroj nachází."

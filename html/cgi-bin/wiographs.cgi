@@ -53,20 +53,26 @@ $querry[0] = '' unless defined $querry[0]; # hostid
 $querry[1] = '' unless defined $querry[1]; # period
 $querry[2] = '' unless defined $querry[2]; # hostname
 
-if ($querry[0] =~ "$hostid") {
+# Client IDs are numeric and the period must be one of the known ones
+if ($querry[0] ne '') {
+	unless (&General::is_number($querry[0]) && &General::is_one_of($querry[1], "hour", "day", "week", "month", "year")) {
+		print "Status: 400 Bad Request\n\n";
+		exit 0;
+	}
+
 	print "Content-type: image/png\n\n";
 	binmode(STDOUT);
 	&WIOGraphs::wiograph($querry[0], $querry[2], $querry[1]);
 }
 else {
+	$hostid = '' unless (&General::is_number($hostid));
+
 	&Header::showhttpheaders();
 	&Header::openpage(_('Who Is Online?'), 1, '');
-	&Header::openbigbox('100%', 'left');
 	&Header::openbox('100%', 'left', sprintf(_('Diagram for %s'), $hostname));
-	&WIOGraphs::wiographbox("wiographs.cgi","$hostid","day","$hostname");
-	print"<table width='100%'><tr><td align='left'><a href='/cgi-bin/wio.cgi'><img src='/images/wio/back.png' alt='@{[ _('Back') ]}' title='@{[ _('Back') ]}' /></a></td></tr></table>";
+	&WIOGraphs::wiographbox("wiographs.cgi", &Header::escape($hostid), "day", &Header::escape($hostname));
+	print "<p><a href='/cgi-bin/wio.cgi'>@{[ &Header::icon('back', title => _('Back')) ]}</a></p>";
 	&Header::closebox();
-	&Header::closebigbox();
 	&Header::closepage();
 }
 

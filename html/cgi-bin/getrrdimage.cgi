@@ -33,9 +33,11 @@ require "${General::swroot}/lang.pl";
 require "${General::swroot}/header.pl";
 require "${General::swroot}/graphs.pl";
 
+use UI::Validate;
+
 ### Process GET parameters ###
 # URL format: /?graph=[graph name]&object=[object]&range=[time range]&width=[pixels]&height=[pixels]
-#   &format=[svg|pdf|png]&download=1
+#   &format=[svg|pdf|png]&download=1&title=1
 my $uri = URI->new($ENV{'REQUEST_URI'});
 my %query = $uri->query_form;
 
@@ -58,8 +60,14 @@ if ($download && exists $Graphs::download_sizes{$format}) {
 }
 
 # Check parameters
-unless (($graph =~ /^[\w\-.,; ]+?$/) && ($object !~ /[\x00-\x1f\x7f]/) && ($range ~~ @Graphs::time_ranges)
-		&& (exists $Graphs::formats{$format})) {
+my @rules = (
+	"graph"  => { type => "pattern", pattern => qr/[\w\-.,; ]+/, required => 1 },
+	"object" => { type => "pattern", pattern => qr/[^\x00-\x1f\x7f]*/ },
+	"range"  => { type => "one_of", choices => \@Graphs::time_ranges, required => 1 },
+	"format" => { type => "one_of", choices => [ keys %Graphs::formats ], required => 1 },
+);
+
+if (&UI::Validate::check({ "graph" => $graph, "object" => $object, "range" => $range, "format" => $format }, \@rules)) {
 	_error("URL parameters missing or malformed.");
 	exit;
 }
@@ -87,8 +95,12 @@ if (&Graphs::is_legacy($graph) && ($format ne "svg")) {
 		"width"  => $width,
 		"height" => $height,
 
-		# Downloads have no other context, so they need a title
-		"title"  => $download,
+		# Downloads are not shown next to the text of the page
+		"font_size" => ($download ? undef : $Graphs::FONT_SIZE),
+		"font"      => ($download ? undef : $Graphs::FONT),
+
+		# Downloads and graphs in the overlay have no other context, so they need a title
+		"title"  => ($download || $query{'title'}),
 	);
 
 	# Send the graph
@@ -118,7 +130,7 @@ sub _dimension {
 	my $value = $query{$name} // '';
 	my ($min, $max) = @{ $Graphs::LIMITS{$name} };
 
-	if (($value =~ /\A[0-9]+\z/) && ($value >= $min) && ($value <= $max)) {
+	if (&General::is_number($value, $min, $max)) {
 		return $value;
 	}
 
@@ -131,13 +143,14 @@ sub _start_output {
 	$headers_sent = 1;
 
 	print "Cache-Control: no-cache, no-store\n";
-	print "Content-Type: $Graphs::formats{$format}\n";
 
 	# Save downloads as file
 	if ($download) {
-		print "Content-Disposition: attachment; filename=\"" . _filename() . "\"\n";
+		&Header::download_headers(_filename(), $Graphs::formats{$format});
+		return;
 	}
 
+	print "Content-Type: $Graphs::formats{$format}\n";
 	print "\n"; # End of HTTP headers
 }
 

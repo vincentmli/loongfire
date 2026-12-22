@@ -30,12 +30,11 @@ require '/var/ipfire/general-functions.pl';
 require "${General::swroot}/lang.pl";
 require "${General::swroot}/header.pl";
 
-#workaround to suppress a warning when a variable is used only once
-my @dummy = ( ${Header::colouryellow} );
-undef (@dummy);
+use UI::Form;
+use UI::Table;
+use UI::Validate;
 
 my %cgiparams=();
-my %checked=();
 my $errormessage = '';
 my $filename = "${General::swroot}/wireless/config";
 my $hostsfile = "${General::swroot}/main/hosts";
@@ -51,14 +50,32 @@ $cgiparams{'REMARK'} ='';
 
 &Header::getcgihash(\%cgiparams);
 
+# The rules to check a device (the first error is shown)
+my $device_rules = [
+	# Commas and line breaks would break the configuration file
+	"REMARK"     => { type => "pattern", pattern => qr/[^,\r\n]*/, message => _('Invalid characters in remark.') },
+	"ENABLED"    => { type => "one_of", choices => [ "on", "off" ], required => 1, message => _('Invalid Input') },
+	"SOURCE_IP"  => { type => "ip_address_or_subnet", message => _('Invalid Fixed IP Address') },
+	"SOURCE_MAC" => { type => "mac", message => _('Invalid Fixed MAC Address') },
+];
+
 &General::readhash("${General::swroot}/dhcp/settings", \%dhcpsettings);
 &General::readhash("${General::swroot}/ethernet/settings", \%netsettings);
 
 &Header::showhttpheaders();
 
-open(FILE, $filename) or die 'Unable to open config file.';
-my @current = <FILE>;
-close(FILE);
+-e $filename or die 'Unable to open config file.';
+my @current = &General::read_file($filename, { keep_newlines => 1 });
+
+# Entries are referenced by their line number in the configuration file
+if (($cgiparams{'ACTION'} eq 'add' && $cgiparams{'EDITING'} ne 'no'
+		&& ($cgiparams{'EDITING'} !~ /^[1-9]\d*\z/ || $cgiparams{'EDITING'} > scalar(@current)))
+	|| (($cgiparams{'ACTION'} eq 'edit' || $cgiparams{'ACTION'} eq 'remove' || $cgiparams{'ACTION'} eq 'toggle')
+		&& ($cgiparams{'ID'} !~ /^[1-9]\d*\z/ || $cgiparams{'ID'} > scalar(@current))))
+{
+	$errormessage = _('Invalid Input');
+	$cgiparams{'ACTION'} = '';
+}
 
 if ($cgiparams{'ACTION'} eq 'add')
 {
@@ -70,6 +87,12 @@ if ($cgiparams{'ACTION'} eq 'add')
 
 	$cgiparams{'SOURCE_MAC'} =~ tr/-/:/;
 
+	if (my @errors = &UI::Validate::check(\%cgiparams, $device_rules))
+	{
+		$errormessage = $errors[0];
+		goto ADDERROR;
+	}
+
 	my $key = 0;
 	foreach my $line (@current)
 	{
@@ -79,11 +102,13 @@ if ($cgiparams{'ACTION'} eq 'add')
 		if ($temp[1] ne '' && $cgiparams{'SOURCE_IP'} eq $temp[1] && $cgiparams{'EDITING'} ne $key)
 		{
 			$errormessage = _('Duplicate IP Address Entered');
+			&UI::Validate::mark("SOURCE_IP");
 			goto ADDERROR;
 		}
 		if ($temp[2] ne '' && lc($cgiparams{'SOURCE_MAC'}) eq lc($temp[2]) && $cgiparams{'EDITING'} ne $key)
 		{
 			$errormessage = _('Duplicate MAC Address Entered');
+			&UI::Validate::mark("SOURCE_MAC");
 			goto ADDERROR;
 		}
 	}
@@ -91,21 +116,10 @@ if ($cgiparams{'ACTION'} eq 'add')
 	if ($cgiparams{'SOURCE_IP'} eq '')
 	{
 		$cgiparams{'SOURCE_IP'} = 'NONE';
-	} else {
-		unless((&Network::check_ip_address($cgiparams{'SOURCE_IP'}) || &Network::check_subnet($cgiparams{'SOURCE_IP'})))
-		{
-			$errormessage = _('Invalid Fixed IP Address');
-			goto ADDERROR;
-		}
 	}
 	if ($cgiparams{'SOURCE_MAC'} eq '')
 	{
 		$cgiparams{'SOURCE_MAC'} = 'NONE';
-	} else {
-		unless(&Network::valid_mac($cgiparams{'SOURCE_MAC'}))
-		{
-			$errormessage = _('Invalid Fixed MAC Address');
-		}
 	}
 
 ADDERROR:
@@ -115,22 +129,20 @@ ADDERROR:
 		$cgiparams{'SOURCE_IP'} = '' if $cgiparams{'SOURCE_IP'} eq 'NONE';
 	} else {
 		if ($cgiparams{'EDITING'} eq 'no') {
-			open(FILE,">>$filename") or die 'Unable to open config file.';
-			flock FILE, 2;
-			print FILE "$key,$cgiparams{'SOURCE_IP'},$cgiparams{'SOURCE_MAC'},$cgiparams{'ENABLED'},$cgiparams{'REMARK'}\n";
+			&General::append_file($filename, "$key,$cgiparams{'SOURCE_IP'},$cgiparams{'SOURCE_MAC'},$cgiparams{'ENABLED'},$cgiparams{'REMARK'}\n")
+				or die 'Unable to open config file.';
 		} else {
-			open(FILE,">$filename") or die 'Unable to open config file.';
-			flock FILE, 2;
+			my @lines = ();
 			my $id = 0;
 			foreach my $line (@current)
 			{
 				$id++;
 				if ($cgiparams{'EDITING'} eq $id) {
-					print FILE "$id,$cgiparams{'SOURCE_IP'},$cgiparams{'SOURCE_MAC'},$cgiparams{'ENABLED'},$cgiparams{'REMARK'}\n";
-				} else { print FILE "$line"; }
+					push(@lines, "$id,$cgiparams{'SOURCE_IP'},$cgiparams{'SOURCE_MAC'},$cgiparams{'ENABLED'},$cgiparams{'REMARK'}\n");
+				} else { push(@lines, $line); }
 			}
+			&General::write_file($filename, @lines) or die 'Unable to open config file.';
 		}
-		close(FILE);
 		undef %cgiparams;
 		&General::log(_('Wireless Config Added'));
 		&General::system('/usr/local/bin/wirelessctrl');
@@ -162,119 +174,59 @@ if ($cgiparams{'ACTION'} eq 'edit')
 
 if ($cgiparams{'ACTION'} eq 'remove' || $cgiparams{'ACTION'} eq 'toggle')
 {
+	if ($cgiparams{'ACTION'} eq 'toggle' && !&General::is_one_of($cgiparams{'ENABLE'}, "on", "off"))
+	{
+		$errormessage = _('Invalid Input');
+		goto TOGGLEEXIT;
+	}
+
+	my @lines = ();
 	my $id = 0;
-	open(FILE, ">$filename") or die 'Unable to open config file.';
-	flock FILE, 2;
 	foreach my $line (@current)
 	{
 		$id++;
-		unless ($cgiparams{'ID'} eq $id) { print FILE "$line"; }
+		unless ($cgiparams{'ID'} eq $id) { push(@lines, $line); }
 		elsif ($cgiparams{'ACTION'} eq 'toggle')
 		{
 			chomp($line);
 			my @temp = split(/\,/,$line);
-			print FILE "$temp[0],$temp[1],$temp[2],$cgiparams{'ENABLE'},$temp[4]\n";
+			push(@lines, "$temp[0],$temp[1],$temp[2],$cgiparams{'ENABLE'},$temp[4]\n");
 		}
 	}
-	close(FILE);
+	&General::write_file($filename, @lines) or die 'Unable to open config file.';
 	&General::log(_('Wireless Config Changed'));
 	&General::system('/usr/local/bin/wirelessctrl');
+TOGGLEEXIT:
 }
-
-
-$checked{'ENABLED'}{'off'} = '';
-$checked{'ENABLED'}{'on'} = '';
-$checked{'ENABLED'}{$cgiparams{'ENABLED'}} = "checked='checked'";
 
 
 &Header::openpage(_('Wireless Configuration'), 1, '');
 
-&Header::openbigbox('100%', 'left', '', $errormessage);
 
-if ($errormessage) {
-	&Header::openbox('100%', 'left', _('Error Messages'));
-	print "<class name='base'>$errormessage\n";
-	print "&nbsp;</class>\n";
-	&Header::closebox();
-}
+&Header::errorbox($errormessage);
 
-print "<form method='post' action='$ENV{'SCRIPT_NAME'}'>\n";
-
-my $buttontext = _('Add');
+# The entry that is being edited (after an error, the entry remains the same)
+my $editing = undef;
 if ($cgiparams{'ACTION'} eq 'edit') {
-	&Header::openbox('100%', 'left', _('Edit Device'));
-	$buttontext = _('Update');
-} else {
-	&Header::openbox('100%', 'left', _('Add Device'));
+	$editing = $cgiparams{'ID'};
+} elsif ($cgiparams{'ACTION'} eq 'add' && $errormessage && $cgiparams{'EDITING'} ne 'no') {
+	$editing = $cgiparams{'EDITING'};
 }
 
-print <<END
-<table width='100%'>
-<tr>
-<td width='25%' class='base'>@{[ _('Source IP:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
-<td width='25%' ><input type='text' name='SOURCE_IP' value='$cgiparams{'SOURCE_IP'}' size='25' /></td>
-<td width='25%' class='base' align='right'>@{[ _('Enabled:') ]}&nbsp;</td>
-<td width='25%'><input type='checkbox' name='ENABLED' $checked{'ENABLED'}{'on'} /></td>
-</tr>
-<tr>
-<td width='25%' class='base'>@{[ _('Source') ]} @{[ _('MAC Address:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
-<td colspan='3'><input type='text' name='SOURCE_MAC' value='$cgiparams{'SOURCE_MAC'}' size='25' /></td>
-</tr>
-<tr>
-<td width='25%' class='base'>@{[ _('Remark:') ]}</td>
-<td colspan='3'><input type='text' name='REMARK' value='$cgiparams{'REMARK'}' size='40' /></td>
-</tr>
-</table>
-<br>
-<hr>
-<table width='100%'>
-<tr>
-    <td class='base' valign='top'><img src='/blob.gif' alt='*' /> @{[ _('Required Field') ]}</td>
-    <td width='40%' align='right'>
-      <input type='hidden' name='ACTION' value='add' />
-      <input type='submit' name='SUBMIT' value='$buttontext' />
-    </td>
-</tr>
-</table>
-END
-;
+my @current = &General::read_file($filename);
 
-if ($cgiparams{'ACTION'} eq 'edit') {
-	print "<input type='hidden' name='EDITING' value='$cgiparams{'ID'}' />\n";
-} else {
-	print "<input type='hidden' name='EDITING' value='no' />\n";
-}
-
-&Header::closebox();
-
-print "</form>\n";
-
-&Header::openbox('100%', 'left', _('Devices on BLUE'));
-print <<END
-<div align='center'>
-END
-;
-open (FILE, "$filename");
-my @current = <FILE>;
-close (FILE);
-
-print <<END
-<table width='100%' class='tbl'>
-<tr>
-<th align='center' width='20%'><b>@{[ _('Hostname') ]}</b></th>
-<th align='center' width='20%'><b>@{[ _('Source IP') ]}</b></th>
-<th align='center' width='20%'><b>@{[ _('MAC Address') ]}</b></t>
-<th align='center' width='35%'><b>@{[ _('Remark') ]}</b></th>
-<th align='center' colspan='3'><b>@{[ _('Action') ]}</b></th>
-</tr>
-END
-;
+my $table = UI::Table->new(
+	columns => [
+		{ title => _('Hostname'), align => "center" },
+		{ title => _('Source IP'), align => "center" },
+		{ title => _('MAC Address'), align => "center" },
+		{ title => _('Remark'), align => "center" },
+	],
+);
 
 my $id = 0;
 
-open (HOSTFILE, "$hostsfile");
-my @curhosts = <HOSTFILE>;
-close (HOSTFILE);
+my @curhosts = &General::read_file($hostsfile);
 
 my $connstate = &Header::connectionstatus();
 my @arp = &General::system_output("/sbin/arp", "-n");
@@ -284,8 +236,6 @@ foreach my $line (@current)
 {
 	$id++;
 	chomp($line);
-	my $gif = "";
-	my $gdesc = "";
 	my $hname = "";
 	my $toggle = "";
 	my @temp = split(/\,/,$line);
@@ -328,58 +278,57 @@ foreach my $line (@current)
 		}
 	}
 
-	if ($temp[3] eq 'on') { $gif = 'on.gif'; $toggle='off'; $gdesc=_('Enabled (click to disable)');}
-		else { $gif = 'off.gif'; $toggle='on'; $gdesc=_('Disabled (click to enable)');}
+	if ($temp[3] eq 'on') { $toggle='off'; }
+		else { $toggle='on'; }
 
-	my $remark    = &Header::escape($temp[4]);
-	my $col="";
-
-	if ($cgiparams{'ACTION'} eq 'edit' && $cgiparams{'ID'} eq $id) {
-		print "<tr>";
-		$col="bgcolor='${Header::colouryellow}'";
-	} elsif ($id % 2) {
-		print "<tr>";
-		$col="bgcolor='${Header::table1colour}'";
-	} else {
-		print "<tr>";
-		$col="bgcolor='${Header::table2colour}'";
-	}
-	print "<td align='center' $col>$hname</td>\n";
-	print "<td align='center' $col>$sourceip</td>\n";
-	print "<td align='center' $col>$sourcemac</td>\n";
-	print "<td align='center' $col>$remark</td>\n";
-print<<END
-<td align='center' $col>
-	<form method='post' name='frma$id' action='$ENV{'SCRIPT_NAME'}'>
-	<input type='image' name='@{[ _('Enable or Disable') ]}' src='/images/$gif' alt='$gdesc' title='$gdesc' />
-	<input type='hidden' name='ACTION' value='toggle'}' />
-	<input type='hidden' name='ID' value='$id' />
-	<input type='hidden' name='ENABLE' value='$toggle' />
-	</form>
-</td>
-
-<td align='center' $col>
-	<form method='post' name='frmb$id' action='$ENV{'SCRIPT_NAME'}'>
-	<input type='hidden' name='ACTION' value='edit' />
-	<input type='image' name='@{[ _('Edit') ]}' src='/images/edit.gif' alt='@{[ _('Edit') ]}' title='@{[ _('Edit') ]}' />
-	<input type='hidden' name='ID' value='$id' />
-	</form>
-</td>
-
-<td align='center' $col>
-	<form method='post' name='frmc$id' action='$ENV{'SCRIPT_NAME'}'>
-	<input type='hidden' name='ACTION' value='remove' />
-	<input type='image' name='@{[ _('Remove') ]}' src='/images/delete.gif' alt='@{[ _('Remove') ]}' title='@{[ _('Remove') ]}' />
-	<input type='hidden' name='ID' value='$id' />
-	</form>
-</td>
-END
-	;
-	print "</tr>\n";
+	$table->add_row([ $hname, $sourceip, $sourcemac, $temp[4] ],
+		actions => [
+			{ action => "toggle", image => ($temp[3] eq 'on' ? "on" : "off"), hidden => { ID => $id, ENABLE => $toggle } },
+			{ action => "edit",   image => "edit",   hidden => { ID => $id } },
+			{ action => "remove", image => "remove", hidden => { ID => $id } },
+		],
+		highlight => (defined $editing && $editing eq $id),
+	);
 }
-print "</table>\n";
 
-print "</div>\n";
+# There is nothing to show without any devices
+if ($table->rows()) {
+	&Header::openbox('100%', 'left', _('Devices on BLUE'));
+	print $table->render();
+	&Header::closebox();
+}
+
+my $buttontext = _('Add');
+if (defined $editing) {
+	&Header::openbox('100%', 'left', _('Edit Device'));
+	$buttontext = _('Update');
+} else {
+	&Header::openbox('100%', 'left', _('Add Device'));
+}
+
+my $form = UI::Form->new(
+	values => \%cgiparams,
+	rules  => $device_rules,
+	hidden => {
+		ACTION  => "add",
+		EDITING => $editing // "no",
+	},
+);
+
+$form->checkbox("ENABLED", _('Enabled:'));
+$form->text("SOURCE_IP", _('Source IP:'));
+$form->text("SOURCE_MAC", _('Source') . " " . _('MAC Address:'));
+$form->text("REMARK", _('Remark:'));
+
+$form->submit($buttontext, name => "SUBMIT");
+
+if (defined $editing) {
+	# The Back button submits the empty form below to open the main page
+	$form->submit(_('Back'), name => undef, form => "wireless-return", formnovalidate => 1);
+}
+
+print $form->render();
+print "<form method='get' action='/cgi-bin/wireless.cgi' id='wireless-return'></form>\n";
 
 &Header::closebox();
 
@@ -387,37 +336,23 @@ if ( $dhcpsettings{"ENABLE_BLUE"} eq 'on') {
 	&printblueleases;
 }
 
-&Header::closebigbox();
 
 &Header::closepage();
 
 sub printblueleases
 {
-	our %entries = ();
-
-	sub blueleasesort {
-		# Sort by IP address
-		my $qs ='IPADDR';
-		my @a = split(/\./,$entries{$a}->{$qs});
-		my @b = split(/\./,$entries{$b}->{$qs});
-		($a[0]<=>$b[0]) ||
-		($a[1]<=>$b[1]) ||
-		($a[2]<=>$b[2]) ||
-		($a[3]<=>$b[3]);
-	}
+	my %entries = ();
 
 	&Header::openbox('100%', 'left', _('Current DHCP Leases on BLUE'));
-	print <<END
-<table width='100%' class='tbl'>
-<tr>
-<th width='25%' align='center'><b>@{[ _('IP Address') ]}</b></th>
-<th width='25%' align='center'><b>@{[ _('MAC Address') ]}</b></th>
-<th width='20%' align='center'><b>@{[ _('Hostname') ]}</b></th>
-<th width='30%' align='center'><b>@{[ _('Lease Expires') ]} (local time d/m/y)</b></th>
-<th></th>
-</tr>
-END
-	;
+
+	my $table = UI::Table->new(
+		columns => [
+			{ title => _('IP Address'), align => "center" },
+			{ title => _('MAC Address'), align => "center" },
+			{ title => _('Hostname'), align => "center" },
+			{ title => _('Lease Expires') . " (local time d/m/y)", align => "center" },
+		],
+	);
 
 	my ($ip, $endtime, $ether, $hostname, @record, $record);
 	open(LEASES,"/var/state/dhcp/dhcpd.leases") or die "Can't open dhcpd.leases";
@@ -457,64 +392,49 @@ END
 	}
 	close(LEASES);
 
-	my $id = 0;
-	foreach my $key (sort blueleasesort keys %entries) {
-
-		my $hostname = &Header::escape($entries{$key}->{HOSTNAME});
-		my $col="";
-
-		if ($id % 2) {
-			print "<tr>";
-			$col="bgcolor='$Header::table2colour'";
-		} else {
-			print "<tr>";
-			$col="bgcolor='$Header::table1colour'";
-		}
-
-		print <<END
-<td align='center' $col>$entries{$key}->{IPADDR}</td>
-<td align='center' $col>$entries{$key}->{ETHER}</td>
-<td align='center' $col>&nbsp;$hostname </td>
-<td align='center' $col>
-END
-		;
+	# Sort by IP address
+	foreach my $key (sort { &Network::compare_ip_addresses($a, $b) } keys %entries) {
+		my $hostname = $entries{$key}->{HOSTNAME};
+		my $expires;
+		my $expired = 0;
 
 		if ($entries{$key}->{ENDTIME} eq 'never') {
-			print _('Unlimited Time');
+			$expires = _('Unlimited Time');
 		} else {
 			my ($sec, $min, $hour, $mday, $mon, $year, $wday, $yday, $dst);
 			($sec, $min, $hour, $mday, $mon, $year, $wday, $yday, $dst) = localtime ($entries{$key}->{ENDTIME});
-			my $enddate = sprintf ("%02d/%02d/%d %02d:%02d:%02d",$mday,$mon+1,$year+1900,$hour,$min,$sec);
+			$expires = sprintf ("%02d/%02d/%d %02d:%02d:%02d",$mday,$mon+1,$year+1900,$hour,$min,$sec);
 
-			if ($entries{$key}->{ENDTIME} < time() ){
-				print "<strike>$enddate</strike>";
-			} else {
-				print "$enddate";
-			}
+			# Expired leases are struck through
+			$expired = ($entries{$key}->{ENDTIME} < time());
 		}
 
-		if ( $hostname eq '' ) {
-			$hostname = _('Device');
-		}
-
-		print <<END
-<td align='center' $col>
-	<form method='post' name='frmd$id' action='$ENV{'SCRIPT_NAME'}'>
-	<input type='hidden' name='ACTION' value='add' />
-	<input type='hidden' name='SOURCE_IP' value='' />
-	<input type='hidden' name='SOURCE_MAC' value='$entries{$key}->{ETHER}' />
-	<input type='hidden' name='REMARK' value='$hostname @{[ _('Added From DHCP Lease List') ]}' />
-	<input type='hidden' name='ENABLED' value='on' />
-	<input type='hidden' name='EDITING' value='no' />
-	<input type='image' name='@{[ _('Add Device') ]}' src='/images/addblue.gif' alt='@{[ _('Add Device') ]}' title='@{[ _('Add Device') ]}' />
-	</form>
-</td></tr>
-END
-		;
-		$id++;
+		$table->add_row([
+			$entries{$key}->{IPADDR},
+			$entries{$key}->{ETHER},
+			$hostname,
+			$expires,
+		],
+			actions => [
+				{
+					action => "add",
+					image  => "copy",
+					title  => _('Add Device'),
+					hidden => {
+						SOURCE_IP  => "",
+						SOURCE_MAC => $entries{$key}->{ETHER},
+						REMARK     => ($hostname ne '' ? $hostname : _('Device')) . " " . _('Added From DHCP Lease List'),
+						ENABLED    => "on",
+						EDITING    => "no",
+					},
+				},
+			],
+			class => ($expired ? "is-expired" : undef),
+		);
 	}
 
-	print "</table>";
+	print $table->render();
+
 	&Header::closebox();
 }
 

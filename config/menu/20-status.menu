@@ -10,6 +10,12 @@
 	'title' => _('Hardware'),
 	'enabled' => 1,
     };
+    $substatus->{'25.time'} = {
+	'caption' => _('Time'),
+	'uri' => '/cgi-bin/timegraphs.cgi',
+	'title' => _('Time'),
+	'enabled' => 1,
+    };
     $substatus->{'30.storage'} = {
 	'caption' => _('Storage'),
 	'uri' => '/cgi-bin/media.cgi',
@@ -58,12 +64,6 @@
 				'title' => _('Connections'),
 				'enabled' => 1,
 				};
-    $substatus->{'73.nettraf'} = {
-				'caption' => _('Net-Traffic'),
-				'uri' => '/cgi-bin/traffic.cgi',
-				'title' => _('Net-Traffic'),
-				'enabled' => 1,
-			  };
     $substatus->{'75.modem-status'} = {'caption' => _('Modem Status'),
 				  'uri' => '/cgi-bin/modem-status.cgi',
 				  'title' => _('Modem Status'),
@@ -72,5 +72,5 @@
     $substatus->{'76.atm-status'} = {'caption' => 'Atm-status',
 				  'uri' => '/cgi-bin/atm-status.cgi',
 				  'title' => 'Atm-status',
-				  'enabled' => (`find /sys/class/atm/*/device 2>/dev/null` ? 1 : 0),
+				  'enabled' => (glob('/sys/class/atm/*/device') ? 1 : 0),
 				  };

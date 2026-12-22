@@ -24,7 +24,7 @@
 
 include Config
 
-VER        = 0.15.2
+VER        = 0.17.2
 
 THISAPP    = hashbrown-$(VER)
 DL_FILE    = $(THISAPP).tar.gz
@@ -40,7 +40,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = 453888ce68b10cd6e93d787986603fceb29b83fe2dc417e7e57316b9e0060d0bba51ec7fb71d46a038662c99f60deac8237a8f349297208d1d223bcc13f0d0ea
+$(DL_FILE)_BLAKE2 = 5f9c5529d694b1337b8c1f7b9511879340789110425447ef81b2a4931fefad923e5229f1d2f1b55569f0c90f717394a10be4dc345bceabeb2c007242a99c1b04
 
 install : $(TARGET)
 

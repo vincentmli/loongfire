@@ -30,9 +30,10 @@ require "${General::swroot}/lang.pl";
 require "${General::swroot}/header.pl";
 require "${General::swroot}/graphs.pl";
 
+use UI::Empty;
+
 &Header::showhttpheaders();
 &Header::openpage(_('Hardware'), 1, '');
-&Header::openbigbox('100%', 'left');
 
 my $graphs = &Graphs::show(
 	{ title => _('Processor Temperature'),       graph => "ProcessorTemperature" },
@@ -43,10 +44,13 @@ my $graphs = &Graphs::show(
 );
 
 unless ($graphs) {
-	&Header::openbox('100%', 'center');
-	print _('No Data');
-	&Header::closebox();
+	print UI::Empty->new(
+		icon  => "hardware",
+		title => _('No Sensors'),
+		text  => &General::is_virtual_machine()
+			? _('This system is a virtual machine. Virtual machines do not have sensors that measure temperatures, fans or voltages, so there is nothing to show.')
+			: _('This system does not report any temperatures, fans or voltages. The graphs will show up as soon as the hardware has sensors and the system has collected data from them.'),
+	)->render();
 }
 
-&Header::closebigbox();
 &Header::closepage();

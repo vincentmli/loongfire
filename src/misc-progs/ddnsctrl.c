@@ -15,8 +15,6 @@
 const char *conffile = "/var/ipfire/ddns/ddns.conf";
 
 int main(int argc, char *argv[]) {
-	char cmd[STRING_SIZE];
-
         if (!(initsetuid()))
                 exit(1);
 
@@ -26,8 +24,8 @@ int main(int argc, char *argv[]) {
         }
 
 	if (strcmp(argv[1], "update-all") == 0) {
-		snprintf(cmd, sizeof(cmd), "/usr/bin/ddns --config %s update-all >/dev/null 2>&1", conffile);
-		safe_system(cmd);
+		char* args[] = { "--config", (char*)conffile, "update-all", NULL };
+		run_quiet("/usr/bin/ddns", args, RUN_DISCARD_OUTPUT);
 	} else {
                 fprintf(stderr, "\nBad argument given.\n\nddnsctrl (update-all)\n\n");
                 exit(1);

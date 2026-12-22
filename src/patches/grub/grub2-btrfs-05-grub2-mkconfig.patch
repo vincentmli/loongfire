@@ -1,0 +1,1299 @@
+diff -Nur a/util/grub.d/00_header.in b/util/grub.d/00_header.in
+--- a/util/grub.d/00_header.in	2026-09-21 19:33:49.000000000 +0200
++++ b/util/grub.d/00_header.in	2026-10-10 20:43:52.210263403 +0200
+@@ -27,6 +27,21 @@
+ 
+ . "$pkgdatadir/grub-mkconfig_lib"
+ 
++if [ "x${SUSE_BTRFS_SNAPSHOT_BOOTING}" = "xtrue" ] &&
++   [ "x${GRUB_FS}" = "xbtrfs" ] ; then
++    cat <<EOF
++set btrfs_relative_path="y"
++export btrfs_relative_path
++EOF
++else
++# Always declare path specification in case of inconsistent declaration
++# elsewhere. (bsc#1209165)
++    cat <<EOF
++set btrfs_relative_path="n"
++export btrfs_relative_path
++EOF
++fi
++
+ # Do this as early as possible, since other commands might depend on it.
+ # (e.g. the `loadfont' command might need lvm or raid modules)
+ for i in ${GRUB_PRELOAD_MODULES} ; do
+@@ -90,7 +105,9 @@
+ fi
+ 
+ cat << EOF
+-if [ -s \$prefix/grubenv ]; then
++if [ -f \${config_directory}/grubenv ]; then
++  load_env -f \${config_directory}/grubenv
++elif [ -s \$prefix/grubenv ]; then
+   load_env
+ fi
+ 
+@@ -433,3 +450,15 @@
+ if [ "x${GRUB_BADRAM}" != "x" ] ; then
+   echo "badram ${GRUB_BADRAM}"
+ fi
++
++if [ "x${SUSE_BTRFS_SNAPSHOT_BOOTING}" = "xtrue" ] &&
++   [ "x${GRUB_FS}" = "xbtrfs" ] ; then
++    # Note: No $snapshot_num on *read-only* rollback!  (bsc#901487)
++    cat <<EOF
++if [ -n "\$extra_cmdline" ]; then
++  submenu "Bootable snapshot #\$snapshot_num" {
++    menuentry "If OK, run 'snapper rollback' and reboot." { true; }
++  }
++fi
++EOF
++fi
+diff -Nur a/util/grub.d/00_header.in.orig b/util/grub.d/00_header.in.orig
+--- a/util/grub.d/00_header.in.orig	1970-01-01 01:00:00.000000000 +0100
++++ b/util/grub.d/00_header.in.orig	2026-09-21 19:33:49.000000000 +0200
+@@ -0,0 +1,435 @@
++#! /bin/sh
++set -e
++
++# grub-mkconfig helper script.
++# Copyright (C) 2006,2007,2008,2009,2010,2026  Free Software Foundation, Inc.
++#
++# GRUB is free software: you can redistribute it and/or modify
++# it under the terms of the GNU General Public License as published by
++# the Free Software Foundation, either version 3 of the License, or
++# (at your option) any later version.
++#
++# GRUB is distributed in the hope that it will be useful,
++# but WITHOUT ANY WARRANTY; without even the implied warranty of
++# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++# GNU General Public License for more details.
++#
++# You should have received a copy of the GNU General Public License
++# along with GRUB.  If not, see <http://www.gnu.org/licenses/>.
++
++prefix="@prefix@"
++exec_prefix="@exec_prefix@"
++datarootdir="@datarootdir@"
++grub_lang=`echo $LANG | cut -d . -f 1`
++
++export TEXTDOMAIN=@PACKAGE@
++export TEXTDOMAINDIR="@localedir@"
++
++. "$pkgdatadir/grub-mkconfig_lib"
++
++# Do this as early as possible, since other commands might depend on it.
++# (e.g. the `loadfont' command might need lvm or raid modules)
++for i in ${GRUB_PRELOAD_MODULES} ; do
++  echo "insmod $i"
++done
++
++if [ "x${GRUB_DEFAULT}" = "x" ] ; then GRUB_DEFAULT=0 ; fi
++if [ "x${GRUB_DEFAULT}" = "xsaved" ] ; then GRUB_DEFAULT='${saved_entry}' ; fi
++if [ "x${GRUB_TIMEOUT}" = "x" ] ; then GRUB_TIMEOUT=5 ; fi
++if [ "x${GRUB_GFXMODE}" = "x" ] ; then GRUB_GFXMODE=auto ; fi
++
++if [ "x${GRUB_DEFAULT_BUTTON}" = "x" ] ; then GRUB_DEFAULT_BUTTON="$GRUB_DEFAULT" ; fi
++if [ "x${GRUB_DEFAULT_BUTTON}" = "xsaved" ] ; then GRUB_DEFAULT_BUTTON='${saved_entry}' ; fi
++if [ "x${GRUB_TIMEOUT_BUTTON}" = "x" ] ; then GRUB_TIMEOUT_BUTTON="$GRUB_TIMEOUT" ; fi
++
++if test "x$GRUB_USERS" != "x"; then
++    for pw_user_entry in $GRUB_USERS; do
++	pw_user_name="$(echo "$pw_user_entry" | cut -d ';' -f 1)"
++	pw_user_access="$(echo "$pw_user_entry" | cut -d ';' -f 2)"
++        pw_user_passtype="$(echo "$pw_user_entry" | cut -d ';' -f 3)"
++	pw_user_passhash="$(echo "$pw_user_entry" | cut -d ';' -f 4-)"
++	if test "x$pw_user_access" = "x0" ; then
++	    if test "x$pw_superuser_list" = "x" ; then
++		pw_superuser_list="$pw_user_name"
++	    else
++		pw_superuser_list="$pw_superuser_list $pw_user_name"
++	    fi
++	fi
++	case "x$pw_user_passtype" in
++	  xplain)
++	    echo "password $pw_user_name $pw_user_passhash"
++	  ;;
++	  xpbkdf2)
++	    echo "password_pbkdf2 $pw_user_name $pw_user_passhash"
++	  ;;
++	  xargon2)
++	    echo "password_argon2 $pw_user_name $pw_user_passhash"
++	  ;;
++	  x)
++	    gettext_printf "No password type specified for user %s, aborting." "$pw_user_name" >&2
++	    echo >&2
++	    exit 1;
++	  ;;
++	  x*)
++	    gettext_printf "Unrecognized password type %s specified for user %s, aborting." "$pw_user_passtype" "$pw_user_name" >&2
++	    echo >&2
++	    exit 1;
++	  ;;
++	esac
++    done
++    if test "x$pw_superuser_list" = "x" ; then
++	gettext "GRUB_USERS was defined, but no users with access level 0
++were set. This is not supported. Ensure that there are
++no errors in /etc/default/grub and /etc/grub.d/* files
++or please file a bug report." >&2
++	echo >&2
++	exit 1
++    fi
++    echo "set superusers=\"$pw_superuser_list\""
++    echo "export superusers"
++fi
++
++cat << EOF
++if [ -s \$prefix/grubenv ]; then
++  load_env
++fi
++
++if [ "\${env_block}" ] ; then
++  set env_block="(\${root})\${env_block}"
++  export env_block
++  load_env -f "\${env_block}"
++fi
++
++EOF
++if [ "x$GRUB_BUTTON_CMOS_ADDRESS" != "x" ]; then
++    cat <<EOF
++if cmostest $GRUB_BUTTON_CMOS_ADDRESS ; then
++   set default="${GRUB_DEFAULT_BUTTON}"
++elif [ "\${next_entry}" ] ; then
++   set default="\${next_entry}"
++   set next_entry=
++   if [ "\${env_block}" ] ; then
++     save_env -f "\${env_block}" next_entry
++   else
++     save_env next_entry
++   fi
++   set boot_once=true
++else
++   set default="${GRUB_DEFAULT}"
++fi
++EOF
++else
++    cat <<EOF
++if [ "\${next_entry}" ] ; then
++   set default="\${next_entry}"
++   set next_entry=
++   if [ "\${env_block}" ] ; then
++     save_env -f "\${env_block}" next_entry
++   else
++     save_env next_entry
++   fi
++   set boot_once=true
++else
++   set default="${GRUB_DEFAULT}"
++fi
++EOF
++fi
++cat <<EOF
++
++if [ x"\${feature_menuentry_id}" = xy ]; then
++  menuentry_id_option="--id"
++else
++  menuentry_id_option=""
++fi
++
++export menuentry_id_option
++
++if [ "\${prev_saved_entry}" ]; then
++  set saved_entry="\${prev_saved_entry}"
++  save_env saved_entry
++  set prev_saved_entry=
++  save_env prev_saved_entry
++  set boot_once=true
++fi
++
++function savedefault {
++  if [ -z "\${boot_once}" ]; then
++    saved_entry="\${chosen}"
++    if [ "\${env_block}" ] ; then
++      save_env -f "\${env_block}" saved_entry
++    else
++      save_env saved_entry
++    fi
++
++  fi
++}
++
++function load_video {
++EOF
++if [ -n "${GRUB_VIDEO_BACKEND}" ]; then
++    cat <<EOF
++  insmod ${GRUB_VIDEO_BACKEND}
++EOF
++else
++# For EFI, use EFI video drivers only by default to avoid conflict between
++# GRUB Bochs/Cirrus and native EFI drivers. If GRUB_FORCE_EFI_ALL_VIDEO is
++# set/true then defer back to all_video even for EFI.
++if [ "${GRUB_FORCE_EFI_ALL_VIDEO}" = "1" ]; then
++    cat <<EOF
++  if [ x\$feature_all_video_module = xy ]; then
++EOF
++else # GRUB_FORCE_EFI_ALL_VIDEO is not set true
++    cat <<EOF
++  if [ x\$grub_platform = xefi ]; then
++    insmod efi_gop
++  elif [ x\$feature_all_video_module = xy ]; then
++EOF
++fi # end GRUB_FORCE_EFI_ALL_VIDEO
++# If all_video.mod isn't available load all modules available
++# with versions prior to introduction of all_video.mod
++cat <<EOF
++    insmod all_video
++  else
++    insmod efi_gop
++    insmod ieee1275_fb
++    insmod vbe
++    insmod vga
++    insmod video_bochs
++    insmod video_cirrus
++  fi
++EOF
++fi
++cat <<EOF
++}
++
++EOF
++
++serial=0;
++gfxterm=0;
++for x in ${GRUB_TERMINAL_INPUT} ${GRUB_TERMINAL_OUTPUT}; do
++    if [ xserial = "x$x" ]; then
++	serial=1;
++    fi
++    if [ xgfxterm = "x$x" ]; then
++	gfxterm=1;
++    fi
++done
++
++if [ "x$serial" = x1 ]; then
++    if [ "x${GRUB_SERIAL_COMMAND}" = "x" ] ; then
++	grub_warn "$(gettext "Requested serial terminal but GRUB_SERIAL_COMMAND is unspecified. Default parameters will be used.")"
++	GRUB_SERIAL_COMMAND=serial
++    fi
++    echo "${GRUB_SERIAL_COMMAND}"
++fi
++
++if [ "x$gfxterm" = x1 ]; then
++    if [ -n "$GRUB_FONT" ] ; then
++       # Make the font accessible
++       prepare_grub_to_access_device `${grub_probe} --target=device "${GRUB_FONT}"`
++    cat << EOF
++if loadfont `make_system_path_relative_to_its_root "${GRUB_FONT}"` ; then
++EOF
++    else
++	for dir in "${pkgdatadir}" "`echo '/@bootdirname@/@grubdirname@' | sed "s,//*,/,g"`" /usr/share/grub ; do
++	    for basename in unicode unifont ascii; do
++		path="${dir}/${basename}.pf2"
++		if is_path_readable_by_grub "${path}" > /dev/null ; then
++		    font_path="${path}"
++		else
++		    continue
++		fi
++		break 2
++	    done
++	done
++	if [ -n "${font_path}" ] ; then
++    cat << EOF
++if [ x\$feature_default_font_path = xy ] ; then
++   font=unicode
++else
++EOF
++                # Make the font accessible
++		prepare_grub_to_access_device `${grub_probe} --target=device "${font_path}"`
++    cat << EOF
++    font="`make_system_path_relative_to_its_root "${font_path}"`"
++fi
++
++if loadfont \$font ; then
++EOF
++	    else
++    cat << EOF
++if loadfont unicode ; then
++EOF
++	    fi
++	fi
++
++    cat << EOF
++  set gfxmode=${GRUB_GFXMODE}
++  load_video
++  insmod gfxterm
++EOF
++
++# Gettext variables and module
++if [ "x${grub_lang}" != "xC" ] && [ "x${LANG}" != "xPOSIX" ] && [ "x${LANG}" != "x" ]; then
++  cat << EOF
++  set locale_dir=\$prefix/locale
++  set lang=${grub_lang}
++  insmod gettext
++EOF
++fi
++
++cat <<EOF
++fi
++EOF
++fi
++
++case x${GRUB_TERMINAL_INPUT} in
++  x)
++    # Just use the native terminal
++  ;;
++  x*)
++    cat << EOF
++terminal_input ${GRUB_TERMINAL_INPUT}
++EOF
++  ;;
++esac
++
++case x${GRUB_TERMINAL_OUTPUT} in
++  x)
++    # Just use the native terminal
++  ;;
++  x*)
++    cat << EOF
++terminal_output ${GRUB_TERMINAL_OUTPUT}
++EOF
++  ;;
++esac
++
++if [ "x$gfxterm" = x1 ]; then
++    if [ "x$GRUB_THEME" != x ] && [ -f "$GRUB_THEME" ] \
++	&& is_path_readable_by_grub "$GRUB_THEME"; then
++	gettext_printf "Found theme: %s\n" "$GRUB_THEME" >&2
++
++	prepare_grub_to_access_device `${grub_probe} --target=device "$GRUB_THEME"`
++	cat << EOF
++insmod gfxmenu
++EOF
++	themedir="`dirname "$GRUB_THEME"`"
++	for x in "$themedir"/*.pf2 "$themedir"/f/*.pf2; do
++	    if [ -f "$x" ]; then
++		cat << EOF
++loadfont (\$root)`make_system_path_relative_to_its_root $x`
++EOF
++	    fi
++	done
++	if [ x"`echo "$themedir"/*.jpg`" != x"$themedir/*.jpg" ] || [ x"`echo "$themedir"/*.jpeg`" != x"$themedir/*.jpeg" ]; then
++	    cat << EOF
++insmod jpeg
++EOF
++	fi
++	if [ x"`echo "$themedir"/*.png`" != x"$themedir/*.png" ]; then
++	    cat << EOF
++insmod png
++EOF
++	fi
++	if [ x"`echo "$themedir"/*.tga`" != x"$themedir/*.tga" ]; then
++	    cat << EOF
++insmod tga
++EOF
++	fi
++	    
++	cat << EOF
++set theme=(\$root)`make_system_path_relative_to_its_root $GRUB_THEME`
++export theme
++EOF
++    elif [ "x$GRUB_BACKGROUND" != x ] && [ -f "$GRUB_BACKGROUND" ] \
++	    && is_path_readable_by_grub "$GRUB_BACKGROUND"; then
++	gettext_printf "Found background: %s\n" "$GRUB_BACKGROUND" >&2
++	case "$GRUB_BACKGROUND" in 
++	    *.png)         reader=png ;;
++	    *.tga)         reader=tga ;;
++	    *.jpg|*.jpeg)  reader=jpeg ;;
++	    *)             gettext "Unsupported image format" >&2; echo >&2; exit 1 ;;
++	esac
++	prepare_grub_to_access_device `${grub_probe} --target=device "$GRUB_BACKGROUND"`
++	cat << EOF
++insmod $reader
++background_image -m stretch "`make_system_path_relative_to_its_root "$GRUB_BACKGROUND"`"
++EOF
++    fi
++fi
++
++make_timeout ()
++{
++    if [ "x${3}" != "x" ] ; then
++	timeout="${2}"
++	style="${3}"
++    elif [ "x${1}" != "x" ] && [ "x${1}" != "x0" ] ; then
++	# Handle the deprecated GRUB_HIDDEN_TIMEOUT scheme.
++	timeout="${1}"
++	if [ "x${2}" != "x0" ] ; then
++	    grub_warn "$(gettext "Setting GRUB_TIMEOUT to a non-zero value when GRUB_HIDDEN_TIMEOUT is set is no longer supported.")"
++	fi
++	if [ "x${GRUB_HIDDEN_TIMEOUT_QUIET}" = "xtrue" ] ; then
++	    style="hidden"
++	    verbose=
++	else
++	    style="countdown"
++	    verbose=" --verbose"
++	fi
++    else
++	# No hidden timeout, so treat as GRUB_TIMEOUT_STYLE=menu
++	timeout="${2}"
++	style="menu"
++    fi
++    cat << EOF
++if [ x\$feature_timeout_style = xy ] ; then
++  set timeout_style=${style}
++  set timeout=${timeout}
++EOF
++    if [ "x${style}" = "xmenu" ] ; then
++	cat << EOF
++# Fallback normal timeout code in case the timeout_style feature is
++# unavailable.
++else
++  set timeout=${timeout}
++EOF
++    else
++	cat << EOF
++# Fallback hidden-timeout code in case the timeout_style feature is
++# unavailable.
++elif sleep${verbose} --interruptible ${timeout} ; then
++  set timeout=0
++EOF
++    fi
++    cat << EOF
++fi
++EOF
++}
++
++if [ "x$GRUB_BUTTON_CMOS_ADDRESS" != "x" ]; then
++    cat <<EOF
++if cmostest $GRUB_BUTTON_CMOS_ADDRESS ; then
++EOF
++make_timeout "${GRUB_HIDDEN_TIMEOUT_BUTTON}" "${GRUB_TIMEOUT_BUTTON}" "${GRUB_TIMEOUT_STYLE_BUTTON}"
++echo else
++make_timeout "${GRUB_HIDDEN_TIMEOUT}" "${GRUB_TIMEOUT}" "${GRUB_TIMEOUT_STYLE}"
++echo fi
++else
++make_timeout "${GRUB_HIDDEN_TIMEOUT}" "${GRUB_TIMEOUT}" "${GRUB_TIMEOUT_STYLE}"
++fi
++
++if [ "x$GRUB_BUTTON_CMOS_ADDRESS" != "x" ] && [ "x$GRUB_BUTTON_CMOS_CLEAN" = "xyes" ]; then
++    cat <<EOF
++cmosclean $GRUB_BUTTON_CMOS_ADDRESS
++EOF
++fi
++
++# Play an initial tune
++if [ "x${GRUB_INIT_TUNE}" != "x" ] ; then
++  echo "play ${GRUB_INIT_TUNE}"
++fi
++
++if [ "x${GRUB_BADRAM}" != "x" ] ; then
++  echo "badram ${GRUB_BADRAM}"
++fi
+diff -Nur a/util/grub.d/10_linux.in b/util/grub.d/10_linux.in
+--- a/util/grub.d/10_linux.in	2026-09-21 19:33:49.000000000 +0200
++++ b/util/grub.d/10_linux.in	2026-10-10 20:50:15.191031139 +0200
+@@ -67,10 +67,14 @@
+ 
+ case x"$GRUB_FS" in
+     xbtrfs)
++	if [ "x${SUSE_BTRFS_SNAPSHOT_BOOTING}" = "xtrue" ]; then
++	GRUB_CMDLINE_LINUX="${GRUB_CMDLINE_LINUX} \${extra_cmdline}"
++	else
+ 	rootsubvol="`make_system_path_relative_to_its_root /`"
+ 	rootsubvol="${rootsubvol#/}"
+ 	if [ "x${rootsubvol}" != x ]; then
+ 	    GRUB_CMDLINE_LINUX="rootflags=subvol=${rootsubvol} ${GRUB_CMDLINE_LINUX}"
++	fi
+ 	fi;;
+     xzfs)
+ 	rpool=`${grub_probe} --device ${GRUB_DEVICE} --target=fs_label 2>/dev/null || zdb -l ${GRUB_DEVICE} | awk -F \' '/ name/ { print $2 }'`
+@@ -222,7 +226,12 @@
+   gettext_printf "Found linux image: %s\n" "$linux" >&2
+   basename=`basename $linux`
+   dirname=`dirname $linux`
+-  rel_dirname=`make_system_path_relative_to_its_root $dirname`
++  if [ "x${SUSE_BTRFS_SNAPSHOT_BOOTING}" = "xtrue" ] &&
++     [ "x${GRUB_FS}" = "xbtrfs" ] ; then
++     rel_dirname="\${btrfs_subvol}$dirname"
++  else
++     rel_dirname=`make_system_path_relative_to_its_root $dirname`
++  fi
+   version=`echo $basename | sed -e "s,^[^0-9]*-,,g"`
+   alt_version=`echo $version | sed -e "s,\.old$,,g"`
+   linux_root_device_thisversion="${LINUX_ROOT_DEVICE}"
+diff -Nur a/util/grub.d/20_linux_xen.in b/util/grub.d/20_linux_xen.in
+--- a/util/grub.d/20_linux_xen.in	2026-09-21 19:33:49.000000000 +0200
++++ b/util/grub.d/20_linux_xen.in	2026-10-10 20:43:52.210263403 +0200
+@@ -75,10 +75,14 @@
+ 
+ case x"$GRUB_FS" in
+     xbtrfs)
++	if [ "x${SUSE_BTRFS_SNAPSHOT_BOOTING}" = "xtrue" ]; then
++	GRUB_CMDLINE_LINUX="${GRUB_CMDLINE_LINUX} \${extra_cmdline}"
++	else
+ 	rootsubvol="`make_system_path_relative_to_its_root /`"
+ 	rootsubvol="${rootsubvol#/}"
+ 	if [ "x${rootsubvol}" != x ]; then
+ 	    GRUB_CMDLINE_LINUX="rootflags=subvol=${rootsubvol} ${GRUB_CMDLINE_LINUX}"
++	fi
+ 	fi;;
+     xzfs)
+ 	rpool=`${grub_probe} --device ${GRUB_DEVICE} --target=fs_label 2>/dev/null || zdb -l ${GRUB_DEVICE} | awk -F \' '/ name/ { print $2 }'`
+diff -Nur a/util/grub.d/20_linux_xen.in.orig b/util/grub.d/20_linux_xen.in.orig
+--- a/util/grub.d/20_linux_xen.in.orig	1970-01-01 01:00:00.000000000 +0100
++++ b/util/grub.d/20_linux_xen.in.orig	2026-09-21 19:33:49.000000000 +0200
+@@ -0,0 +1,383 @@
++#! /bin/sh
++set -e
++
++# grub-mkconfig helper script.
++# Copyright (C) 2006,2007,2008,2009,2010,2026  Free Software Foundation, Inc.
++#
++# GRUB is free software: you can redistribute it and/or modify
++# it under the terms of the GNU General Public License as published by
++# the Free Software Foundation, either version 3 of the License, or
++# (at your option) any later version.
++#
++# GRUB is distributed in the hope that it will be useful,
++# but WITHOUT ANY WARRANTY; without even the implied warranty of
++# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++# GNU General Public License for more details.
++#
++# You should have received a copy of the GNU General Public License
++# along with GRUB.  If not, see <http://www.gnu.org/licenses/>.
++
++prefix="@prefix@"
++exec_prefix="@exec_prefix@"
++datarootdir="@datarootdir@"
++
++. "$pkgdatadir/grub-mkconfig_lib"
++
++export TEXTDOMAIN=@PACKAGE@
++export TEXTDOMAINDIR="@localedir@"
++
++CLASS="--class gnu-linux --class gnu --class os --class xen"
++
++if [ "x${GRUB_DISTRIBUTOR}" = "x" ] ; then
++  OS=GNU/Linux
++else
++  OS="${GRUB_DISTRIBUTOR} GNU/Linux"
++  CLASS="--class $(echo ${GRUB_DISTRIBUTOR} | tr 'A-Z' 'a-z' | cut -d' ' -f1|LC_ALL=C sed 's,[^[:alnum:]_],_,g') ${CLASS}"
++fi
++
++# loop-AES arranges things so that /dev/loop/X can be our root device, but
++# the initrds that Linux uses don't like that.
++case ${GRUB_DEVICE} in
++  /dev/loop/*|/dev/loop[0-9])
++    GRUB_DEVICE=`losetup ${GRUB_DEVICE} | sed -e "s/^[^(]*(\([^)]\+\)).*/\1/"`
++  ;;
++esac
++
++: ${GRUB_CMDLINE_LINUX_RECOVERY:=single}
++
++# Default to disabling partition uuid support to maintian compatibility with
++# older kernels.
++: ${GRUB_DISABLE_LINUX_PARTUUID=true}
++
++# btrfs may reside on multiple devices. We cannot pass them as value of root= parameter
++# and mounting btrfs requires user space scanning, so force UUID in this case.
++if ( [ "x${GRUB_DEVICE_UUID}" = "x" ] && [ "x${GRUB_DEVICE_PARTUUID}" = "x" ] ) \
++    || ( [ "x${GRUB_DISABLE_LINUX_UUID}" = "xtrue" ] \
++	&& [ "x${GRUB_DISABLE_LINUX_PARTUUID}" = "xtrue" ] ) \
++    || ( ! findfs UUID="${GRUB_DEVICE_UUID}" > /dev/null 2>&1 \
++	&& ! findfs PARTUUID="${GRUB_DEVICE_PARTUUID}" > /dev/null 2>&1 ) \
++    || ( test -e "${GRUB_DEVICE}" && ( uses_abstraction "${GRUB_DEVICE}" lvm || uses_abstraction "${GRUB_DEVICE}" diskfilter ) ); then
++  LINUX_ROOT_DEVICE=${GRUB_DEVICE}
++elif [ "x${GRUB_DEVICE_UUID}" = "x" ] \
++    || [ "x${GRUB_DISABLE_LINUX_UUID}" = "xtrue" ]; then
++  LINUX_ROOT_DEVICE=PARTUUID=${GRUB_DEVICE_PARTUUID}
++else
++  LINUX_ROOT_DEVICE=UUID=${GRUB_DEVICE_UUID}
++fi
++
++# Allow overriding GRUB_CMDLINE_LINUX and GRUB_CMDLINE_LINUX_DEFAULT.
++if [ "${GRUB_CMDLINE_LINUX_XEN_REPLACE}" ]; then
++  GRUB_CMDLINE_LINUX="${GRUB_CMDLINE_LINUX_XEN_REPLACE}"
++fi
++if [ "${GRUB_CMDLINE_LINUX_XEN_REPLACE_DEFAULT}" ]; then
++  GRUB_CMDLINE_LINUX_DEFAULT="${GRUB_CMDLINE_LINUX_XEN_REPLACE_DEFAULT}"
++fi
++
++case x"$GRUB_FS" in
++    xbtrfs)
++	rootsubvol="`make_system_path_relative_to_its_root /`"
++	rootsubvol="${rootsubvol#/}"
++	if [ "x${rootsubvol}" != x ]; then
++	    GRUB_CMDLINE_LINUX="rootflags=subvol=${rootsubvol} ${GRUB_CMDLINE_LINUX}"
++	fi;;
++    xzfs)
++	rpool=`${grub_probe} --device ${GRUB_DEVICE} --target=fs_label 2>/dev/null || zdb -l ${GRUB_DEVICE} | awk -F \' '/ name/ { print $2 }'`
++	bootfs="`make_system_path_relative_to_its_root / | sed -e "s,@$,,"`"
++	LINUX_ROOT_DEVICE="ZFS=${rpool}${bootfs%/}"
++	;;
++esac
++
++title_correction_code=
++
++linux_entry ()
++{
++  linux_entry_xsm "$@" false
++  linux_entry_xsm "$@" true
++}
++linux_entry_xsm ()
++{
++  os="$1"
++  version="$2"
++  entry_xen_version="$3"
++  type="$4"
++  args="$5"
++  xen_args="$6"
++  xsm="$7"
++  # If user wants to enable XSM support, make sure there's
++  # corresponding policy file.
++  xenpolicy=
++  if ${xsm} ; then
++      xenpolicy="xenpolicy-$entry_xen_version"
++      if test ! -e "${xen_dirname}/${xenpolicy}" ; then
++	  return
++      fi
++      xen_args="$xen_args flask=enforcing"
++      entry_xen_version="$(gettext_printf "%s (XSM enabled)" "$entry_xen_version")"
++      # entry_xen_version is used for messages only; actual file is xen_basename
++  fi
++  if [ -z "$boot_device_id" ]; then
++      boot_device_id="$(grub_get_device_id "${GRUB_DEVICE}")"
++  fi
++  if [ x$type != xsimple ] ; then
++      if [ x$type = xrecovery ] ; then
++	  allowed_user_list="$(grub_get_auth_user_list $GRUB_RECOVERY_ACCESS_LEVEL)"
++	  title="$(gettext_printf "%s, with Xen %s and Linux %s (recovery mode)" "${os}" "${entry_xen_version}" "${version}")"
++      else
++	  allowed_user_list="$(grub_get_auth_user_list $GRUB_ADVANCED_ACCESS_LEVEL)"
++	  title="$(gettext_printf "%s, with Xen %s and Linux %s" "${os}" "${entry_xen_version}" "${version}")"
++      fi
++      replacement_title="$(echo "Advanced options for ${OS}" | sed 's,>,>>,g')>$(echo "$title" | sed 's,>,>>,g')"
++      if [ x"Xen ${entry_xen_version}>$title" = x"$GRUB_ACTUAL_DEFAULT" ]; then
++         quoted="$(echo "$GRUB_ACTUAL_DEFAULT" | grub_quote)"
++         title_correction_code="${title_correction_code}if [ \"x\$default\" = '$quoted' ]; then default='$(echo "$replacement_title" | grub_quote)'; fi;"
++         grub_warn "$(gettext_printf "Please don't use old title \`%s' for GRUB_DEFAULT, use \`%s' (for versions before 2.00) or \`%s' (for 2.00 or later)" "$GRUB_ACTUAL_DEFAULT" "$replacement_title" "gnulinux-advanced-$boot_device_id>gnulinux-$version-$type-$boot_device_id")"
++      fi
++      echo "menuentry '$(echo "$title" | grub_quote)' ${CLASS} \$menuentry_id_option 'xen-gnulinux-$version-$type-$boot_device_id' ${allowed_user_list}{" | sed "s/^/$submenu_indentation/"
++  else
++      allowed_user_list="`grub_get_auth_user_list $GRUB_SIMPLE_ACCESS_LEVEL`"
++      title="$(gettext_printf "%s, with Xen hypervisor" "${os}")"
++      echo "menuentry '$(echo "$title" | grub_quote)' ${CLASS} \$menuentry_id_option 'xen-gnulinux-simple-$boot_device_id' ${allowed_user_list}{" | sed "s/^/$submenu_indentation/"
++  fi
++  if [ x$type != xrecovery ] ; then
++      save_default_entry | grub_add_tab | sed "s/^/$submenu_indentation/"
++  fi
++
++  if [ -z "${prepare_boot_cache}" ]; then
++    prepare_boot_cache="$(prepare_grub_to_access_device ${GRUB_DEVICE_BOOT} | grub_add_tab)"
++  fi
++  printf '%s\n' "${prepare_boot_cache}" | sed "s/^/$submenu_indentation/"
++  xmessage="$(gettext_printf "Loading Xen %s ..." ${entry_xen_version})"
++  lmessage="$(gettext_printf "Loading Linux %s ..." ${version})"
++  sed "s/^/$submenu_indentation/" << EOF
++	echo	'$(echo "$xmessage" | grub_quote)'
++        if [ "\$grub_platform" = "pc" -o "\$grub_platform" = "" ]; then
++            xen_rm_opts=
++        else
++            xen_rm_opts="no-real-mode edd=off"
++        fi
++	${xen_loader}	${rel_xen_dirname}/${xen_basename} placeholder ${xen_args} \${xen_rm_opts}
++	echo	'$(echo "$lmessage" | grub_quote)'
++	${module_loader}	${rel_dirname}/${basename} placeholder root=${linux_root_device_thisversion} ro ${args}
++EOF
++  if test -n "${initrd}" ; then
++    # TRANSLATORS: ramdisk isn't identifier. Should be translated.
++    message="$(gettext_printf "Loading initial ramdisk ...")"
++    initrd_path=
++    for i in ${initrd}; do
++       initrd_path="${rel_dirname}/${i}"
++       sed "s/^/$submenu_indentation/" << EOF
++	echo	'$(echo "$message" | grub_quote)'
++	${module_loader}	--nounzip   $(echo $initrd_path)
++EOF
++    done
++  fi
++  if test -n "${xenpolicy}" ; then
++    message="$(gettext_printf "Loading XSM policy ...")"
++    sed "s/^/$submenu_indentation/" << EOF
++	echo	'$(echo "$message" | grub_quote)'
++	${module_loader}     ${rel_dirname}/${xenpolicy}
++EOF
++  fi
++  sed "s/^/$submenu_indentation/" << EOF
++}
++EOF
++}
++
++linux_list=
++for i in /boot/vmlinu[xz]-* /vmlinu[xz]-* /boot/kernel-*; do
++    if grub_file_is_not_garbage "$i"; then
++    	basename=$(basename $i)
++	version=$(echo $basename | sed -e "s,^[^0-9]*-,,g")
++	dirname=$(dirname $i)
++	config=
++	for j in "${dirname}/config-${version}" "${dirname}/config-${alt_version}" "/etc/kernels/kernel-config-${version}" ; do
++	    if test -e "${j}" ; then
++		config="${j}"
++		break
++	    fi
++	done
++        if (grep -qx "CONFIG_XEN_DOM0=y" "${config}" 2> /dev/null || grep -qx "CONFIG_XEN_PRIVILEGED_GUEST=y" "${config}" 2> /dev/null); then linux_list="$linux_list $i" ; fi
++    fi
++done
++if [ "x${linux_list}" = "x" ] ; then
++    exit 0
++fi
++
++file_is_not_xen_garbage () {
++    case "$1" in
++	*/xen-syms-*)
++	    return 1;;
++	*/xenpolicy-*)
++	    return 1;;
++	*/*.config)
++	    return 1;;
++	*)
++	    return 0;;
++    esac
++}
++
++xen_list=
++for i in /boot/xen*; do
++    if grub_file_is_not_garbage "$i" && file_is_not_xen_garbage "$i" ; then xen_list="$xen_list $i" ; fi
++done
++prepare_boot_cache=
++boot_device_id=
++
++title_correction_code=
++
++machine=`uname -m`
++
++case "$machine" in
++    i?86) GENKERNEL_ARCH="x86" ;;
++    mips|mips64) GENKERNEL_ARCH="mips" ;;
++    mipsel|mips64el) GENKERNEL_ARCH="mipsel" ;;
++    arm*) GENKERNEL_ARCH="arm" ;;
++    *) GENKERNEL_ARCH="$machine" ;;
++esac
++
++# Extra indentation to add to menu entries in a submenu. We're not in a submenu
++# yet, so it's empty. In a submenu it will be equal to '\t' (one tab).
++submenu_indentation=""
++
++# Perform a reverse version sort on the entire xen_list and linux_list.
++# Temporarily replace the '.old' suffix by ' 1' and append ' 2' for all
++# other files to order the '.old' files after their non-old counterpart
++# in reverse-sorted order.
++
++reverse_sorted_xen_list=$(echo ${xen_list} | tr ' ' '\n' | sed -e 's/\.old$/ 1/; / 1$/! s/$/ 2/' | version_sort -r | sed -e 's/ 1$/.old/; s/ 2$//')
++reverse_sorted_linux_list=$(echo ${linux_list} | tr ' ' '\n' | sed -e 's/\.old$/ 1/; / 1$/! s/$/ 2/' | version_sort -r | sed -e 's/ 1$/.old/; s/ 2$//')
++
++if [ "x$GRUB_TOP_LEVEL_XEN" != x ]; then
++  reverse_sorted_xen_list=$(grub_move_to_front "$GRUB_TOP_LEVEL_XEN" ${reverse_sorted_xen_list})
++fi
++if [ "x$GRUB_TOP_LEVEL" != x ]; then
++  reverse_sorted_linux_list=$(grub_move_to_front "$GRUB_TOP_LEVEL" ${reverse_sorted_linux_list})
++fi
++
++is_top_level=true
++
++for current_xen in ${reverse_sorted_xen_list}; do
++    xen_basename=`basename ${current_xen}`
++    xen_dirname=`dirname ${current_xen}`
++    rel_xen_dirname=`make_system_path_relative_to_its_root $xen_dirname`
++    xen_version=`echo $xen_basename | sed -e "s,.gz$,,g;s,^xen-,,g"`
++    if [ -z "$boot_device_id" ]; then
++	boot_device_id="$(grub_get_device_id "${GRUB_DEVICE}")"
++    fi
++    if [ "x$is_top_level" != xtrue ]; then
++	echo "	submenu '$(gettext_printf "Xen hypervisor, version %s" "${xen_version}" | grub_quote)' \$menuentry_id_option 'xen-hypervisor-$xen_version-$boot_device_id' $(grub_echo_unrestricted_maybe){"
++    fi
++    if ($grub_file --is-arm64-efi $current_xen); then
++	xen_loader="xen_hypervisor"
++	module_loader="xen_module"
++    else
++	if ($grub_file --is-x86-multiboot2 $current_xen); then
++	    xen_loader="multiboot2"
++	    module_loader="module2"
++	else
++	    xen_loader="multiboot"
++	    module_loader="module"
++        fi
++    fi
++
++    initrd_early=
++    for i in ${GRUB_EARLY_INITRD_LINUX_STOCK} \
++             ${GRUB_EARLY_INITRD_LINUX_CUSTOM}; do
++       if test -e "${xen_dirname}/${i}" ; then
++          initrd_early="${initrd_early} ${i}"
++       fi
++    done
++
++    for linux in ${reverse_sorted_linux_list}; do
++	gettext_printf "Found linux image: %s\n" "$linux" >&2
++	basename=`basename $linux`
++	dirname=`dirname $linux`
++	rel_dirname=`make_system_path_relative_to_its_root $dirname`
++	version=`echo $basename | sed -e "s,^[^0-9]*-,,g"`
++	alt_version=`echo $version | sed -e "s,\.old$,,g"`
++	linux_root_device_thisversion="${LINUX_ROOT_DEVICE}"
++
++	initrd_real=
++	for i in "initrd.img-${version}" "initrd-${version}.img" \
++	   "initrd-${alt_version}.img.old" "initrd-${version}.gz" \
++	   "initrd-${alt_version}.gz.old" "initrd-${version}" \
++	   "initramfs-${version}.img" "initramfs-${alt_version}.img.old" \
++	   "initrd.img-${alt_version}" "initrd-${alt_version}.img" \
++	   "initrd-${alt_version}" "initramfs-${alt_version}.img" \
++	   "initramfs-genkernel-${version}" \
++	   "initramfs-genkernel-${alt_version}" \
++	   "initramfs-genkernel-${GENKERNEL_ARCH}-${version}" \
++	   "initramfs-genkernel-${GENKERNEL_ARCH}-${alt_version}" ; do
++	    if test -e "${dirname}/${i}" ; then
++		initrd_real="$i"
++		break
++	    fi
++	done
++
++	initrd=
++	if test -n "${initrd_early}" || test -n "${initrd_real}"; then
++	    # Xen assumes the real initrd is the first module after the kernel.
++	    # Additional (later) initrds can also be used for microcode update,
++	    # with Xen option 'ucode=<scan|module number> (non-default anyway).
++	    initrd="${initrd_real} ${initrd_early}"
++
++	    initrd_display=
++	    for i in ${initrd}; do
++		initrd_display="${initrd_display} ${dirname}/${i}"
++	    done
++	    gettext_printf "Found initrd image: %s\n" "$(echo $initrd_display)" >&2
++	fi
++
++	if test -z "${initrd_real}"; then
++    # "UUID=" magic is parsed by initrds.  Since there's no initrd, it can't work here.
++	    if [ "x${GRUB_DEVICE_PARTUUID}" = "x" ] \
++		|| [ "x${GRUB_DISABLE_LINUX_PARTUUID}" = "xtrue" ]; then
++
++		linux_root_device_thisversion=${GRUB_DEVICE}
++	    else
++		linux_root_device_thisversion=PARTUUID=${GRUB_DEVICE_PARTUUID}
++	    fi
++	fi
++
++	# The GRUB_DISABLE_SUBMENU option used to be different than others since it was
++	# mentioned in the documentation that has to be set to 'y' instead of 'true' to
++	# enable it. This caused a lot of confusion to users that set the option to 'y',
++	# 'yes' or 'true'. This was fixed but all of these values must be supported now.
++	if [ "x${GRUB_DISABLE_SUBMENU}" = xyes ] || [ "x${GRUB_DISABLE_SUBMENU}" = xy ]; then
++	    GRUB_DISABLE_SUBMENU="true"
++	fi
++
++	if [ "x$is_top_level" = xtrue ] && [ "x${GRUB_DISABLE_SUBMENU}" != xtrue ]; then
++	    linux_entry "${OS}" "${version}" "${xen_version}" simple \
++		"${GRUB_CMDLINE_LINUX} ${GRUB_CMDLINE_LINUX_DEFAULT}" "${GRUB_CMDLINE_XEN} ${GRUB_CMDLINE_XEN_DEFAULT}"
++
++	    submenu_indentation="$grub_tab$grub_tab"
++    
++	    if [ -z "$boot_device_id" ]; then
++		boot_device_id="$(grub_get_device_id "${GRUB_DEVICE}")"
++	    fi
++            # TRANSLATORS: %s is replaced with an OS name
++	    echo "submenu '$(gettext_printf "Advanced options for %s (with Xen hypervisor)" "${OS}" | grub_quote)' \$menuentry_id_option 'gnulinux-advanced-$boot_device_id' $(grub_echo_unrestricted_maybe){"
++	echo "	submenu '$(gettext_printf "Xen hypervisor, version %s" "${xen_version}" | grub_quote)' \$menuentry_id_option 'xen-hypervisor-$xen_version-$boot_device_id' $(grub_echo_unrestricted_maybe){"
++	   is_top_level=false
++	fi
++
++	linux_entry "${OS}" "${version}" "${xen_version}" advanced \
++	    "${GRUB_CMDLINE_LINUX} ${GRUB_CMDLINE_LINUX_DEFAULT}" "${GRUB_CMDLINE_XEN} ${GRUB_CMDLINE_XEN_DEFAULT}"
++	if [ "x${GRUB_DISABLE_RECOVERY}" != "xtrue" ]; then
++	    linux_entry "${OS}" "${version}" "${xen_version}" recovery \
++		"${GRUB_CMDLINE_LINUX_RECOVERY} ${GRUB_CMDLINE_LINUX}" "${GRUB_CMDLINE_XEN}"
++	fi
++    done
++    if [ x"$is_top_level" != xtrue ]; then
++	echo '	}'
++    fi
++done
++
++# If at least one kernel was found, then we need to
++# add a closing '}' for the submenu command.
++if [ x"$is_top_level" != xtrue ]; then
++  echo '}'
++fi
++
++echo "$title_correction_code"
+diff -Nur a/util/grub-mkconfig.in b/util/grub-mkconfig.in
+--- a/util/grub-mkconfig.in	2026-09-21 19:33:49.000000000 +0200
++++ b/util/grub-mkconfig.in	2026-10-10 20:43:52.210263403 +0200
+@@ -278,7 +278,8 @@
+   GRUB_SIMPLE_ACCESS_LEVEL \
+   GRUB_ADVANCED_ACCESS_LEVEL \
+   GRUB_RECOVERY_ACCESS_LEVEL \
+-  GRUB_BOOTNEXT_OMIT_INACTIVE
++  GRUB_BOOTNEXT_OMIT_INACTIVE \
++  SUSE_BTRFS_SNAPSHOT_BOOTING
+ 
+ if test "x${grub_cfg}" != "x"; then
+   rm -f "${grub_cfg}.new"
+diff -Nur a/util/grub-mkconfig.in.orig b/util/grub-mkconfig.in.orig
+--- a/util/grub-mkconfig.in.orig	1970-01-01 01:00:00.000000000 +0100
++++ b/util/grub-mkconfig.in.orig	2026-09-21 19:33:49.000000000 +0200
+@@ -0,0 +1,339 @@
++#! /bin/sh
++set -e
++
++# Generate grub.cfg by inspecting /boot contents.
++# Copyright (C) 2006,2007,2008,2009,2010,2026 Free Software Foundation, Inc.
++#
++# GRUB is free software: you can redistribute it and/or modify
++# it under the terms of the GNU General Public License as published by
++# the Free Software Foundation, either version 3 of the License, or
++# (at your option) any later version.
++#
++# GRUB is distributed in the hope that it will be useful,
++# but WITHOUT ANY WARRANTY; without even the implied warranty of
++# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++# GNU General Public License for more details.
++#
++# You should have received a copy of the GNU General Public License
++# along with GRUB.  If not, see <http://www.gnu.org/licenses/>.
++
++prefix="@prefix@"
++exec_prefix="@exec_prefix@"
++datarootdir="@datarootdir@"
++
++prefix="@prefix@"
++exec_prefix="@exec_prefix@"
++sbindir="@sbindir@"
++bindir="@bindir@"
++sysconfdir="@sysconfdir@"
++PACKAGE_NAME=@PACKAGE_NAME@
++PACKAGE_VERSION=@PACKAGE_VERSION@
++host_os=@host_os@
++datadir="@datadir@"
++if [ "x$pkgdatadir" = x ]; then
++    pkgdatadir="${datadir}/@PACKAGE@"
++fi
++# export it for scripts
++export pkgdatadir
++
++grub_cfg=""
++grub_mkconfig_dir="${sysconfdir}"/grub.d
++
++self=`basename $0`
++
++grub_probe="${sbindir}/@grub_probe@"
++grub_file="${bindir}/@grub_file@"
++grub_editenv="${bindir}/@grub_editenv@"
++grub_script_check="${bindir}/@grub_script_check@"
++
++export TEXTDOMAIN=@PACKAGE@
++export TEXTDOMAINDIR="@localedir@"
++
++. "${pkgdatadir}/grub-mkconfig_lib"
++
++# Usage: usage
++# Print the usage.
++usage () {
++    gettext_printf "Usage: %s [OPTION]\n" "$self"
++    gettext "Generate a grub config file"; echo
++    echo
++    print_option_help "-o, --output=$(gettext FILE)" "$(gettext "output generated config to FILE [default=stdout]")"
++    print_option_help "-h, --help" "$(gettext "print this message and exit")"
++    print_option_help "-V, --version" "$(gettext "print the version information and exit")"
++    echo
++    gettext "Report bugs to <bug-grub@gnu.org>."; echo
++}
++
++argument () {
++  opt=$1
++  shift
++
++  if test $# -eq 0; then
++      gettext_printf "%s: option requires an argument -- \`%s'\n" "$self" "$opt" 1>&2
++      exit 1
++  fi
++  echo $1
++}
++
++# Check the arguments.
++while test $# -gt 0
++do
++    option=$1
++    shift
++
++    case "$option" in
++    -h | --help)
++	usage
++	exit 0 ;;
++    -V | --version)
++	echo "$self (${PACKAGE_NAME}) ${PACKAGE_VERSION}"
++	exit 0 ;;
++    -o | --output)
++	grub_cfg=`argument $option "$@"`; shift;;
++    --output=*)
++	grub_cfg=`echo "$option" | sed 's/--output=//'`
++	;;
++    -*)
++	gettext_printf "Unrecognized option \`%s'\n" "$option" 1>&2
++	usage
++	exit 1
++	;;
++    # Explicitly ignore non-option arguments, for compatibility.
++    esac
++done
++
++if [ "x$EUID" = "x" ] ; then
++  EUID=`id -u`
++fi
++
++if [ "$EUID" != 0 ] ; then
++  root=f
++  case "`uname 2>/dev/null`" in
++    CYGWIN*)
++      # Cygwin: Assume root if member of admin group
++      for g in `id -G 2>/dev/null` ; do
++	case $g in
++	  0|544) root=t ;;
++	esac
++      done ;;
++  esac
++  if [ $root != t ] ; then
++    gettext_printf "%s: You must run this as root\n" "$self" >&2
++    exit 1
++  fi
++fi
++
++set $grub_probe dummy
++if test -f "$1"; then
++    :
++else
++    gettext_printf "%s: Not found.\n" "$1" 1>&2
++    exit 1
++fi
++
++# Device containing our userland.  Typically used for root= parameter.
++GRUB_DEVICE="`${grub_probe} --target=device /`"
++GRUB_DEVICE_UUID="`${grub_probe} --device ${GRUB_DEVICE} --target=fs_uuid 2> /dev/null`" || true
++GRUB_DEVICE_PARTUUID="`${grub_probe} --device ${GRUB_DEVICE} --target=partuuid 2> /dev/null`" || true
++
++# Device containing our /boot partition.  Usually the same as GRUB_DEVICE.
++GRUB_DEVICE_BOOT="`${grub_probe} --target=device /boot`"
++GRUB_DEVICE_BOOT_UUID="`${grub_probe} --device ${GRUB_DEVICE_BOOT} --target=fs_uuid 2> /dev/null`" || true
++
++# Disable os-prober by default due to security reasons.
++GRUB_DISABLE_OS_PROBER="true"
++
++# Filesystem for the device containing our userland.  Used for stuff like
++# choosing Hurd filesystem module.
++GRUB_FS="`${grub_probe} --device ${GRUB_DEVICE} --target=fs 2> /dev/null || echo unknown`"
++
++if [ x"$GRUB_FS" = xunknown ]; then
++    GRUB_FS="$(stat -f -c %T / || echo unknown)"
++fi
++
++# Provide a default set of stock linux early initrd images.
++# Define here so the list can be modified in the sourced config file.
++if [ "x${GRUB_EARLY_INITRD_LINUX_STOCK}" = "x" ]; then
++	GRUB_EARLY_INITRD_LINUX_STOCK="intel-uc.img intel-ucode.img amd-uc.img amd-ucode.img early_ucode.cpio microcode.cpio"
++fi
++
++if test -f ${sysconfdir}/default/grub ; then
++  . ${sysconfdir}/default/grub
++fi
++
++if [ "x${GRUB_DISABLE_UUID}" = "xtrue" ]; then
++  if [ -z "${GRUB_DISABLE_LINUX_UUID}" ]; then
++    GRUB_DISABLE_LINUX_UUID="true"
++  fi
++  if [ -z "${GRUB_DISABLE_LINUX_PARTUUID}" ]; then
++    GRUB_DISABLE_LINUX_PARTUUID="true"
++  fi
++fi
++
++# XXX: should this be deprecated at some point?
++if [ "x${GRUB_TERMINAL}" != "x" ] ; then
++  GRUB_TERMINAL_INPUT="${GRUB_TERMINAL}"
++  GRUB_TERMINAL_OUTPUT="${GRUB_TERMINAL}"
++fi
++
++termoutdefault=0
++if [ "x${GRUB_TERMINAL_OUTPUT}" = "x" ]; then
++    GRUB_TERMINAL_OUTPUT=gfxterm;
++    termoutdefault=1;
++fi
++
++for x in ${GRUB_TERMINAL_OUTPUT}; do
++    case "x${x}" in
++	xgfxterm) ;;
++	xconsole | xserial | xofconsole | xvga_text)
++            # make sure all our children behave in conformance with ascii..
++	    export LANG=C;;
++	*) echo "Invalid output terminal \"${GRUB_TERMINAL_OUTPUT}\"" >&2 ; exit 1 ;;
++    esac
++done
++
++GRUB_ACTUAL_DEFAULT="$GRUB_DEFAULT"
++
++if [ "x${GRUB_ACTUAL_DEFAULT}" = "xsaved" ] ; then GRUB_ACTUAL_DEFAULT="`"${grub_editenv}" - list | sed -n '/^saved_entry=/ s,^saved_entry=,,p'`" ; fi
++
++# We have to be careful here to not break existing password-protected setups.
++# The "Authentication and authorization" section of the GRUB manual documents
++# a method for setting the superuser password without access level support,
++# which relies on the assumption that all boot entries are only usable by the
++# superuser by default. Therefore setting the default access control level to
++# 0 would break things, because it would make all boot entries unrestricted by
++# default. Setting it to 1 ensures that if the user does not define any users
++# in GRUB_USERS and does not configure any grub.d scripts to use access levels
++# other than 0, all boot entries will require the superuser password to
++# access.
++if [ "x${GRUB_UNRESTRICTED_ACCESS_LEVEL}" = "x" ] ; then GRUB_UNRESTRICTED_ACCESS_LEVEL="1" ; fi
++if [ "x${GRUB_SIMPLE_ACCESS_LEVEL}" = "x" ] ; then GRUB_SIMPLE_ACCESS_LEVEL="0" ; fi
++if [ "x${GRUB_ADVANCED_ACCESS_LEVEL}" = "x" ] ; then GRUB_ADVANCED_ACCESS_LEVEL="0" ; fi
++if [ "x${GRUB_RECOVERY_ACCESS_LEVEL}" = "x" ] ; then GRUB_RECOVERY_ACCESS_LEVEL="0" ; fi
++
++
++# These are defined in this script, export them here so that user can
++# override them.
++export GRUB_DEVICE \
++  GRUB_DEVICE_UUID \
++  GRUB_DEVICE_PARTUUID \
++  GRUB_DEVICE_BOOT \
++  GRUB_DEVICE_BOOT_UUID \
++  GRUB_DISABLE_OS_PROBER \
++  GRUB_FS \
++  GRUB_FONT \
++  GRUB_PRELOAD_MODULES \
++  GRUB_ACTUAL_DEFAULT
++
++# These are optional, user-defined variables.
++export GRUB_DEFAULT \
++  GRUB_HIDDEN_TIMEOUT \
++  GRUB_HIDDEN_TIMEOUT_QUIET \
++  GRUB_TIMEOUT \
++  GRUB_TIMEOUT_STYLE \
++  GRUB_DEFAULT_BUTTON \
++  GRUB_HIDDEN_TIMEOUT_BUTTON \
++  GRUB_TIMEOUT_BUTTON \
++  GRUB_TIMEOUT_STYLE_BUTTON \
++  GRUB_BUTTON_CMOS_ADDRESS \
++  GRUB_BUTTON_CMOS_CLEAN \
++  GRUB_DISTRIBUTOR \
++  GRUB_CMDLINE_LINUX \
++  GRUB_CMDLINE_LINUX_DEFAULT \
++  GRUB_CMDLINE_LINUX_RECOVERY \
++  GRUB_CMDLINE_XEN \
++  GRUB_CMDLINE_XEN_DEFAULT \
++  GRUB_CMDLINE_LINUX_XEN_REPLACE \
++  GRUB_CMDLINE_LINUX_XEN_REPLACE_DEFAULT \
++  GRUB_CMDLINE_NETBSD \
++  GRUB_CMDLINE_NETBSD_DEFAULT \
++  GRUB_CMDLINE_GNUMACH \
++  GRUB_TOP_LEVEL \
++  GRUB_TOP_LEVEL_XEN \
++  GRUB_TOP_LEVEL_OS_PROBER \
++  GRUB_EARLY_INITRD_LINUX_CUSTOM \
++  GRUB_EARLY_INITRD_LINUX_STOCK \
++  GRUB_TERMINAL_INPUT \
++  GRUB_TERMINAL_OUTPUT \
++  GRUB_SERIAL_COMMAND \
++  GRUB_DISABLE_UUID \
++  GRUB_DISABLE_LINUX_UUID \
++  GRUB_DISABLE_LINUX_PARTUUID \
++  GRUB_DISABLE_RECOVERY \
++  GRUB_VIDEO_BACKEND \
++  GRUB_GFXMODE \
++  GRUB_BACKGROUND \
++  GRUB_THEME \
++  GRUB_GFXPAYLOAD_LINUX \
++  GRUB_INIT_TUNE \
++  GRUB_SAVEDEFAULT \
++  GRUB_ENABLE_CRYPTODISK \
++  GRUB_BADRAM \
++  GRUB_OS_PROBER_SKIP_LIST \
++  GRUB_DISABLE_BOOTNEXT \
++  GRUB_DISABLE_SUBMENU \
++  GRUB_FORCE_EFI_ALL_VIDEO \
++  GRUB_USERS \
++  GRUB_UNRESTRICTED_ACCESS_LEVEL \
++  GRUB_SIMPLE_ACCESS_LEVEL \
++  GRUB_ADVANCED_ACCESS_LEVEL \
++  GRUB_RECOVERY_ACCESS_LEVEL \
++  GRUB_BOOTNEXT_OMIT_INACTIVE
++
++if test "x${grub_cfg}" != "x"; then
++  rm -f "${grub_cfg}.new"
++  oldumask=$(umask); umask 077
++  exec > "${grub_cfg}.new"
++  umask $oldumask
++fi
++gettext "Generating grub configuration file ..." >&2
++echo >&2
++
++cat << EOF
++#
++# DO NOT EDIT THIS FILE
++#
++# It is automatically generated by $self using templates
++# from ${grub_mkconfig_dir} and settings from ${sysconfdir}/default/grub
++#
++EOF
++
++
++for i in "${grub_mkconfig_dir}"/* ; do
++  case "$i" in
++    # emacsen backup files. FIXME: support other editors
++    *~) ;;
++    # emacsen autosave files. FIXME: support other editors
++    */\#*\#) ;;
++    *)
++      if grub_file_is_not_garbage "$i" && test -x "$i" ; then
++        echo
++        echo "### BEGIN $i ###"
++        "$i"
++        echo "### END $i ###"
++      fi
++    ;;
++  esac
++done
++
++if test "x${grub_cfg}" != "x" ; then
++  if ! ${grub_script_check} ${grub_cfg}.new; then
++    # TRANSLATORS: %s is replaced by filename
++    gettext_printf "Syntax errors are detected in generated GRUB config file.
++Ensure that there are no errors in /etc/default/grub
++and /etc/grub.d/* files or please file a bug report with
++%s file attached." "${grub_cfg}.new" >&2
++    echo >&2
++    exit 1
++  else
++    # none of the children aborted with error, install the new grub.cfg
++    oldumask=$(umask)
++    umask 077
++    cat ${grub_cfg}.new > ${grub_cfg}
++    umask $oldumask
++    rm -f ${grub_cfg}.new
++  fi
++fi
++
++gettext "done" >&2
++echo >&2
+diff -Nur a/util/grub-mkconfig_lib.in b/util/grub-mkconfig_lib.in
+--- a/util/grub-mkconfig_lib.in	2026-09-21 19:33:49.000000000 +0200
++++ b/util/grub-mkconfig_lib.in	2026-10-10 20:43:52.210263403 +0200
+@@ -49,7 +49,11 @@
+ 
+ make_system_path_relative_to_its_root ()
+ {
++  if [ "x${SUSE_BTRFS_SNAPSHOT_BOOTING}" = "xtrue" ] ; then
++  "${grub_mkrelpath}" -r "$1"
++  else
+   "${grub_mkrelpath}" "$1"
++  fi
+ }
+ 
+ is_path_readable_by_grub ()

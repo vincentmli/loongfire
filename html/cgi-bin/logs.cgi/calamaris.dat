@@ -14,11 +14,15 @@ use strict;
 #use CGI::Carp 'fatalsToBrowser';
 
 use Time::Local;
-use IO::Socket;
+use POSIX();
 
 require '/var/ipfire/general-functions.pl';
 require "${General::swroot}/lang.pl";
 require "${General::swroot}/header.pl";
+
+use UI::Form;
+use UI::Table;
+use UI::Validate;
 
 my $unique=time;
 
@@ -30,21 +34,12 @@ unless (-e $reportdir) { mkdir($reportdir) }
 
 my %cgiparams=();
 my %reportsettings=();
-my %selected=();
-my %checked=();
 
 my $errormessage='';
-
-my $hintcolour='#FFFFCC';
 
 my $commandline='';
 
 my %monthidx = (qw(Jan 0 Feb 1 Mar 2 Apr 3 May 4 Jun 5 Jul 6 Aug 7 Sep 8 Oct 9 Nov 10 Dec 11));
-
-my @longmonths = ( _('January'), _('February'), _('March'),
-	_('April'), _('May'), _('June'), _('July'),
-	_('August'), _('September'), _('October'),
-	_('November'), _('December') );
 
 my @now = localtime(time);
 my $year = $now[5]+1900;
@@ -85,6 +80,42 @@ $reportsettings{'RUN_BACKGROUND'} = 'off';
 &Header::getcgihash(\%reportsettings);
 
 if ($reportsettings{'ACTION'} eq _('Create Report'))
+{
+	# Only accept the values that are offered on the page
+	my %valid = (
+		'DAY_BEGIN'          => [ 1 .. 31 ],
+		'MONTH_BEGIN'        => [ 0 .. 11 ],
+		'DAY_END'            => [ 1 .. 31 ],
+		'MONTH_END'          => [ 0 .. 11 ],
+		'ENABLE_DOMAIN'      => [ 'on', 'off' ],
+		'NUM_DOMAINS'        => [ 10, 25, 100, -1 ],
+		'ENABLE_PERFORMANCE' => [ 'on', 'off' ],
+		'PERF_INTERVAL'      => [ 30, 60, 120, 240, 480, 720, 1440 ],
+		'ENABLE_CONTENT'     => [ 'on', 'off' ],
+		'NUM_CONTENT'        => [ 10, 25, 100, -1 ],
+		'ENABLE_REQUESTER'   => [ 'on', 'off' ],
+		'ENABLE_USERNAME'    => [ 'on', 'off' ],
+		'NUM_HOSTS'          => [ 10, 25, 100, -1 ],
+		'NUM_URLS'           => [ 0, 10, 25, 100, -1 ],
+		'ENABLE_HISTOGRAM'   => [ 'on', 'off' ],
+		'HIST_LEVEL'         => [ 1000, 10, 2 ],
+		'ENABLE_VERBOSE'     => [ 'on', 'off' ],
+		'BYTE_UNIT'          => [ 'B', 'K', 'M', 'G' ],
+		'SKIP_GZLOGS'        => [ 'on', 'off' ],
+		'RUN_BACKGROUND'     => [ 'on', 'off' ],
+	);
+
+	my %rules = map { $_ => { type => "one_of", choices => $valid{$_}, required => 1 } } keys %valid;
+
+	# Years must have four digits
+	foreach my $key ('YEAR_BEGIN', 'YEAR_END') {
+		$rules{$key} = { type => "pattern", pattern => qr/\d{4}/, required => 1 };
+	}
+
+	$errormessage = _('Invalid Input') if (&UI::Validate::check(\%reportsettings, \%rules));
+}
+
+if (($reportsettings{'ACTION'} eq _('Create Report')) && !$errormessage)
 {
 	$cgiparams{'DAY_BEGIN'}   = $reportsettings{'DAY_BEGIN'};
 	$cgiparams{'MONTH_BEGIN'} = $reportsettings{'MONTH_BEGIN'};
@@ -166,34 +197,48 @@ if ($reportsettings{'ACTION'} eq _('Create Report'))
 		$commandline.=' -s';
 	}
 
-	if (!($commandline =~ /^[a-zA-Z0-9-\s]+$/))
+	if (!($commandline =~ /^[a-zA-Z0-9 -]+\z/))
 	{
 		die "Invalid input in\"$commandline\"";
 	}
 
-	$commandline.=' < /dev/null > /dev/null 2>&1';
+	my @command = ("${General::swroot}/proxy/calamaris/bin/mkreport", split(/ +/, $commandline));
 
-	if ($reportsettings{'RUN_BACKGROUND'} eq 'on') { $commandline.=" &"; }
+	if ($reportsettings{'RUN_BACKGROUND'} eq 'on')
+	{
+		my $pid = fork();
 
-	system("${General::swroot}/proxy/calamaris/bin/mkreport $commandline")
+		if (defined $pid && $pid == 0)
+		{
+			open(STDIN, "</dev/null");
+			open(STDOUT, ">/dev/null");
+			open(STDERR, ">&STDOUT");
+
+			exec { $command[0] } @command;
+			POSIX::_exit(1);
+		}
+	} else {
+		&General::system(@command);
+	}
 }
 
-if ($reportsettings{'ACTION'} eq _('Export'))
-{
-	print "Content-type: application/octet-stream\n";
-	print "Content-length: ";
-	print (-s "$reportdir/$reportsettings{'REPORT'}");
-	print "\n";
-	print "Content-disposition: attachment; filename=$reportsettings{'REPORT'}\n\n";
+# The report must be a file in the report directory
+if ($reportsettings{'REPORT'} ne '') {
+	unless (($reportsettings{'REPORT'} =~ /^[A-Za-z0-9][A-Za-z0-9._-]*\z/)
+			&& (-f "$reportdir/$reportsettings{'REPORT'}")) {
+		$errormessage = _('Invalid Input');
+		$reportsettings{'REPORT'} = '';
+	}
+}
 
-	open (FILE, "$reportdir/$reportsettings{'REPORT'}");
-	while (<FILE>) { print; }
-	close (FILE);
+if (($reportsettings{'ACTION'} eq _('Export')) && ($reportsettings{'REPORT'} ne ''))
+{
+	&Header::send_file("$reportdir/$reportsettings{'REPORT'}", $reportsettings{'REPORT'}, "application/octet-stream");
 
 	exit;
 }
 
-if ($reportsettings{'ACTION'} eq _('Delete')) {	unlink("$reportdir/$reportsettings{'REPORT'}"); }
+if (($reportsettings{'ACTION'} eq _('Delete')) && ($reportsettings{'REPORT'} ne '')) {	unlink("$reportdir/$reportsettings{'REPORT'}"); }
 
 if (-e "${General::swroot}/proxy/calamaris/settings")
 {
@@ -202,345 +247,111 @@ if (-e "${General::swroot}/proxy/calamaris/settings")
 
 &Header::showhttpheaders();
 
-$checked{'ENABLE_DOMAIN'}{'off'} = '';
-$checked{'ENABLE_DOMAIN'}{'on'} = '';
-$checked{'ENABLE_DOMAIN'}{$reportsettings{'ENABLE_DOMAIN'}} = "checked='checked'";
-$selected{'NUM_DOMAINS'}{$reportsettings{'NUM_DOMAINS'}} = "selected='selected'";
-$checked{'ENABLE_PERFORMANCE'}{'off'} = '';
-$checked{'ENABLE_PERFORMANCE'}{'on'} = '';
-$checked{'ENABLE_PERFORMANCE'}{$reportsettings{'ENABLE_PERFORMANCE'}} = "checked='checked'";
-$selected{'PERF_INTERVAL'}{$reportsettings{'PERF_INTERVAL'}} = "selected='selected'";
-$checked{'ENABLE_CONTENT'}{'off'} = '';
-$checked{'ENABLE_CONTENT'}{'on'} = '';
-$checked{'ENABLE_CONTENT'}{$reportsettings{'ENABLE_CONTENT'}} = "checked='checked'";
-$selected{'NUM_CONTENT'}{$reportsettings{'NUM_CONTENT'}} = "selected='selected'";
-$checked{'ENABLE_REQUESTER'}{'off'} = '';
-$checked{'ENABLE_REQUESTER'}{'on'} = '';
-$checked{'ENABLE_REQUESTER'}{$reportsettings{'ENABLE_REQUESTER'}} = "checked='checked'";
-$checked{'ENABLE_USERNAME'}{'off'} = '';
-$checked{'ENABLE_USERNAME'}{'on'} = '';
-$checked{'ENABLE_USERNAME'}{$reportsettings{'ENABLE_USERNAME'}} = "checked='checked'";
-$selected{'NUM_HOSTS'}{$reportsettings{'NUM_HOSTS'}} = "selected='selected'";
-$selected{'NUM_URLS'}{$reportsettings{'NUM_URLS'}} = "selected='selected'";
-$checked{'ENABLE_HISTOGRAM'}{'off'} = '';
-$checked{'ENABLE_HISTOGRAM'}{'on'} = '';
-$checked{'ENABLE_HISTOGRAM'}{$reportsettings{'ENABLE_HISTOGRAM'}} = "checked='checked'";
-$selected{'HIST_LEVEL'}{$reportsettings{'HIST_LEVEL'}} = "selected='selected'";
-$checked{'ENABLE_VERBOSE'}{'off'} = '';
-$checked{'ENABLE_VERBOSE'}{'on'} = '';
-$checked{'ENABLE_VERBOSE'}{$reportsettings{'ENABLE_VERBOSE'}} = "checked='checked'";
-$selected{'BYTE_UNIT'}{$reportsettings{'BYTE_UNIT'}} = "selected='selected'";
-$checked{'SKIP_GZLOGS'}{'off'} = '';
-$checked{'SKIP_GZLOGS'}{'on'} = '';
-$checked{'SKIP_GZLOGS'}{$reportsettings{'SKIP_GZLOGS'}} = "checked='checked'";
-$checked{'RUN_BACKGROUND'}{'off'} = '';
-$checked{'RUN_BACKGROUND'}{'on'} = '';
-$checked{'RUN_BACKGROUND'}{$reportsettings{'RUN_BACKGROUND'}} = "checked='checked'";
+&Header::openpage(_('Proxy Logs'), 1, '');
+&Header::tab_links('/cgi-bin/logs.cgi/calamaris.dat',
+	[ _('Log'), '/cgi-bin/logs.cgi/proxylog.dat' ],
+	[ _('Reports'), '/cgi-bin/logs.cgi/calamaris.dat' ]);
 
-&Header::openpage(_('Proxy Reports'), 1, '');
 
-&Header::openbigbox('100%', 'left', '', $errormessage);
-
-if ($errormessage) {
-	&Header::openbox('100%', 'left', _('Error Messages'));
-	print "<font class='base'>$errormessage&nbsp;</font>\n";
-	&Header::closebox();
-}
+&Header::errorbox($errormessage);
 
 # Link sarg reports.
 if (-e $sargdir) {
-	&Header::openbox('100%', 'left', "@{[ _('Proxy Reports:') ]}");
+	&Header::openbox('100%', 'left', "@{[ _('Proxy Reports') ]}");
 
-	print <<END;
-		<table width="100%">
-			<tr>
-END
+	my $table = UI::Table->new(header => 0, columns => [
+		({ align => "center", html => 1 }) x 4,
+	]);
 
-	# Today.
-	if (-e "$sargdir/today") {
-		print <<END;
-			<td width="25%" align="center">
-				<a href="/proxy-reports/today" target="_blank">@{[ _('Today') ]}</a>
-			</td>
-END
-	} else {
-		print <<END;
-			<td width="25%" align="center">
-				@{[ _('Today') ]}
-			</td>
-END
+	my @cells = ();
+
+	foreach my $report (
+		[ "today",   _('Today') ],
+		[ "daily",   _('Daily Reports') ],
+		[ "weekly",  _('Weekly Reports') ],
+		[ "monthly", _('Monthly Reports') ],
+	) {
+		my ($name, $title) = @$report;
+
+		# Only link to reports that exist
+		if (-e "$sargdir/$name") {
+			push(@cells, "<a href='/proxy-reports/$name' target='_blank'>@{[ &Header::escape($title) ]}</a>");
+		} else {
+			push(@cells, &Header::escape($title));
+		}
 	}
 
-	# Daily.
-	if (-e "$sargdir/daily") {
-		print <<END;
-			<td width="25%" align="center">
-				<a href="/proxy-reports/daily" target="_blank">@{[ _('Daily Reports') ]}</a>
-			</td>
-END
-	} else {
-		print <<END;
-			<td width="25%" align="center">
-				@{[ _('Daily Reports') ]}
-			</td>
-END
-	}
+	$table->add_row(\@cells);
 
-	# Weekly.
-	if (-e "$sargdir/weekly") {
-		print <<END;
-			<td width="25%" align="center">
-				<a href="/proxy-reports/weekly" target="_blank">@{[ _('Weekly Reports') ]}</a>
-			</td>
-END
-	} else {
-		print <<END;
-			<td width="25%" align="center">
-				@{[ _('Weekly Reports') ]}
-			</td>
-END
-	}
-
-	# Monthly.
-	if (-e "$sargdir/monthly") {
-		print <<END;
-			<td width="25%" align="center">
-				<a href="/proxy-reports/monthly" target="_blank">@{[ _('Monthly Reports') ]}</a>
-			</td>
-END
-	} else {
-		print <<END;
-			<td width="25%" align="center">
-				@{[ _('Monthly Reports') ]}
-			</td>
-END
-	}
-
-	print <<END;
-			</tr>
-		</table>
-
-		<br><br>
-END
+	print $table->render();
 
 	&Header::closebox();
 }
 
 
-&Header::openbox('100%', 'left', "@{[ _('Settings:') ]}");
+my @month_names = &Header::month_names();
 
-print <<END
-<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-<table width='100%' border='0'>
-<tr>
-	<td colspan='8' class='base'><b>@{[ _('Report Period') ]}</b></td>
-</tr>
-<tr>
-	<td width='9%' class='base'>@{[ _('From:') ]}</td>
-	<td width='15%'>
-	<select name='MONTH_BEGIN'>
-END
-;
-for ($month_begin = 0; $month_begin < 12; $month_begin++)
-{
-	print "\t<option ";
-	if ($month_begin == $reportsettings{'MONTH_BEGIN'}) {
-		print 'selected="selected" '; }
-	print "value='$month_begin'>$longmonths[$month_begin]</option>\n";
+# The form spans the settings and the list of reports
+my $form = UI::Form->new(values => \%reportsettings);
+
+print $form->start();
+
+&Header::openbox('100%', 'left', "@{[ _('Settings') ]}");
+
+$form->section(_('Report Period'));
+
+foreach my $period ("BEGIN", "END") {
+	$form->group(($period eq "BEGIN") ? _('From:') : _('To:'), [
+		{ type => "select", name => "MONTH_$period", options => [ map { [ $_, $month_names[$_] ] } (0 .. 11) ] },
+		{ type => "select", name => "DAY_$period", options => [ 1 .. 31 ] },
+		{ type => "select", name => "YEAR_$period", options => [ ($year - 2) .. ($year + 1) ] },
+	]);
 }
-print <<END
-	</select>
-	</td>
-	<td width='9%'>
-	<select name='DAY_BEGIN'>
-END
-;
-for ($day_begin = 1; $day_begin <= 31; $day_begin++)
-{
-	print "\t<option ";
-	if ($day_begin == $reportsettings{'DAY_BEGIN'}) {
-		print 'selected="selected" '; }
-	print "value='$day_begin'>$day_begin</option>\n";
-}
-print <<END
-	</select>
-	</td>
-	<td width='12%'>
-	<select name='YEAR_BEGIN'>
-END
-;
-for ($year_begin = $year-2; $year_begin <= $year+1; $year_begin++)
-{
-	print "\t<option ";
-	if ($year_begin == $reportsettings{'YEAR_BEGIN'}) {
-		print 'selected="selected" '; }
-	print "value='$year_begin'>$year_begin</option>\n";
-}
-print <<END
-	</select>
-	</td>
-	<td width='9%' class='base'>@{[ _('To:') ]}</td>
-	<td width='15%'>
-	<select name='MONTH_END'>
-END
-;
-for ($month_end = 0; $month_end < 12; $month_end++)
-{
-	print "\t<option ";
-	if ($month_end == $reportsettings{'MONTH_END'}) {
-		print 'selected="selected" '; }
-	print "value='$month_end'>$longmonths[$month_end]</option>\n";
-}
-print <<END
-	</select>
-	</td>
-	<td width='9%'>
-	<select name='DAY_END'>
-END
-;
-for ($day_end = 1; $day_end <= 31; $day_end++)
-{
-	print "\t<option ";
-	if ($day_end == $reportsettings{'DAY_END'}) {
-		print 'selected="selected" '; }
-	print "value='$day_end'>$day_end</option>\n";
-}
-print <<END
-	</select>
-	</td>
-	<td width='22%'>
-	<select name='YEAR_END'>
-END
-;
-for ($year_end = $year-2; $year_end <= $year+1; $year_end++)
-{
-	print "\t<option ";
-	if ($year_end == $reportsettings{'YEAR_END'}) {
-		print 'selected="selected" '; }
-	print "value='$year_end'>$year_end</option>\n";
-}
-print <<END
-	</select>
-	</td>
-</tr>
-</table>
 
-<hr size='1'>
+$form->section(_('Report Options'));
 
-<table width='100%' border='0'>
-<tr>
-	<td colspan='4' class='base'><b>@{[ _('Report Options') ]}</b></td>
-</tr>
-<tr>
-	<td width='30%' class='base'>@{[ _('Enable Domain Report:') ]}</td>
-	<td width='15%'><input type='checkbox' name='ENABLE_DOMAIN' $checked{'ENABLE_DOMAIN'}{'on'} /> [-d]</td>
-	<td width='30%' class='base'>@{[ _('Number of Domains:') ]}</td>
-	<td width='25%'><select name='NUM_DOMAINS'>
-		<option value='10'  $selected{'NUM_DOMAINS'}{'10'}>10</option>
-		<option value='25'  $selected{'NUM_DOMAINS'}{'25'}>25</option>
-		<option value='100' $selected{'NUM_DOMAINS'}{'100'}>100</option>
-		<option value='-1'  $selected{'NUM_DOMAINS'}{'-1'}>@{[ _('Unlimited') ]}</option>
-	</select></td>
-</tr>
-<tr>
-	<td class='base'>@{[ _('Enable Performance Report:') ]}</td>
-	<td><input type='checkbox' name='ENABLE_PERFORMANCE' $checked{'ENABLE_PERFORMANCE'}{'on'} /> [-P]</td>
-	<td class='base'>@{[ _('Report Interval (in minutes):') ]}</td>
-	<td><select name='PERF_INTERVAL'>
-		<option value='30'   $selected{'PERF_INTERVAL'}{'30'}>30</option>
-		<option value='60'   $selected{'PERF_INTERVAL'}{'60'}>60</option>
-		<option value='120'  $selected{'PERF_INTERVAL'}{'120'}>120</option>
-		<option value='240'  $selected{'PERF_INTERVAL'}{'240'}>240</option>
-		<option value='480'  $selected{'PERF_INTERVAL'}{'480'}>480</option>
-		<option value='720'  $selected{'PERF_INTERVAL'}{'720'}>720</option>
-		<option value='1440' $selected{'PERF_INTERVAL'}{'1440'}>1440</option>
-	</select></td>
-</tr>
-<tr>
-	<td class='base'>@{[ _('Enable Content Report:') ]}</td>
-	<td><input type='checkbox' name='ENABLE_CONTENT' $checked{'ENABLE_CONTENT'}{'on'} /> [-t]</td>
-	<td class='base'>@{[ _('Number of Content Types:') ]}</td>
-	<td><select name='NUM_CONTENT'>
-		<option value='10'  $selected{'NUM_CONTENT'}{'10'}>10</option>
-		<option value='25'  $selected{'NUM_CONTENT'}{'25'}>25</option>
-		<option value='100' $selected{'NUM_CONTENT'}{'100'}>100</option>
-		<option value='-1'  $selected{'NUM_CONTENT'}{'-1'}>@{[ _('Unlimited') ]}</option>
-	</select></td>
-</tr>
-<tr>
-	<td class='base'>@{[ _('Enable Requester Report:') ]}</td>
-	<td><input type='checkbox' name='ENABLE_REQUESTER' $checked{'ENABLE_REQUESTER'}{'on'} /> [-r/-R]</td>
-	<td class='base'>@{[ _('Number of Requesting Hosts:') ]}</td>
-	<td><select name='NUM_HOSTS'>
-		<option value='10'  $selected{'NUM_HOSTS'}{'10'}>10</option>
-		<option value='25'  $selected{'NUM_HOSTS'}{'25'}>25</option>
-		<option value='100' $selected{'NUM_HOSTS'}{'100'}>100</option>
-		<option value='-1'  $selected{'NUM_HOSTS'}{'-1'}>@{[ _('Unlimited') ]}</option>
-</tr>
-<tr>
-	<td class='base'>@{[ _('Show Usernames:') ]}</td>
-	<td><input type='checkbox' name='ENABLE_USERNAME' $checked{'ENABLE_USERNAME'}{'on'} /> [-u]</td>
-	<td class='base'>@{[ _('Number of Requested URLs:') ]}</td>
-	<td><select name='NUM_URLS'>
-		<option value='0'   $selected{'NUM_URLS'}{'0'}>@{[ _('None') ]}</option>
-		<option value='10'  $selected{'NUM_URLS'}{'10'}>10</option>
-		<option value='25'  $selected{'NUM_URLS'}{'25'}>25</option>
-		<option value='100' $selected{'NUM_URLS'}{'100'}>100</option>
-		<option value='-1'  $selected{'NUM_URLS'}{'-1'}>@{[ _('Unlimited') ]}</option>
-	</select></td>
-</tr>
-<tr>
-	<td class='base'>@{[ _('Enable Distribution Histogram:') ]}</td>
-	<td><input type='checkbox' name='ENABLE_HISTOGRAM' $checked{'ENABLE_HISTOGRAM'}{'on'} /> [-D]</td>
-	<td class='base'>@{[ _('Histogram Resolution:') ]}</td>
-	<td><select name='HIST_LEVEL'>
-		<option value='1000' $selected{'HIST_LEVEL'}{'1000'}>@{[ _('Low') ]}</option>
-		<option value='10'   $selected{'HIST_LEVEL'}{'10'}>@{[ _('Medium') ]}</option>
-		<option value='2'    $selected{'HIST_LEVEL'}{'2'}>@{[ _('High') ]}</option>
-</tr>
-<tr>
-	<td class='base'>@{[ _('Enable Verbose Reporting:') ]}</td>
-	<td><input type='checkbox' name='ENABLE_VERBOSE' $checked{'ENABLE_VERBOSE'}{'on'} /> [-s]</td>
-	<td class='base'>@{[ _('Byte Unit:') ]}</td>
-	<td><select name='BYTE_UNIT'>
-		<option value='B' $selected{'BYTE_UNIT'}{'B'}>Byte</option>
-		<option value='K' $selected{'BYTE_UNIT'}{'K'}>KByte</option>
-		<option value='M' $selected{'BYTE_UNIT'}{'M'}>MByte</option>
-		<option value='G' $selected{'BYTE_UNIT'}{'G'}>GByte</option>
-</tr>
-</table>
+$form->checkbox("ENABLE_DOMAIN", _('Enable Domain Report:'), help => "[-d]");
+$form->select("NUM_DOMAINS", _('Number of Domains:'), options => [ 10, 25, 100, [ -1, _('Unlimited') ] ]);
 
-<hr size='1'>
+$form->checkbox("ENABLE_PERFORMANCE", _('Enable Performance Report:'), help => "[-P]");
+$form->select("PERF_INTERVAL", _('Report Interval (in minutes):'), options => [ 30, 60, 120, 240, 480, 720, 1440 ]);
 
-<table width='100%' border='0'>
-<tr>
-	<td colspan='4' class='base'><b>@{[ _('Performance Options') ]}</b></td>
-</tr>
-<tr>
-	<td width='30%' class='base'>@{[ _('Skip Archived Log Files:') ]}</td>
-	<td width='15%'><input type='checkbox' name='SKIP_GZLOGS' $checked{'SKIP_GZLOGS'}{'on'} /></td>
-	<td width='30%'class='base'>@{[ _('Run as Background Task:') ]}</td>
-	<td width='25%'><input type='checkbox' name='RUN_BACKGROUND' $checked{'RUN_BACKGROUND'}{'on'} /></td>
-</tr>
-</table>
+$form->checkbox("ENABLE_CONTENT", _('Enable Content Report:'), help => "[-t]");
+$form->select("NUM_CONTENT", _('Number of Content Types:'), options => [ 10, 25, 100, [ -1, _('Unlimited') ] ]);
 
-<hr size='1'>
+$form->checkbox("ENABLE_REQUESTER", _('Enable Requester Report:'), help => "[-r/-R]");
+$form->select("NUM_HOSTS", _('Number of Requesting Hosts:'), options => [ 10, 25, 100, [ -1, _('Unlimited') ] ]);
 
-<table width='100%' border='0'>
-<tr>
-<td align='left'>&nbsp;</td>
-<td width='33%' align='center'><input type='submit' name='ACTION' value='@{[ _('Create Report') ]}' /></td>
-<td width='33%' align='right'>&nbsp;</td>
-</tr>
+$form->checkbox("ENABLE_USERNAME", _('Show Usernames:'), help => "[-u]");
+$form->select("NUM_URLS", _('Number of Requested URLs:'), options => [ [ 0, _('None') ], 10, 25, 100, [ -1, _('Unlimited') ] ]);
 
-</table>
+$form->checkbox("ENABLE_HISTOGRAM", _('Enable Distribution Histogram:'), help => "[-D]");
+$form->select("HIST_LEVEL", _('Histogram Resolution:'), options => [
+	[ 1000, _('Low') ],
+	[ 10,   _('Medium') ],
+	[ 2,    _('High') ],
+]);
 
-END
-;
+$form->checkbox("ENABLE_VERBOSE", _('Enable Verbose Reporting:'), help => "[-s]");
+$form->select("BYTE_UNIT", _('Byte Unit:'), options => [
+	[ "B", "Byte" ],
+	[ "K", "KByte" ],
+	[ "M", "MByte" ],
+	[ "G", "GByte" ],
+]);
+
+$form->section(_('Performance Options'));
+
+$form->checkbox("SKIP_GZLOGS", _('Skip Archived Log Files:'));
+$form->checkbox("RUN_BACKGROUND", _('Run as Background Task:'));
+
+$form->submit(_('Create Report'));
+
+print $form->fields();
 
 &Header::closebox();
 
-&Header::openbox('100%', 'left', "@{[ _('Available Reports:') ]}");
+&Header::openbox('100%', 'left', "@{[ _('Available Reports') ]}");
 
 my @content=();
 my @reports=();
@@ -551,8 +362,7 @@ undef @reports;
 
 foreach (<$reportdir/*>)
 {
-	open (FILE, "$_");
-	@content=<FILE>;
+	@content = &General::read_file($_);
 	if ($content[3] =~ /^Report\speriod/)
 	{
 		$description = timelocal(
@@ -564,81 +374,42 @@ foreach (<$reportdir/*>)
 			"20".substr($content[4],22,2));
 		push(@reports,join("#",$description,substr($_,rindex($_,"/")+1),$content[3],$content[4]));
 	}
-	close FILE;
 }
 
 @reports=reverse(sort(@reports));
 
+if (@reports)
+{
+	$form->select("REPORT", undef, size => 5, options => [
+		map { @reportdata = split(/#/); [ $reportdata[1], "$reportdata[2]  -  $reportdata[3]" ] } @reports
+	]);
+} else {
+	$form->row(undef, "<em>@{[ _('No Reports Available') ]}</em>");
+}
 
-print <<END
-
-<table width='100%' border='0'>
-<tr>
-END
-;
+$form->submit(_('Refresh List'));
 
 if (@reports)
 {
-	print "<td><select name='REPORT' size='5'>\n";
-	foreach (@reports)
-	{
-		@reportdata=split(/#/);
-		print "\t<option ";
-		if ($reportsettings{'REPORT'} eq $reportdata[1]) { print "selected ";}
-		print "value='$reportdata[1]'>$reportdata[2] &nbsp;-&nbsp; $reportdata[3]</option>\n";
-	}
-	print "</select></td>\n";
-} else { print "<td><i>@{[ _('No Reports Available') ]}</i></td>\n"; }
-
-print <<END
-</tr>
-</table>
-<hr size='1'>
-<table width='100%' cellpadding='5' border='0'>
-<tr>
-<td><input type='submit' name='ACTION' value='@{[ _('Refresh List') ]}' /></td>
-END
-;
-
-if (@reports)
-{
-print <<END
-<td>&nbsp;</td>
-<td>&nbsp;</td>
-<td><input type='submit' name='ACTION' value='@{[ _('View') ]}' /></td>
-<td><input type='submit' name='ACTION' value='@{[ _('Export') ]}' /></td>
-<td><input type='submit' name='ACTION' value='@{[ _('Delete') ]}' /></td>
-<td width='95%'></td>
-END
-;
+	$form->submit(_('View'));
+	$form->submit(_('Export'));
+	$form->submit(_('Delete'));
 }
 
-print <<END
-</tr>
-</table>
-</form>
-END
-;
-
-if (($reportsettings{'ACTION'} eq _('View')) && (!($reportsettings{'REPORT'} eq '')))
-{
-	&Header::closebox();
-	&Header::openbox('100%', 'left', "@{[ _('View Report:') ]}");
-	print "<pre>\n";
-	open (FILE, "$reportdir/$reportsettings{'REPORT'}");
-	@content=<FILE>;
-	close FILE;
-	foreach (@content)
-	{
-		s/</\&lt;/;
-		s/>/\&gt;/;
-		print;
-	}
-	print "</pre>\n";
-}
+print $form->fields();
 
 &Header::closebox();
 
-&Header::closebigbox();
+print $form->end();
+
+if (($reportsettings{'ACTION'} eq _('View')) && (!($reportsettings{'REPORT'} eq '')))
+{
+	&Header::openbox('100%', 'left', "@{[ _('View Report') ]}");
+	my $report = &General::read_file("$reportdir/$reportsettings{'REPORT'}");
+
+	&Header::pre($report);
+	&Header::closebox();
+}
+
 
 &Header::closepage();

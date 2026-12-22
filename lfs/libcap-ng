@@ -24,7 +24,7 @@
 
 include Config
 
-VER        = 0.9.6
+VER        = 1.0
 
 THISAPP    = libcap-ng-$(VER)
 DL_FILE    = $(THISAPP).tar.gz
@@ -40,7 +40,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = 64599a9405895e4b2ec3275cbc58c137be025d6dd11ff51219254495d1370e3dc92a97017fa8651c59426ac81a16660d6194ce0a17b02c502cd85bf44adb7e90
+$(DL_FILE)_BLAKE2 = 2faf025310f7a81244971bd51b59c6bdafe5d39674a3098710c2a6fb2f2ff737e01827e76f2f6d68c80fe758ed0309a05345bd073af6d6f0687c2d313b4601dd
 
 
 install : $(TARGET)

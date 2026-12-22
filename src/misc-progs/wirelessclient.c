@@ -13,13 +13,20 @@ int main(int argc, char *argv[]) {
 	if (!(initsetuid()))
 		exit(1);
 
+	if (argc < 2) {
+		fprintf(stderr, "\nNo argument given.\n\nwirelessclient (restart|status)\n\n");
+		exit(1);
+	}
+
 	if (strcmp(argv[1], "restart") == 0) {
-		safe_system("/etc/rc.d/init.d/wlanclient restart >/dev/null 2>&1");
+		char* args[] = { "restart", NULL };
+		run_quiet("/etc/rc.d/init.d/wlanclient", args, RUN_DISCARD_OUTPUT);
 		return 0;
 	}
 
 	if (strcmp(argv[1], "status") == 0) {
-		safe_system("/usr/sbin/wpa_cli status verbose");
+		char* args[] = { "status", "verbose", NULL };
+		run("/usr/sbin/wpa_cli", args);
 		return 0;
 	}
 

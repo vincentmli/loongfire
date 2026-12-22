@@ -5,9 +5,9 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IPFire\n"
 "Report-Msgid-Bugs-To: https://bugzilla.ipfire.org/\n"
-"POT-Creation-Date: 2026-12-08 03:30-0800\n"
-"PO-Revision-Date: 2026-11-02 11:23+0000\n"
-"Last-Translator: Anonymous <noreply@weblate.org>\n"
+"POT-Creation-Date: 2026-11-17 11:42+0000\n"
+"PO-Revision-Date: 2026-12-10 21:51+0000\n"
+"Last-Translator: Pavel Borecki <pavel@borecki.cz>\n"
 "Language-Team: Turkish <https://translate.ipfire.org/projects/ipfire-2/"
 "ipfire-web-user-interface/tr/>\n"
 "Language: tr\n"
@@ -15,7 +15,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 2026.10\n"
+"X-Generator: Weblate 2026.12\n"
 
 #: config/cfgroot/connscheduler-lib.pl html/cgi-bin/connscheduler.cgi
 msgid "Friday"
@@ -169,8 +169,6 @@ msgid "Current"
 msgstr "Geçerli"
 
 #: config/cfgroot/graphs.pl config/wio/wio-graphs.pl
-#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat
 msgid "Day"
 msgstr "Gün"
 
@@ -179,8 +177,7 @@ msgstr "Gün"
 msgid "Download"
 msgstr "İndir"
 
-#: config/cfgroot/graphs.pl html/cgi-bin/graph.cgi html/cgi-bin/memory.cgi
-#: html/cgi-bin/qos.cgi
+#: config/cfgroot/graphs.pl html/cgi-bin/graph.cgi html/cgi-bin/qos.cgi
 msgid "Graph"
 msgstr "grafiği"
 
@@ -197,8 +194,7 @@ msgid "Minimal"
 msgstr "En az"
 
 #: config/cfgroot/graphs.pl config/wio/wio-graphs.pl
-#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat src/squid-accounting/accounting.cgi
+#: src/squid-accounting/accounting.cgi
 msgid "Month"
 msgstr "Ay"
 
@@ -242,7 +238,7 @@ msgstr "Boş"
 msgid "In"
 msgstr ""
 
-#: config/cfgroot/header.pl html/cgi-bin/memory.cgi html/cgi-bin/services.cgi
+#: config/cfgroot/header.pl html/cgi-bin/services.cgi
 msgid "Memory"
 msgstr "Bellek"
 
@@ -271,7 +267,6 @@ msgid "RSS"
 msgstr ""
 
 #: config/cfgroot/header.pl html/cgi-bin/qos.cgi html/cgi-bin/services.cgi
-#: html/cgi-bin/xdpdns.cgi html/cgi-bin/xdpsni.cgi
 #: src/squid-accounting/accounting.cgi src/squid-accounting/acct.pl
 msgid "RUNNING"
 msgstr "ÇALIŞIYOR"
@@ -281,29 +276,26 @@ msgid "Resident Set Size"
 msgstr ""
 
 #: config/cfgroot/header.pl html/cgi-bin/qos.cgi html/cgi-bin/services.cgi
-#: html/cgi-bin/xdpdns.cgi html/cgi-bin/xdpsni.cgi
 #: src/squid-accounting/accounting.cgi src/squid-accounting/acct.pl
 msgid "STOPPED"
 msgstr "ÇALIŞMIYOR"
 
 #: config/cfgroot/header.pl html/cgi-bin/ddns.cgi html/cgi-bin/services.cgi
-#: html/cgi-bin/tcp-ddos.cgi src/squid-accounting/accounting.cgi
+#: src/squid-accounting/accounting.cgi
 msgid "Service"
 msgstr "Hizmet"
 
 #: config/cfgroot/header.pl config/menu/00-menu.main
 #: html/cgi-bin/connections.cgi html/cgi-bin/dns.cgi html/cgi-bin/index.cgi
-#: html/cgi-bin/logs.cgi/xdpdnslog.dat html/cgi-bin/ovpnmain.cgi
-#: html/cgi-bin/qos.cgi html/cgi-bin/samba.cgi html/cgi-bin/services.cgi
-#: html/cgi-bin/vpnmain.cgi html/cgi-bin/vulnerabilities.cgi
-#: html/cgi-bin/wireguard.cgi html/cgi-bin/wirelessclient.cgi
-#: html/cgi-bin/xdpdns.cgi src/squid-accounting/accounting.cgi
+#: html/cgi-bin/ovpnmain.cgi html/cgi-bin/qos.cgi html/cgi-bin/samba.cgi
+#: html/cgi-bin/services.cgi html/cgi-bin/vpnmain.cgi
+#: html/cgi-bin/vulnerabilities.cgi html/cgi-bin/wireguard.cgi
+#: html/cgi-bin/wirelessclient.cgi src/squid-accounting/accounting.cgi
 msgid "Status"
 msgstr "Durum"
 
 #: config/cfgroot/header.pl
-#, fuzzy
-msgid "Support the LoongFire project with your donation"
+msgid "Support the IPFire project with your donation"
 msgstr "Lütfen bağışta bulunarak IPFire projesine destek olun"
 
 #: config/cfgroot/header.pl
@@ -635,14 +627,6 @@ msgstr "IPTablolar"
 msgid "Help"
 msgstr "Yardım"
 
-#: config/menu/60-ipfire.menu
-msgid "XDPDNS"
-msgstr ""
-
-#: config/menu/60-ipfire.menu
-msgid "XDPSNI"
-msgstr ""
-
 #: config/menu/70-log.menu
 msgid "Firewall Log Graphs (Country)"
 msgstr "Fw-Günlük Grafikleri (Ülke)"
@@ -712,18 +696,6 @@ msgstr "kullanıcı günlüğü"
 msgid "User Proxy Log"
 msgstr "kullanıcı vekil sunucu günlüğü"
 
-#: config/menu/70-log.menu
-msgid "wg log"
-msgstr ""
-
-#: config/menu/70-log.menu
-msgid "xdpdns log"
-msgstr ""
-
-#: config/menu/70-log.menu
-msgid "xdpsni log"
-msgstr ""
-
 #: config/menu/EX-apcupsd.menu
 msgid "APC-UPS Status"
 msgstr "APC-UPS durumu"
@@ -743,7 +715,7 @@ msgstr "Tor"
 
 #: config/menu/EX-wio.menu html/cgi-bin/wio.cgi html/cgi-bin/wiographs.cgi
 msgid "Who Is Online?"
-msgstr "Kimler Çevrimiçi"
+msgstr "Kimler Çevrimiçi?"
 
 #: config/menu/EX-wlanap.menu html/cgi-bin/wlanap.cgi
 msgid "Wireless Access Point"
@@ -766,7 +738,7 @@ msgstr "esbit ve tescil edilen DynDNS IP!"
 
 #: config/wio/wio-lib.pl
 msgid "Hostname is already used."
-msgstr "Bu bilgisayar adı zaten kullanılıyor"
+msgstr "Bu bilgisayar adı zaten kullanılıyor."
 
 #: config/wio/wio-lib.pl
 msgid "IP address is already used."
@@ -823,8 +795,7 @@ msgstr ""
 #: html/cgi-bin/ids.cgi html/cgi-bin/ovpnmain.cgi html/cgi-bin/qos.cgi
 #: html/cgi-bin/routing.cgi html/cgi-bin/services.cgi html/cgi-bin/vpnmain.cgi
 #: html/cgi-bin/wakeonlan.cgi html/cgi-bin/wio.cgi html/cgi-bin/wireguard.cgi
-#: html/cgi-bin/wireless.cgi html/cgi-bin/xdpdns.cgi html/cgi-bin/xdpsni.cgi
-#: src/squid-accounting/accounting.cgi
+#: html/cgi-bin/wireless.cgi src/squid-accounting/accounting.cgi
 msgid "Action"
 msgstr "Eylem"
 
@@ -836,8 +807,7 @@ msgstr "Eylem"
 #: html/cgi-bin/proxy.cgi html/cgi-bin/routing.cgi html/cgi-bin/urlfilter.cgi
 #: html/cgi-bin/vpnmain.cgi html/cgi-bin/wakeonlan.cgi
 #: html/cgi-bin/wireguard.cgi html/cgi-bin/wireless.cgi
-#: html/cgi-bin/wirelessclient.cgi html/cgi-bin/xdpdns.cgi
-#: html/cgi-bin/xdpsni.cgi
+#: html/cgi-bin/wirelessclient.cgi
 msgid "Add"
 msgstr "Ekle"
 
@@ -866,7 +836,6 @@ msgstr "Geçerli takma adlar:"
 #: html/cgi-bin/hosts.cgi html/cgi-bin/ids.cgi html/cgi-bin/routing.cgi
 #: html/cgi-bin/urlfilter.cgi html/cgi-bin/vpnmain.cgi
 #: html/cgi-bin/wireless.cgi html/cgi-bin/wirelessclient.cgi
-#: html/cgi-bin/xdpsni.cgi
 msgid "Disabled (click to enable)"
 msgstr "Pasif (aktifleştirmek için tıklayın)"
 
@@ -910,7 +879,6 @@ msgstr "Aktif veya Pasif"
 #: html/cgi-bin/guardian.cgi html/cgi-bin/hosts.cgi html/cgi-bin/ids.cgi
 #: html/cgi-bin/routing.cgi html/cgi-bin/urlfilter.cgi html/cgi-bin/vpnmain.cgi
 #: html/cgi-bin/wireless.cgi html/cgi-bin/wirelessclient.cgi
-#: html/cgi-bin/xdpsni.cgi
 msgid "Enabled (click to disable)"
 msgstr "Aktif (pasifleştirmek için tıklayın)"
 
@@ -929,8 +897,8 @@ msgstr "Aktif:"
 #: html/cgi-bin/fireinfo.cgi html/cgi-bin/firewall.cgi html/cgi-bin/fwhosts.cgi
 #: html/cgi-bin/guardian.cgi html/cgi-bin/gui.cgi html/cgi-bin/hosts.cgi
 #: html/cgi-bin/ids.cgi html/cgi-bin/ipblocklist.cgi
-#: html/cgi-bin/location-block.cgi html/cgi-bin/logs.cgi/calamaris.dat
-#: html/cgi-bin/logs.cgi/config.dat html/cgi-bin/logs.cgi/firewalllog.dat
+#: html/cgi-bin/logs.cgi/calamaris.dat html/cgi-bin/logs.cgi/config.dat
+#: html/cgi-bin/logs.cgi/firewalllog.dat
 #: html/cgi-bin/logs.cgi/firewalllogcountry.dat
 #: html/cgi-bin/logs.cgi/firewalllogip.dat
 #: html/cgi-bin/logs.cgi/firewalllogport.dat html/cgi-bin/logs.cgi/ids.dat
@@ -1009,8 +977,7 @@ msgstr "Ad:"
 #: html/cgi-bin/proxy.cgi html/cgi-bin/routing.cgi html/cgi-bin/urlfilter.cgi
 #: html/cgi-bin/vpnmain.cgi html/cgi-bin/wakeonlan.cgi
 #: html/cgi-bin/wireguard.cgi html/cgi-bin/wireless.cgi
-#: html/cgi-bin/wirelessclient.cgi html/cgi-bin/xdpdns.cgi
-#: html/cgi-bin/xdpsni.cgi
+#: html/cgi-bin/wirelessclient.cgi
 msgid "Remove"
 msgstr "Kaldır"
 
@@ -1026,13 +993,11 @@ msgstr "Kaldır"
 #: html/cgi-bin/mail.cgi html/cgi-bin/modem.cgi html/cgi-bin/optionsfw.cgi
 #: html/cgi-bin/ovpnmain.cgi html/cgi-bin/pakfire.cgi html/cgi-bin/pppsetup.cgi
 #: html/cgi-bin/proxy.cgi html/cgi-bin/qos.cgi html/cgi-bin/remote.cgi
-#: html/cgi-bin/samba.cgi html/cgi-bin/tcp-ddos.cgi html/cgi-bin/time.cgi
-#: html/cgi-bin/tor.cgi html/cgi-bin/updatexlrator.cgi
-#: html/cgi-bin/urlfilter.cgi html/cgi-bin/vpnmain.cgi
-#: html/cgi-bin/vulnerabilities.cgi html/cgi-bin/wio.cgi
-#: html/cgi-bin/wireguard.cgi html/cgi-bin/wlanap.cgi html/cgi-bin/xdpdns.cgi
-#: html/cgi-bin/xdpsni.cgi html/cgi-bin/zoneconf.cgi
-#: src/squid-accounting/accounting.cgi
+#: html/cgi-bin/samba.cgi html/cgi-bin/time.cgi html/cgi-bin/tor.cgi
+#: html/cgi-bin/updatexlrator.cgi html/cgi-bin/urlfilter.cgi
+#: html/cgi-bin/vpnmain.cgi html/cgi-bin/vulnerabilities.cgi
+#: html/cgi-bin/wio.cgi html/cgi-bin/wireguard.cgi html/cgi-bin/wlanap.cgi
+#: html/cgi-bin/zoneconf.cgi src/squid-accounting/accounting.cgi
 msgid "Save"
 msgstr "Kaydet"
 
@@ -1056,12 +1021,9 @@ msgstr "Bu ad zaten kullanılıyor. Başka bir seçin."
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
 #: html/cgi-bin/logs.cgi/showrequestfromport.dat
 #: html/cgi-bin/logs.cgi/summary.dat html/cgi-bin/logs.cgi/urlfilter.dat
-#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat html/cgi-bin/routing.cgi
-#: html/cgi-bin/urlfilter.cgi html/cgi-bin/wakeonlan.cgi html/cgi-bin/wio.cgi
-#: html/cgi-bin/wireless.cgi html/cgi-bin/wirelessclient.cgi
-#: html/cgi-bin/xdpdns.cgi html/cgi-bin/xdpsni.cgi
-#: src/squid-accounting/accounting.cgi
+#: html/cgi-bin/routing.cgi html/cgi-bin/urlfilter.cgi
+#: html/cgi-bin/wakeonlan.cgi html/cgi-bin/wio.cgi html/cgi-bin/wireless.cgi
+#: html/cgi-bin/wirelessclient.cgi src/squid-accounting/accounting.cgi
 msgid "Update"
 msgstr "Güncelle"
 
@@ -1127,7 +1089,7 @@ msgid ""
 msgstr ""
 "Önce ana yedeğinizi ve ardından eklenti yapılandırmasının yedeklerini içe "
 "aktarın.<br />Yalnızca yedeklenen eklenti yapılandırma dosyaları geri "
-"yüklenecek, yüklü eklentiler  değil!<br />Ayrıca yedeklerin orijinal dosya "
+"yüklenecek, yüklü eklentiler değil!<br />Ayrıca yedeklerin orijinal dosya "
 "adlarını koruduğundan emin olun."
 
 #: html/cgi-bin/backup.cgi
@@ -1275,9 +1237,7 @@ msgstr "Oturum bitiş zamanı"
 #: html/cgi-bin/logs.cgi/firewalllogcountry.dat
 #: html/cgi-bin/logs.cgi/firewalllogip.dat
 #: html/cgi-bin/logs.cgi/firewalllogport.dat
-#: html/cgi-bin/logs.cgi/ipblocklists.dat
-#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat html/cgi-bin/pakfire.cgi
+#: html/cgi-bin/logs.cgi/ipblocklists.dat html/cgi-bin/pakfire.cgi
 #: html/cgi-bin/vulnerabilities.cgi
 msgid "Settings"
 msgstr "Ayarlar"
@@ -1354,7 +1314,7 @@ msgstr "Geçersiz kupon kodu girdiniz. Lütfen tekrar deneyin."
 #: html/cgi-bin/chpasswd.cgi
 msgid "C h a n g e &nbsp; w e b &nbsp; a c c e s s &nbsp; p a s s w o r d"
 msgstr ""
-"W e b &nbsp; e r i ş i m &nbsp; p a r o l a s ı n ı &nbsp; d e ğ i ş t i r "
+"W e b &nbsp; e r i ş i m &nbsp; p a r o l a s ı n ı &nbsp; d e ğ i ş t i r"
 
 #: html/cgi-bin/chpasswd.cgi
 msgid "Change Password"
@@ -1443,7 +1403,7 @@ msgstr "İNTERNET"
 msgid "LAN"
 msgstr "YEREL AĞ"
 
-#: html/cgi-bin/connections.cgi html/cgi-bin/xdpdns.cgi html/cgi-bin/xdpsni.cgi
+#: html/cgi-bin/connections.cgi
 msgid "Legend"
 msgstr "Açıklamalar"
 
@@ -1555,8 +1515,7 @@ msgstr "Bu alan boş bırakılabilir"
 #: html/cgi-bin/logs.cgi/showrequestfromcountry.dat
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
 #: html/cgi-bin/logs.cgi/showrequestfromport.dat
-#: html/cgi-bin/logs.cgi/urlfilter.dat html/cgi-bin/logs.cgi/wireguardlog.dat
-#: html/cgi-bin/logs.cgi/xdpdnslog.dat html/cgi-bin/logs.cgi/xdpsnilog.dat
+#: html/cgi-bin/logs.cgi/urlfilter.dat
 msgid "Time"
 msgstr "Zaman"
 
@@ -1779,11 +1738,11 @@ msgstr "DHCP seçeneği adı tanınmıyor:"
 
 #: html/cgi-bin/dhcp.cgi
 msgid "DHCP server disabled. Stopped."
-msgstr "DHCP sunucusu devre dışı.  Durduruldu."
+msgstr "DHCP sunucusu devre dışı. Durduruldu."
 
 #: html/cgi-bin/dhcp.cgi
 msgid "DHCP server enabled. Restarting."
-msgstr "DHCP sunucusu aktif.  Yeniden başlatılıyor."
+msgstr "DHCP sunucusu aktif. Yeniden başlatılıyor."
 
 #: html/cgi-bin/dhcp.cgi
 msgid "DNS Update"
@@ -2175,16 +2134,6 @@ msgstr ""
 msgid "Custom Source"
 msgstr ""
 
-#: html/cgi-bin/dnsbl.cgi
-#, fuzzy
-msgid "Enable XDP Acceleration"
-msgstr "Güncelleme Hızlandırıcı"
-
-#: html/cgi-bin/dnsbl.cgi
-#, fuzzy
-msgid "Information"
-msgstr "IP Bilgi"
-
 #: html/cgi-bin/dnsbl.cgi html/cgi-bin/guardian.cgi html/cgi-bin/ids.cgi
 msgid "Invalid host address or subnet."
 msgstr "Geçersiz ana makine adresi veya alt ağ."
@@ -2198,39 +2147,11 @@ msgid "Network Zone"
 msgstr ""
 
 #: html/cgi-bin/dnsbl.cgi
-msgid "RPZ filtering is disabled in knot-resolver (XDP active)"
-msgstr ""
-
-#: html/cgi-bin/dnsbl.cgi
 msgid "The domain cannot be allowed and blocked at the same time."
 msgstr ""
 
 #: html/cgi-bin/dnsbl.cgi
 msgid "Unknown Network Zone"
-msgstr ""
-
-#: html/cgi-bin/dnsbl.cgi
-msgid ""
-"XDP (eXpress Data Path) accelerates DNS filtering by processing packets "
-"directly in the network driver. This can significantly improve performance "
-"for high-traffic environments. Requires kernel support for XDP"
-msgstr ""
-
-#: html/cgi-bin/dnsbl.cgi
-msgid "XDP is active (RPZs disabled in knot-resolver)"
-msgstr ""
-
-#: html/cgi-bin/dnsbl.cgi
-msgid "XDP is inactive (RPZs enabled in knot-resolver)"
-msgstr ""
-
-#: html/cgi-bin/dnsbl.cgi
-#, fuzzy
-msgid "dnsbl xdp disabled"
-msgstr "Aktif veya Pasif"
-
-#: html/cgi-bin/dnsbl.cgi
-msgid "dnsbl xdp enabled"
 msgstr ""
 
 #: html/cgi-bin/dnsforward.cgi
@@ -2314,9 +2235,9 @@ msgid ""
 "<br />If you can see your device but no partitions you have to create them "
 "first."
 msgstr ""
-"Aygıtınız buradaki listede yoksa sürücüsünü kurmanız veya yüklemeniz gerekir."
-"<br /> Aygıtınızı görüyor fakat bölümlerini göremiyorsanız önce bunları "
-"oluşturmak zorundasınız."
+"Aygıtınız buradaki listede yoksa sürücüsünü kurmanız veya yüklemeniz "
+"gerekir.<br /> Aygıtınızı görüyor fakat bölümlerini göremiyorsanız önce "
+"bunları oluşturmak zorundasınız."
 
 #: html/cgi-bin/extrahd.cgi
 msgid "Mounted"
@@ -2334,7 +2255,7 @@ msgstr ""
 msgid "Not mounted"
 msgstr ""
 
-#: html/cgi-bin/extrahd.cgi html/cgi-bin/media.cgi html/cgi-bin/memory.cgi
+#: html/cgi-bin/extrahd.cgi html/cgi-bin/media.cgi
 #: html/cgi-bin/updatexlrator.cgi html/cgi-bin/urlfilter.cgi
 msgid "Size"
 msgstr "Boyut"
@@ -2437,8 +2358,7 @@ msgstr "Ek ayarlar"
 
 #: html/cgi-bin/firewall.cgi html/cgi-bin/logs.cgi/firewalllog.dat
 #: html/cgi-bin/logs.cgi/log.dat html/cgi-bin/logs.cgi/ovpnclients.dat
-#: html/cgi-bin/logs.cgi/proxylog.dat html/cgi-bin/logs.cgi/wireguardlog.dat
-#: html/cgi-bin/logs.cgi/xdpdnslog.dat html/cgi-bin/logs.cgi/xdpsnilog.dat
+#: html/cgi-bin/logs.cgi/proxylog.dat
 msgid "All"
 msgstr "Tümü"
 
@@ -2598,8 +2518,7 @@ msgstr "Location:"
 #: html/cgi-bin/firewall.cgi html/cgi-bin/logs.cgi/firewalllog.dat
 #: html/cgi-bin/logs.cgi/ids.dat html/cgi-bin/logs.cgi/log.dat
 #: html/cgi-bin/logs.cgi/ovpnclients.dat html/cgi-bin/logs.cgi/proxylog.dat
-#: html/cgi-bin/logs.cgi/urlfilter.dat html/cgi-bin/logs.cgi/wireguardlog.dat
-#: html/cgi-bin/logs.cgi/xdpdnslog.dat html/cgi-bin/logs.cgi/xdpsnilog.dat
+#: html/cgi-bin/logs.cgi/urlfilter.dat
 msgid "Log"
 msgstr "Günlük:"
 
@@ -2737,10 +2656,8 @@ msgstr "Hizmetler:"
 #: html/cgi-bin/logs.cgi/showrequestfromblocklist.dat
 #: html/cgi-bin/logs.cgi/showrequestfromcountry.dat
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
-#: html/cgi-bin/logs.cgi/showrequestfromport.dat
-#: html/cgi-bin/logs.cgi/xdpdnslog.dat html/cgi-bin/logs.cgi/xdpsnilog.dat
-#: html/cgi-bin/updatexlrator.cgi html/cgi-bin/urlfilter.cgi
-#: html/cgi-bin/wireless.cgi
+#: html/cgi-bin/logs.cgi/showrequestfromport.dat html/cgi-bin/updatexlrator.cgi
+#: html/cgi-bin/urlfilter.cgi html/cgi-bin/wireless.cgi
 msgid "Source"
 msgstr "Kaynak"
 
@@ -2815,10 +2732,6 @@ msgstr "Sal"
 #: html/cgi-bin/firewall.cgi
 msgid "Use Network Address Translation (NAT)"
 msgstr "Ağ adres dönüştürücüsünü kullanın (NAT)"
-
-#: html/cgi-bin/firewall.cgi
-msgid "Use SYNPROXY"
-msgstr ""
 
 #: html/cgi-bin/firewall.cgi
 msgid "Use Time Constraints"
@@ -3027,8 +2940,7 @@ msgid "Please provide only an IP address (without subnet mask)"
 msgstr "Lütfen sadece bir IP adresi verin (Alt ağ maskesi olmadan)"
 
 #: html/cgi-bin/fwhosts.cgi html/cgi-bin/lldp.cgi
-#: html/cgi-bin/logs.cgi/firewalllogport.dat html/cgi-bin/tcp-ddos.cgi
-#: html/cgi-bin/wireguard.cgi
+#: html/cgi-bin/logs.cgi/firewalllogport.dat html/cgi-bin/wireguard.cgi
 msgid "Port"
 msgstr "Bağlantı noktası"
 
@@ -3120,7 +3032,7 @@ msgstr "Bu hizmet grupta zaten var"
 msgid "Type"
 msgstr "Tür"
 
-#: html/cgi-bin/fwhosts.cgi html/cgi-bin/media.cgi html/cgi-bin/memory.cgi
+#: html/cgi-bin/fwhosts.cgi html/cgi-bin/media.cgi
 #: html/cgi-bin/updatexlrator.cgi
 msgid "Used"
 msgstr "Kullanılan"
@@ -3315,7 +3227,7 @@ msgstr "Sistem durumu:"
 msgid "Voltages"
 msgstr ""
 
-#: html/cgi-bin/hosts.cgi html/cgi-bin/xdpdns.cgi
+#: html/cgi-bin/hosts.cgi
 msgid "Domain Name"
 msgstr "Etki alanı adı"
 
@@ -3712,10 +3624,9 @@ msgid "Proxy On"
 msgstr "Vekil sunucu"
 
 #: html/cgi-bin/index.cgi
-#, perl-format
 msgid ""
-"Support for IKEv1 will be removed from strongSwan in a future release. "
-"Please migrate the following IPsec connections to IKEv2: %s"
+"Read-Only Filesystem: Any changes will be lost when the system is rebooted "
+"or powered off."
 msgstr ""
 
 #: html/cgi-bin/index.cgi
@@ -3784,11 +3695,12 @@ msgstr ""
 msgid "Malware C&amp;C"
 msgstr ""
 
-#: html/cgi-bin/ipblocklist.cgi html/cgi-bin/vulnerabilities.cgi
+#: html/cgi-bin/ipblocklist.cgi html/cgi-bin/location-block.cgi
+#: html/cgi-bin/vulnerabilities.cgi
 msgid "Notice"
 msgstr "Dikkat"
 
-#: html/cgi-bin/ipblocklist.cgi
+#: html/cgi-bin/ipblocklist.cgi html/cgi-bin/location-block.cgi
 msgid "Please reload the firewall ruleset in order to apply your changes."
 msgstr ""
 "Yaptığınız değişiklikleri uygulamak için güvenlik duvarı kuralı ayarlarını "
@@ -3800,35 +3712,6 @@ msgstr ""
 
 #: html/cgi-bin/ipblocklist.cgi html/cgi-bin/logs.cgi/ipblocklists.dat
 msgid "Scanner"
-msgstr ""
-
-#: html/cgi-bin/ipblocklist.cgi
-msgid "XDP acceleration"
-msgstr ""
-
-#: html/cgi-bin/ipblocklist.cgi
-msgid "ipblocklist iptables active"
-msgstr ""
-
-#: html/cgi-bin/ipblocklist.cgi
-msgid "ipblocklist iptables blocking"
-msgstr ""
-
-#: html/cgi-bin/ipblocklist.cgi
-msgid "ipblocklist log option"
-msgstr ""
-
-#: html/cgi-bin/ipblocklist.cgi
-#, fuzzy
-msgid "ipblocklist xdp active"
-msgstr "Kara listeyi güncelleştir"
-
-#: html/cgi-bin/ipblocklist.cgi
-msgid "ipblocklist xdp blocking"
-msgstr ""
-
-#: html/cgi-bin/ipblocklist.cgi
-msgid "ipblocklist xdp notice"
 msgstr ""
 
 #: html/cgi-bin/ipinfo.cgi
@@ -3988,8 +3871,6 @@ msgstr "Tümünü bırak"
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
 #: html/cgi-bin/logs.cgi/showrequestfromport.dat
 #: html/cgi-bin/logs.cgi/summary.dat html/cgi-bin/logs.cgi/urlfilter.dat
-#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat
 msgid "April"
 msgstr "Nisan"
 
@@ -4004,8 +3885,6 @@ msgstr "Nisan"
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
 #: html/cgi-bin/logs.cgi/showrequestfromport.dat
 #: html/cgi-bin/logs.cgi/summary.dat html/cgi-bin/logs.cgi/urlfilter.dat
-#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat
 msgid "August"
 msgstr "Ağustos"
 
@@ -4036,8 +3915,6 @@ msgstr "Günlük rapor"
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
 #: html/cgi-bin/logs.cgi/showrequestfromport.dat
 #: html/cgi-bin/logs.cgi/summary.dat html/cgi-bin/logs.cgi/urlfilter.dat
-#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat
 msgid "December"
 msgstr "Aralık"
 
@@ -4068,8 +3945,7 @@ msgstr "Ayrıntılı raporlamayı aktifleştir:"
 #: html/cgi-bin/logs.cgi/calamaris.dat html/cgi-bin/logs.cgi/firewalllog.dat
 #: html/cgi-bin/logs.cgi/ids.dat html/cgi-bin/logs.cgi/log.dat
 #: html/cgi-bin/logs.cgi/proxylog.dat html/cgi-bin/logs.cgi/summary.dat
-#: html/cgi-bin/logs.cgi/urlfilter.dat html/cgi-bin/logs.cgi/wireguardlog.dat
-#: html/cgi-bin/logs.cgi/xdpdnslog.dat html/cgi-bin/logs.cgi/xdpsnilog.dat
+#: html/cgi-bin/logs.cgi/urlfilter.dat
 msgid "Export"
 msgstr "Dışarı Aktar"
 
@@ -4084,8 +3960,6 @@ msgstr "Dışarı Aktar"
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
 #: html/cgi-bin/logs.cgi/showrequestfromport.dat
 #: html/cgi-bin/logs.cgi/summary.dat html/cgi-bin/logs.cgi/urlfilter.dat
-#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat
 msgid "February"
 msgstr "Şubat"
 
@@ -4112,8 +3986,6 @@ msgstr "Histogram çözünürlüğü"
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
 #: html/cgi-bin/logs.cgi/showrequestfromport.dat
 #: html/cgi-bin/logs.cgi/summary.dat html/cgi-bin/logs.cgi/urlfilter.dat
-#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat
 msgid "January"
 msgstr "Ocak"
 
@@ -4128,8 +4000,6 @@ msgstr "Ocak"
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
 #: html/cgi-bin/logs.cgi/showrequestfromport.dat
 #: html/cgi-bin/logs.cgi/summary.dat html/cgi-bin/logs.cgi/urlfilter.dat
-#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat
 msgid "July"
 msgstr "Temmuz"
 
@@ -4144,8 +4014,6 @@ msgstr "Temmuz"
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
 #: html/cgi-bin/logs.cgi/showrequestfromport.dat
 #: html/cgi-bin/logs.cgi/summary.dat html/cgi-bin/logs.cgi/urlfilter.dat
-#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat
 msgid "June"
 msgstr "Haziran"
 
@@ -4164,8 +4032,6 @@ msgstr "düşük"
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
 #: html/cgi-bin/logs.cgi/showrequestfromport.dat
 #: html/cgi-bin/logs.cgi/summary.dat html/cgi-bin/logs.cgi/urlfilter.dat
-#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat
 msgid "March"
 msgstr "Mart"
 
@@ -4180,8 +4046,6 @@ msgstr "Mart"
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
 #: html/cgi-bin/logs.cgi/showrequestfromport.dat
 #: html/cgi-bin/logs.cgi/summary.dat html/cgi-bin/logs.cgi/urlfilter.dat
-#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat
 msgid "May"
 msgstr "Mayıs"
 
@@ -4214,8 +4078,6 @@ msgstr "Yok"
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
 #: html/cgi-bin/logs.cgi/showrequestfromport.dat
 #: html/cgi-bin/logs.cgi/summary.dat html/cgi-bin/logs.cgi/urlfilter.dat
-#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat
 msgid "November"
 msgstr "Kasım"
 
@@ -4246,8 +4108,6 @@ msgstr "Talep eden ana bilgisayarların sayısı:"
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
 #: html/cgi-bin/logs.cgi/showrequestfromport.dat
 #: html/cgi-bin/logs.cgi/summary.dat html/cgi-bin/logs.cgi/urlfilter.dat
-#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat
 msgid "October"
 msgstr "Ekim"
 
@@ -4290,8 +4150,6 @@ msgstr "Arka plan görevi olarak çalıştır:"
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
 #: html/cgi-bin/logs.cgi/showrequestfromport.dat
 #: html/cgi-bin/logs.cgi/summary.dat html/cgi-bin/logs.cgi/urlfilter.dat
-#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat
 msgid "September"
 msgstr "Eylül"
 
@@ -4452,8 +4310,7 @@ msgstr "Dst Bağlantı Nokatası"
 msgid "Firewall Log"
 msgstr "Güvenlik duvarı günlüğü"
 
-#: html/cgi-bin/logs.cgi/firewalllog.dat html/cgi-bin/logs.cgi/wireguardlog.dat
-#: html/cgi-bin/logs.cgi/xdpdnslog.dat html/cgi-bin/logs.cgi/xdpsnilog.dat
+#: html/cgi-bin/logs.cgi/firewalllog.dat
 msgid "First"
 msgstr "İlk"
 
@@ -4465,8 +4322,7 @@ msgstr "İlk"
 msgid "Iface"
 msgstr "Iface"
 
-#: html/cgi-bin/logs.cgi/firewalllog.dat html/cgi-bin/logs.cgi/wireguardlog.dat
-#: html/cgi-bin/logs.cgi/xdpdnslog.dat html/cgi-bin/logs.cgi/xdpsnilog.dat
+#: html/cgi-bin/logs.cgi/firewalllog.dat
 msgid "Last"
 msgstr "Son"
 
@@ -4490,8 +4346,7 @@ msgstr "Ay:"
 #: html/cgi-bin/logs.cgi/showrequestfromcountry.dat
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
 #: html/cgi-bin/logs.cgi/showrequestfromport.dat
-#: html/cgi-bin/logs.cgi/urlfilter.dat html/cgi-bin/logs.cgi/wireguardlog.dat
-#: html/cgi-bin/logs.cgi/xdpdnslog.dat html/cgi-bin/logs.cgi/xdpsnilog.dat
+#: html/cgi-bin/logs.cgi/urlfilter.dat
 msgid "Newer"
 msgstr "Daha yeni"
 
@@ -4517,8 +4372,7 @@ msgstr "Sorgulanan gün için hiçbir günlük yok: %s açılamadı."
 #: html/cgi-bin/logs.cgi/showrequestfromcountry.dat
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
 #: html/cgi-bin/logs.cgi/showrequestfromport.dat
-#: html/cgi-bin/logs.cgi/urlfilter.dat html/cgi-bin/logs.cgi/wireguardlog.dat
-#: html/cgi-bin/logs.cgi/xdpdnslog.dat html/cgi-bin/logs.cgi/xdpsnilog.dat
+#: html/cgi-bin/logs.cgi/urlfilter.dat
 msgid "Older"
 msgstr "Eski"
 
@@ -4578,7 +4432,7 @@ msgstr "Diğer ülkelers"
 #: html/cgi-bin/logs.cgi/firewalllogip.dat
 #: html/cgi-bin/logs.cgi/firewalllogport.dat
 #: html/cgi-bin/logs.cgi/ipblocklists.dat html/cgi-bin/media.cgi
-#: html/cgi-bin/memory.cgi html/cgi-bin/updatexlrator.cgi
+#: html/cgi-bin/updatexlrator.cgi
 msgid "Percentage"
 msgstr "Yüzde"
 
@@ -4840,82 +4694,14 @@ msgstr "URL filtre kaydı için toplam sayı %s: %s"
 msgid "URL Filter Log Viewer"
 msgstr "URL filtre günlük görüntüleyici"
 
-#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat html/cgi-bin/updatexlrator.cgi
-#: src/squid-accounting/accounting.cgi src/squid-accounting/acct-lib.pl
-msgid "Date"
-msgstr "Tarih"
-
-#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat
-#, fuzzy
-msgid "Day after"
-msgstr "Bir gün sonra"
-
-#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat
-#, fuzzy
-msgid "Day before"
-msgstr "Bir gün önce"
-
-#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat html/cgi-bin/tcp-ddos.cgi
-#: html/cgi-bin/xdpdns.cgi html/cgi-bin/xdpsni.cgi
-#, fuzzy
-msgid "Error messages"
-msgstr "Hata mesajları:"
-
-#: html/cgi-bin/logs.cgi/wireguardlog.dat
-msgid "WG hits"
-msgstr ""
-
-#: html/cgi-bin/logs.cgi/wireguardlog.dat
-msgid "WG peer"
-msgstr ""
-
-#: html/cgi-bin/logs.cgi/wireguardlog.dat
-#, fuzzy
-msgid "WireGuard Log"
-msgstr "Güvenlik duvarı günlüğü"
-
-#: html/cgi-bin/logs.cgi/xdpdnslog.dat
-msgid "DNS Query Log from XDP"
-msgstr ""
-
-#: html/cgi-bin/logs.cgi/xdpdnslog.dat
-msgid "Date not in logs"
-msgstr ""
-
-#: html/cgi-bin/logs.cgi/xdpdnslog.dat html/cgi-bin/logs.cgi/xdpsnilog.dat
-#, fuzzy
-msgid "Domain name"
-msgstr "Etki alanı adı"
-
-#: html/cgi-bin/logs.cgi/xdpdnslog.dat
-#, fuzzy
-msgid "Total number of DNS query log from XDP"
-msgstr "URL filtre kaydı için toplam sayı %s: %s"
-
-#: html/cgi-bin/logs.cgi/xdpdnslog.dat
-msgid "could not be opened"
-msgstr ""
-
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat
-msgid "XDPSNI hits"
-msgstr ""
-
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat
-msgid "XDPSNI log"
-msgstr ""
-
 #: html/cgi-bin/mac.cgi
 msgid ""
 "Here you are able to change the MAC address on red0. The address must be "
 "entered in hexadecimal (0-9,a-f), a valid entry is <br />e.g. 00-01-02-0e-b8-"
 "d6 or 00:01:02:0e:b8:d6."
 msgstr ""
-"Burada red0 üzerindeki MAC adresini değiştirebilirsiniz. Adres onaltılık "
-"(0-9,a-f) bir tanımlama arasında olmalıdır.<br />Örneğin: 00-01-02-0e-b8-d6 "
+"Burada red0 üzerindeki MAC adresini değiştirebilirsiniz. Adres onaltılık (0-"
+"9,a-f) bir tanımlama arasında olmalıdır.<br />Örneğin: 00-01-02-0e-b8-d6 "
 "veya 00:01:02:0e:b8:d6."
 
 #: html/cgi-bin/mac.cgi
@@ -5064,8 +4850,7 @@ msgstr "Disk kullanımı"
 msgid "Filesystems"
 msgstr "Dosya"
 
-#: html/cgi-bin/media.cgi html/cgi-bin/memory.cgi
-#: html/cgi-bin/updatexlrator.cgi
+#: html/cgi-bin/media.cgi html/cgi-bin/updatexlrator.cgi
 msgid "Free"
 msgstr "Boş"
 
@@ -5082,35 +4867,6 @@ msgstr "Bağlı"
 #, perl-format
 msgid "Usage of %s"
 msgstr ""
-
-#: html/cgi-bin/memory.cgi
-#, fuzzy
-msgid "Available"
-msgstr "Mevcut veri yok"
-
-#: html/cgi-bin/memory.cgi
-msgid "Buffers"
-msgstr "arabellek"
-
-#: html/cgi-bin/memory.cgi
-msgid "Cached"
-msgstr "önbellek"
-
-#: html/cgi-bin/memory.cgi
-msgid "Memory Information"
-msgstr "Bellek bilgisi"
-
-#: html/cgi-bin/memory.cgi
-msgid "RAM"
-msgstr "RAM"
-
-#: html/cgi-bin/memory.cgi
-msgid "Shared"
-msgstr "paylaşılan"
-
-#: html/cgi-bin/memory.cgi
-msgid "Swap"
-msgstr "takas alanı"
 
 #: html/cgi-bin/modem-status.cgi
 msgid "Bit Error Rate"
@@ -5323,54 +5079,13 @@ msgstr "Vekil sunucudan yönlendirilmiş tüm paketleri reddet"
 
 #: html/cgi-bin/optionsfw.cgi
 msgid ""
-"Drop packets from and to hostile networks (listed at <a href=\"https://www."
-"spamhaus.org/blocklists/do-not-route-or-peer/\" target=\"_blank\">Spamhaus "
-"DROP</a>, etc.)"
-msgstr ""
-
-#: html/cgi-bin/optionsfw.cgi
-#, fuzzy
-msgid "Firewall Bridge IP"
-msgstr "Güvenlik duvarı günlüğü (IP)"
-
-#: html/cgi-bin/optionsfw.cgi
-#, fuzzy
-msgid "Firewall Bridge Mask"
-msgstr "Güvenlik Duvarı Günlükleri"
-
-#: html/cgi-bin/optionsfw.cgi
-#, fuzzy
-msgid "Firewall Bridge Mode"
-msgstr "Güvenlik Duvarı Grupları"
-
-#: html/cgi-bin/optionsfw.cgi
-#, fuzzy
-msgid "Firewall Bridge Mode Disabled"
-msgstr "Güvenlik duvarı bilgisi devre dışı"
-
-#: html/cgi-bin/optionsfw.cgi
-msgid "Firewall Bridge Mode Enabled"
-msgstr ""
-
-#: html/cgi-bin/optionsfw.cgi
-msgid "Firewall Bridge Netfilter"
-msgstr ""
-
-#: html/cgi-bin/optionsfw.cgi
-msgid "Firewall Bridge Netfilter Disabled"
-msgstr ""
-
-#: html/cgi-bin/optionsfw.cgi
-msgid "Firewall Bridge Netfilter Enabled"
+"Drop packets from and to hostile networks (listed at <a href=\"https://"
+"www.spamhaus.org/blocklists/do-not-route-or-peer/\" "
+"target=\"_blank\">Spamhaus DROP</a>, etc.)"
 msgstr ""
 
 #: html/cgi-bin/optionsfw.cgi
 msgid "Firewall Logging"
-msgstr "Güvenlik duvarı günlüğü"
-
-#: html/cgi-bin/optionsfw.cgi
-#, fuzzy
-msgid "Firewall Mode"
 msgstr "Güvenlik duvarı günlüğü"
 
 #: html/cgi-bin/optionsfw.cgi
@@ -5920,8 +5635,7 @@ msgstr "Devlet veya il için geçersiz giriş."
 
 #: html/cgi-bin/ovpnmain.cgi html/cgi-bin/vpnmain.cgi
 msgid "Invalid input for user's full name or system hostname"
-msgstr ""
-"Kullanıcının tam adı veya sistem ana bilgisayar adı için geçersiz giriş"
+msgstr "Kullanıcının tam adı veya sistem ana bilgisayar adı için geçersiz giriş"
 
 #: html/cgi-bin/ovpnmain.cgi html/cgi-bin/vpnmain.cgi
 msgid "Invalid key."
@@ -5929,8 +5643,7 @@ msgstr "Geçersiz anahtar."
 
 #: html/cgi-bin/ovpnmain.cgi
 msgid "Invalid name. Allowed characters are A-Z, a-z, dash and space."
-msgstr ""
-"Geçersiz ad.. Izin verilen karakter A-Z, a-z, çizgi ve boşluk olabilir."
+msgstr "Geçersiz ad.. Izin verilen karakter A-Z, a-z, çizgi ve boşluk olabilir."
 
 #: html/cgi-bin/ovpnmain.cgi html/cgi-bin/wireguard.cgi
 msgid "Invalid port. Must be a valid port number."
@@ -7478,7 +7191,7 @@ msgstr "Kullanıcı Yönetimi"
 
 #: html/cgi-bin/proxy.cgi
 msgid "User/IP Cache TTL (in minutes):"
-msgstr "TTL kullanıcı/ip önbelleği  (dakikada):"
+msgstr "TTL kullanıcı/ip önbelleği (dakikada):"
 
 #: html/cgi-bin/proxy.cgi
 msgid "Username Forwarding:"
@@ -7521,8 +7234,8 @@ msgstr ""
 #: html/cgi-bin/qos.cgi
 msgid "Activate or deactivate TOS-bits <br /> and then press <i>Save</i>."
 msgstr ""
-"TOS-bitlerini Aktifleştirin / Pasifleştirin  <br />ve ardından <i>Kaydet</"
-"i>e basın."
+"TOS-bitlerini Aktifleştirin / Pasifleştirin <br />ve ardından <i>Kaydet</i>e "
+"basın."
 
 #: html/cgi-bin/qos.cgi
 msgid "Add Level7 Rule"
@@ -7820,7 +7533,7 @@ msgid ""
 msgstr ""
 "QoS kurmak için iki seçeneğiniz vardır. İlk olarak kaydet düğmesine basıp "
 "kendi sınıf ve kurallarınızı oluşturabilirsiniz. İkinci olarak ise ön ayar "
-"düğmesine basıp sınıf ve kurallar için bir şablonun kurulmasını sağlayın. "
+"düğmesine basıp sınıf ve kurallar için bir şablonun kurulmasını sağlayın."
 
 #: html/cgi-bin/qos.cgi
 msgid "You will need to enter your downstream and upstream bandwidth!"
@@ -7876,11 +7589,11 @@ msgstr "SSH sunucu anahtarları"
 
 #: html/cgi-bin/remote.cgi
 msgid "SSH is disabled. Stopping."
-msgstr "SSH devre dışı bırakıldı.  Durduruluyor."
+msgstr "SSH devre dışı bırakıldı. Durduruluyor."
 
 #: html/cgi-bin/remote.cgi
 msgid "SSH is enabled. Restarting."
-msgstr "SSH aktifleştirildi.  Yeniden başlatılıyor."
+msgstr "SSH aktifleştirildi. Yeniden başlatılıyor."
 
 #: html/cgi-bin/remote.cgi
 msgid "Set SSH port to default 22 (222 is used otherwise)"
@@ -8157,24 +7870,6 @@ msgstr ""
 #, fuzzy
 msgid "Software Interrupts"
 msgstr "Yazılım sürümü"
-
-#: html/cgi-bin/tcp-ddos.cgi
-msgid "Enable XDP TCP DDoS Protection"
-msgstr ""
-
-#: html/cgi-bin/tcp-ddos.cgi
-#, fuzzy
-msgid "TCP Port"
-msgstr "Bağlantı noktası"
-
-#: html/cgi-bin/tcp-ddos.cgi
-msgid "XDP TCP DDoS"
-msgstr ""
-
-#: html/cgi-bin/tcp-ddos.cgi
-#, fuzzy
-msgid "XDP TCP DDoS Configuration"
-msgstr "DHCP yapılandırması"
 
 #: html/cgi-bin/time.cgi
 msgid "%Y-%M-%D at %H:%M:%S %Z"
@@ -8513,6 +8208,11 @@ msgstr "Yerel önbellekteki mevcut dosyalar"
 #: html/cgi-bin/updatexlrator.cgi
 msgid "Data From Cache"
 msgstr "Önbellek verileri"
+
+#: html/cgi-bin/updatexlrator.cgi src/squid-accounting/accounting.cgi
+#: src/squid-accounting/acct-lib.pl
+msgid "Date"
+msgstr "Tarih"
 
 #: html/cgi-bin/updatexlrator.cgi
 msgid "Delivery Only/No Download Mode:"
@@ -9575,16 +9275,16 @@ msgid ""
 "field from the cert to be used.<br />DNS:a valid domain name.<br />URI:any "
 "valid uri.<br />RID:registered object identifier.<br />IP:an IP address.<br /"
 ">Note:charset is limited and case is significant.<br />Example:<br /"
-"><b>email:</b>ipfire@foo.org<b>,email:</b>copy<b>,DNS:</b>www.ipfire.org<b>,"
-"IP:</b>127.0.0.1<b>,URI:</b>http://url/to/something"
+"><b>email:</b>ipfire@foo.org<b>,email:</b>copy<b>,DNS:</"
+"b>www.ipfire.org<b>,IP:</b>127.0.0.1<b>,URI:</b>http://url/to/something"
 msgstr ""
-"Konu Alternatif İsim virgülle ayrılmış e-posta,dns,uri,rid ve ip objeleridir."
-"<br/>e-posta: e-posta adresidir. Kullanımı e-posta:copy e-posta adresini "
-"sertifikadan çıkartarak kullanır.<br/>DNS: geçerli alan adı sunucusu.<br/"
-">URI: geçerli bir URI.<br/>RID: kayıtlı nesne tanımlayıcı.<br/>IP: bir IP "
-"adresi.<br/>Not: karakter setleri sınırlı ve büyük/küçük harf duyarlıdır.<br/"
-">Örnek:<br/><b>email:</b>ipcop@foo.org<b>,email:</b>copy<b>,DNS:</b>www."
-"ipcop.org<b>,IP:</b>127.0.0.1<b>,URI:</b>http://url/dizin/biryer"
+"Konu Alternatif İsim virgülle ayrılmış e-posta,dns,uri,rid ve ip "
+"objeleridir.<br/>e-posta: e-posta adresidir. Kullanımı e-posta:copy e-posta "
+"adresini sertifikadan çıkartarak kullanır.<br/>DNS: geçerli alan adı "
+"sunucusu.<br/>URI: geçerli bir URI.<br/>RID: kayıtlı nesne tanımlayıcı.<br/>"
+"IP: bir IP adresi.<br/>Not: karakter setleri sınırlı ve büyük/küçük harf "
+"duyarlıdır.<br/>Örnek:<br/><b>email:</b>ipcop@foo.org<b>,email:</b>copy<b>"
+",DNS:</b>www.ipcop.org<b>,IP:</b>127.0.0.1<b>,URI:</b>http://url/dizin/biryer"
 
 #: html/cgi-bin/vpnmain.cgi
 msgid "SubjectAlternativeName"
@@ -9817,7 +9517,7 @@ msgstr "#"
 
 #: html/cgi-bin/wio.cgi
 msgid "Activate logging (/var/log/messages)?"
-msgstr "Günlüğü aktifleştir (/var/log/messages)"
+msgstr "Günlüğü aktifleştir (/var/log/messages)?"
 
 #: html/cgi-bin/wio.cgi
 msgid "Add Client From ARP-Table:"
@@ -9829,7 +9529,7 @@ msgstr "İstemci ekle"
 
 #: html/cgi-bin/wio.cgi
 msgid "Add Remark from client to mail body?"
-msgstr "E-postaya istemciden açıklama ekle"
+msgstr "E-postaya istemciden açıklama ekle?"
 
 #: html/cgi-bin/wio.cgi
 msgid "Are you sure to delete all the clients?"
@@ -9908,7 +9608,7 @@ msgstr "Mevcut durum"
 
 #: html/cgi-bin/wio.cgi
 msgid "DHCP configuration (var/ipfire/dhcp/fixleases)?"
-msgstr "DHCP ayarları (var/ipfire/dhcp/fixleases)"
+msgstr "DHCP ayarları (var/ipfire/dhcp/fixleases)?"
 
 #: html/cgi-bin/wio.cgi
 msgid "DynDNS"
@@ -9940,11 +9640,11 @@ msgstr "İstemci düzenle"
 
 #: html/cgi-bin/wio.cgi
 msgid "Enable Host?"
-msgstr "Ana bilgisayar aktif"
+msgstr "Ana bilgisayar aktif?"
 
 #: html/cgi-bin/wio.cgi
 msgid "Enable OpenVPN RW and IPsec Status Mails?"
-msgstr "OpenVPN RW ve IPsec durumu e-postasını aktifleştir"
+msgstr "OpenVPN RW ve IPsec durumu e-postasını aktifleştir?"
 
 #: html/cgi-bin/wio.cgi
 msgid "Enable or Disable Client"
@@ -9964,7 +9664,7 @@ msgstr "Çevrimiçi e-postayı aktifleştir veya pasifleştir"
 
 #: html/cgi-bin/wio.cgi
 msgid "Enable?"
-msgstr "Aktif"
+msgstr "Aktif?"
 
 #: html/cgi-bin/wio.cgi
 msgid "Error Message:"
@@ -10015,7 +9715,7 @@ msgstr "Bilgisayar adı veya FQDN:"
 
 #: html/cgi-bin/wio.cgi
 msgid "Hosts configuration (var/ipfire/main/hosts)?"
-msgstr "Ana bilgisayarı yapılandır (var/ipfire/main/hosts)"
+msgstr "Ana bilgisayarı yapılandır (var/ipfire/main/hosts)?"
 
 #: html/cgi-bin/wio.cgi
 msgid "IPsec - Connection(s):"
@@ -10036,7 +9736,7 @@ msgstr "Ayarları içe aktar"
 
 #: html/cgi-bin/wio.cgi
 msgid "Import these settings?"
-msgstr "Bu ayarları içe aktar"
+msgstr "Bu ayarları içe aktar?"
 
 #: html/cgi-bin/wio.cgi
 msgid "Importing"
@@ -10094,7 +9794,7 @@ msgstr ""
 "edilecektir. Çift Ip adresi veya ana bilgisayar adları ile veri kayıtları "
 "meydana gelirse yalnızca ilk veri kaydı içe aktarılacak ve diğer veri "
 "kayıtları (çift Ip adresleri veya ana bilgisayar adları ile) dikkate "
-"alınmayacaktır."
+"alınmayacaktır!"
 
 #: html/cgi-bin/wio.cgi
 msgid "Net-to-Net Connection"
@@ -10223,7 +9923,7 @@ msgstr ""
 
 #: html/cgi-bin/wio.cgi
 msgid "Show remark?"
-msgstr "Açıklamaları göster"
+msgstr "Açıklamaları göster?"
 
 #: html/cgi-bin/wio.cgi
 msgid "Single Emails"
@@ -10286,11 +9986,6 @@ msgstr "WAN bilgisayar adı"
 #, perl-format
 msgid "Diagram for %s"
 msgstr "Diyagram - %s"
-
-#: html/cgi-bin/wireguard.cgi
-#, fuzzy
-msgid "Address"
-msgstr "IP adresi"
 
 #: html/cgi-bin/wireguard.cgi
 msgid "Allowed Subnets"
@@ -10406,11 +10101,6 @@ msgstr ""
 #: html/cgi-bin/wireguard.cgi
 msgid "Invalid Remote Subnet:"
 msgstr ""
-
-#: html/cgi-bin/wireguard.cgi
-#, fuzzy
-msgid "Invalid wg0 address"
-msgstr "Geçersiz IP adresi"
 
 #: html/cgi-bin/wireguard.cgi
 msgid "Keepalive Interval"
@@ -10988,129 +10678,6 @@ msgstr "Kablosuz istemci"
 msgid "Wireless Mode"
 msgstr ""
 
-#: html/cgi-bin/xdpdns.cgi
-#, fuzzy
-msgid "Add Domain"
-msgstr "Etki alanı"
-
-#: html/cgi-bin/xdpdns.cgi
-#, fuzzy
-msgid "Allowlist"
-msgstr "İzin ver"
-
-#: html/cgi-bin/xdpdns.cgi html/cgi-bin/xdpsni.cgi
-msgid "CCD error: XDP DNS list entry already exists"
-msgstr ""
-
-#: html/cgi-bin/xdpdns.cgi
-#, fuzzy
-msgid "Denylist"
-msgstr "Engelle"
-
-#: html/cgi-bin/xdpdns.cgi
-#, fuzzy
-msgid "Domain Blocklist Entries"
-msgstr "Otomatik olarak kara listeyi güncelleştir"
-
-#: html/cgi-bin/xdpdns.cgi
-#, fuzzy
-msgid "Edit Domain"
-msgstr "Etki alanına katıl"
-
-#: html/cgi-bin/xdpdns.cgi
-msgid "Enable XDP DNS Deny"
-msgstr ""
-
-#: html/cgi-bin/xdpdns.cgi html/cgi-bin/xdpsni.cgi
-#, fuzzy
-msgid "Enable or disable"
-msgstr "Aktif veya Pasif"
-
-#: html/cgi-bin/xdpdns.cgi
-#, fuzzy
-msgid "List Selection"
-msgstr "Liste Seçenekleri"
-
-#: html/cgi-bin/xdpdns.cgi
-#, fuzzy
-msgid "Reload"
-msgstr "Yükle:"
-
-#: html/cgi-bin/xdpdns.cgi
-#, fuzzy
-msgid "Select List"
-msgstr "Seç"
-
-#: html/cgi-bin/xdpdns.cgi
-#, fuzzy
-msgid "Success messages"
-msgstr "Başarıyla kaydedildi!"
-
-#: html/cgi-bin/xdpdns.cgi
-msgid "XDP DNS Blocklist"
-msgstr ""
-
-#: html/cgi-bin/xdpdns.cgi
-msgid "XDP DNS domain lists reloaded successfully"
-msgstr ""
-
-#: html/cgi-bin/xdpdns.cgi
-#, fuzzy
-msgid "XDPDNS domain added"
-msgstr "Etki alanı adı"
-
-#: html/cgi-bin/xdpdns.cgi
-msgid "XDPDNS domain changed"
-msgstr ""
-
-#: html/cgi-bin/xdpdns.cgi
-msgid "XDPDNS started"
-msgstr ""
-
-#: html/cgi-bin/xdpdns.cgi
-msgid "XDPDNS stopped"
-msgstr ""
-
-#: html/cgi-bin/xdpsni.cgi
-#, fuzzy
-msgid "XDP SNI Blocklist"
-msgstr "Kara Listeyi Al"
-
-#: html/cgi-bin/xdpsni.cgi
-msgid "XDPSNI domain add"
-msgstr ""
-
-#: html/cgi-bin/xdpsni.cgi
-#, fuzzy
-msgid "XDPSNI domain added"
-msgstr "Etki alanı adı"
-
-#: html/cgi-bin/xdpsni.cgi
-msgid "XDPSNI domain changed"
-msgstr ""
-
-#: html/cgi-bin/xdpsni.cgi
-msgid "XDPSNI domain edit"
-msgstr ""
-
-#: html/cgi-bin/xdpsni.cgi
-msgid "XDPSNI domain entries"
-msgstr ""
-
-#: html/cgi-bin/xdpsni.cgi
-#, fuzzy
-msgid "XDPSNI domain name"
-msgstr "Etki alanı adı"
-
-#: html/cgi-bin/xdpsni.cgi
-msgid "XDPSNI enable"
-msgstr ""
-
-#: html/cgi-bin/xdpsni.cgi
-#, fuzzy
-msgid "XDPSNI status"
-msgstr "Durum"
-
 #: html/cgi-bin/zoneconf.cgi
 msgid "A NIC cannot be accessed natively by more than one zone."
 msgstr ""
@@ -11531,7 +11098,7 @@ msgstr "Bitiş"
 
 #: src/squid-accounting/accounting.cgi src/squid-accounting/acct-lib.pl
 msgid "USt-ID"
-msgstr "USt-ID"
+msgstr "KDV"
 
 #: src/squid-accounting/accounting.cgi
 msgid "Unit Price"
@@ -11608,6 +11175,9 @@ msgstr "KDV"
 #~ msgid "Buffered Memory"
 #~ msgstr "ara bellek belleği"
 
+#~ msgid "Buffers"
+#~ msgstr "arabellek"
+
 #~ msgid "Bytes Read"
 #~ msgstr "okunan bayt"
 
@@ -11622,6 +11192,9 @@ msgstr "KDV"
 
 #~ msgid "CPU Waiting for IO"
 #~ msgstr "io için bekleyen cpu"
+
+#~ msgid "Cached"
+#~ msgstr "önbellek"
 
 #~ msgid "Cached Memory"
 #~ msgstr "önbellek belleği"
@@ -11678,6 +11251,9 @@ msgstr "KDV"
 #~ msgid "Media Information"
 #~ msgstr "Medya bilgisi"
 
+#~ msgid "Memory Information"
+#~ msgstr "Bellek bilgisi"
+
 #~ msgid "Minimum"
 #~ msgstr "En az"
 
@@ -11714,14 +11290,23 @@ msgstr "KDV"
 #~ msgid "Outgoing Traffic"
 #~ msgstr "giden trafik"
 
+#~ msgid "RAM"
+#~ msgstr "RAM"
+
 #~ msgid "Read"
 #~ msgstr "Okunan"
 
 #~ msgid "S.M.A.R.T. Information"
 #~ msgstr "S.M.A.R.T. Bilgisi"
 
+#~ msgid "Shared"
+#~ msgstr "paylaşılan"
+
 #~ msgid "Steal CPU Usage"
 #~ msgstr "cpu kullanımını alma"
+
+#~ msgid "Swap"
+#~ msgstr "takas alanı"
 
 #~ msgid "System CPU Usage"
 #~ msgstr "sistem cpu kullanımı"
@@ -11737,3 +11322,375 @@ msgstr "KDV"
 
 #~ msgid "Written"
 #~ msgstr "Yazılan"
+
+#: config/cfgroot/header.pl
+#, fuzzy
+msgid "Support the LoongFire project with your donation"
+msgstr "Lütfen bağışta bulunarak IPFire projesine destek olun"
+
+#: config/menu/60-ipfire.menu
+msgid "XDPDNS"
+msgstr ""
+
+#: config/menu/60-ipfire.menu
+msgid "XDPSNI"
+msgstr ""
+
+#: config/menu/70-log.menu
+msgid "wg log"
+msgstr ""
+
+#: config/menu/70-log.menu
+msgid "xdpdns log"
+msgstr ""
+
+#: config/menu/70-log.menu
+msgid "xdpsni log"
+msgstr ""
+
+#: html/cgi-bin/dnsbl.cgi
+#, fuzzy
+msgid "Enable XDP Acceleration"
+msgstr "Güncelleme Hızlandırıcı"
+
+#: html/cgi-bin/dnsbl.cgi
+#, fuzzy
+msgid "Information"
+msgstr "IP Bilgi"
+
+#: html/cgi-bin/dnsbl.cgi
+msgid "RPZ filtering is disabled in knot-resolver (XDP active)"
+msgstr ""
+
+#: html/cgi-bin/dnsbl.cgi
+msgid "XDP is active (RPZs disabled in knot-resolver)"
+msgstr ""
+
+#: html/cgi-bin/dnsbl.cgi
+msgid "XDP is inactive (RPZs enabled in knot-resolver)"
+msgstr ""
+
+#: html/cgi-bin/dnsbl.cgi
+#, fuzzy
+msgid "dnsbl xdp disabled"
+msgstr "Aktif veya Pasif"
+
+#: html/cgi-bin/dnsbl.cgi
+msgid "dnsbl xdp enabled"
+msgstr ""
+
+#: html/cgi-bin/firewall.cgi
+msgid "Use SYNPROXY"
+msgstr ""
+
+#: html/cgi-bin/ipblocklist.cgi
+msgid "XDP acceleration"
+msgstr ""
+
+#: html/cgi-bin/ipblocklist.cgi
+msgid "ipblocklist iptables active"
+msgstr ""
+
+#: html/cgi-bin/ipblocklist.cgi
+msgid "ipblocklist iptables blocking"
+msgstr ""
+
+#: html/cgi-bin/ipblocklist.cgi
+msgid "ipblocklist log option"
+msgstr ""
+
+#: html/cgi-bin/ipblocklist.cgi
+#, fuzzy
+msgid "ipblocklist xdp active"
+msgstr "Kara listeyi güncelleştir"
+
+#: html/cgi-bin/ipblocklist.cgi
+msgid "ipblocklist xdp blocking"
+msgstr ""
+
+#: html/cgi-bin/ipblocklist.cgi
+msgid "ipblocklist xdp notice"
+msgstr ""
+
+#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
+#: html/cgi-bin/logs.cgi/xdpsnilog.dat
+#, fuzzy
+msgid "Day after"
+msgstr "Bir gün sonra"
+
+#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
+#: html/cgi-bin/logs.cgi/xdpsnilog.dat
+#, fuzzy
+msgid "Day before"
+msgstr "Bir gün önce"
+
+#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
+#: html/cgi-bin/logs.cgi/xdpsnilog.dat html/cgi-bin/tcp-ddos.cgi
+#: html/cgi-bin/xdpdns.cgi html/cgi-bin/xdpsni.cgi
+#, fuzzy
+msgid "Error messages"
+msgstr "Hata mesajları:"
+
+#: html/cgi-bin/logs.cgi/wireguardlog.dat
+msgid "WG hits"
+msgstr ""
+
+#: html/cgi-bin/logs.cgi/wireguardlog.dat
+msgid "WG peer"
+msgstr ""
+
+#: html/cgi-bin/logs.cgi/wireguardlog.dat
+#, fuzzy
+msgid "WireGuard Log"
+msgstr "Güvenlik duvarı günlüğü"
+
+#: html/cgi-bin/logs.cgi/xdpdnslog.dat
+msgid "DNS Query Log from XDP"
+msgstr ""
+
+#: html/cgi-bin/logs.cgi/xdpdnslog.dat
+msgid "Date not in logs"
+msgstr ""
+
+#: html/cgi-bin/logs.cgi/xdpdnslog.dat html/cgi-bin/logs.cgi/xdpsnilog.dat
+#, fuzzy
+msgid "Domain name"
+msgstr "Etki alanı adı"
+
+#: html/cgi-bin/logs.cgi/xdpdnslog.dat
+#, fuzzy
+msgid "Total number of DNS query log from XDP"
+msgstr "URL filtre kaydı için toplam sayı %s: %s"
+
+#: html/cgi-bin/logs.cgi/xdpdnslog.dat
+msgid "could not be opened"
+msgstr ""
+
+#: html/cgi-bin/logs.cgi/xdpsnilog.dat
+msgid "XDPSNI hits"
+msgstr ""
+
+#: html/cgi-bin/logs.cgi/xdpsnilog.dat
+msgid "XDPSNI log"
+msgstr ""
+
+#: html/cgi-bin/memory.cgi
+#, fuzzy
+msgid "Available"
+msgstr "Mevcut veri yok"
+
+#: html/cgi-bin/memory.cgi
+msgid "Buffers"
+msgstr "arabellek"
+
+#: html/cgi-bin/memory.cgi
+msgid "Cached"
+msgstr "önbellek"
+
+#: html/cgi-bin/memory.cgi
+msgid "Memory Information"
+msgstr "Bellek bilgisi"
+
+#: html/cgi-bin/memory.cgi
+msgid "RAM"
+msgstr "RAM"
+
+#: html/cgi-bin/memory.cgi
+msgid "Shared"
+msgstr "paylaşılan"
+
+#: html/cgi-bin/memory.cgi
+msgid "Swap"
+msgstr "takas alanı"
+
+#: html/cgi-bin/optionsfw.cgi
+#, fuzzy
+msgid "Firewall Bridge IP"
+msgstr "Güvenlik duvarı günlüğü (IP)"
+
+#: html/cgi-bin/optionsfw.cgi
+#, fuzzy
+msgid "Firewall Bridge Mask"
+msgstr "Güvenlik Duvarı Günlükleri"
+
+#: html/cgi-bin/optionsfw.cgi
+#, fuzzy
+msgid "Firewall Bridge Mode"
+msgstr "Güvenlik Duvarı Grupları"
+
+#: html/cgi-bin/optionsfw.cgi
+#, fuzzy
+msgid "Firewall Bridge Mode Disabled"
+msgstr "Güvenlik duvarı bilgisi devre dışı"
+
+#: html/cgi-bin/optionsfw.cgi
+msgid "Firewall Bridge Mode Enabled"
+msgstr ""
+
+#: html/cgi-bin/optionsfw.cgi
+msgid "Firewall Bridge Netfilter"
+msgstr ""
+
+#: html/cgi-bin/optionsfw.cgi
+msgid "Firewall Bridge Netfilter Disabled"
+msgstr ""
+
+#: html/cgi-bin/optionsfw.cgi
+msgid "Firewall Bridge Netfilter Enabled"
+msgstr ""
+
+#: html/cgi-bin/optionsfw.cgi
+#, fuzzy
+msgid "Firewall Mode"
+msgstr "Güvenlik duvarı günlüğü"
+
+#: html/cgi-bin/tcp-ddos.cgi
+msgid "Enable XDP TCP DDoS Protection"
+msgstr ""
+
+#: html/cgi-bin/tcp-ddos.cgi
+#, fuzzy
+msgid "TCP Port"
+msgstr "Bağlantı noktası"
+
+#: html/cgi-bin/tcp-ddos.cgi
+msgid "XDP TCP DDoS"
+msgstr ""
+
+#: html/cgi-bin/tcp-ddos.cgi
+#, fuzzy
+msgid "XDP TCP DDoS Configuration"
+msgstr "DHCP yapılandırması"
+
+#: html/cgi-bin/wireguard.cgi
+#, fuzzy
+msgid "Address"
+msgstr "IP adresi"
+
+#: html/cgi-bin/wireguard.cgi
+#, fuzzy
+msgid "Invalid wg0 address"
+msgstr "Geçersiz IP adresi"
+
+#: html/cgi-bin/xdpdns.cgi
+#, fuzzy
+msgid "Add Domain"
+msgstr "Etki alanı"
+
+#: html/cgi-bin/xdpdns.cgi
+#, fuzzy
+msgid "Allowlist"
+msgstr "İzin ver"
+
+#: html/cgi-bin/xdpdns.cgi html/cgi-bin/xdpsni.cgi
+msgid "CCD error: XDP DNS list entry already exists"
+msgstr ""
+
+#: html/cgi-bin/xdpdns.cgi
+#, fuzzy
+msgid "Denylist"
+msgstr "Engelle"
+
+#: html/cgi-bin/xdpdns.cgi
+#, fuzzy
+msgid "Domain Blocklist Entries"
+msgstr "Otomatik olarak kara listeyi güncelleştir"
+
+#: html/cgi-bin/xdpdns.cgi
+#, fuzzy
+msgid "Edit Domain"
+msgstr "Etki alanına katıl"
+
+#: html/cgi-bin/xdpdns.cgi
+msgid "Enable XDP DNS Deny"
+msgstr ""
+
+#: html/cgi-bin/xdpdns.cgi html/cgi-bin/xdpsni.cgi
+#, fuzzy
+msgid "Enable or disable"
+msgstr "Aktif veya Pasif"
+
+#: html/cgi-bin/xdpdns.cgi
+#, fuzzy
+msgid "List Selection"
+msgstr "Liste Seçenekleri"
+
+#: html/cgi-bin/xdpdns.cgi
+#, fuzzy
+msgid "Reload"
+msgstr "Yükle:"
+
+#: html/cgi-bin/xdpdns.cgi
+#, fuzzy
+msgid "Select List"
+msgstr "Seç"
+
+#: html/cgi-bin/xdpdns.cgi
+#, fuzzy
+msgid "Success messages"
+msgstr "Başarıyla kaydedildi!"
+
+#: html/cgi-bin/xdpdns.cgi
+msgid "XDP DNS Blocklist"
+msgstr ""
+
+#: html/cgi-bin/xdpdns.cgi
+msgid "XDP DNS domain lists reloaded successfully"
+msgstr ""
+
+#: html/cgi-bin/xdpdns.cgi
+#, fuzzy
+msgid "XDPDNS domain added"
+msgstr "Etki alanı adı"
+
+#: html/cgi-bin/xdpdns.cgi
+msgid "XDPDNS domain changed"
+msgstr ""
+
+#: html/cgi-bin/xdpdns.cgi
+msgid "XDPDNS started"
+msgstr ""
+
+#: html/cgi-bin/xdpdns.cgi
+msgid "XDPDNS stopped"
+msgstr ""
+
+#: html/cgi-bin/xdpsni.cgi
+#, fuzzy
+msgid "XDP SNI Blocklist"
+msgstr "Kara Listeyi Al"
+
+#: html/cgi-bin/xdpsni.cgi
+msgid "XDPSNI domain add"
+msgstr ""
+
+#: html/cgi-bin/xdpsni.cgi
+#, fuzzy
+msgid "XDPSNI domain added"
+msgstr "Etki alanı adı"
+
+#: html/cgi-bin/xdpsni.cgi
+msgid "XDPSNI domain changed"
+msgstr ""
+
+#: html/cgi-bin/xdpsni.cgi
+msgid "XDPSNI domain edit"
+msgstr ""
+
+#: html/cgi-bin/xdpsni.cgi
+msgid "XDPSNI domain entries"
+msgstr ""
+
+#: html/cgi-bin/xdpsni.cgi
+#, fuzzy
+msgid "XDPSNI domain name"
+msgstr "Etki alanı adı"
+
+#: html/cgi-bin/xdpsni.cgi
+msgid "XDPSNI enable"
+msgstr ""
+
+#: html/cgi-bin/xdpsni.cgi
+#, fuzzy
+msgid "XDPSNI status"
+msgstr "Durum"

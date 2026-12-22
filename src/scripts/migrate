@@ -1,0 +1,80 @@
+#!/bin/bash
+###############################################################################
+#                                                                             #
+# IPFire.org - A linux based firewall                                         #
+# Copyright (C) 2007-2026  IPFire Team  <info@ipfire.org>                     #
+#                                                                             #
+# This program is free software: you can redistribute it and/or modify        #
+# it under the terms of the GNU General Public License as published by        #
+# the Free Software Foundation, either version 3 of the License, or           #
+# (at your option) any later version.                                         #
+#                                                                             #
+# This program is distributed in the hope that it will be useful,             #
+# but WITHOUT ANY WARRANTY; without even the implied warranty of              #
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the               #
+# GNU General Public License for more details.                                #
+#                                                                             #
+# You should have received a copy of the GNU General Public License           #
+# along with this program.  If not, see <http://www.gnu.org/licenses/>.       #
+#                                                                             #
+###############################################################################
+#
+# Applies all migrations of the configuration.
+#
+# Each migration is a script in MIGRATIONS_DIR which is named after the date it
+# has been created (YYYYMMDD-description), so that they are always applied in
+# the same order. They may be written in any language and are executed
+# directly. They are all applied after every update and whenever a
+# backup has been restored, which is why every migration must check whether it
+# has anything to do and must not change anything that has been migrated before.
+#
+
+shopt -s nullglob
+
+# Sort everything the same way, regardless of the locale
+export LC_ALL=C
+
+MIGRATIONS_DIR="${MIGRATIONS_DIR:-/usr/lib/ipfire/migrations}"
+
+log() {
+	local priority="${1}"
+	shift
+
+	logger -p "${priority}" -t migrate "$@"
+
+	echo "$@"
+}
+
+main() {
+	if [ $# -gt 0 ]; then
+		echo "${0}: Invalid argument: ${1}" >&2
+		return 2
+	fi
+
+	local r=0
+
+	local migration
+	for migration in "${MIGRATIONS_DIR}"/*; do
+		if [ ! -f "${migration}" ]; then
+			continue
+		fi
+
+		if [ ! -x "${migration}" ]; then
+			log user.err "Migration ${migration##*/} is not executable"
+			r=1
+			continue
+		fi
+
+		echo "Applying migration ${migration##*/}..."
+
+		# Carry on with all other migrations, but report the failure
+		if ! "${migration}"; then
+			log user.err "Migration ${migration##*/} has failed"
+			r=1
+		fi
+	done
+
+	return ${r}
+}
+
+main "$@" || exit $?

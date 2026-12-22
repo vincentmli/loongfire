@@ -58,12 +58,12 @@ foreach $field (@fields) {
 
 my $interface = &General__get_red_interface();
 
-open(RX, "/sys/class/net/$interface/statistics/rx_bytes") or die "Could not open /sys/class/net/$interface/statistics/rx_bytes";
+open(RX, "<", "/sys/class/net/$interface/statistics/rx_bytes") or die "Could not open /sys/class/net/$interface/statistics/rx_bytes";
 my $rxb_now = <RX>;
 close(RX);
 chomp $rxb_now;
 
-open(TX, "/sys/class/net/$interface/statistics/tx_bytes") or die "Could not open /sys/class/net/$interface/statistics/tx_bytes";
+open(TX, "<", "/sys/class/net/$interface/statistics/tx_bytes") or die "Could not open /sys/class/net/$interface/statistics/tx_bytes";
 my $txb_now = <TX>;
 close(TX);
 chomp $txb_now;

@@ -24,7 +24,7 @@
 
 include Config
 
-VER        = 2.6.15
+VER        = 2.7.16
 
 THISAPP    = flex-$(VER)
 DL_FILE    = $(THISAPP).tar.gz
@@ -52,7 +52,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = 6ef916385340813265c9837ce3f7fa6af848028ac941d834de228e6a658480a4a0539bc596b9080192a98541a2ea8bf7565c1db80aff82799545e4a8036fb27a
+$(DL_FILE)_BLAKE2 = ed2d00006a9bfee0ab5bd0b0c42afb9be7c02d6eff8ec1aa112af966c303f5e8c2fdf4850c61e2240edbe1b2db4e0ca267c4d8000070437978d00bb014641e13
 
 install : $(TARGET)
 

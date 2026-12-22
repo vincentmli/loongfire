@@ -24,7 +24,7 @@
 
 include Config
 
-VER        = 2.1.1
+VER        = 2.4.0
 
 THISAPP    = icu_provider-$(VER)
 DL_FILE    = $(THISAPP).tar.gz
@@ -40,7 +40,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = 32b368e70ed50baf016a259266d01f126e3647aac03178f798764f31cc49d83e6634e45b394d6aa079ce39bd161598a641e5217e7ad57bd4c5138fa577652b35
+$(DL_FILE)_BLAKE2 = f16acfc8dd47d5d00d34422a1922368915a7ddbbc404990b6687926d8b1a5b4146a6dd06f0d63dca17dae0ef0f09b80457bc6009b72435619f51bf8b470a3a93
 
 install : $(TARGET)
 

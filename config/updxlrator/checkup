@@ -11,8 +11,6 @@
 
 use strict;
 
-use HTTP::Date;
-
 require '/var/ipfire/updatexlrator/updxlrator-lib.pl';
 
 my $logfile="/var/log/updatexlrator/checkup.log";
@@ -29,17 +27,17 @@ my $logging=0;
 
 if (-e "$UPDXLT::swroot/updatexlrator/settings")
 {
-	&UPDXLT::readhash("$UPDXLT::swroot/updatexlrator/settings", \%xlratorsettings);
+	&General::readhash("$UPDXLT::swroot/updatexlrator/settings", \%xlratorsettings);
 	if ($xlratorsettings{'FULL_AUTOSYNC'} eq 'on') { $download=1; };
 	if ($xlratorsettings{'ENABLE_LOG'} eq 'on') { $logging=1; };
 }
 
-if (-e "$UPDXLT::swroot/proxy/settings") { &UPDXLT::readhash("$UPDXLT::swroot/proxy/settings", \%proxysettings); }
+if (-e "$UPDXLT::swroot/proxy/settings") { &General::readhash("$UPDXLT::swroot/proxy/settings", \%proxysettings); }
 
 if (-e "$UPDXLT::swroot/proxy/advanced/settings")
 {
 	%proxysettings=();
-	&UPDXLT::readhash("$UPDXLT::swroot/proxy/advanced/settings", \%proxysettings);
+	&General::readhash("$UPDXLT::swroot/proxy/advanced/settings", \%proxysettings);
 }
 
 foreach (<$repository/*>)
@@ -57,10 +55,7 @@ foreach (@sources)
 	{
 		if (-e "$_/source.url")
 		{
-			open (FILE,"$_/source.url");
-			$sourceurl=<FILE>;
-			close FILE;
-			chomp($sourceurl);
+			($sourceurl) = &General::read_file("$_/source.url");
 			$updatefile = substr($sourceurl,rindex($sourceurl,'/')+1,length($sourceurl));
 			&checksource($_);
 		}
@@ -68,20 +63,14 @@ foreach (@sources)
 }
 
 # dotzball: check for dead downloads
-system("$UPDXLT::apphome/bin/checkdeaddl");
+&General::system("$UPDXLT::apphome/bin/checkdeaddl");
 
 # -------------------------------------------------------------------
 
 sub writelog
 {
 	print "$_[0]\n";
-	if ($logging)
-	{
-	        open (LOGFILE,">>$logfile");
-        	my @now = localtime(time);
-	        printf LOGFILE "%04d-%02d-%02d %02d:%02d:%02d %s\n",$now[5]+1900,$now[4]+1,$now[3],$now[2],$now[1],$now[0],$_[0];
-        	close LOGFILE;
-	}
+	&UPDXLT::writelog($logfile, $_[0]) if ($logging);
 }
 
 
@@ -89,54 +78,33 @@ sub writelog
 
 sub checksource
 {
-	my @http_header=();
-	my $http_result='000 n/a';
 	my $returncode=0;
 	my $localfile='';
-	my $remote_size=0;
-	my $remote_mtime=0;
-	my $login='';
 	my $url='';
 	my $cdir=$_[0];
 
-	open (FILE,"$cdir/source.url");
-	$url=<FILE>;
-	close FILE;
-	chomp($url);
+	($url) = &General::read_file("$cdir/source.url");
 
 	$localfile = $cdir . substr($url,rindex($url,'/'),length($url));
 
-	if (($proxysettings{'UPSTREAM_PROXY'}) && ($proxysettings{'UPSTREAM_USER'}))
-	{
-		$login = "--proxy-user=\"$proxysettings{'UPSTREAM_USER'}\"";
-		if ($proxysettings{'UPSTREAM_PASSWORD'})
-		{
-			$login .= " --proxy-password=\"$proxysettings{'UPSTREAM_PASSWORD'}\"";
-		}
-	}
+	my @login = &UPDXLT::proxy_login(\%proxysettings);
 
-	$ENV{'http_proxy'} = $proxysettings{'UPSTREAM_PROXY'};
-	@http_header = `$UPDXLT::wget $login --user-agent="$UPDXLT::useragent" --spider -S $url 2>&1`;
-	$ENV{'http_proxy'} = '';
+	my %remote = &UPDXLT::get_remote_info($url, $proxysettings{'UPSTREAM_PROXY'}, @login);
 
-	foreach (@http_header) 
-	{
-		chomp;
-		if (/^\s*HTTP\/\d+\.\d+\s\d+\s+\w+/) { $http_result = $_; $http_result =~ s/^\s*HTTP\/\d+\.\d+\s+//; }
-		if (/^\s*Content-Length:\s/) { $remote_size = $_; $remote_size =~ s/[^0-9]//g; }
-		if (/^\s*Last-Modified:\s/) { $remote_mtime = $_; $remote_mtime =~ s/^\s*Last-Modified:\s//; $remote_mtime = HTTP::Date::str2time($remote_mtime) }
-	}
+	my $http_result  = $remote{'status'};
+	my $remote_size  = $remote{'size'};
+	my $remote_mtime = $remote{'mtime'};
 
 	&writelog($localfile);
 	&writelog("HTTP result: $http_result");
 	&writelog("Source size: $remote_size");
 	&writelog("Cached size: " . (-s $localfile));
 	&writelog("Source time: $remote_mtime");
-	&writelog("Cached time: " . &UPDXLT::getmtime($localfile));
+	&writelog("Cached time: " . (stat($localfile))[9]);
 
 	if ($http_result =~ /\d+\s+OK$/)
 	{
-		if (($remote_size == -s $localfile) && ($remote_mtime == &UPDXLT::getmtime($localfile)))
+		if (($remote_size == -s $localfile) && ($remote_mtime == (stat($localfile))[9]))
 		{
 			&writelog("Status: Ok");
 			&UPDXLT::setcachestatus("$cdir/status",$UPDXLT::sfOk);
@@ -146,9 +114,10 @@ sub checksource
 			if ($download)
 			{
 				&writelog("Retrieving file from source: $remote_size bytes");
-				$_ = system("$UPDXLT::wget $login --user-agent=\"$UPDXLT::useragent\" -q -O $localfile $url");
-				&writelog("Download finished with code: $_");
-				if ($_ == 0) { &UPDXLT::setcachestatus("$cdir/status",$UPDXLT::sfOk); }
+				&General::system($UPDXLT::wget, @login, "--user-agent=$UPDXLT::useragent", "-q", "-O", $localfile, "--", $url);
+				$returncode = $?;
+				&writelog("Download finished with code: $returncode");
+				if ($returncode == 0) { &UPDXLT::setcachestatus("$cdir/status",$UPDXLT::sfOk); }
 			}
 		}
 	} else {

@@ -5,9 +5,9 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IPFire\n"
 "Report-Msgid-Bugs-To: https://bugzilla.ipfire.org/\n"
-"POT-Creation-Date: 2026-12-08 03:30-0800\n"
-"PO-Revision-Date: 2026-11-02 15:15+0000\n"
-"Last-Translator: Philippe SCARSELLI <p27m@orange.fr>\n"
+"POT-Creation-Date: 2026-11-17 11:42+0000\n"
+"PO-Revision-Date: 2026-12-10 21:51+0000\n"
+"Last-Translator: Pavel Borecki <pavel@borecki.cz>\n"
 "Language-Team: French <https://translate.ipfire.org/projects/ipfire-2/ipfire-"
 "web-user-interface/fr/>\n"
 "Language: fr\n"
@@ -15,7 +15,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n > 1;\n"
-"X-Generator: Weblate 2026.10.1\n"
+"X-Generator: Weblate 2026.12\n"
 
 #: config/cfgroot/connscheduler-lib.pl html/cgi-bin/connscheduler.cgi
 msgid "Friday"
@@ -60,7 +60,7 @@ msgstr "BLEU"
 #: config/cfgroot/general-functions.pl
 msgid "Destination port must be a valid port number or port range."
 msgstr ""
-"Le port de destination doit être un numéro ou une plage de port valide."
+"Le port de destination doit être un numéro ou une plage de port(s) valide."
 
 #: config/cfgroot/general-functions.pl html/cgi-bin/captive.cgi
 #: html/cgi-bin/dhcp.cgi html/cgi-bin/dnsbl.cgi html/cgi-bin/firewall.cgi
@@ -87,7 +87,7 @@ msgstr "ROUGE"
 #: config/cfgroot/general-functions.pl
 msgid "Source port must be a valid port number or port range."
 msgstr ""
-"Le port source doit être un numéro de port ou une plage de port valide."
+"Le port source doit être un numéro de port ou une plage de port(s) valide(s)."
 
 #: config/cfgroot/general-functions.pl
 msgid "Subnet address already in use."
@@ -147,7 +147,7 @@ msgstr "C'est le sous-réseau ROUGE."
 
 #: config/cfgroot/general-functions.pl
 msgid "WireGuard Roadwarrior Peers"
-msgstr ""
+msgstr "Pairs de clients nomade WireGuard"
 
 #: config/cfgroot/graphs.pl
 msgid "Average"
@@ -170,8 +170,6 @@ msgid "Current"
 msgstr "Actuel"
 
 #: config/cfgroot/graphs.pl config/wio/wio-graphs.pl
-#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat
 msgid "Day"
 msgstr "Jour"
 
@@ -180,8 +178,7 @@ msgstr "Jour"
 msgid "Download"
 msgstr "Réception"
 
-#: config/cfgroot/graphs.pl html/cgi-bin/graph.cgi html/cgi-bin/memory.cgi
-#: html/cgi-bin/qos.cgi
+#: config/cfgroot/graphs.pl html/cgi-bin/graph.cgi html/cgi-bin/qos.cgi
 msgid "Graph"
 msgstr "Graphique"
 
@@ -191,25 +188,22 @@ msgstr "Heure"
 
 #: config/cfgroot/graphs.pl
 msgid "Maximal"
-msgstr "Maximal"
+msgstr "Maximale"
 
 #: config/cfgroot/graphs.pl
 msgid "Minimal"
 msgstr "Minimale"
 
 #: config/cfgroot/graphs.pl config/wio/wio-graphs.pl
-#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat src/squid-accounting/accounting.cgi
+#: src/squid-accounting/accounting.cgi
 msgid "Month"
 msgstr "Mois"
 
 #: config/cfgroot/graphs.pl
-#, fuzzy
 msgid "More Graphs"
-msgstr "Graphiques Qos"
+msgstr "Plus de Graphiques"
 
 #: config/cfgroot/graphs.pl html/cgi-bin/vpnmain.cgi
-#, fuzzy
 msgid "Show Graph"
 msgstr "Afficher le graphique"
 
@@ -243,7 +237,7 @@ msgstr "Inactif"
 msgid "In"
 msgstr "Entrée"
 
-#: config/cfgroot/header.pl html/cgi-bin/memory.cgi html/cgi-bin/services.cgi
+#: config/cfgroot/header.pl html/cgi-bin/services.cgi
 msgid "Memory"
 msgstr "Mémoire"
 
@@ -257,7 +251,7 @@ msgstr "Aide en ligne (en anglais)"
 
 #: config/cfgroot/header.pl
 msgid "Oops, something went wrong..."
-msgstr ""
+msgstr "Oups, un problème est survenu..."
 
 #: config/cfgroot/header.pl
 msgid "Out"
@@ -269,47 +263,43 @@ msgstr "Trafic ROUGE :"
 
 #: config/cfgroot/header.pl
 msgid "RSS"
-msgstr ""
+msgstr "RSS"
 
 #: config/cfgroot/header.pl html/cgi-bin/qos.cgi html/cgi-bin/services.cgi
-#: html/cgi-bin/xdpdns.cgi html/cgi-bin/xdpsni.cgi
 #: src/squid-accounting/accounting.cgi src/squid-accounting/acct.pl
 msgid "RUNNING"
 msgstr "EN FONCTION"
 
 #: config/cfgroot/header.pl
 msgid "Resident Set Size"
-msgstr ""
+msgstr "Taille de l'ensemble des résidents"
 
 #: config/cfgroot/header.pl html/cgi-bin/qos.cgi html/cgi-bin/services.cgi
-#: html/cgi-bin/xdpdns.cgi html/cgi-bin/xdpsni.cgi
 #: src/squid-accounting/accounting.cgi src/squid-accounting/acct.pl
 msgid "STOPPED"
-msgstr "ARRETE"
+msgstr "ARRÊTÉ(E)"
 
 #: config/cfgroot/header.pl html/cgi-bin/ddns.cgi html/cgi-bin/services.cgi
-#: html/cgi-bin/tcp-ddos.cgi src/squid-accounting/accounting.cgi
+#: src/squid-accounting/accounting.cgi
 msgid "Service"
 msgstr "Service"
 
 #: config/cfgroot/header.pl config/menu/00-menu.main
 #: html/cgi-bin/connections.cgi html/cgi-bin/dns.cgi html/cgi-bin/index.cgi
-#: html/cgi-bin/logs.cgi/xdpdnslog.dat html/cgi-bin/ovpnmain.cgi
-#: html/cgi-bin/qos.cgi html/cgi-bin/samba.cgi html/cgi-bin/services.cgi
-#: html/cgi-bin/vpnmain.cgi html/cgi-bin/vulnerabilities.cgi
-#: html/cgi-bin/wireguard.cgi html/cgi-bin/wirelessclient.cgi
-#: html/cgi-bin/xdpdns.cgi src/squid-accounting/accounting.cgi
+#: html/cgi-bin/ovpnmain.cgi html/cgi-bin/qos.cgi html/cgi-bin/samba.cgi
+#: html/cgi-bin/services.cgi html/cgi-bin/vpnmain.cgi
+#: html/cgi-bin/vulnerabilities.cgi html/cgi-bin/wireguard.cgi
+#: html/cgi-bin/wirelessclient.cgi src/squid-accounting/accounting.cgi
 msgid "Status"
 msgstr "Statut"
 
 #: config/cfgroot/header.pl
-#, fuzzy
-msgid "Support the LoongFire project with your donation"
+msgid "Support the IPFire project with your donation"
 msgstr "Soutenez le projet IPFire avec votre don"
 
 #: config/cfgroot/header.pl
 msgid "Warning"
-msgstr ""
+msgstr "Attention"
 
 #: config/cfgroot/lang.pl html/cgi-bin/vpnmain.cgi
 msgid "Broken"
@@ -318,68 +308,70 @@ msgstr "Rompu"
 #: config/cfgroot/lang.pl html/cgi-bin/ddns.cgi html/cgi-bin/dhcp.cgi
 #: html/cgi-bin/hosts.cgi html/cgi-bin/wireless.cgi
 msgid "Hostname"
-msgstr "Nom hôte"
+msgstr "Nom d'hôte"
 
 #: config/cfgroot/wireguard-functions.pl html/cgi-bin/wireguard.cgi
 msgid "Invalid Endpoint Address"
-msgstr ""
+msgstr "Adresse de point de terminaison invalide"
 
 #: config/cfgroot/wireguard-functions.pl html/cgi-bin/wireguard.cgi
 msgid "Invalid Endpoint Port"
-msgstr ""
+msgstr "Port de point de terminaison invalide"
 
 #: config/cfgroot/wireguard-functions.pl html/cgi-bin/dhcp.cgi
 #: html/cgi-bin/ipinfo.cgi html/cgi-bin/pppsetup.cgi html/cgi-bin/routing.cgi
 msgid "Invalid IP Address"
-msgstr "IP Adresse non valide"
+msgstr "Adresse IP non valide"
 
 #: config/cfgroot/wireguard-functions.pl
 msgid "Invalid Keepalive Interval"
-msgstr ""
+msgstr "Intervalle de maintien de liaison invalide"
 
 #: config/cfgroot/wireguard-functions.pl
 msgid "Invalid Network"
-msgstr ""
+msgstr "Réseau invalide"
 
 #: config/cfgroot/wireguard-functions.pl html/cgi-bin/wireguard.cgi
 msgid "Invalid name (Only letters, numbers, space and hyphen are allowed)"
 msgstr ""
+"Nom invalide (seulement des lettres, numéros, espaces et traits d'union sont "
+"autorisés)"
 
 #: config/cfgroot/wireguard-functions.pl
 msgid "Malformed Pre-Shared Key"
-msgstr ""
+msgstr "Clé pré-partagée mal formée"
 
 #: config/cfgroot/wireguard-functions.pl
 msgid "Malformed Private Key"
-msgstr ""
+msgstr "Clé privée malformée"
 
 #: config/cfgroot/wireguard-functions.pl
 msgid "Malformed Public Key"
-msgstr ""
+msgstr "Clé publique malformée"
 
 #: config/cfgroot/wireguard-functions.pl
 msgid "Missing AllowedIPs"
-msgstr ""
+msgstr "Adresses IP autorisées manquantes"
 
 #: config/cfgroot/wireguard-functions.pl
 msgid "Missing Endpoint Address"
-msgstr ""
+msgstr "Adresse de point de terminaison manquante"
 
 #: config/cfgroot/wireguard-functions.pl
 msgid "Missing Endpoint Port"
-msgstr ""
+msgstr "Port de point de terminaison manquant"
 
 #: config/cfgroot/wireguard-functions.pl
 msgid "Missing Private Key"
-msgstr ""
+msgstr "Clé Privée Manquante"
 
 #: config/cfgroot/wireguard-functions.pl
 msgid "Missing Public Key"
-msgstr ""
+msgstr "Clé Publique Manquante"
 
 #: config/cfgroot/wireguard-functions.pl html/cgi-bin/wireguard.cgi
 msgid "The name is already in use"
-msgstr ""
+msgstr "Le nom est déjà utilisé"
 
 #: config/menu/00-menu.main config/menu/20-status.menu
 #: html/cgi-bin/firewall.cgi html/cgi-bin/firewallstatus.cgi
@@ -424,7 +416,7 @@ msgstr "Connexion"
 
 #: config/menu/10-system.menu html/cgi-bin/gui.cgi
 msgid "GUI Settings"
-msgstr "Interface graphique"
+msgstr "Paramétrage interface graphique"
 
 #: config/menu/10-system.menu
 msgid "Hardware Vulnerabilities"
@@ -461,12 +453,11 @@ msgstr "Connexions"
 #: config/menu/20-status.menu config/menu/30-network.menu html/cgi-bin/dns.cgi
 #: html/cgi-bin/dnsstatus.cgi html/cgi-bin/logs.cgi/log.dat
 msgid "Domain Name System"
-msgstr "Système de noms de domaine (DNS)"
+msgstr "Système de Noms de Domaine (DNS)"
 
 #: config/menu/20-status.menu html/cgi-bin/hardwaregraphs.cgi
-#, fuzzy
 msgid "Hardware"
-msgstr "Détails matériels"
+msgstr "Matériel"
 
 #: config/menu/20-status.menu config/menu/50-firewall.menu
 #: html/cgi-bin/ipsstatus.cgi html/cgi-bin/logs.cgi/log.dat
@@ -475,7 +466,7 @@ msgstr "Détection d'intrusion"
 
 #: config/menu/20-status.menu
 msgid "Modem Status"
-msgstr "Statut modem"
+msgstr "Statut du modem"
 
 #: config/menu/20-status.menu html/cgi-bin/traffic.cgi
 msgid "Net-Traffic"
@@ -487,7 +478,7 @@ msgstr "Services"
 
 #: config/menu/20-status.menu html/cgi-bin/media.cgi
 msgid "Storage"
-msgstr ""
+msgstr "Stockage"
 
 #: config/menu/20-status.menu
 msgid "System"
@@ -530,7 +521,7 @@ msgstr "Modifier les hôtes"
 
 #: config/menu/30-network.menu html/cgi-bin/lldp.cgi html/cgi-bin/services.cgi
 msgid "Link Layer Discovery Protocol"
-msgstr ""
+msgstr "Protocole de découverte de la couche liaison (LLDP)"
 
 #: config/menu/30-network.menu
 msgid "Network Configuration"
@@ -548,7 +539,7 @@ msgstr "Filtre de contenu URL"
 #: config/menu/30-network.menu html/cgi-bin/proxy.cgi
 #: html/cgi-bin/updatexlrator.cgi
 msgid "Update Accelerator"
-msgstr "Accélérateur (cache)"
+msgstr "Accélérateur de mises à jour"
 
 #: config/menu/30-network.menu html/cgi-bin/wakeonlan.cgi
 msgid "Wake on Lan"
@@ -566,11 +557,11 @@ msgstr "Configuration des zones"
 #: config/menu/40-services.menu html/cgi-bin/ddns.cgi
 #: html/cgi-bin/logs.cgi/log.dat
 msgid "Dynamic DNS"
-msgstr "DNS dynamique"
+msgstr "DNS dynamiques"
 
 #: config/menu/40-services.menu
 msgid "ExtraHD"
-msgstr "Options stockage"
+msgstr "Options de stockage externe"
 
 #: config/menu/40-services.menu html/cgi-bin/ids.cgi html/cgi-bin/index.cgi
 #: html/cgi-bin/vpnmain.cgi html/cgi-bin/vpnstatus.cgi
@@ -579,11 +570,11 @@ msgstr "IPsec"
 
 #: config/menu/40-services.menu
 msgid "Quality of Service"
-msgstr ""
+msgstr "Qualité de Service (QoS)"
 
 #: config/menu/40-services.menu
 msgid "Time Server"
-msgstr "Heure du serveur"
+msgstr "Serveurs de Temps"
 
 #: config/menu/40-services.menu
 msgid "Virtual Private Networking"
@@ -593,15 +584,15 @@ msgstr "Réseau privé virtuel (VPN)"
 #: html/cgi-bin/ids.cgi html/cgi-bin/index.cgi html/cgi-bin/vpnstatus.cgi
 #: html/cgi-bin/wireguard.cgi
 msgid "WireGuard"
-msgstr ""
+msgstr "WireGuard"
 
 #: config/menu/50-firewall.menu
 msgid "Blue Access"
-msgstr "Accès réseau BLEU"
+msgstr "Accès au Réseau BLEU"
 
 #: config/menu/50-firewall.menu html/cgi-bin/dnsbl.cgi
 msgid "DNS Firewall"
-msgstr ""
+msgstr "Pare-feu DNS"
 
 #: config/menu/50-firewall.menu html/cgi-bin/fwhosts.cgi
 msgid "Firewall Groups"
@@ -613,7 +604,7 @@ msgstr "Options de pare-feu"
 
 #: config/menu/50-firewall.menu html/cgi-bin/firewall.cgi
 msgid "Firewall Rules"
-msgstr "Règles de pare-feu"
+msgstr "Règles du pare-feu"
 
 #: config/menu/50-firewall.menu html/cgi-bin/ipblocklist.cgi
 #: html/cgi-bin/logs.cgi/log.dat
@@ -630,19 +621,11 @@ msgstr "Blocage par localisation"
 
 #: config/menu/50-firewall.menu html/cgi-bin/iptables.cgi
 msgid "iptables"
-msgstr "Tables IP"
+msgstr "tables IP (iptables)"
 
 #: config/menu/60-ipfire.menu
 msgid "Help"
 msgstr "Aide"
-
-#: config/menu/60-ipfire.menu
-msgid "XDPDNS"
-msgstr ""
-
-#: config/menu/60-ipfire.menu
-msgid "XDPSNI"
-msgstr ""
 
 #: config/menu/70-log.menu
 msgid "Firewall Log Graphs (Country)"
@@ -658,7 +641,7 @@ msgstr "Graphes rapport de pare-feu (port)"
 
 #: config/menu/70-log.menu
 msgid "Firewall Logs"
-msgstr "Rapports de pare-feu"
+msgstr "Journaux du pare-feu"
 
 #: config/menu/70-log.menu html/cgi-bin/logs.cgi/ipblocklists.dat
 msgid "IP Address Blocklist Logs"
@@ -666,16 +649,16 @@ msgstr "Rapports liste de blocage adresses IP"
 
 #: config/menu/70-log.menu
 msgid "IPS Logs"
-msgstr "Rapports IDS"
+msgstr "Journaux du système de prévention d'intrusion (IPS)"
 
 #: config/menu/70-log.menu html/cgi-bin/logs.cgi/config.dat
 #: html/cgi-bin/proxy.cgi
 msgid "Log Settings"
-msgstr "Réglages rapports de synthèse"
+msgstr "Réglages des journaux de synthèse"
 
 #: config/menu/70-log.menu html/cgi-bin/logs.cgi/summary.dat
 msgid "Log Summary"
-msgstr "Rapports de synthèse"
+msgstr "Résumé des journaux"
 
 #: config/menu/70-log.menu
 msgid "OpenVPN Log"
@@ -687,15 +670,15 @@ msgstr "Rapports de client nomade OpenVPN"
 
 #: config/menu/70-log.menu
 msgid "Proxy Logs"
-msgstr "Rapports de proxy"
+msgstr "Journaux du proxy"
 
 #: config/menu/70-log.menu html/cgi-bin/logs.cgi/calamaris.dat
 msgid "Proxy Reports"
-msgstr "Réglages rapports de proxy"
+msgstr "Journaux du proxy web"
 
 #: config/menu/70-log.menu html/cgi-bin/logs.cgi/log.dat html/cgi-bin/wio.cgi
 msgid "System Logs"
-msgstr "Rapports système"
+msgstr "Journaux système"
 
 #: config/menu/70-log.menu
 msgid "URL Filter Log"
@@ -703,7 +686,7 @@ msgstr "Rapports de filtre URL"
 
 #: config/menu/70-log.menu
 msgid "URL Filter Logs"
-msgstr "Rapports de filtre URL"
+msgstr "Journaux du filtre URL"
 
 #: config/menu/70-log.menu
 msgid "User Log"
@@ -712,18 +695,6 @@ msgstr "log utilisateur"
 #: config/menu/70-log.menu
 msgid "User Proxy Log"
 msgstr "log utilisateur proxy"
-
-#: config/menu/70-log.menu
-msgid "wg log"
-msgstr ""
-
-#: config/menu/70-log.menu
-msgid "xdpdns log"
-msgstr ""
-
-#: config/menu/70-log.menu
-msgid "xdpsni log"
-msgstr ""
 
 #: config/menu/EX-apcupsd.menu
 msgid "APC-UPS Status"
@@ -744,11 +715,11 @@ msgstr "Tor"
 
 #: config/menu/EX-wio.menu html/cgi-bin/wio.cgi html/cgi-bin/wiographs.cgi
 msgid "Who Is Online?"
-msgstr "Qui est en ligne ?"
+msgstr "Qui est en ligne ?"
 
 #: config/menu/EX-wlanap.menu html/cgi-bin/wlanap.cgi
 msgid "Wireless Access Point"
-msgstr "Point d'accès"
+msgstr "Point d'accès Sans-fil"
 
 #: config/wio/wio-graphs.pl config/wio/wio.pl config/wio/wiovpn.pl
 #: html/cgi-bin/ids.cgi html/cgi-bin/pakfire.cgi html/cgi-bin/wio.cgi
@@ -763,7 +734,7 @@ msgstr "Inactif"
 
 #: config/wio/wio-lib.pl
 msgid "DynDNS IP identified and registered!"
-msgstr "IP DynDNS identifié et enregistré !"
+msgstr "IP DynDNS identifiée et enregistrée !"
 
 #: config/wio/wio-lib.pl
 msgid "Hostname is already used."
@@ -779,9 +750,9 @@ msgid ""
 "the next connection in Internet is accomplished an actualization of the IP "
 "of the DynDNS Hostes."
 msgstr ""
-"Aucune adresse IP enregistrée, car apparemment aucune connexion n’existe sur "
-"Internet. Avec la prochaine connexion Internet est réalisée une "
-"actualisation de l'IP des hôtes DynDNS."
+"Aucune IP enregistrée, car aucune connexion Internet n'est détectée. "
+"L'adresse IP de l'hôte DynDNS sera mise à jour lors de la prochaine "
+"connexion."
 
 #: config/wio/wio.pl
 msgid "Answer"
@@ -800,7 +771,7 @@ msgstr "Temps de réponse"
 
 #: config/wio/wio.pl
 msgid "Script Execution Time:"
-msgstr "Temps d'exécution du script :"
+msgstr "Temps d'exécution du script :"
 
 #: config/wio/wio.pl
 msgid "Searching for active hosts in the local network ..."
@@ -808,11 +779,11 @@ msgstr "Recherche d'hôtes actifs sur le réseau local..."
 
 #: config/wio/wio.pl
 msgid "Sec"
-msgstr "sec"
+msgstr "Secondes"
 
 #: config/wio/wio.pl
 msgid "WIO Client-Status-Mail"
-msgstr "WIO Client-Status-Mail"
+msgstr "Courriel d’état client WIO"
 
 #: html/cgi-bin/aliases.cgi
 msgid "- Default Interface -"
@@ -824,8 +795,7 @@ msgstr "- Interface par défaut -"
 #: html/cgi-bin/ids.cgi html/cgi-bin/ovpnmain.cgi html/cgi-bin/qos.cgi
 #: html/cgi-bin/routing.cgi html/cgi-bin/services.cgi html/cgi-bin/vpnmain.cgi
 #: html/cgi-bin/wakeonlan.cgi html/cgi-bin/wio.cgi html/cgi-bin/wireguard.cgi
-#: html/cgi-bin/wireless.cgi html/cgi-bin/xdpdns.cgi html/cgi-bin/xdpsni.cgi
-#: src/squid-accounting/accounting.cgi
+#: html/cgi-bin/wireless.cgi src/squid-accounting/accounting.cgi
 msgid "Action"
 msgstr "Action"
 
@@ -837,14 +807,13 @@ msgstr "Action"
 #: html/cgi-bin/proxy.cgi html/cgi-bin/routing.cgi html/cgi-bin/urlfilter.cgi
 #: html/cgi-bin/vpnmain.cgi html/cgi-bin/wakeonlan.cgi
 #: html/cgi-bin/wireguard.cgi html/cgi-bin/wireless.cgi
-#: html/cgi-bin/wirelessclient.cgi html/cgi-bin/xdpdns.cgi
-#: html/cgi-bin/xdpsni.cgi
+#: html/cgi-bin/wirelessclient.cgi
 msgid "Add"
 msgstr "Ajouter"
 
 #: html/cgi-bin/aliases.cgi
 msgid "Add a New Alias"
-msgstr "Ajouter un nouvel alias :"
+msgstr "Ajouter un nouvel alias"
 
 #: html/cgi-bin/aliases.cgi
 msgid "Alias IP"
@@ -852,7 +821,7 @@ msgstr "Alias IP"
 
 #: html/cgi-bin/aliases.cgi
 msgid "Alias IP:"
-msgstr "Alias IP :"
+msgstr "Alias IP :"
 
 #: html/cgi-bin/aliases.cgi
 msgid "Aliases will not be active unless your RED interface is STATIC"
@@ -862,14 +831,13 @@ msgstr ""
 
 #: html/cgi-bin/aliases.cgi
 msgid "Current Aliases"
-msgstr "Alias actuels :"
+msgstr "Alias actuels"
 
 #: html/cgi-bin/aliases.cgi html/cgi-bin/ddns.cgi html/cgi-bin/dhcp.cgi
 #: html/cgi-bin/dns.cgi html/cgi-bin/dnsforward.cgi html/cgi-bin/guardian.cgi
 #: html/cgi-bin/hosts.cgi html/cgi-bin/ids.cgi html/cgi-bin/routing.cgi
 #: html/cgi-bin/urlfilter.cgi html/cgi-bin/vpnmain.cgi
 #: html/cgi-bin/wireless.cgi html/cgi-bin/wirelessclient.cgi
-#: html/cgi-bin/xdpsni.cgi
 msgid "Disabled (click to enable)"
 msgstr "Désactivé (cocher pour activer)"
 
@@ -913,7 +881,6 @@ msgstr "Activer ou désactiver"
 #: html/cgi-bin/guardian.cgi html/cgi-bin/hosts.cgi html/cgi-bin/ids.cgi
 #: html/cgi-bin/routing.cgi html/cgi-bin/urlfilter.cgi html/cgi-bin/vpnmain.cgi
 #: html/cgi-bin/wireless.cgi html/cgi-bin/wirelessclient.cgi
-#: html/cgi-bin/xdpsni.cgi
 msgid "Enabled (click to disable)"
 msgstr "Activé (décocher pour désactiver)"
 
@@ -924,7 +891,7 @@ msgstr "Activé (décocher pour désactiver)"
 #: html/cgi-bin/vpnmain.cgi html/cgi-bin/wireguard.cgi
 #: html/cgi-bin/wireless.cgi html/cgi-bin/wirelessclient.cgi
 msgid "Enabled:"
-msgstr "Activé :"
+msgstr "Activé :"
 
 #: html/cgi-bin/aliases.cgi html/cgi-bin/backup.cgi html/cgi-bin/captive.cgi
 #: html/cgi-bin/ddns.cgi html/cgi-bin/dhcp.cgi html/cgi-bin/dns.cgi
@@ -932,8 +899,8 @@ msgstr "Activé :"
 #: html/cgi-bin/fireinfo.cgi html/cgi-bin/firewall.cgi html/cgi-bin/fwhosts.cgi
 #: html/cgi-bin/guardian.cgi html/cgi-bin/gui.cgi html/cgi-bin/hosts.cgi
 #: html/cgi-bin/ids.cgi html/cgi-bin/ipblocklist.cgi
-#: html/cgi-bin/location-block.cgi html/cgi-bin/logs.cgi/calamaris.dat
-#: html/cgi-bin/logs.cgi/config.dat html/cgi-bin/logs.cgi/firewalllog.dat
+#: html/cgi-bin/logs.cgi/calamaris.dat html/cgi-bin/logs.cgi/config.dat
+#: html/cgi-bin/logs.cgi/firewalllog.dat
 #: html/cgi-bin/logs.cgi/firewalllogcountry.dat
 #: html/cgi-bin/logs.cgi/firewalllogip.dat
 #: html/cgi-bin/logs.cgi/firewalllogport.dat html/cgi-bin/logs.cgi/ids.dat
@@ -1012,8 +979,7 @@ msgstr "Nom :"
 #: html/cgi-bin/proxy.cgi html/cgi-bin/routing.cgi html/cgi-bin/urlfilter.cgi
 #: html/cgi-bin/vpnmain.cgi html/cgi-bin/wakeonlan.cgi
 #: html/cgi-bin/wireguard.cgi html/cgi-bin/wireless.cgi
-#: html/cgi-bin/wirelessclient.cgi html/cgi-bin/xdpdns.cgi
-#: html/cgi-bin/xdpsni.cgi
+#: html/cgi-bin/wirelessclient.cgi
 msgid "Remove"
 msgstr "Enlever"
 
@@ -1029,19 +995,17 @@ msgstr "Enlever"
 #: html/cgi-bin/mail.cgi html/cgi-bin/modem.cgi html/cgi-bin/optionsfw.cgi
 #: html/cgi-bin/ovpnmain.cgi html/cgi-bin/pakfire.cgi html/cgi-bin/pppsetup.cgi
 #: html/cgi-bin/proxy.cgi html/cgi-bin/qos.cgi html/cgi-bin/remote.cgi
-#: html/cgi-bin/samba.cgi html/cgi-bin/tcp-ddos.cgi html/cgi-bin/time.cgi
-#: html/cgi-bin/tor.cgi html/cgi-bin/updatexlrator.cgi
-#: html/cgi-bin/urlfilter.cgi html/cgi-bin/vpnmain.cgi
-#: html/cgi-bin/vulnerabilities.cgi html/cgi-bin/wio.cgi
-#: html/cgi-bin/wireguard.cgi html/cgi-bin/wlanap.cgi html/cgi-bin/xdpdns.cgi
-#: html/cgi-bin/xdpsni.cgi html/cgi-bin/zoneconf.cgi
-#: src/squid-accounting/accounting.cgi
+#: html/cgi-bin/samba.cgi html/cgi-bin/time.cgi html/cgi-bin/tor.cgi
+#: html/cgi-bin/updatexlrator.cgi html/cgi-bin/urlfilter.cgi
+#: html/cgi-bin/vpnmain.cgi html/cgi-bin/vulnerabilities.cgi
+#: html/cgi-bin/wio.cgi html/cgi-bin/wireguard.cgi html/cgi-bin/wlanap.cgi
+#: html/cgi-bin/zoneconf.cgi src/squid-accounting/accounting.cgi
 msgid "Save"
 msgstr "Sauvegarder"
 
 #: html/cgi-bin/aliases.cgi
 msgid "That name is already being used, please choose another."
-msgstr "Ce nom est déjà utilisé veuillez en choisir un autre."
+msgstr "Ce nom est déjà utilisé, veuillez en choisir un autre."
 
 #: html/cgi-bin/aliases.cgi html/cgi-bin/connscheduler.cgi
 #: html/cgi-bin/ddns.cgi html/cgi-bin/dhcp.cgi html/cgi-bin/dns.cgi
@@ -1059,12 +1023,9 @@ msgstr "Ce nom est déjà utilisé veuillez en choisir un autre."
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
 #: html/cgi-bin/logs.cgi/showrequestfromport.dat
 #: html/cgi-bin/logs.cgi/summary.dat html/cgi-bin/logs.cgi/urlfilter.dat
-#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat html/cgi-bin/routing.cgi
-#: html/cgi-bin/urlfilter.cgi html/cgi-bin/wakeonlan.cgi html/cgi-bin/wio.cgi
-#: html/cgi-bin/wireless.cgi html/cgi-bin/wirelessclient.cgi
-#: html/cgi-bin/xdpdns.cgi html/cgi-bin/xdpsni.cgi
-#: src/squid-accounting/accounting.cgi
+#: html/cgi-bin/routing.cgi html/cgi-bin/urlfilter.cgi
+#: html/cgi-bin/wakeonlan.cgi html/cgi-bin/wio.cgi html/cgi-bin/wireless.cgi
+#: html/cgi-bin/wirelessclient.cgi src/squid-accounting/accounting.cgi
 msgid "Update"
 msgstr "Mettre à jour"
 
@@ -1080,7 +1041,7 @@ msgstr "Informations d'état"
 
 #: html/cgi-bin/backup.cgi
 msgid "Add-on Backup"
-msgstr "Sauvegarde additionnelle"
+msgstr "Sauvegarde des extensions"
 
 #: html/cgi-bin/backup.cgi
 msgid "Add-ons"
@@ -1094,12 +1055,12 @@ msgstr "Sauvegarder depuis %s"
 #: html/cgi-bin/backup.cgi
 #, perl-format
 msgid "Backup from %s, size %s"
-msgstr "Sauvegarder depuis %s Taille %s"
+msgstr "Sauvegarder depuis %s, Taille %s"
 
 #: html/cgi-bin/backup.cgi
 #, perl-format
 msgid "Backup from %s, size %s, date %s"
-msgstr "Sauvegarder depuis %s Taille %s Date %s"
+msgstr "Sauvegarder depuis %s, Taille %s, Date %s"
 
 #: html/cgi-bin/backup.cgi
 msgid "Backups"
@@ -1130,9 +1091,9 @@ msgid ""
 msgstr ""
 "Veuillez d'abord restaurer votre sauvegarde principale, puis les "
 "configurations de module(s) additionnel(s).<br />Seules les configurations "
-"de module(s) seront restaurées, pas les modules précédemment installés !<br /"
-">Assurez-vous également que les fichiers de sauvegarde conservent leurs noms "
-"d'origine."
+"de module(s) seront restaurées, pas les modules précédemment installés "
+"!<br />Assurez-vous également que les fichiers de sauvegarde conservent "
+"leurs noms d'origine."
 
 #: html/cgi-bin/backup.cgi
 msgid "Include Log Files"
@@ -1279,9 +1240,7 @@ msgstr "Délai d'expiration de la session"
 #: html/cgi-bin/logs.cgi/firewalllogcountry.dat
 #: html/cgi-bin/logs.cgi/firewalllogip.dat
 #: html/cgi-bin/logs.cgi/firewalllogport.dat
-#: html/cgi-bin/logs.cgi/ipblocklists.dat
-#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat html/cgi-bin/pakfire.cgi
+#: html/cgi-bin/logs.cgi/ipblocklists.dat html/cgi-bin/pakfire.cgi
 #: html/cgi-bin/vulnerabilities.cgi
 msgid "Settings"
 msgstr "Paramètres"
@@ -1424,7 +1383,7 @@ msgstr "DMZ"
 
 #: html/cgi-bin/connections.cgi
 msgid "Data Transfer"
-msgstr ""
+msgstr "Transfert de données"
 
 #: html/cgi-bin/connections.cgi
 msgid "Dest. IP: Port"
@@ -1446,7 +1405,7 @@ msgstr "INTERNET"
 msgid "LAN"
 msgstr "LAN"
 
-#: html/cgi-bin/connections.cgi html/cgi-bin/xdpdns.cgi html/cgi-bin/xdpsni.cgi
+#: html/cgi-bin/connections.cgi
 msgid "Legend"
 msgstr "Légende"
 
@@ -1558,8 +1517,7 @@ msgstr "Ce champ peut être laissé vide"
 #: html/cgi-bin/logs.cgi/showrequestfromcountry.dat
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
 #: html/cgi-bin/logs.cgi/showrequestfromport.dat
-#: html/cgi-bin/logs.cgi/urlfilter.dat html/cgi-bin/logs.cgi/wireguardlog.dat
-#: html/cgi-bin/logs.cgi/xdpdnslog.dat html/cgi-bin/logs.cgi/xdpsnilog.dat
+#: html/cgi-bin/logs.cgi/urlfilter.dat
 msgid "Time"
 msgstr "Heure"
 
@@ -1630,11 +1588,11 @@ msgstr "Nous rendre visite sur :"
 
 #: html/cgi-bin/ddns.cgi html/cgi-bin/hosts.cgi
 msgid "Add a Host"
-msgstr "Ajouter un hôte :"
+msgstr "Ajouter un hôte"
 
 #: html/cgi-bin/ddns.cgi html/cgi-bin/hosts.cgi
 msgid "Current Hosts"
-msgstr "Hôtes actuels :"
+msgstr "Hôtes actuels"
 
 #: html/cgi-bin/ddns.cgi
 msgid "Dynamic DNS Hostname Added"
@@ -1741,7 +1699,7 @@ msgstr "Interface BLEUE"
 #: html/cgi-bin/dhcp.cgi html/cgi-bin/time.cgi
 msgid "Cannot specify Secondary NTP server without specifying Primary"
 msgstr ""
-"Impossible de spécifier le second serveur NTP sans avoir spécifié le premier."
+"Impossible de spécifier le second serveur NTP sans avoir spécifié le premier"
 
 #: html/cgi-bin/dhcp.cgi
 msgid "Cannot specify secondary DNS without specifying primary."
@@ -2050,7 +2008,7 @@ msgstr "Serveurs DNS"
 
 #: html/cgi-bin/dns.cgi
 msgid "DNSSEC Aware"
-msgstr "DNSSEC notifié"
+msgstr "DNSSEC supporté"
 
 #: html/cgi-bin/dns.cgi
 msgid "DNSSEC Not supported"
@@ -2118,7 +2076,7 @@ msgstr "Pas de validation"
 
 #: html/cgi-bin/dns.cgi html/cgi-bin/ovpnmain.cgi html/cgi-bin/vpnmain.cgi
 msgid "OK"
-msgstr "Ok"
+msgstr "OK"
 
 #: html/cgi-bin/dns.cgi
 msgid "Protocol for DNS Queries"
@@ -2126,7 +2084,7 @@ msgstr "Protocole pour les requêtes DNS"
 
 #: html/cgi-bin/dns.cgi
 msgid "Recursor Mode"
-msgstr "Exécution en mode récursif."
+msgstr "Exécution en mode récursif"
 
 #: html/cgi-bin/dns.cgi html/cgi-bin/ipinfo.cgi html/cgi-bin/remote.cgi
 msgid "Reverse Lookup Failed"
@@ -2174,24 +2132,17 @@ msgid ""
 "only a few network zones, hosts or subnets where this category will be "
 "applied."
 msgstr ""
+"Par défaut, le blocage sera appliqué sur tout le réseau. Vous pouvez "
+"configurer uniquement quelques zones réseau, hôtes ou sous-réseaux auxquels "
+"cette catégorie sera appliquée."
 
 #: html/cgi-bin/dnsbl.cgi
 msgid "Custom Block and Allow List"
-msgstr ""
+msgstr "Bloc Configuré et Liste Autorisée"
 
 #: html/cgi-bin/dnsbl.cgi
 msgid "Custom Source"
-msgstr ""
-
-#: html/cgi-bin/dnsbl.cgi
-#, fuzzy
-msgid "Enable XDP Acceleration"
-msgstr "Accélérateur (cache)"
-
-#: html/cgi-bin/dnsbl.cgi
-#, fuzzy
-msgid "Information"
-msgstr "Information IP"
+msgstr "Source Configurée"
 
 #: html/cgi-bin/dnsbl.cgi html/cgi-bin/guardian.cgi html/cgi-bin/ids.cgi
 msgid "Invalid host address or subnet."
@@ -2199,47 +2150,19 @@ msgstr "Adresse hôte ou sous-réseau invalide."
 
 #: html/cgi-bin/dnsbl.cgi
 msgid "Lists"
-msgstr ""
+msgstr "Listes"
 
 #: html/cgi-bin/dnsbl.cgi
 msgid "Network Zone"
-msgstr ""
-
-#: html/cgi-bin/dnsbl.cgi
-msgid "RPZ filtering is disabled in knot-resolver (XDP active)"
-msgstr ""
+msgstr "Zone Réseau"
 
 #: html/cgi-bin/dnsbl.cgi
 msgid "The domain cannot be allowed and blocked at the same time."
-msgstr ""
+msgstr "Le domaine ne peut pas autorisé et bloqué en même temps."
 
 #: html/cgi-bin/dnsbl.cgi
 msgid "Unknown Network Zone"
-msgstr ""
-
-#: html/cgi-bin/dnsbl.cgi
-msgid ""
-"XDP (eXpress Data Path) accelerates DNS filtering by processing packets "
-"directly in the network driver. This can significantly improve performance "
-"for high-traffic environments. Requires kernel support for XDP"
-msgstr ""
-
-#: html/cgi-bin/dnsbl.cgi
-msgid "XDP is active (RPZs disabled in knot-resolver)"
-msgstr ""
-
-#: html/cgi-bin/dnsbl.cgi
-msgid "XDP is inactive (RPZs enabled in knot-resolver)"
-msgstr ""
-
-#: html/cgi-bin/dnsbl.cgi
-#, fuzzy
-msgid "dnsbl xdp disabled"
-msgstr "Activer ou désactiver"
-
-#: html/cgi-bin/dnsbl.cgi
-msgid "dnsbl xdp enabled"
-msgstr ""
+msgstr "Zone réseau inconnue"
 
 #: html/cgi-bin/dnsforward.cgi
 msgid "(DNSSEC disabled)"
@@ -2286,34 +2209,28 @@ msgstr "Zone :"
 
 #: html/cgi-bin/dnsstatus.cgi
 msgid "DNS Cache Performance"
-msgstr ""
+msgstr "Performance du Cache DNS"
 
 #: html/cgi-bin/dnsstatus.cgi
-#, fuzzy
 msgid "DNS Queries"
-msgstr "Serveurs DNS"
+msgstr "Requêtes DNS"
 
 #: html/cgi-bin/dnsstatus.cgi
-#, fuzzy
 msgid "DNS Response Time"
-msgstr "Temps de réponse"
+msgstr "Temps de réponse DNS"
 
 #: html/cgi-bin/dnsstatus.cgi
-#, fuzzy
 msgid "DNS Responses"
-msgstr "Temps de réponse"
+msgstr "Réponses de DNS"
 
 #: html/cgi-bin/dnsstatus.cgi
-#, fuzzy
 msgid "DNS Transports"
-msgstr "Transport"
+msgstr "Transports DNS"
 
 #: html/cgi-bin/extrahd.cgi
 #, perl-format
 msgid "Can't umount %s. Maybe the device is in use?"
-msgstr ""
-"Impossible de démonter %s. Votre support est peut-être en cours "
-"d'utilisation?"
+msgstr "Impossible de démonter %s. Peut-être que le périphérique est en usage ?"
 
 #: html/cgi-bin/extrahd.cgi
 msgid "Detected Drives"
@@ -2345,7 +2262,7 @@ msgstr "Non configuré"
 msgid "Not mounted"
 msgstr "Non monté"
 
-#: html/cgi-bin/extrahd.cgi html/cgi-bin/media.cgi html/cgi-bin/memory.cgi
+#: html/cgi-bin/extrahd.cgi html/cgi-bin/media.cgi
 #: html/cgi-bin/updatexlrator.cgi html/cgi-bin/urlfilter.cgi
 msgid "Size"
 msgstr "Taille"
@@ -2353,7 +2270,7 @@ msgstr "Taille"
 #: html/cgi-bin/extrahd.cgi
 #, perl-format
 msgid "You can't mount %s to %s, because it is outside the allowed mount path."
-msgstr ""
+msgstr "Vous ne pouvez pas monter %s à %s, car il est dehors le champs permis."
 
 #: html/cgi-bin/extrahd.cgi
 #, perl-format
@@ -2451,8 +2368,7 @@ msgstr "Paramètres additionnels"
 
 #: html/cgi-bin/firewall.cgi html/cgi-bin/logs.cgi/firewalllog.dat
 #: html/cgi-bin/logs.cgi/log.dat html/cgi-bin/logs.cgi/ovpnclients.dat
-#: html/cgi-bin/logs.cgi/proxylog.dat html/cgi-bin/logs.cgi/wireguardlog.dat
-#: html/cgi-bin/logs.cgi/xdpdnslog.dat html/cgi-bin/logs.cgi/xdpsnilog.dat
+#: html/cgi-bin/logs.cgi/proxylog.dat
 msgid "All"
 msgstr "Tous"
 
@@ -2521,7 +2437,7 @@ msgstr "Destination :"
 
 #: html/cgi-bin/firewall.cgi
 msgid "Enable SYN Flood Protection (TCP only)"
-msgstr ""
+msgstr "Activer la protection anti-inondation SYN (TCP uniquement)"
 
 #: html/cgi-bin/firewall.cgi
 msgid "External Port (NAT):"
@@ -2612,10 +2528,9 @@ msgstr "Localisation :"
 #: html/cgi-bin/firewall.cgi html/cgi-bin/logs.cgi/firewalllog.dat
 #: html/cgi-bin/logs.cgi/ids.dat html/cgi-bin/logs.cgi/log.dat
 #: html/cgi-bin/logs.cgi/ovpnclients.dat html/cgi-bin/logs.cgi/proxylog.dat
-#: html/cgi-bin/logs.cgi/urlfilter.dat html/cgi-bin/logs.cgi/wireguardlog.dat
-#: html/cgi-bin/logs.cgi/xdpdnslog.dat html/cgi-bin/logs.cgi/xdpsnilog.dat
+#: html/cgi-bin/logs.cgi/urlfilter.dat
 msgid "Log"
-msgstr "Rapport :"
+msgstr "Rapport"
 
 #: html/cgi-bin/firewall.cgi
 msgid "Log Rule"
@@ -2704,7 +2619,7 @@ msgstr "Accès sortant du pare-feu"
 
 #: html/cgi-bin/firewall.cgi
 msgid "Please double-check if this rule makes sense:"
-msgstr "Veuillez vérifier si cette règle est logique:"
+msgstr "Veuillez vérifier si cette règle est logique :"
 
 #: html/cgi-bin/firewall.cgi
 msgid "Please pick Source NAT or Destination NAT from the NAT section."
@@ -2752,10 +2667,8 @@ msgstr "Services"
 #: html/cgi-bin/logs.cgi/showrequestfromblocklist.dat
 #: html/cgi-bin/logs.cgi/showrequestfromcountry.dat
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
-#: html/cgi-bin/logs.cgi/showrequestfromport.dat
-#: html/cgi-bin/logs.cgi/xdpdnslog.dat html/cgi-bin/logs.cgi/xdpsnilog.dat
-#: html/cgi-bin/updatexlrator.cgi html/cgi-bin/urlfilter.cgi
-#: html/cgi-bin/wireless.cgi
+#: html/cgi-bin/logs.cgi/showrequestfromport.dat html/cgi-bin/updatexlrator.cgi
+#: html/cgi-bin/urlfilter.cgi html/cgi-bin/wireless.cgi
 msgid "Source"
 msgstr "Source"
 
@@ -2835,10 +2748,6 @@ msgid "Use Network Address Translation (NAT)"
 msgstr "Utiliser la traduction d'adresses réseau (NAT)"
 
 #: html/cgi-bin/firewall.cgi
-msgid "Use SYNPROXY"
-msgstr ""
-
-#: html/cgi-bin/firewall.cgi
 msgid "Use Time Constraints"
 msgstr "Utiliser les contraintes horaires"
 
@@ -2848,7 +2757,7 @@ msgstr "Mer"
 
 #: html/cgi-bin/firewall.cgi html/cgi-bin/fwhosts.cgi
 msgid "WireGuard Peers"
-msgstr ""
+msgstr "Pairs WireGuard"
 
 #: html/cgi-bin/firewall.cgi
 msgid ""
@@ -2871,9 +2780,8 @@ msgid "Connection Tracking"
 msgstr "Suivi de connexions"
 
 #: html/cgi-bin/firewallstatus.cgi
-#, fuzzy
 msgid "Dropped Packets From/To Hostile Networks"
-msgstr "Journaliser les paquets abandonnés vers des réseaux hostiles"
+msgstr "Paquets abandonnés depuis/vers des réseaux hostiles"
 
 #: html/cgi-bin/firewallstatus.cgi
 msgid "Port Scans"
@@ -2897,7 +2805,7 @@ msgstr "Un service avec le même nom existe déjà"
 
 #: html/cgi-bin/fwhosts.cgi
 msgid "Add New Host"
-msgstr "Ajouter un hôte"
+msgstr "Ajouter un Nouveau hôte"
 
 #: html/cgi-bin/fwhosts.cgi
 msgid "Add New Location Group"
@@ -2969,7 +2877,7 @@ msgstr "Accès entrant du pare-feu :"
 
 #: html/cgi-bin/fwhosts.cgi html/cgi-bin/wlanap.cgi
 msgid "Invalid Country Code"
-msgstr ""
+msgstr "Code de Pays invalide"
 
 #: html/cgi-bin/fwhosts.cgi
 msgid "Invalid IP Address or Subnet"
@@ -3044,8 +2952,7 @@ msgid "Please provide only an IP address (without subnet mask)"
 msgstr "Veuillez ne fournir qu'une adresse IP (sans masque de sous-réseau)"
 
 #: html/cgi-bin/fwhosts.cgi html/cgi-bin/lldp.cgi
-#: html/cgi-bin/logs.cgi/firewalllogport.dat html/cgi-bin/tcp-ddos.cgi
-#: html/cgi-bin/wireguard.cgi
+#: html/cgi-bin/logs.cgi/firewalllogport.dat html/cgi-bin/wireguard.cgi
 msgid "Port"
 msgstr "Port"
 
@@ -3136,7 +3043,7 @@ msgstr "Ce service existe déjà dans le groupe"
 msgid "Type"
 msgstr "type"
 
-#: html/cgi-bin/fwhosts.cgi html/cgi-bin/media.cgi html/cgi-bin/memory.cgi
+#: html/cgi-bin/fwhosts.cgi html/cgi-bin/media.cgi
 #: html/cgi-bin/updatexlrator.cgi
 msgid "Used"
 msgstr "Utilisé"
@@ -3157,11 +3064,11 @@ msgstr "Bloquer"
 
 #: html/cgi-bin/guardian.cgi
 msgid "Block Host:"
-msgstr "Bloquer l'hôte  :"
+msgstr "Bloquer l'hôte :"
 
 #: html/cgi-bin/guardian.cgi
 msgid "Block Time (seconds):"
-msgstr "Temps de blocage (secondes)  :"
+msgstr "Temps de blocage (secondes) :"
 
 #: html/cgi-bin/guardian.cgi
 msgid "Blocking of the given address is not allowed."
@@ -3191,7 +3098,7 @@ msgstr ""
 
 #: html/cgi-bin/guardian.cgi
 msgid "Enable Guardian:"
-msgstr "Activer le service  :"
+msgstr "Activer le service :"
 
 #: html/cgi-bin/guardian.cgi
 msgid "File"
@@ -3199,7 +3106,7 @@ msgstr "Fichier"
 
 #: html/cgi-bin/guardian.cgi
 msgid "Firewall Action:"
-msgstr "Action du pare-feu  :"
+msgstr "Action du pare-feu :"
 
 #: html/cgi-bin/guardian.cgi
 msgid "Guardian Configuration"
@@ -3230,7 +3137,7 @@ msgstr ""
 
 #: html/cgi-bin/guardian.cgi
 msgid "Log Facility:"
-msgstr "Type de rapport  :"
+msgstr "Type de rapport :"
 
 #: html/cgi-bin/guardian.cgi
 msgid "Log File:"
@@ -3238,7 +3145,7 @@ msgstr "Fichier de rapport :"
 
 #: html/cgi-bin/guardian.cgi
 msgid "Log Level:"
-msgstr "Niveau de rapport  :"
+msgstr "Niveau de rapport :"
 
 #: html/cgi-bin/guardian.cgi html/cgi-bin/ids.cgi
 #: html/cgi-bin/logs.cgi/ovpnclients.dat
@@ -3256,7 +3163,7 @@ msgstr "Détection force brute SSH"
 
 #: html/cgi-bin/guardian.cgi
 msgid "Strike Threshold:"
-msgstr "Seuil de déclenchement (Snort)  :"
+msgstr "Seuil de déclenchement (Snort) :"
 
 #: html/cgi-bin/guardian.cgi
 msgid "System Log"
@@ -3313,27 +3220,25 @@ msgstr "Son"
 
 #: html/cgi-bin/hardwaregraphs.cgi
 msgid "Fans"
-msgstr ""
+msgstr "Ventilateur"
 
 #: html/cgi-bin/hardwaregraphs.cgi
 msgid "Processor Power Consumption"
-msgstr ""
+msgstr "Consommation d'énergie du processeur"
 
 #: html/cgi-bin/hardwaregraphs.cgi
-#, fuzzy
 msgid "Processor Temperature"
-msgstr "Température interne disque dur"
+msgstr "Température du Processeur"
 
 #: html/cgi-bin/hardwaregraphs.cgi
-#, fuzzy
 msgid "System Temperature"
-msgstr "Statut système PakFire :"
+msgstr "Température du système"
 
 #: html/cgi-bin/hardwaregraphs.cgi
 msgid "Voltages"
-msgstr ""
+msgstr "Voltages"
 
-#: html/cgi-bin/hosts.cgi html/cgi-bin/xdpdns.cgi
+#: html/cgi-bin/hosts.cgi
 msgid "Domain Name"
 msgstr "Nom de domaine"
 
@@ -3371,7 +3276,7 @@ msgstr "PTR"
 
 #: html/cgi-bin/ids.cgi
 msgid "(EOL)"
-msgstr ""
+msgstr "(Fin De Vie)"
 
 #: html/cgi-bin/ids.cgi
 msgid "Add Provider"
@@ -3385,7 +3290,7 @@ msgstr ""
 
 #: html/cgi-bin/ids.cgi
 msgid "All, Including Informational Alerts"
-msgstr ""
+msgstr "Tout, y compris les alertes informatives"
 
 #: html/cgi-bin/ids.cgi
 msgid "Apply"
@@ -3421,7 +3326,7 @@ msgstr "Personnaliser le jeu de règles"
 
 #: html/cgi-bin/ids.cgi
 msgid "Daily Report"
-msgstr ""
+msgstr "Rapport quotidien"
 
 #: html/cgi-bin/ids.cgi
 msgid ""
@@ -3434,7 +3339,7 @@ msgstr ""
 
 #: html/cgi-bin/ids.cgi
 msgid "Email Alerts"
-msgstr ""
+msgstr "Alertes par e-mail"
 
 #: html/cgi-bin/ids.cgi
 msgid "EmergingThreats.net Community Rules"
@@ -3474,19 +3379,19 @@ msgstr "Cacher"
 
 #: html/cgi-bin/ids.cgi
 msgid "High Severity Only"
-msgstr ""
+msgstr "Gravité élevée uniquement"
 
 #: html/cgi-bin/ids.cgi
 msgid "High and Medium Severity"
-msgstr ""
+msgstr "Gravité élevée et moyenne"
 
 #: html/cgi-bin/ids.cgi
 msgid "High, Medium, and Low Severity"
-msgstr ""
+msgstr "Gravité élevée, moyenne et faible"
 
 #: html/cgi-bin/ids.cgi
 msgid "IPFire DBL Domain Blocklists"
-msgstr ""
+msgstr "Listes de blocage des domaines IPFire DBL"
 
 #: html/cgi-bin/ids.cgi
 msgid "Invalid Input for Subscription Code"
@@ -3494,11 +3399,11 @@ msgstr "Entrée invalide pour le code d'abonnement"
 
 #: html/cgi-bin/ids.cgi
 msgid "Is or contains an invalid mail address."
-msgstr ""
+msgstr "Est ou contient une adresse mail invalide."
 
 #: html/cgi-bin/ids.cgi
 msgid "Last Updated"
-msgstr ""
+msgstr "Dernière mise à jour"
 
 #: html/cgi-bin/ids.cgi
 msgid "Merging Classifications..."
@@ -3518,15 +3423,15 @@ msgstr "Interfaces surveillées"
 
 #: html/cgi-bin/ids.cgi
 msgid "Monthly Report"
-msgstr ""
+msgstr "Rapport mensuel"
 
 #: html/cgi-bin/ids.cgi
 msgid "No Email Recipients Given"
-msgstr ""
+msgstr "Aucun destinataire d'e-mail n'a été communiqué"
 
 #: html/cgi-bin/ids.cgi
 msgid "No Sender Email Address Specified"
-msgstr ""
+msgstr "Aucune adresse e-mail de l'expéditeur n'est spécifiée"
 
 #: html/cgi-bin/ids.cgi
 msgid "No enabled ruleset is available. Please activate or add one first."
@@ -3544,7 +3449,7 @@ msgstr "Pas assez d'espace sur le disque"
 
 #: html/cgi-bin/ids.cgi
 msgid "Please select at least one network zone to be monitored"
-msgstr "Veuillez choisir au moins une zone de réseau à surveiller."
+msgstr "Veuillez choisir au moins une zone de réseau à surveiller"
 
 #: html/cgi-bin/ids.cgi
 msgid "Provider Settings"
@@ -3552,7 +3457,7 @@ msgstr "Paramètres du fournisseur"
 
 #: html/cgi-bin/ids.cgi
 msgid "Recipients"
-msgstr ""
+msgstr "Destinataires"
 
 #: html/cgi-bin/ids.cgi
 msgid "Remove Old Rule Structures..."
@@ -3564,7 +3469,7 @@ msgstr "Réinitialiser le fournisseur"
 
 #: html/cgi-bin/ids.cgi
 msgid "Ruleset"
-msgstr "Règles du système de détection d'intrusion"
+msgstr "Ensemble de Règles"
 
 #: html/cgi-bin/ids.cgi
 msgid "Ruleset Provider"
@@ -3575,24 +3480,24 @@ msgid ""
 "Ruleset update in progress. Please wait until all operations have completed "
 "successfully..."
 msgstr ""
-"Mise à jour du jeu de règles en cours. Veuillez patienter jusqu'à ce que "
-"toutes les opérations soient terminées avec succès..."
+"Mise à jour du jeu d'Ensemble de règles en cours. Veuillez patienter jusqu'à "
+"ce que toutes les opérations soient terminées avec succès..."
 
 #: html/cgi-bin/ids.cgi
 msgid "Rulesets"
-msgstr ""
+msgstr "Ensembles de règles"
 
 #: html/cgi-bin/ids.cgi
 msgid "Send Email on Alert"
-msgstr ""
+msgstr "Envoyer un e-mail en cas d'alerte"
 
 #: html/cgi-bin/ids.cgi
 msgid "Sender Address"
-msgstr ""
+msgstr "Adresse de l'expéditeur"
 
 #: html/cgi-bin/ids.cgi
 msgid "Severity"
-msgstr ""
+msgstr "Gravité"
 
 #: html/cgi-bin/ids.cgi src/squid-accounting/accounting.cgi
 msgid "Show"
@@ -3640,7 +3545,7 @@ msgstr "Visitez le site web du fournisseur"
 
 #: html/cgi-bin/ids.cgi
 msgid "Weekly Report"
-msgstr ""
+msgstr "Rapport hebdomadaire"
 
 #: html/cgi-bin/ids.cgi
 msgid "Whitelisted Hosts"
@@ -3651,6 +3556,8 @@ msgstr "Hôtes de liste blanche"
 msgid ""
 "<strong>Notice:</strong> There is a core update from %s to %s available."
 msgstr ""
+"<strong>Avis:</strong> Il y a une mise à jour principale de %s à %s "
+"disponible."
 
 #: html/cgi-bin/index.cgi html/cgi-bin/pakfire.cgi
 msgid "An Update Requires a Restart"
@@ -3677,7 +3584,7 @@ msgstr "DECONNECTE"
 #: html/cgi-bin/index.cgi
 #, perl-format
 msgid "Device: %s reports S.M.A.R.T. error"
-msgstr "Périphérique : %s rapports des erreurs S.M.A.R.T."
+msgstr "Périphérique : %s rapport une erreur S.M.A.R.T."
 
 #: html/cgi-bin/index.cgi
 msgid "Dial on Demand Waiting"
@@ -3690,7 +3597,7 @@ msgstr "Système de fichier saturé : %s <b>Libre=%s</b>"
 
 #: html/cgi-bin/index.cgi html/cgi-bin/routing.cgi
 msgid "Gateway:"
-msgstr "Passerelle :"
+msgstr "Passerelle :"
 
 #: html/cgi-bin/index.cgi
 msgid "Main Page"
@@ -3722,7 +3629,7 @@ msgstr "Veuillez s'il vous plait activer le service Fireinfo."
 
 #: html/cgi-bin/index.cgi html/cgi-bin/pppsetup.cgi
 msgid "Profile Made Current:"
-msgstr "Profil en cours:"
+msgstr "Profil en cours :"
 
 #: html/cgi-bin/index.cgi
 msgid "Profile has errors"
@@ -3741,11 +3648,12 @@ msgid "Proxy On"
 msgstr "Proxy actif"
 
 #: html/cgi-bin/index.cgi
-#, perl-format
 msgid ""
-"Support for IKEv1 will be removed from strongSwan in a future release. "
-"Please migrate the following IPsec connections to IKEv2: %s"
+"Read-Only Filesystem: Any changes will be lost when the system is rebooted "
+"or powered off."
 msgstr ""
+"Système de fichiers en lecture seule : toute modification sera perdue lors "
+"du redémarrage ou de l'extinction du système."
 
 #: html/cgi-bin/index.cgi
 msgid "Uplink Bit Rate:"
@@ -3813,11 +3721,12 @@ msgstr "Rapport de paquets rejetés"
 msgid "Malware C&amp;C"
 msgstr "Malware C&amp;C"
 
-#: html/cgi-bin/ipblocklist.cgi html/cgi-bin/vulnerabilities.cgi
+#: html/cgi-bin/ipblocklist.cgi html/cgi-bin/location-block.cgi
+#: html/cgi-bin/vulnerabilities.cgi
 msgid "Notice"
 msgstr "Remarque"
 
-#: html/cgi-bin/ipblocklist.cgi
+#: html/cgi-bin/ipblocklist.cgi html/cgi-bin/location-block.cgi
 msgid "Please reload the firewall ruleset in order to apply your changes."
 msgstr ""
 "Veuillez recharger le jeu de règles du pare-feu afin d'appliquer vos "
@@ -3830,36 +3739,6 @@ msgstr "Réputation"
 #: html/cgi-bin/ipblocklist.cgi html/cgi-bin/logs.cgi/ipblocklists.dat
 msgid "Scanner"
 msgstr "Scanner"
-
-#: html/cgi-bin/ipblocklist.cgi
-msgid "XDP acceleration"
-msgstr ""
-
-#: html/cgi-bin/ipblocklist.cgi
-msgid "ipblocklist iptables active"
-msgstr ""
-
-#: html/cgi-bin/ipblocklist.cgi
-msgid "ipblocklist iptables blocking"
-msgstr ""
-
-#: html/cgi-bin/ipblocklist.cgi
-#, fuzzy
-msgid "ipblocklist log option"
-msgstr "Paramètres listes de blocage"
-
-#: html/cgi-bin/ipblocklist.cgi
-#, fuzzy
-msgid "ipblocklist xdp active"
-msgstr "Mise à jour de la liste noire"
-
-#: html/cgi-bin/ipblocklist.cgi
-msgid "ipblocklist xdp blocking"
-msgstr ""
-
-#: html/cgi-bin/ipblocklist.cgi
-msgid "ipblocklist xdp notice"
-msgstr ""
 
 #: html/cgi-bin/ipinfo.cgi
 msgid "AS Lookup Failed"
@@ -3893,53 +3772,48 @@ msgstr "Le WHOIS résulte de %s"
 
 #: html/cgi-bin/ipsstatus.cgi
 msgid "Alerts"
-msgstr ""
+msgstr "Alertes"
 
 #: html/cgi-bin/ipsstatus.cgi
 msgid "Application Layer Protocols"
-msgstr ""
+msgstr "Protocoles de la couche application"
 
 #: html/cgi-bin/ipsstatus.cgi
-#, fuzzy
 msgid "Bypassed Packets"
-msgstr "Rapport de paquets rejetés"
+msgstr "Paquets Rejetés"
 
 #: html/cgi-bin/ipsstatus.cgi html/cgi-bin/system.cgi
-#, fuzzy
 msgid "Memory Usage"
-msgstr "Mémoire"
+msgstr "Utilisation de la mémoire"
 
 #: html/cgi-bin/ipsstatus.cgi
 msgid "New Flows"
-msgstr ""
+msgstr "Nouveaux flux"
 
 #: html/cgi-bin/ipsstatus.cgi html/cgi-bin/network.cgi
-#, fuzzy
 msgid "Protocols"
-msgstr "Protocole"
+msgstr "Protocoles"
 
 #: html/cgi-bin/ipsstatus.cgi
-#, fuzzy
 msgid "Reasons for Dropped Packets"
-msgstr "Rapport de paquets rejetés"
+msgstr "Raisons pour les Paquets Rejetés"
 
 #: html/cgi-bin/ipsstatus.cgi
-#, fuzzy
 msgid "Rules"
-msgstr "Règles du système de détection d'intrusion"
+msgstr "Règles"
 
 #: html/cgi-bin/ipsstatus.cgi
 msgid "TCP"
-msgstr ""
+msgstr "TCP"
 
 #: html/cgi-bin/ipsstatus.cgi html/cgi-bin/network.cgi
 #: html/cgi-bin/vpnstatus.cgi
 msgid "Throughput"
-msgstr ""
+msgstr "Débit"
 
 #: html/cgi-bin/ipsstatus.cgi
 msgid "Verdicts"
-msgstr ""
+msgstr "Verdicts"
 
 #: html/cgi-bin/iptables.cgi
 msgid "IPTable Mangles:"
@@ -3967,14 +3841,16 @@ msgid ""
 "Invalid description. Allowed characters are A-Z, a-z, numbers, hyphen and "
 "underscores."
 msgstr ""
+"Description non valide. Les caractères autorisés sont : A à Z, a-z, "
+"chiffres, tirets et traits de soulignement."
 
 #: html/cgi-bin/lldp.cgi
 msgid "Neighbors"
-msgstr ""
+msgstr "Voisins"
 
 #: html/cgi-bin/lldp.cgi
 msgid "There are currently no neighbors"
-msgstr ""
+msgstr "Aucun voisins actuellement"
 
 #: html/cgi-bin/lldp.cgi html/cgi-bin/zoneconf.cgi
 msgid "VLAN"
@@ -4019,8 +3895,6 @@ msgstr "Tout décocher"
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
 #: html/cgi-bin/logs.cgi/showrequestfromport.dat
 #: html/cgi-bin/logs.cgi/summary.dat html/cgi-bin/logs.cgi/urlfilter.dat
-#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat
 msgid "April"
 msgstr "Avril"
 
@@ -4035,8 +3909,6 @@ msgstr "Avril"
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
 #: html/cgi-bin/logs.cgi/showrequestfromport.dat
 #: html/cgi-bin/logs.cgi/summary.dat html/cgi-bin/logs.cgi/urlfilter.dat
-#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat
 msgid "August"
 msgstr "Août"
 
@@ -4067,8 +3939,6 @@ msgstr "Rapports quotidiens"
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
 #: html/cgi-bin/logs.cgi/showrequestfromport.dat
 #: html/cgi-bin/logs.cgi/summary.dat html/cgi-bin/logs.cgi/urlfilter.dat
-#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat
 msgid "December"
 msgstr "Décembre"
 
@@ -4099,8 +3969,7 @@ msgstr "Autoriser les rapports détaillés :"
 #: html/cgi-bin/logs.cgi/calamaris.dat html/cgi-bin/logs.cgi/firewalllog.dat
 #: html/cgi-bin/logs.cgi/ids.dat html/cgi-bin/logs.cgi/log.dat
 #: html/cgi-bin/logs.cgi/proxylog.dat html/cgi-bin/logs.cgi/summary.dat
-#: html/cgi-bin/logs.cgi/urlfilter.dat html/cgi-bin/logs.cgi/wireguardlog.dat
-#: html/cgi-bin/logs.cgi/xdpdnslog.dat html/cgi-bin/logs.cgi/xdpsnilog.dat
+#: html/cgi-bin/logs.cgi/urlfilter.dat
 msgid "Export"
 msgstr "Exporter"
 
@@ -4115,8 +3984,6 @@ msgstr "Exporter"
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
 #: html/cgi-bin/logs.cgi/showrequestfromport.dat
 #: html/cgi-bin/logs.cgi/summary.dat html/cgi-bin/logs.cgi/urlfilter.dat
-#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat
 msgid "February"
 msgstr "Février"
 
@@ -4143,8 +4010,6 @@ msgstr "Résolution de l'histogramme :"
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
 #: html/cgi-bin/logs.cgi/showrequestfromport.dat
 #: html/cgi-bin/logs.cgi/summary.dat html/cgi-bin/logs.cgi/urlfilter.dat
-#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat
 msgid "January"
 msgstr "Janvier"
 
@@ -4159,8 +4024,6 @@ msgstr "Janvier"
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
 #: html/cgi-bin/logs.cgi/showrequestfromport.dat
 #: html/cgi-bin/logs.cgi/summary.dat html/cgi-bin/logs.cgi/urlfilter.dat
-#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat
 msgid "July"
 msgstr "Juillet"
 
@@ -4175,8 +4038,6 @@ msgstr "Juillet"
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
 #: html/cgi-bin/logs.cgi/showrequestfromport.dat
 #: html/cgi-bin/logs.cgi/summary.dat html/cgi-bin/logs.cgi/urlfilter.dat
-#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat
 msgid "June"
 msgstr "Juin"
 
@@ -4195,8 +4056,6 @@ msgstr "bas"
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
 #: html/cgi-bin/logs.cgi/showrequestfromport.dat
 #: html/cgi-bin/logs.cgi/summary.dat html/cgi-bin/logs.cgi/urlfilter.dat
-#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat
 msgid "March"
 msgstr "Mars"
 
@@ -4211,8 +4070,6 @@ msgstr "Mars"
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
 #: html/cgi-bin/logs.cgi/showrequestfromport.dat
 #: html/cgi-bin/logs.cgi/summary.dat html/cgi-bin/logs.cgi/urlfilter.dat
-#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat
 msgid "May"
 msgstr "Mai"
 
@@ -4245,8 +4102,6 @@ msgstr "Aucun"
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
 #: html/cgi-bin/logs.cgi/showrequestfromport.dat
 #: html/cgi-bin/logs.cgi/summary.dat html/cgi-bin/logs.cgi/urlfilter.dat
-#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat
 msgid "November"
 msgstr "Novembre"
 
@@ -4277,8 +4132,6 @@ msgstr "Nombre d'hôtes demandés :"
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
 #: html/cgi-bin/logs.cgi/showrequestfromport.dat
 #: html/cgi-bin/logs.cgi/summary.dat html/cgi-bin/logs.cgi/urlfilter.dat
-#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat
 msgid "October"
 msgstr "Octobre"
 
@@ -4321,8 +4174,6 @@ msgstr "Démarrer en arrière plan :"
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
 #: html/cgi-bin/logs.cgi/showrequestfromport.dat
 #: html/cgi-bin/logs.cgi/summary.dat html/cgi-bin/logs.cgi/urlfilter.dat
-#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat
 msgid "September"
 msgstr "Septembre"
 
@@ -4483,8 +4334,7 @@ msgstr "Port de destination"
 msgid "Firewall Log"
 msgstr "Rapport du pare-feu"
 
-#: html/cgi-bin/logs.cgi/firewalllog.dat html/cgi-bin/logs.cgi/wireguardlog.dat
-#: html/cgi-bin/logs.cgi/xdpdnslog.dat html/cgi-bin/logs.cgi/xdpsnilog.dat
+#: html/cgi-bin/logs.cgi/firewalllog.dat
 msgid "First"
 msgstr "Premier"
 
@@ -4496,8 +4346,7 @@ msgstr "Premier"
 msgid "Iface"
 msgstr "Iface"
 
-#: html/cgi-bin/logs.cgi/firewalllog.dat html/cgi-bin/logs.cgi/wireguardlog.dat
-#: html/cgi-bin/logs.cgi/xdpdnslog.dat html/cgi-bin/logs.cgi/xdpsnilog.dat
+#: html/cgi-bin/logs.cgi/firewalllog.dat
 msgid "Last"
 msgstr "Dernier"
 
@@ -4521,8 +4370,7 @@ msgstr "Mois :"
 #: html/cgi-bin/logs.cgi/showrequestfromcountry.dat
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
 #: html/cgi-bin/logs.cgi/showrequestfromport.dat
-#: html/cgi-bin/logs.cgi/urlfilter.dat html/cgi-bin/logs.cgi/wireguardlog.dat
-#: html/cgi-bin/logs.cgi/xdpdnslog.dat html/cgi-bin/logs.cgi/xdpsnilog.dat
+#: html/cgi-bin/logs.cgi/urlfilter.dat
 msgid "Newer"
 msgstr "Récents"
 
@@ -4541,8 +4389,8 @@ msgstr "Récents"
 msgid ""
 "No (or only partial) logs exist for the day queried: %s could not be opened."
 msgstr ""
-"Aucun rapport n'existe pour le jour demandé (ou incomplet) : %s ne peut pas "
-"être ouvert"
+"Aucun rapport n'existe pour le jour demandé (ou incomplet) : %s ne peut pas "
+"être ouvert."
 
 #: html/cgi-bin/logs.cgi/firewalllog.dat html/cgi-bin/logs.cgi/ids.dat
 #: html/cgi-bin/logs.cgi/log.dat html/cgi-bin/logs.cgi/proxylog.dat
@@ -4550,8 +4398,7 @@ msgstr ""
 #: html/cgi-bin/logs.cgi/showrequestfromcountry.dat
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
 #: html/cgi-bin/logs.cgi/showrequestfromport.dat
-#: html/cgi-bin/logs.cgi/urlfilter.dat html/cgi-bin/logs.cgi/wireguardlog.dat
-#: html/cgi-bin/logs.cgi/xdpdnslog.dat html/cgi-bin/logs.cgi/xdpsnilog.dat
+#: html/cgi-bin/logs.cgi/urlfilter.dat
 msgid "Older"
 msgstr "Plus anciens"
 
@@ -4581,7 +4428,7 @@ msgstr "Port source"
 #: html/cgi-bin/logs.cgi/showrequestfromport.dat
 #, perl-format
 msgid "Total number of firewall hits for %s: %s"
-msgstr "Nombre total de contacts avec le pare-feu pour %s: %s"
+msgstr "Nombre total de contacts avec le pare-feu pour %s : %s"
 
 #: html/cgi-bin/logs.cgi/firewalllogcountry.dat
 #: html/cgi-bin/logs.cgi/firewalllogip.dat
@@ -4611,7 +4458,7 @@ msgstr "Autres pays"
 #: html/cgi-bin/logs.cgi/firewalllogip.dat
 #: html/cgi-bin/logs.cgi/firewalllogport.dat
 #: html/cgi-bin/logs.cgi/ipblocklists.dat html/cgi-bin/media.cgi
-#: html/cgi-bin/memory.cgi html/cgi-bin/updatexlrator.cgi
+#: html/cgi-bin/updatexlrator.cgi
 msgid "Percentage"
 msgstr "Pourcentage"
 
@@ -4663,7 +4510,7 @@ msgstr "Date :"
 
 #: html/cgi-bin/logs.cgi/ids.dat
 msgid "Download Report"
-msgstr ""
+msgstr "Télécharger le rapport"
 
 #: html/cgi-bin/logs.cgi/ids.dat
 msgid "IP Info:"
@@ -4689,7 +4536,7 @@ msgstr "Références :"
 #: html/cgi-bin/logs.cgi/ids.dat
 #, perl-format
 msgid "Total number of activated rules for %s: %s"
-msgstr "Total du nombre de règles activées pour %s: %s"
+msgstr "Total du nombre de règles activées pour %s : %s"
 
 #: html/cgi-bin/logs.cgi/ids.dat
 msgid "Type:"
@@ -4706,7 +4553,7 @@ msgstr "Paquets rejetés en sortie"
 #: html/cgi-bin/logs.cgi/ipblocklists.dat
 #, perl-format
 msgid "Total number of blocklist hits for %s: %s"
-msgstr "Nombre total d'accès à la liste de blocage pour %s: %s"
+msgstr "Nombre total d'accès à la liste de blocage pour %s : %s"
 
 #: html/cgi-bin/logs.cgi/log.dat
 msgid "Kernel"
@@ -4797,7 +4644,7 @@ msgstr "IP source :"
 #: html/cgi-bin/logs.cgi/proxylog.dat
 #, perl-format
 msgid "Total number of websites matching selected criteria for %s: %s"
-msgstr "Nombre total de sites correspondant à des critères retenus pour %s: %s"
+msgstr "Nombre total de sites correspondant à des critères retenus pour %s : %s"
 
 #: html/cgi-bin/logs.cgi/proxylog.dat html/cgi-bin/logs.cgi/urlfilter.dat
 #: html/cgi-bin/mail.cgi html/cgi-bin/proxy.cgi html/cgi-bin/remote.cgi
@@ -4867,79 +4714,11 @@ msgstr "Client"
 #: html/cgi-bin/logs.cgi/urlfilter.dat
 #, perl-format
 msgid "Total number of URL filter hits for %s: %s"
-msgstr "Nombre total d'url atteintes pour %s: %s"
+msgstr "Nombre total d'URL atteintes pour %s : %s"
 
 #: html/cgi-bin/logs.cgi/urlfilter.dat
 msgid "URL Filter Log Viewer"
 msgstr "Rapport de filtre URL"
-
-#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat html/cgi-bin/updatexlrator.cgi
-#: src/squid-accounting/accounting.cgi src/squid-accounting/acct-lib.pl
-msgid "Date"
-msgstr "Date"
-
-#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat
-#, fuzzy
-msgid "Day after"
-msgstr "Jour d'après"
-
-#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat
-#, fuzzy
-msgid "Day before"
-msgstr "Jour d'avant"
-
-#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat html/cgi-bin/tcp-ddos.cgi
-#: html/cgi-bin/xdpdns.cgi html/cgi-bin/xdpsni.cgi
-#, fuzzy
-msgid "Error messages"
-msgstr "Remarque :"
-
-#: html/cgi-bin/logs.cgi/wireguardlog.dat
-msgid "WG hits"
-msgstr ""
-
-#: html/cgi-bin/logs.cgi/wireguardlog.dat
-msgid "WG peer"
-msgstr ""
-
-#: html/cgi-bin/logs.cgi/wireguardlog.dat
-#, fuzzy
-msgid "WireGuard Log"
-msgstr "Rapport du pare-feu"
-
-#: html/cgi-bin/logs.cgi/xdpdnslog.dat
-msgid "DNS Query Log from XDP"
-msgstr ""
-
-#: html/cgi-bin/logs.cgi/xdpdnslog.dat
-msgid "Date not in logs"
-msgstr ""
-
-#: html/cgi-bin/logs.cgi/xdpdnslog.dat html/cgi-bin/logs.cgi/xdpsnilog.dat
-#, fuzzy
-msgid "Domain name"
-msgstr "Nom de domaine"
-
-#: html/cgi-bin/logs.cgi/xdpdnslog.dat
-#, fuzzy
-msgid "Total number of DNS query log from XDP"
-msgstr "Nombre total d'url atteintes pour %s: %s"
-
-#: html/cgi-bin/logs.cgi/xdpdnslog.dat
-msgid "could not be opened"
-msgstr ""
-
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat
-msgid "XDPSNI hits"
-msgstr ""
-
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat
-msgid "XDPSNI log"
-msgstr ""
 
 #: html/cgi-bin/mac.cgi
 msgid ""
@@ -4948,8 +4727,8 @@ msgid ""
 "d6 or 00:01:02:0e:b8:d6."
 msgstr ""
 "Ici, vous pouvez changer l'adresse MAC de ROUGE0. L'adresse doit être saisie "
-"en hexadécimal (0-9,a-f),<br />une adresse valide est par exemple "
-"00-01-02-0e-b8-d6 ou 00:01:02:0e:b8:d6."
+"en hexadécimal (0-9,a-f),<br />une adresse valide est par exemple 00-01-02-"
+"0e-b8-d6 ou 00:01:02:0e:b8:d6."
 
 #: html/cgi-bin/mac.cgi
 msgid "MAC Address on red0"
@@ -5062,7 +4841,7 @@ msgstr "Adresse du serveur (SMTP)"
 
 #: html/cgi-bin/mail.cgi
 msgid "Mail Server Port"
-msgstr "Port du serveur (SMTP)"
+msgstr "Port du serveur SMTP"
 
 #: html/cgi-bin/mail.cgi
 msgid "Password"
@@ -5093,19 +4872,17 @@ msgid "Disk Usage"
 msgstr "Utilisation du disque"
 
 #: html/cgi-bin/media.cgi
-#, fuzzy
 msgid "Filesystems"
-msgstr "Fichiers"
+msgstr "Systèmes de fichiers"
 
-#: html/cgi-bin/media.cgi html/cgi-bin/memory.cgi
-#: html/cgi-bin/updatexlrator.cgi
+#: html/cgi-bin/media.cgi html/cgi-bin/updatexlrator.cgi
 msgid "Free"
 msgstr "Libre"
 
 #: html/cgi-bin/media.cgi
 #, perl-format
 msgid "Inodes of %s"
-msgstr ""
+msgstr "Inodes de %s"
 
 #: html/cgi-bin/media.cgi
 msgid "Mounted On"
@@ -5114,35 +4891,7 @@ msgstr "Monté en tant que"
 #: html/cgi-bin/media.cgi
 #, perl-format
 msgid "Usage of %s"
-msgstr ""
-
-#: html/cgi-bin/memory.cgi
-msgid "Available"
-msgstr "disponible"
-
-#: html/cgi-bin/memory.cgi
-msgid "Buffers"
-msgstr "tampons"
-
-#: html/cgi-bin/memory.cgi
-msgid "Cached"
-msgstr "en cache"
-
-#: html/cgi-bin/memory.cgi
-msgid "Memory Information"
-msgstr "Informations mémoire"
-
-#: html/cgi-bin/memory.cgi
-msgid "RAM"
-msgstr "RAM"
-
-#: html/cgi-bin/memory.cgi
-msgid "Shared"
-msgstr "partagé"
-
-#: html/cgi-bin/memory.cgi
-msgid "Swap"
-msgstr "Swap"
+msgstr "Utilisation de %s"
 
 #: html/cgi-bin/modem-status.cgi
 msgid "Bit Error Rate"
@@ -5246,21 +4995,19 @@ msgstr "Le délai d'attente doit être un nombre."
 
 #: html/cgi-bin/modem.cgi
 msgid "Tone Dial:"
-msgstr "DTMF :"
+msgstr "Sélecteur de tonalité :"
 
 #: html/cgi-bin/network.cgi
 msgid "ARP Table Entries"
-msgstr "Table d'entrées ARP :"
+msgstr "Table d'entrées ARP"
 
 #: html/cgi-bin/network.cgi html/cgi-bin/wlanap.cgi
-#, fuzzy
 msgid "Bit Rate"
-msgstr "Taux d'erreur binaire"
+msgstr "Taux binaire"
 
 #: html/cgi-bin/network.cgi
-#, fuzzy
 msgid "Channel Utilization"
-msgstr "Protection du canal TLS :"
+msgstr "Utilisation des canaux"
 
 #: html/cgi-bin/network.cgi
 msgid "Default Lease Time"
@@ -5275,18 +5022,16 @@ msgid "Domain"
 msgstr "Domaine"
 
 #: html/cgi-bin/network.cgi html/cgi-bin/wlanap.cgi
-#, fuzzy
 msgid "Errors"
-msgstr "Erreur"
+msgstr "Erreurs"
 
 #: html/cgi-bin/network.cgi html/cgi-bin/routing.cgi
 msgid "Gateway"
 msgstr "Passerelle"
 
 #: html/cgi-bin/network.cgi
-#, fuzzy
 msgid "Gateway Latency"
-msgstr "IP passerelle"
+msgstr "Latence de la passerelle"
 
 #: html/cgi-bin/network.cgi
 msgid "IPsec Routing Table Entries"
@@ -5301,32 +5046,29 @@ msgid "No DHCP lease has been acquired"
 msgstr "Aucun bail DHCP n'a été obtenu"
 
 #: html/cgi-bin/network.cgi
-#, fuzzy
 msgid "Packets"
-msgstr "Paquet :"
+msgstr "Paquets"
 
 #: html/cgi-bin/network.cgi html/cgi-bin/routing.cgi
 msgid "Routing Table Entries"
-msgstr "Entrées de la table de routage :"
+msgstr "Entrées de la table de routage"
 
 #: html/cgi-bin/network.cgi html/cgi-bin/wlanap.cgi
 msgid "Signal Strength"
-msgstr ""
+msgstr "Intensité du signal"
 
 #: html/cgi-bin/network.cgi
-#, fuzzy, perl-format
+#, perl-format
 msgid "Wireless (%s)"
-msgstr "Sans fil"
+msgstr "Sans fil (%s)"
 
 #: html/cgi-bin/network.cgi
-#, fuzzy
 msgid "Wireless Errors"
-msgstr "Sans fil"
+msgstr "Erreurs Sans fil"
 
 #: html/cgi-bin/network.cgi
-#, fuzzy
 msgid "Wireless Stations"
-msgstr "Configuration réseau sans fil"
+msgstr "Stations sans fil"
 
 #: html/cgi-bin/optionsfw.cgi
 msgid "Default Behaviour of (input) Firewall"
@@ -5354,58 +5096,17 @@ msgstr "Suppression de tous les paquets qui ne sont pas adressés au proxy"
 
 #: html/cgi-bin/optionsfw.cgi
 msgid ""
-"Drop packets from and to hostile networks (listed at <a href=\"https://www."
-"spamhaus.org/blocklists/do-not-route-or-peer/\" target=\"_blank\">Spamhaus "
-"DROP</a>, etc.)"
-msgstr ""
-"Abandonner les paquets depuis et vers des réseaux hostiles (répertoriés sur "
-"<a href=\"https://www.spamhaus.org/blocklists/do-not-route-or-peer/\" "
+"Drop packets from and to hostile networks (listed at <a href=\"https://"
+"www.spamhaus.org/blocklists/do-not-route-or-peer/\" "
 "target=\"_blank\">Spamhaus DROP</a>, etc.)"
-
-#: html/cgi-bin/optionsfw.cgi
-#, fuzzy
-msgid "Firewall Bridge IP"
-msgstr "Graphes rapport de pare-feu (IP)"
-
-#: html/cgi-bin/optionsfw.cgi
-#, fuzzy
-msgid "Firewall Bridge Mask"
-msgstr "Rapports de pare-feu"
-
-#: html/cgi-bin/optionsfw.cgi
-#, fuzzy
-msgid "Firewall Bridge Mode"
-msgstr "Groupes de pare-feu"
-
-#: html/cgi-bin/optionsfw.cgi
-#, fuzzy
-msgid "Firewall Bridge Mode Disabled"
-msgstr "Fireinfo est desactive"
-
-#: html/cgi-bin/optionsfw.cgi
-msgid "Firewall Bridge Mode Enabled"
 msgstr ""
-
-#: html/cgi-bin/optionsfw.cgi
-msgid "Firewall Bridge Netfilter"
-msgstr ""
-
-#: html/cgi-bin/optionsfw.cgi
-msgid "Firewall Bridge Netfilter Disabled"
-msgstr ""
-
-#: html/cgi-bin/optionsfw.cgi
-msgid "Firewall Bridge Netfilter Enabled"
-msgstr ""
+"Abandonner les paquets depuis et vers des réseaux hostiles (liste a <a "
+"href=\"https://www.spamhaus.org/blocklists/do-not-route-or-peer/\" "
+"target=\"_blank\">Spamhaus DROP</a>, etc.)"
 
 #: html/cgi-bin/optionsfw.cgi
 msgid "Firewall Logging"
 msgstr "Journalisation du pare-feu"
-
-#: html/cgi-bin/optionsfw.cgi
-#, fuzzy
-msgid "Firewall Mode"
-msgstr "Rapport du pare-feu"
 
 #: html/cgi-bin/optionsfw.cgi
 msgid "Firewall Options for BLUE Interface"
@@ -5441,11 +5142,11 @@ msgstr "Journaliser les paquets abandonnés depuis des réseaux hostiles"
 
 #: html/cgi-bin/optionsfw.cgi
 msgid "Log Dropped Packets TO Hostile Networks"
-msgstr "Journaliser les paquets abandonnés vers des réseaux hostiles"
+msgstr "Journaliser les paquets abandonnés VERS des réseaux hostiles"
 
 #: html/cgi-bin/optionsfw.cgi
 msgid "Log Dropped Portscan Packets"
-msgstr "Journaliser les paquets abandonnés portscan"
+msgstr "Journaliser les paquets abandonnés par Portscan"
 
 #: html/cgi-bin/optionsfw.cgi
 msgid "Log Dropped Spoofed Packets and Martians"
@@ -5483,8 +5184,7 @@ msgstr "Masque réseau ORANGE"
 
 #: html/cgi-bin/optionsfw.cgi
 msgid "Masquerading"
-msgstr ""
-"Masquage (une seule IP pour plusieurs machines en sortie du réseau interne)"
+msgstr "Mascaradage"
 
 #: html/cgi-bin/optionsfw.cgi
 msgid "Masquerading Disabled"
@@ -5510,8 +5210,8 @@ msgid ""
 "Sets the default firewall behaviour for connections initiated by the "
 "firewall itself. Attention! You may lock yourself out."
 msgstr ""
-"Défini le comportement du pare-feu par défaut pour les connexions initiées "
-"par le pare-feu lui-même. ATTENTION, vous pouvez vous-même vous verrouiller."
+"Règle le comportement du pare-feu par défaut pour les connexions initiées "
+"par le pare-feu lui-même. Attention ! vous pouvez vous enfermer dehors."
 
 #: html/cgi-bin/optionsfw.cgi
 msgid "Show All Networks on Rule Creation Site"
@@ -5577,19 +5277,19 @@ msgstr "Un certificat racine valide existe déjà."
 
 #: html/cgi-bin/ovpnmain.cgi
 msgid "AES - CBC Mode - 128 Bit"
-msgstr ""
+msgstr "AES - CBC Mode - 128 Bit"
 
 #: html/cgi-bin/ovpnmain.cgi
 msgid "AES - CBC Mode - 256 Bit"
-msgstr ""
+msgstr "AES - CBC Mode - 256 Bit"
 
 #: html/cgi-bin/ovpnmain.cgi
 msgid "AES - GCM Mode - 128 Bit"
-msgstr ""
+msgstr "AES - GCM Mode - 128 Bit"
 
 #: html/cgi-bin/ovpnmain.cgi
 msgid "AES - GCM Mode - 256 Bit"
-msgstr ""
+msgstr "AES - GCM Mode - 256 Bit"
 
 #: html/cgi-bin/ovpnmain.cgi
 msgid "Act As:"
@@ -5669,8 +5369,7 @@ msgstr "Liste des certificats de révocation :"
 
 #: html/cgi-bin/ovpnmain.cgi html/cgi-bin/vpnmain.cgi
 msgid "Certificate does not have a valid CA associated with it."
-msgstr ""
-"Le certificat n'est pas associé à une autorité de certification valide."
+msgstr "Le certificat n'est pas associé à une autorité de certification valide."
 
 #: html/cgi-bin/ovpnmain.cgi html/cgi-bin/vpnmain.cgi
 msgid "Certificate:"
@@ -5678,7 +5377,7 @@ msgstr "Certif :"
 
 #: html/cgi-bin/ovpnmain.cgi
 msgid "ChaCha20-Poly1305"
-msgstr ""
+msgstr "ChaCha20-Poly1305"
 
 #: html/cgi-bin/ovpnmain.cgi
 msgid "Change Network"
@@ -5690,7 +5389,7 @@ msgstr "Choisissez un réseau"
 
 #: html/cgi-bin/ovpnmain.cgi
 msgid "Ciphers"
-msgstr ""
+msgstr "Algorithmes de chiffrement"
 
 #: html/cgi-bin/ovpnmain.cgi html/cgi-bin/vpnmain.cgi
 msgid "City:"
@@ -5706,7 +5405,7 @@ msgstr "confirmation"
 
 #: html/cgi-bin/ovpnmain.cgi html/cgi-bin/vpnmain.cgi
 msgid "Connection Status and -Control"
-msgstr "Etat et contrôle de connexion :"
+msgstr "Etat et contrôle de connexion"
 
 #: html/cgi-bin/ovpnmain.cgi html/cgi-bin/vpnmain.cgi
 #: html/cgi-bin/wireguard.cgi
@@ -5735,19 +5434,19 @@ msgstr "Pays :"
 
 #: html/cgi-bin/ovpnmain.cgi
 msgid "Cryptographic Settings"
-msgstr ""
+msgstr "Paramètres cryptographiques"
 
 #: html/cgi-bin/ovpnmain.cgi
 msgid "Cryptographic Settings:"
-msgstr ""
+msgstr "Paramètres cryptographiques :"
 
 #: html/cgi-bin/ovpnmain.cgi
 msgid "Custom Routes"
-msgstr "Routes (une par ligne) :"
+msgstr "Itinéraires personnalisés"
 
 #: html/cgi-bin/ovpnmain.cgi
 msgid "DHCP Settings"
-msgstr ""
+msgstr "Réglages DHCP"
 
 #: html/cgi-bin/ovpnmain.cgi html/cgi-bin/zoneconf.cgi
 msgid "Default"
@@ -5759,7 +5458,7 @@ msgstr "Par défaut :"
 
 #: html/cgi-bin/ovpnmain.cgi
 msgid "Deprecated"
-msgstr ""
+msgstr "Déprécié"
 
 #: html/cgi-bin/ovpnmain.cgi html/cgi-bin/vpnmain.cgi
 msgid "Download CA Certificate"
@@ -5791,7 +5490,7 @@ msgstr "Télécharger la clé tls-auth"
 
 #: html/cgi-bin/ovpnmain.cgi
 msgid "Dynamic Client Subnet"
-msgstr ""
+msgstr "Sous-réseau dynamique du client"
 
 #: html/cgi-bin/ovpnmain.cgi
 msgid "Dynamic OpenVPN IP Address Pool"
@@ -5821,11 +5520,11 @@ msgstr "expire bientôt"
 
 #: html/cgi-bin/ovpnmain.cgi
 msgid "FQDN"
-msgstr ""
+msgstr "FQDN"
 
 #: html/cgi-bin/ovpnmain.cgi
 msgid "Fallback Cipher"
-msgstr ""
+msgstr "Chiffrement de repli"
 
 #: html/cgi-bin/ovpnmain.cgi html/cgi-bin/vpnmain.cgi
 msgid "Generate Root/Host Certificates"
@@ -5866,7 +5565,7 @@ msgstr "Réseau privé virtuel (VPN) de l'hôte au réseau (client nomade)"
 
 #: html/cgi-bin/ovpnmain.cgi html/cgi-bin/vpnmain.cgi
 msgid "Hostname cannot be empty."
-msgstr "Le nom d'hôte ne peut pas être vide."
+msgstr "Le nom de hôte ne peut pas être vide."
 
 #: html/cgi-bin/ovpnmain.cgi
 msgid "IPFire has access to these networks on the client's site"
@@ -5912,14 +5611,14 @@ msgstr "MTU non valide"
 
 #: html/cgi-bin/ovpnmain.cgi
 msgid "Invalid Route:"
-msgstr ""
+msgstr "Itinéraire invalide :"
 
 #: html/cgi-bin/ovpnmain.cgi
 msgid ""
 "Invalid input for Max Clients. The maximum of 1024 clients has been exceeded"
 msgstr ""
-"Nombre de clients maximum non valide. Le maximum de 1024 clients a été "
-"dépassé."
+"Nombre invalide pour clients maximum. Le maximum de 1024 clients a été "
+"dépassé"
 
 #: html/cgi-bin/ovpnmain.cgi
 msgid "Invalid input for Valid till (days)."
@@ -5951,7 +5650,7 @@ msgstr "Nom d'hôte non valide."
 
 #: html/cgi-bin/ovpnmain.cgi html/cgi-bin/vpnmain.cgi
 msgid "Invalid input for remote host/ip."
-msgstr "hôte/IP distant(e) non valide."
+msgstr "Saisie non valide pour l'hôte/l'adresse IP distant(e)."
 
 #: html/cgi-bin/ovpnmain.cgi html/cgi-bin/vpnmain.cgi
 msgid "Invalid input for state or province."
@@ -5996,7 +5695,7 @@ msgstr "Le sous-réseau local est non valide."
 
 #: html/cgi-bin/ovpnmain.cgi
 msgid "Logged in At"
-msgstr "Connecté depuis"
+msgstr "Connecté à"
 
 #: html/cgi-bin/ovpnmain.cgi
 msgid "MTU"
@@ -6012,7 +5711,7 @@ msgstr "Taille du MTU :"
 
 #: html/cgi-bin/ovpnmain.cgi
 msgid "Miscellaneous Settings"
-msgstr ""
+msgstr "Paramètres divers"
 
 #: html/cgi-bin/ovpnmain.cgi html/cgi-bin/vpnmain.cgi
 msgid "Name is invalid"
@@ -6024,7 +5723,7 @@ msgstr "Le nom ne doit contenir que des caractères."
 
 #: html/cgi-bin/ovpnmain.cgi html/cgi-bin/vpnmain.cgi
 msgid "Net"
-msgstr "Réseau"
+msgstr "Filet"
 
 #: html/cgi-bin/ovpnmain.cgi html/cgi-bin/vpnmain.cgi
 #: html/cgi-bin/wireguard.cgi
@@ -6037,7 +5736,7 @@ msgstr "Le réseau existe déjà."
 
 #: html/cgi-bin/ovpnmain.cgi
 msgid "No Cipher Selected"
-msgstr ""
+msgstr "Aucun chiffrement sélectionné"
 
 #: html/cgi-bin/ovpnmain.cgi html/cgi-bin/vpnmain.cgi
 msgid "Not a valid CA certificate."
@@ -6065,7 +5764,7 @@ msgstr "Statistiques de connexions OpenVPN"
 
 #: html/cgi-bin/ovpnmain.cgi html/cgi-bin/services.cgi
 msgid "OpenVPN Roadwarrior Server"
-msgstr ""
+msgstr "Serveur OpenVPN pour utilisateur nomade"
 
 #: html/cgi-bin/ovpnmain.cgi
 msgid "OpenVPN Server"
@@ -6073,7 +5772,7 @@ msgstr "Serveur OpenVPN"
 
 #: html/cgi-bin/ovpnmain.cgi
 msgid "OpenVPN Subnet:"
-msgstr "Sous-réseau OpenVPN"
+msgstr "Sous-réseau OpenVPN :"
 
 #: html/cgi-bin/ovpnmain.cgi
 msgid "OpenVPN subnet is invalid."
@@ -6110,11 +5809,11 @@ msgstr "Les mots de passe ne correspondent pas."
 
 #: html/cgi-bin/ovpnmain.cgi
 msgid "Protocol Settings"
-msgstr ""
+msgstr "Paramètres du protocole"
 
 #: html/cgi-bin/ovpnmain.cgi
 msgid "Push Default Route"
-msgstr ""
+msgstr "Pousser la route par défaut"
 
 #: html/cgi-bin/ovpnmain.cgi
 msgid "Real Address"
@@ -6146,11 +5845,11 @@ msgid ""
 "certificate based connections."
 msgstr ""
 "La réinitialisation de la configuration VPN va supprimer le CA root, le CA "
-"hôte et tous les certificats basés sur les connexions"
+"hôte et tous les certificats basés sur les connexions."
 
 #: html/cgi-bin/ovpnmain.cgi
 msgid "Roadwarrior Settings"
-msgstr ""
+msgstr "Paramètres de client nomade"
 
 #: html/cgi-bin/ovpnmain.cgi html/cgi-bin/vpnmain.cgi
 msgid "Root Certificate"
@@ -6162,7 +5861,7 @@ msgstr "Certificat racine :"
 
 #: html/cgi-bin/ovpnmain.cgi
 msgid "Routing Settings"
-msgstr ""
+msgstr "Paramètres de routage"
 
 #: html/cgi-bin/ovpnmain.cgi
 msgid "Routing:"
@@ -6250,6 +5949,8 @@ msgstr "Il n'y a pas eu de fichier envoyé."
 msgid ""
 "This cipher is being used by clients that do not support cipher negotiation."
 msgstr ""
+"Ce chiffrement est utilisé par les clients qui ne supportent pas la "
+"négociation de chiffrement."
 
 #: html/cgi-bin/ovpnmain.cgi html/cgi-bin/vpnmain.cgi
 msgid ""
@@ -6265,11 +5966,11 @@ msgstr "Cette route est déjà en utilisation."
 
 #: html/cgi-bin/ovpnmain.cgi
 msgid "Transport Protocol"
-msgstr ""
+msgstr "Protocole de transport"
 
 #: html/cgi-bin/ovpnmain.cgi
 msgid "Unknown Cipher Selected"
-msgstr ""
+msgstr "Chiffrement inconnu sélectionné"
 
 #: html/cgi-bin/ovpnmain.cgi html/cgi-bin/vpnmain.cgi
 msgid "Upload CA Certificate"
@@ -6328,24 +6029,24 @@ msgid ""
 "Using the prefix notation is not supported for the OpenVPN subnet. Please "
 "enter a subnet mask like 255.255.255.0."
 msgstr ""
-"L'utilisation de la notation préfixe n'est pas prise en charge pour le sous-"
-"réseau OpenVPN. Veuillez entrer un masque de sous-réseau comme 255.255.255.0."
+"L'utilisation de la notation préfixe n'est pas supporté pour le sous-réseau "
+"OpenVPN. Veuillez entrer un masque de sous-réseau comme 255.255.255.0."
 
 #: html/cgi-bin/ovpnmain.cgi
 msgid ""
 "Using the prefix notation is not supported for the local subnet. Please "
 "enter a subnet mask like 255.255.255.0."
 msgstr ""
-"L'utilisation de la notation préfixe n'est pas prise en charge pour le sous-"
-"réseau local. Veuillez saisir un masque de sous-réseau comme 255.255.255.0."
+"L'utilisation de la notation préfixe n'est pas supporté pour le sous-réseau "
+"local. Veuillez saisir un masque de sous-réseau comme 255.255.255.0."
 
 #: html/cgi-bin/ovpnmain.cgi
 msgid ""
 "Using the prefix notation is not supported for the remote subnet. Please "
 "enter a subnet mask like 255.255.255.0."
 msgstr ""
-"L'utilisation de la notation préfixe n'est pas prise en charge pour le sous-"
-"réseau distant. Veuillez entrer un masque de sous-réseau comme 255.255.255.0."
+"L'utilisation de la notation préfixe n'est pas supporté pour le sous-réseau "
+"distant. Veuillez entrer un masque de sous-réseau comme 255.255.255.0."
 
 #: html/cgi-bin/ovpnmain.cgi
 msgid "Valid Till"
@@ -6375,12 +6076,16 @@ msgid ""
 "You are using a legacy cipher which will not be supported in OpenVPN clients "
 "of version 2.6 or later"
 msgstr ""
+"Vous utilisez un ancien chiffrement qui ne sera pas supporté dans les "
+"clients OpenVPN de version 2.6 ou ultérieure"
 
 #: html/cgi-bin/ovpnmain.cgi
 msgid ""
 "You are using a legacy hash which will not be supported in OpenVPN clients "
 "of version 2.6 or later"
 msgstr ""
+"Vous utilisez un hachage existant qui ne sera pas supporté dans les clients "
+"OpenVPN de version 2.6 ou ultérieure"
 
 #: html/cgi-bin/ovpnmain.cgi html/cgi-bin/vpnmain.cgi
 msgid ""
@@ -6448,22 +6153,22 @@ msgstr "Dépôt choisi invalide"
 #: html/cgi-bin/pakfire.cgi
 #, perl-format
 msgid "Last core list update made %s ago."
-msgstr ""
+msgstr "Mise à jour de la liste principale effectuée il y a %s."
 
 #: html/cgi-bin/pakfire.cgi
 #, perl-format
 msgid "Last packages list update made %s ago."
-msgstr ""
+msgstr "Dernière mise à jour de la liste des packages effectuée il y a %s."
 
 #: html/cgi-bin/pakfire.cgi
 #, perl-format
 msgid "Last server list update made %s ago."
-msgstr ""
+msgstr "Dernière mise à jour de la liste des serveurs effectuée il y a %s."
 
 #: html/cgi-bin/pakfire.cgi
 #, perl-format
 msgid "Last update made %s ago."
-msgstr ""
+msgstr "Dernière mise à jour effectuée il y a %s."
 
 #: html/cgi-bin/pakfire.cgi
 msgid "No dependencies found."
@@ -6612,7 +6317,7 @@ msgstr "Mauvais caractères dans le champ de script"
 
 #: html/cgi-bin/pppsetup.cgi
 msgid "Bad characters in the telephone number field."
-msgstr "Mauvais caractères dans le champ du numéro de téléphone"
+msgstr "Mauvais caractères dans le champ du numéro de téléphone."
 
 #: html/cgi-bin/pppsetup.cgi
 msgid "Broadcast"
@@ -6649,7 +6354,7 @@ msgstr "Connexion à la demande pour le DNS :"
 #: html/cgi-bin/pppsetup.cgi
 msgid "Dial on demand is not compatible with dynamic dns services"
 msgstr ""
-"La connexion à la demande n'est pas compatible avec les services DNS "
+"La connexion sur demande n'est pas compatible avec les services DNS "
 "dynamiques"
 
 #: html/cgi-bin/pppsetup.cgi
@@ -6792,7 +6497,7 @@ msgstr "Profil"
 
 #: html/cgi-bin/pppsetup.cgi
 msgid "Profile Deleted:"
-msgstr "Profil supprimé:"
+msgstr "Profil supprimé :"
 
 #: html/cgi-bin/pppsetup.cgi
 msgid "Profile Name:"
@@ -6800,7 +6505,7 @@ msgstr "Nom du profil :"
 
 #: html/cgi-bin/pppsetup.cgi
 msgid "Profile Saved:"
-msgstr "Profil sauvegardé:"
+msgstr "Profil sauvegardé :"
 
 #: html/cgi-bin/pppsetup.cgi
 msgid "Profile name not given."
@@ -7063,7 +6768,7 @@ msgstr "Contrôle téléchargements"
 
 #: html/cgi-bin/proxy.cgi
 msgid "Enable Cache-Digest Generation:"
-msgstr "Activer la génération de Cache-Digest:"
+msgstr "Activer la génération de Cache-Digest :"
 
 #: html/cgi-bin/proxy.cgi
 msgid "Enable Offline Mode:"
@@ -7277,7 +6982,7 @@ msgstr "Limite d'adresses IP par utilisateur :"
 #: html/cgi-bin/proxy.cgi
 #, perl-format
 msgid "Limit per Host on %s:"
-msgstr "Limite par hôte %s:"
+msgstr "Limite par hôte %s :"
 
 #: html/cgi-bin/proxy.cgi
 msgid "Local"
@@ -7454,8 +7159,7 @@ msgstr "Le seuil de détection de flux rapide fourni est hors limites"
 
 #: html/cgi-bin/proxy.cgi
 msgid "The RAM cache size is greater than the hard disk cache size:"
-msgstr ""
-"La taille du cache RAM est supérieure à la taille du cache disque dur :"
+msgstr "La taille du cache RAM est supérieure à la taille du cache disque dur :"
 
 #: html/cgi-bin/proxy.cgi
 msgid "The proxy port and the transparent port cannot be equal."
@@ -7637,8 +7341,7 @@ msgstr "Classe :"
 
 #: html/cgi-bin/qos.cgi
 msgid "Conservative (should work on all connections, 48 bytes)"
-msgstr ""
-"Conservateur (devrait fonctionner sur toutes les connexions, 48 octets)"
+msgstr "Conservateur (devrait fonctionner sur toutes les connexions, 48 octets)"
 
 #: html/cgi-bin/qos.cgi
 msgid "Current Class:"
@@ -7675,8 +7378,8 @@ msgstr "Entrez la classe standard pour les paquets non filtrés."
 #: html/cgi-bin/qos.cgi
 msgid "Enter your Down- and Uplink-Speed <br /> and then press <i>Save</i>."
 msgstr ""
-"Entrez votre débit descendant et montant <br /> et cliquez sur "
-"<i>Sauvegarder</i>."
+"Entrez votre débit descendant et montant <br /> et cliquez sur <i>"
+"Sauvegarder</i>."
 
 #: html/cgi-bin/qos.cgi
 msgid "Enter your settings <br /> and then press <i>Save</i>."
@@ -7991,7 +7694,7 @@ msgstr "Réseau :"
 
 #: html/cgi-bin/routing.cgi
 msgid "Routing Config Added"
-msgstr ""
+msgstr "Configuration de routage ajoutée"
 
 #: html/cgi-bin/routing.cgi
 msgid "Routing Config Changed"
@@ -8139,11 +7842,11 @@ msgstr "Serveur CRON"
 
 #: html/cgi-bin/services.cgi
 msgid "D-Bus Daemon"
-msgstr ""
+msgstr "Démon D-Bus"
 
 #: html/cgi-bin/services.cgi
 msgid "DNS Resolver"
-msgstr ""
+msgstr "Résolveur DNS"
 
 #: html/cgi-bin/services.cgi
 msgid "Logging Server"
@@ -8181,7 +7884,7 @@ msgstr "Redémarrer et vérifier le système de fichier"
 
 #: html/cgi-bin/shutdown.cgi
 msgid "Rebooting"
-msgstr "Redémarrage en cours..."
+msgstr "Redémarrage"
 
 #: html/cgi-bin/shutdown.cgi
 msgid "Rebooting IPFire, forcing filesystem check"
@@ -8189,7 +7892,7 @@ msgstr "Redémarrage d'IPFire, vérification du système de fichier en mode forc
 
 #: html/cgi-bin/shutdown.cgi
 msgid "Shutdown Control"
-msgstr "Contrôle l'arrêt d'IPFire"
+msgstr "Contrôle de l'arrêt"
 
 #: html/cgi-bin/shutdown.cgi
 msgid "Shutting Down"
@@ -8205,55 +7908,35 @@ msgstr "Fréquence CPU"
 
 #: html/cgi-bin/system.cgi
 msgid "Context Switches"
-msgstr ""
+msgstr "Commutateurs de contexte"
 
 #: html/cgi-bin/system.cgi
 msgid "Input/Output Pressure"
-msgstr ""
+msgstr "Pression d'entrée/sortie"
 
 #: html/cgi-bin/system.cgi
 msgid "Load Average"
-msgstr ""
+msgstr "Charge moyenne"
 
 #: html/cgi-bin/system.cgi
 msgid "Memory Pressure"
-msgstr ""
+msgstr "Pression sur la mémoire"
 
 #: html/cgi-bin/system.cgi
-#, fuzzy
 msgid "Processor Pressure"
-msgstr "Processus"
+msgstr "Pression du processeur"
 
 #: html/cgi-bin/system.cgi
 msgid "Processors"
-msgstr ""
+msgstr "Processeurs"
 
 #: html/cgi-bin/system.cgi
-#, fuzzy
 msgid "Software Interrupts"
-msgstr "Version logicielle"
-
-#: html/cgi-bin/tcp-ddos.cgi
-msgid "Enable XDP TCP DDoS Protection"
-msgstr ""
-
-#: html/cgi-bin/tcp-ddos.cgi
-#, fuzzy
-msgid "TCP Port"
-msgstr "Port"
-
-#: html/cgi-bin/tcp-ddos.cgi
-msgid "XDP TCP DDoS"
-msgstr ""
-
-#: html/cgi-bin/tcp-ddos.cgi
-#, fuzzy
-msgid "XDP TCP DDoS Configuration"
-msgstr "Configuration DHCP"
+msgstr "Interruptions logicielles"
 
 #: html/cgi-bin/time.cgi
 msgid "%Y-%M-%D at %H:%M:%S %Z"
-msgstr ""
+msgstr "%Y-%M-%D à %H:%M:%S %Z"
 
 #: html/cgi-bin/time.cgi
 msgid "Cannot enable NTP without specifying primary."
@@ -8326,7 +8009,7 @@ msgstr "Synchronisation"
 
 #: html/cgi-bin/time.cgi
 msgid "System Time (as of last page load):"
-msgstr ""
+msgstr "Heure système (au moment du dernier chargement de la page) :"
 
 #: html/cgi-bin/time.cgi
 msgid ""
@@ -8419,7 +8102,7 @@ msgstr "Noeuds de garde"
 
 #: html/cgi-bin/tor.cgi
 msgid "Interval (UTC)"
-msgstr "Interval (UTC)"
+msgstr "Intervalle (UTC)"
 
 #: html/cgi-bin/tor.cgi
 msgid "Invalid Accounting Limit:"
@@ -8588,6 +8271,11 @@ msgstr "Les fichiers suivants sont dans le cache local"
 msgid "Data From Cache"
 msgstr "Taille fournie"
 
+#: html/cgi-bin/updatexlrator.cgi src/squid-accounting/accounting.cgi
+#: src/squid-accounting/acct-lib.pl
+msgid "Date"
+msgstr "Date"
+
 #: html/cgi-bin/updatexlrator.cgi
 msgid "Delivery Only/No Download Mode:"
 msgstr ""
@@ -8608,7 +8296,7 @@ msgstr "Fichiers"
 #: html/cgi-bin/updatexlrator.cgi
 msgid "Files being downloaded into the local cache"
 msgstr ""
-"Les fichiers suivants sont en cours de téléchargement dans le cache local :"
+"Les fichiers suivants sont en cours de téléchargement dans le cache local"
 
 #: html/cgi-bin/updatexlrator.cgi
 msgid "Invalid Value for Max. Disk Usage"
@@ -8745,8 +8433,7 @@ msgstr ""
 
 #: html/cgi-bin/updatexlrator.cgi
 msgid "Web proxy service must be enabled to use Update Accelerator"
-msgstr ""
-"Le proxy web doit être activé pour utiliser la mise à jour accélérateur"
+msgstr "Le proxy web doit être activé pour utiliser la mise à jour accélérateur"
 
 #: html/cgi-bin/urlfilter.cgi
 msgid "Activate Changed Rules:"
@@ -8862,7 +8549,7 @@ msgstr "Bloquer fichiers exécutables :"
 
 #: html/cgi-bin/urlfilter.cgi
 msgid "Block Page Settings"
-msgstr " Réglages de filtre URL"
+msgstr "Paramètres de la page de blocage"
 
 #: html/cgi-bin/urlfilter.cgi
 msgid "Block all URLs not explicitly allowed:"
@@ -9072,7 +8759,7 @@ msgstr "Log identifiant :"
 
 #: html/cgi-bin/urlfilter.cgi
 msgid "M"
-msgstr "Lun"
+msgstr "M"
 
 #: html/cgi-bin/urlfilter.cgi
 msgid "Manage Local File Repository:"
@@ -9278,8 +8965,8 @@ msgid ""
 "To import a previously saved blacklist editor file upload the .tar.gz file "
 "below:"
 msgstr ""
-"Pour importer une liste noire précédemment sauvée, charger le fichier .tar."
-"gz suivant :"
+"Pour importer une liste noire précédemment sauvée, charger le fichier "
+".tar.gz suivant :"
 
 #: html/cgi-bin/urlfilter.cgi
 msgid "To install an updated blacklist upload the .tar.gz file below:"
@@ -9351,7 +9038,7 @@ msgstr "Télécharger fichier"
 
 #: html/cgi-bin/urlfilter.cgi
 msgid "Use \"DNS Error\" to Block URLs:"
-msgstr "Utiliser \"Erreur DNS\" pour url bloquées:"
+msgstr "Utiliser \"Erreur DNS\" pour bloquées les URLs :"
 
 #: html/cgi-bin/urlfilter.cgi
 msgid "W"
@@ -9399,7 +9086,7 @@ msgstr "Toujours démarré"
 
 #: html/cgi-bin/vpnmain.cgi
 msgid "CA Name must only contain characters or spaces."
-msgstr ""
+msgstr "Le nom du CA ne doit contenir que des caractères ou des espaces."
 
 #: html/cgi-bin/vpnmain.cgi
 msgid "Certificate"
@@ -9485,7 +9172,7 @@ msgstr "Point de terminaison client nomade :"
 
 #: html/cgi-bin/vpnmain.cgi
 msgid "Host-to-Net Virtual Private Network (RoadWarrior):"
-msgstr "Réseau privé virtuel (VPN) de l'hôte au réseau (client nomade) :"
+msgstr "Réseau privé virtuel de type hôte à réseau (RoadWarrior) :"
 
 #: html/cgi-bin/vpnmain.cgi
 msgid "IKE lifetime should be between 1 and 24 hours."
@@ -9612,7 +9299,7 @@ msgstr "PSK"
 
 #: html/cgi-bin/vpnmain.cgi
 msgid "Password contains an illegal double quotation mark."
-msgstr ""
+msgstr "Le mot de passe contient un guillemet double non autorisé."
 
 #: html/cgi-bin/vpnmain.cgi
 msgid ""
@@ -9649,17 +9336,17 @@ msgid ""
 "field from the cert to be used.<br />DNS:a valid domain name.<br />URI:any "
 "valid uri.<br />RID:registered object identifier.<br />IP:an IP address.<br /"
 ">Note:charset is limited and case is significant.<br />Example:<br /"
-"><b>email:</b>ipfire@foo.org<b>,email:</b>copy<b>,DNS:</b>www.ipfire.org<b>,"
-"IP:</b>127.0.0.1<b>,URI:</b>http://url/to/something"
+"><b>email:</b>ipfire@foo.org<b>,email:</b>copy<b>,DNS:</"
+"b>www.ipfire.org<b>,IP:</b>127.0.0.1<b>,URI:</b>http://url/to/something"
 msgstr ""
 "SubjectAltName est une liste séparée par des virgules d'email, DNS, URI, RID "
 "et de les objets du IP. <br />Email: une adresse d'email. Email Syntaxe: "
 "copie prend le champ email du certificat à être utilisé. <br />DNS: un nom "
 "de domaine valide. <br />URI: tout URI valide. <br />RID: identificateur "
 "d'objet enregistré. <br />IP: une adresse IP. <br />Remarque : Jeu de "
-"caractères est limité et le cas est significatif. <br />Exemple :<br /"
-"><b>email :</b>info@ipfire.org<b>, email :</b>copier<b>, DNS:</b>www.ipfire."
-"org<b>, IP:</b>127.0.0.1<b>, URI:</b>http://url/quelque/chose"
+"caractères est limité et le cas est significatif. <br />Exemple :<br /><b>"
+"email :</b>info@ipfire.org<b>, email :</b>copier<b>, DNS:</b>"
+"www.ipfire.org<b>, IP:</b>127.0.0.1<b>, URI:</b>http://url/quelque/chose"
 
 #: html/cgi-bin/vpnmain.cgi
 msgid "SubjectAlternativeName"
@@ -9721,24 +9408,22 @@ msgstr ""
 "gauche et l'identifiant droit dans la terminologie strongswan."
 
 #: html/cgi-bin/vpnstatus.cgi
-#, fuzzy
 msgid "Connected Roadwarriors"
-msgstr "Relais connectés"
+msgstr "clients nomade connectés"
 
 #: html/cgi-bin/vpnstatus.cgi
 #, perl-format
 msgid "Last Handshake of %s"
-msgstr ""
+msgstr "Dernière poignée de main de %s"
 
 #: html/cgi-bin/vpnstatus.cgi
-#, fuzzy
 msgid "OpenVPN Roadwarriors"
-msgstr "OpenVPN (client nomade)"
+msgstr "OpenVPN (clients nomade)"
 
 #: html/cgi-bin/vpnstatus.cgi
-#, fuzzy, perl-format
+#, perl-format
 msgid "Security Associations of %s"
-msgstr "Options de sécurité"
+msgstr "Associations de sécurité de %s"
 
 #: html/cgi-bin/vulnerabilities.cgi
 msgid "Dangerous"
@@ -9766,7 +9451,7 @@ msgstr "Foreshadow - exécution spéculative"
 
 #: html/cgi-bin/vulnerabilities.cgi
 msgid "Indirect Target Selection"
-msgstr ""
+msgstr "Sélection indirecte de cible"
 
 #: html/cgi-bin/vulnerabilities.cgi
 msgid "MMIO Stale Data"
@@ -9786,11 +9471,11 @@ msgstr "Non affecté"
 
 #: html/cgi-bin/vulnerabilities.cgi
 msgid "Not Implemented"
-msgstr ""
+msgstr "Non implémenté"
 
 #: html/cgi-bin/vulnerabilities.cgi
 msgid "Please reboot to apply your changes"
-msgstr "Veuillez redémarrer pour appliquer vos modifications."
+msgstr "Veuillez redémarrer pour appliquer vos modifications"
 
 #: html/cgi-bin/vulnerabilities.cgi
 msgid "Processor Vulnerability Mitigations"
@@ -9798,11 +9483,11 @@ msgstr "Modération de la vulnérabilité du processeur"
 
 #: html/cgi-bin/vulnerabilities.cgi
 msgid "Register File Data Sampling (RFDS)"
-msgstr ""
+msgstr "Échantillonnage des données des fichiers de registres (RFDS)"
 
 #: html/cgi-bin/vulnerabilities.cgi
 msgid "Retbleed"
-msgstr "Retbleed - exécution spéculative proc. Intel, ARM et AMD"
+msgstr "Retbleed"
 
 #: html/cgi-bin/vulnerabilities.cgi
 msgid "Simultaneous Multi-Threading (SMT) is disabled"
@@ -9834,7 +9519,7 @@ msgstr "Spectre - variante 4"
 
 #: html/cgi-bin/vulnerabilities.cgi
 msgid "Speculative Return Stack Overflow"
-msgstr "Débordement de la pile de rendement spéculative - proc. AMD"
+msgstr "Dépassement de pile lié à l'exécution spéculative"
 
 #: html/cgi-bin/vulnerabilities.cgi
 msgid "TSX Async Abort/ZombieLoad v2"
@@ -9842,7 +9527,7 @@ msgstr "TSX Async Abort / ZombieLoad v2"
 
 #: html/cgi-bin/vulnerabilities.cgi
 msgid "Transient Scheduler Attacks"
-msgstr ""
+msgstr "Attaques de planificateurs transitoires"
 
 #: html/cgi-bin/vulnerabilities.cgi
 msgid "Vulnerability"
@@ -9938,7 +9623,7 @@ msgstr "Fichier CSV :"
 
 #: html/cgi-bin/wio.cgi
 msgid "Check"
-msgstr "Vérif."
+msgstr "Vérifier"
 
 #: html/cgi-bin/wio.cgi
 msgid "Client Disabled (click to enable)"
@@ -9991,7 +9676,7 @@ msgstr "Configuration DHCP (var/ipfire/dhcp/fixleases) ?"
 
 #: html/cgi-bin/wio.cgi
 msgid "DynDNS"
-msgstr "DynDNS "
+msgstr "DynDNS"
 
 #: html/cgi-bin/wio.cgi
 msgid "DynDNS Host Disabled (click to enable)"
@@ -10011,7 +9696,7 @@ msgstr "Nom(s) DynDNS"
 
 #: html/cgi-bin/wio.cgi
 msgid "DynDNS:"
-msgstr "DynDNS  :"
+msgstr "DynDNS :"
 
 #: html/cgi-bin/wio.cgi
 msgid "Edit Client:"
@@ -10068,7 +9753,7 @@ msgstr "vert"
 
 #: html/cgi-bin/wio.cgi
 msgid "Hardware Address"
-msgstr "Adresse MAC"
+msgstr "Adresse matérielle"
 
 #: html/cgi-bin/wio.cgi
 msgid "Here you have to set some values to get the addon started."
@@ -10084,11 +9769,11 @@ msgstr "Connexion client nomade"
 
 #: html/cgi-bin/wio.cgi
 msgid "Hostname or FQDN"
-msgstr "Nom d'hôte ou FQDN "
+msgstr "Nom d'hôte ou FQDN"
 
 #: html/cgi-bin/wio.cgi
 msgid "Hostname or FQDN:"
-msgstr "Nom d'hôte ou FQDN  :"
+msgstr "Nom d'hôte ou FQDN :"
 
 #: html/cgi-bin/wio.cgi
 msgid "Hosts configuration (var/ipfire/main/hosts)?"
@@ -10141,7 +9826,7 @@ msgstr "LIEN"
 
 #: html/cgi-bin/wio.cgi
 msgid "Last Checked"
-msgstr "Dernière mise à jour"
+msgstr "Dernière vérification"
 
 #: html/cgi-bin/wio.cgi
 msgid "Message:"
@@ -10167,8 +9852,8 @@ msgid ""
 "other data records (with the double IP addresses or Hostnames) will not be "
 "considered!"
 msgstr ""
-"NOTE : Seuls les enregistrements de données marqués \"Importer cette config ?"
-"\" seront traités ! Si des enregistrements de données avec une double "
+"NOTE : Seuls les enregistrements de données marqués \"Importer cette config "
+"?\" seront traités ! Si des enregistrements de données avec une double "
 "adresse IP ou plusieurs noms d'hôte sont présents, seul le premier sera "
 "importé et les autres (avec les adresses IP ou noms d'hôte doubles) ne "
 "seront pas pris en compte !"
@@ -10219,7 +9904,7 @@ msgstr "Email en ligne activé (cliquer pour désactiver)"
 
 #: html/cgi-bin/wio.cgi
 msgid "Open Link Via:"
-msgstr "Ouvrir le lien avec  :"
+msgstr "Ouvrir le lien avec :"
 
 #: html/cgi-bin/wio.cgi
 msgid "OpenVPN - Connection(s):"
@@ -10246,7 +9931,7 @@ msgstr "rouge"
 #: html/cgi-bin/wio.cgi
 msgctxt "network"
 msgid "Red"
-msgstr "rouge"
+msgstr "Rouge"
 
 #: html/cgi-bin/wio.cgi
 msgid "Remote Subnet/RW IP"
@@ -10274,15 +9959,15 @@ msgstr "seconde(s)"
 
 #: html/cgi-bin/wio.cgi
 msgid "Send Email:"
-msgstr "Envoi mail changement d'état  :"
+msgstr "Envoi mail changement d'état :"
 
 #: html/cgi-bin/wio.cgi
 msgid "Send Ping To:"
-msgstr "Envoi ping vers  :"
+msgstr "Envoi Ping vers :"
 
 #: html/cgi-bin/wio.cgi
 msgid "Send Ping to FQDN Enabled (click to enable IP)"
-msgstr "Envoi ping vers FQDN activé (cliquer pour activer IP)"
+msgstr "Envoi Ping vers FQDN activé (cliquer pour activer IP)"
 
 #: html/cgi-bin/wio.cgi
 msgid "Send Ping to IP Enabled (click to enable FQDN)"
@@ -10290,11 +9975,11 @@ msgstr "Envoi ping vers IP activé (cliquer pour activer FQDN)"
 
 #: html/cgi-bin/wio.cgi
 msgid "Send WIO Client Status Mails As:"
-msgstr "Envoyer les messages d'état du client WIO en tant que  :"
+msgstr "Envoyer les messages d'état du client WIO en tant que :"
 
 #: html/cgi-bin/wio.cgi
 msgid "Show Graphs"
-msgstr "Afficher le graphique"
+msgstr "Afficher les graphiques"
 
 #: html/cgi-bin/wio.cgi
 msgid "Show Table"
@@ -10367,27 +10052,25 @@ msgid "Diagram for %s"
 msgstr "Graphique pour %s"
 
 #: html/cgi-bin/wireguard.cgi
-#, fuzzy
-msgid "Address"
-msgstr "Adresse IP"
-
-#: html/cgi-bin/wireguard.cgi
 msgid "Allowed Subnets"
-msgstr ""
+msgstr "Sous-réseaux autorisés"
 
 #: html/cgi-bin/wireguard.cgi
 msgid ""
 "Attention: This WireGuard configuration file will only be shown this one "
 "time as it contains private key material that is not being stored on IPFire."
 msgstr ""
+"Attention : ce fichier de configuration WireGuard ne sera affiché qu'une "
+"seule fois, car il contient des éléments de clé privée qui ne sont pas "
+"stockés sur IPFire."
 
 #: html/cgi-bin/wireguard.cgi
 msgid "Client Pool"
-msgstr ""
+msgstr "Vivier de clients"
 
 #: html/cgi-bin/wireguard.cgi
 msgid "Configuration File"
-msgstr ""
+msgstr "Fichier de configuration"
 
 #: html/cgi-bin/wireguard.cgi
 msgid "Create"
@@ -10395,47 +10078,48 @@ msgstr "Créer"
 
 #: html/cgi-bin/wireguard.cgi
 msgid "Create a New Host-to-Net Peer"
-msgstr ""
+msgstr "Créer un nouveau appairage hôte-réseau"
 
 #: html/cgi-bin/wireguard.cgi
 msgid "Create a New Net-to-Net Peer"
-msgstr ""
+msgstr "Créer un nouveau appairage réseau à réseau"
 
 #: html/cgi-bin/wireguard.cgi
 msgid "DNS"
-msgstr ""
+msgstr "DNS"
 
 #: html/cgi-bin/wireguard.cgi
 msgid "Done"
-msgstr ""
+msgstr "Terminé"
 
 #: html/cgi-bin/wireguard.cgi
 msgid "Download the Configuration File"
-msgstr ""
+msgstr "Télécharger le fichier de configuration"
 
 #: html/cgi-bin/wireguard.cgi
 msgid "Edit Host-to-Net Peer"
-msgstr ""
+msgstr "Modifier l'appairage hôte-réseau"
 
 #: html/cgi-bin/wireguard.cgi
 msgid "Edit Net-to-Net Peer"
-msgstr ""
+msgstr "Modifier l'appairage réseau-à-réseau"
 
 #: html/cgi-bin/wireguard.cgi
 msgid "Endpoint"
-msgstr ""
+msgstr "Terminaison"
 
 #: html/cgi-bin/wireguard.cgi
 msgid "Endpoint Address"
-msgstr ""
+msgstr "Adresse du point de terminaison"
 
 #: html/cgi-bin/wireguard.cgi
 msgid "Endpoint Port"
-msgstr ""
+msgstr "Port de terminaison"
 
 #: html/cgi-bin/wireguard.cgi
 msgid "Host-to-Net Client Settings"
 msgstr ""
+"Paramètres du client hôte-à-réseau (ou Paramètres du client Host-to-Net)"
 
 #: html/cgi-bin/wireguard.cgi
 msgid "Import"
@@ -10443,118 +10127,114 @@ msgstr "Importer"
 
 #: html/cgi-bin/wireguard.cgi
 msgid "Import Peer"
-msgstr ""
+msgstr "Importer un pair"
 
 #: html/cgi-bin/wireguard.cgi
 msgid "Import a Connection"
-msgstr ""
+msgstr "Importer une connexion"
 
 #: html/cgi-bin/wireguard.cgi
 msgid "Invalid Client DNS Address:"
-msgstr ""
+msgstr "Adresse DNS du client non valide :"
 
 #: html/cgi-bin/wireguard.cgi
 msgid "Invalid Client Pool"
-msgstr ""
+msgstr "Pool de clients non valide"
 
 #: html/cgi-bin/wireguard.cgi
 msgid "Invalid Endpoint"
-msgstr ""
+msgstr "Endpoint non valide"
 
 #: html/cgi-bin/wireguard.cgi
 msgid "Invalid Keepalive Interval (Must be between 0 and 65535)"
-msgstr ""
+msgstr "Intervalle Keepalive non valide (doit être compris entre 0 et 65535)"
 
 #: html/cgi-bin/wireguard.cgi
 msgid "Invalid Local Subnet:"
-msgstr ""
+msgstr "Sous-réseau local non valide :"
 
 #: html/cgi-bin/wireguard.cgi
-#, fuzzy
 msgid "Invalid Port"
-msgstr "Port proxy non valide"
+msgstr "Port non valide"
 
 #: html/cgi-bin/wireguard.cgi
 msgid "Invalid Pre-Shared Key"
-msgstr ""
+msgstr "Clé pré-partagée non valide"
 
 #: html/cgi-bin/wireguard.cgi
 msgid "Invalid Public Key"
-msgstr ""
+msgstr "Clé publique non valide"
 
 #: html/cgi-bin/wireguard.cgi
 msgid "Invalid Remote Subnet:"
-msgstr ""
-
-#: html/cgi-bin/wireguard.cgi
-#, fuzzy
-msgid "Invalid wg0 address"
-msgstr "Adresse IP invalide."
+msgstr "Sous-réseau distant non valide :"
 
 #: html/cgi-bin/wireguard.cgi
 msgid "Keepalive Interval"
-msgstr ""
+msgstr "Intervalle Keepalive"
 
 #: html/cgi-bin/wireguard.cgi
 msgid "Leave Empty to Automatically Select"
-msgstr ""
+msgstr "Laisser vide pour sélectionner automatiquement"
 
 #: html/cgi-bin/wireguard.cgi
 msgid "Local Port"
-msgstr ""
+msgstr "Port local"
 
 #: html/cgi-bin/wireguard.cgi
 msgid "Local Subnets"
-msgstr ""
+msgstr "Sous-réseau local"
 
 #: html/cgi-bin/wireguard.cgi
 msgid "No Local Subnets Given"
-msgstr ""
+msgstr "Aucun sous-réseau local n'a été fourni"
 
 #: html/cgi-bin/wireguard.cgi
 msgid "No More Free Addresses in Pool"
-msgstr ""
+msgstr "aucune d'adresses libre dans le pool"
 
 #: html/cgi-bin/wireguard.cgi
 msgid "No Remote Subnets Given"
-msgstr ""
+msgstr "Aucun sous-réseau distant n'est fourni"
 
 #: html/cgi-bin/wireguard.cgi
 msgid "Peer Configuration:"
-msgstr ""
+msgstr "Configuration de Pair :"
 
 #: html/cgi-bin/wireguard.cgi
 msgid "Peer does not exist"
-msgstr ""
+msgstr "Le pair n'existe pas"
 
 #: html/cgi-bin/wireguard.cgi
 msgid "Pre-Shared Key (optional)"
-msgstr ""
+msgstr "Clé pré-partagée (facultatif)"
 
 #: html/cgi-bin/wireguard.cgi
 msgid "Public Key"
-msgstr ""
+msgstr "Clé publique"
 
 #: html/cgi-bin/wireguard.cgi
 msgid "QR Code"
-msgstr ""
+msgstr "Code QR"
 
 #: html/cgi-bin/wireguard.cgi
 msgid "Remarks"
-msgstr ""
+msgstr "Remarques"
 
 #: html/cgi-bin/wireguard.cgi
 msgid "Remote Subnets"
-msgstr ""
+msgstr "Sous-réseau distant"
 
 #: html/cgi-bin/wireguard.cgi
 msgid "Routing"
-msgstr ""
+msgstr "Routage"
 
 #: html/cgi-bin/wireguard.cgi
 msgid ""
 "Scan the QR code to import the WireGuard configuration into a mobile client."
 msgstr ""
+"Scannez le code QR pour importer la configuration WireGuard dans un client "
+"mobile."
 
 #: html/cgi-bin/wireless.cgi
 msgid "Added From DHCP Lease List"
@@ -10767,33 +10447,32 @@ msgstr "Configuration client sans fil"
 #: html/cgi-bin/wlanap.cgi
 #, perl-format
 msgid "%d Retries, %d Failed"
-msgstr ""
+msgstr "%d Réessaie, %d a échoué"
 
 #: html/cgi-bin/wlanap.cgi
 #, perl-format
 msgid "%d Stream(s)"
-msgstr ""
+msgstr "%d Flux"
 
 #: html/cgi-bin/wlanap.cgi
 msgid "2.4 GHz"
-msgstr ""
+msgstr "2.4 GHz"
 
 #: html/cgi-bin/wlanap.cgi
 msgid "320 MHz channels are only available in the 6 GHz band"
-msgstr ""
+msgstr "Les canaux 320 MHz ne sont disponibles que dans la bande 6 GHz"
 
 #: html/cgi-bin/wlanap.cgi
 msgid "5 GHz"
-msgstr ""
+msgstr "5 GHz"
 
 #: html/cgi-bin/wlanap.cgi
 msgid "6 GHz"
-msgstr ""
+msgstr "6 GHz"
 
 #: html/cgi-bin/wlanap.cgi
-#, fuzzy
 msgid "Airtime"
-msgstr "Durée de vie :"
+msgstr "Temps d'antenne"
 
 #: html/cgi-bin/wlanap.cgi
 msgid "Automatic Channel Selection"
@@ -10801,21 +10480,19 @@ msgstr "Sélection automatique du canal"
 
 #: html/cgi-bin/wlanap.cgi
 msgid "Band"
-msgstr ""
+msgstr "Bande"
 
 #: html/cgi-bin/wlanap.cgi
-#, fuzzy
 msgid "Bandwidth"
-msgstr "Bande passante maximum"
+msgstr "Bande passante"
 
 #: html/cgi-bin/wlanap.cgi
 msgid "Channel"
 msgstr "Canal"
 
 #: html/cgi-bin/wlanap.cgi
-#, fuzzy
 msgid "Channel Width"
-msgstr "Canal"
+msgstr "Largeur du Canal"
 
 #: html/cgi-bin/wlanap.cgi
 msgid "Client Isolation"
@@ -10831,136 +10508,131 @@ msgstr "Forcé"
 
 #: html/cgi-bin/wlanap.cgi
 msgid "Enhanced Open (OWE)"
-msgstr ""
+msgstr "Ouverture améliorée (OWE)"
 
 #: html/cgi-bin/wlanap.cgi
 msgid "Features"
-msgstr ""
+msgstr "Caractéristiques"
 
 #: html/cgi-bin/wlanap.cgi
 msgid "Hide SSID"
-msgstr ""
+msgstr "Masquer le SSID"
 
 #: html/cgi-bin/wlanap.cgi
 msgid "IEEE 802.11a/g"
-msgstr ""
+msgstr "IEEE 802.11a/g"
 
 #: html/cgi-bin/wlanap.cgi
 msgid "IEEE 802.11ac"
-msgstr ""
+msgstr "IEEE 802.11ac"
 
 #: html/cgi-bin/wlanap.cgi
 msgid "IEEE 802.11ac @ 160 MHz"
-msgstr ""
+msgstr "IEEE 802.11ac @ 160 MHz"
 
 #: html/cgi-bin/wlanap.cgi
 msgid "IEEE 802.11ac @ 20 MHz"
-msgstr ""
+msgstr "IEEE 802.11ac @ 20 MHz"
 
 #: html/cgi-bin/wlanap.cgi
 msgid "IEEE 802.11ac @ 40 MHz"
-msgstr ""
+msgstr "IEEE 802.11ac @ 40 MHz"
 
 #: html/cgi-bin/wlanap.cgi
 msgid "IEEE 802.11ac @ 80 MHz"
-msgstr ""
+msgstr "IEEE 802.11ac @ 80 MHz"
 
 #: html/cgi-bin/wlanap.cgi
 msgid "IEEE 802.11ac is not available in the 2.4 GHz band"
-msgstr ""
+msgstr "La norme IEEE 802.11ac n'est pas disponible dans la bande 2,4 GHz"
 
 #: html/cgi-bin/wlanap.cgi
 msgid "IEEE 802.11an/gn"
-msgstr ""
+msgstr "IEEE 802.11an/gn"
 
 #: html/cgi-bin/wlanap.cgi
 msgid "IEEE 802.11an/gn @ 20 MHz"
-msgstr ""
+msgstr "IEEE 802.11an/gn @ 20 MHz"
 
 #: html/cgi-bin/wlanap.cgi
 msgid "IEEE 802.11an/gn @ 40 MHz"
-msgstr ""
+msgstr "IEEE 802.11an/gn @ 40 MHz"
 
 #: html/cgi-bin/wlanap.cgi
 msgid "IEEE 802.11ax"
-msgstr ""
+msgstr "IEEE 802.11ax"
 
 #: html/cgi-bin/wlanap.cgi
 msgid "IEEE 802.11ax @ 160 MHz"
-msgstr ""
+msgstr "IEEE 802.11ax @ 160 MHz"
 
 #: html/cgi-bin/wlanap.cgi
 msgid "IEEE 802.11ax @ 20 MHz"
-msgstr ""
+msgstr "IEEE 802.11ax @ 20 MHz"
 
 #: html/cgi-bin/wlanap.cgi
 msgid "IEEE 802.11ax @ 40 MHz"
-msgstr ""
+msgstr "IEEE 802.11ax @ 40 MHz"
 
 #: html/cgi-bin/wlanap.cgi
 msgid "IEEE 802.11ax @ 80 MHz"
-msgstr ""
+msgstr "IEEE 802.11ax @ 80 MHz"
 
 #: html/cgi-bin/wlanap.cgi
 msgid "IEEE 802.11be"
-msgstr ""
+msgstr "IEEE 802.11be"
 
 #: html/cgi-bin/wlanap.cgi
 msgid "IEEE 802.11be @ 160 MHz"
-msgstr ""
+msgstr "IEEE 802.11be @ 160 MHz"
 
 #: html/cgi-bin/wlanap.cgi
 msgid "IEEE 802.11be @ 20 MHz"
-msgstr ""
+msgstr "IEEE 802.11be @ 20 MHz"
 
 #: html/cgi-bin/wlanap.cgi
 msgid "IEEE 802.11be @ 320 MHz"
-msgstr ""
+msgstr "IEEE 802.11be @ 320 MHz"
 
 #: html/cgi-bin/wlanap.cgi
 msgid "IEEE 802.11be @ 40 MHz"
-msgstr ""
+msgstr "IEEE 802.11be @ 40 MHz"
 
 #: html/cgi-bin/wlanap.cgi
 msgid "IEEE 802.11be @ 80 MHz"
-msgstr ""
+msgstr "IEEE 802.11be @ 80 MHz"
 
 #: html/cgi-bin/wlanap.cgi
 msgid "IEEE802.11a/g @ 20 MHz"
-msgstr ""
+msgstr "IEEE802.11a/g @ 20 MHz"
 
 #: html/cgi-bin/wlanap.cgi
 msgid "Invalid Band"
-msgstr ""
+msgstr "Bande non valide"
 
 #: html/cgi-bin/wlanap.cgi
-#, fuzzy
 msgid "Invalid Channel"
-msgstr "Champ invalide"
+msgstr "Canal invalide"
 
 #: html/cgi-bin/wlanap.cgi
-#, fuzzy
 msgid "Invalid Encryption"
-msgstr "Chiffrement"
+msgstr "Chiffrement invalide"
 
 #: html/cgi-bin/wlanap.cgi
-#, fuzzy
 msgid "Invalid Interface"
-msgstr "Entrée non valide"
+msgstr "Interface invalide"
 
 #: html/cgi-bin/wlanap.cgi
 msgid "Invalid Mode"
-msgstr ""
+msgstr "Mode Invalide"
 
 #: html/cgi-bin/wlanap.cgi
-#, fuzzy
 msgid "Invalid SSID"
-msgstr "Entrée non valide"
+msgstr "SSID non valide"
 
 #: html/cgi-bin/wlanap.cgi
-#, fuzzy
 msgid "Invalid Tx Power"
-msgstr "Port proxy non valide"
+msgstr "Pouvoir Tx invalide"
 
 #: html/cgi-bin/wlanap.cgi
 msgid "Invalid length in WPA passphrase. Must be between 8 and 63 characters."
@@ -10973,28 +10645,24 @@ msgid "Management Frame Protection (802.11w)"
 msgstr "Protection des trames de gestion (802.11w)"
 
 #: html/cgi-bin/wlanap.cgi
-#, fuzzy
 msgid "Neighbourhood Scan"
-msgstr "Désactivation Balayage réseaux proches"
+msgstr "Balayage des Réseaux Proches"
 
 #: html/cgi-bin/wlanap.cgi
-#, fuzzy
 msgid "Not Authorized"
-msgstr "Non monté"
+msgstr "Non Authorizé"
 
 #: html/cgi-bin/wlanap.cgi
-#, fuzzy
 msgid "OWE requires Management Frame Protection to be enforced"
-msgstr "Protection du cadre de gestion"
+msgstr "OWE exige que la protection du cadre de gestion (MFP) soit appliquée"
 
 #: html/cgi-bin/wlanap.cgi
 msgid "Pre-Shared Key"
 msgstr "Clé pré-partagée"
 
 #: html/cgi-bin/wlanap.cgi
-#, fuzzy
 msgid "Protected Management Frames"
-msgstr "Gestion du cache"
+msgstr "Cadres de gestion protégés"
 
 #: html/cgi-bin/wlanap.cgi
 msgid "Select Interface"
@@ -11002,32 +10670,32 @@ msgstr "Choisir interface"
 
 #: html/cgi-bin/wlanap.cgi
 msgid "Short Guard Interval"
-msgstr ""
+msgstr "Intervalle de garde court"
 
 #: html/cgi-bin/wlanap.cgi
 msgid "Short Preamble"
-msgstr ""
+msgstr "Bref préambule"
 
 #: html/cgi-bin/wlanap.cgi
 msgid "Short Slot Time"
-msgstr ""
+msgstr "Temps de slot court"
 
 #: html/cgi-bin/wlanap.cgi
-#, fuzzy
 msgid "Signal"
-msgstr "qualité du signal"
+msgstr "signale"
 
 #: html/cgi-bin/wlanap.cgi
 msgid "The 2.4 GHz band only supports channels of up to 40 MHz"
-msgstr ""
+msgstr "La bande 2,4 GHz ne supporte que les canaux jusqu'à 40 MHz"
 
 #: html/cgi-bin/wlanap.cgi
 msgid "The 6 GHz band requires IEEE 802.11ax or newer"
 msgstr ""
+"La bande 6 GHz nécessite la norme IEEE 802.11ax ou une version plus récente"
 
 #: html/cgi-bin/wlanap.cgi
 msgid "The 6 GHz band requires WPA3 or OWE"
-msgstr ""
+msgstr "La bande 6 GHz nécessite WPA3 ou OWE"
 
 #: html/cgi-bin/wlanap.cgi src/squid-accounting/accounting.cgi
 msgid "Traffic"
@@ -11035,169 +10703,40 @@ msgstr "Trafic"
 
 #: html/cgi-bin/wlanap.cgi
 msgid "Tx Power"
-msgstr ""
+msgstr "Puissance Tx"
 
 #: html/cgi-bin/wlanap.cgi
-#, fuzzy
 msgid "WPA2+3 requires Management Frame Protection to be enabled"
 msgstr "Protection du cadre de gestion"
 
 #: html/cgi-bin/wlanap.cgi
-#, fuzzy
 msgid "WPA3 requires Management Frame Protection to be enforced"
-msgstr "Protection du cadre de gestion"
+msgstr "WPA exige que la protection du cadre de gestion (MFP) soit appliquée"
 
 #: html/cgi-bin/wlanap.cgi
-#, fuzzy
 msgid "Warning: Disabling the scan may violate regulatory rules"
-msgstr ""
-"Attention ! La désactivation peut enfreindre les règles réglementaires !"
+msgstr "Attention : Désactiver l'analyse peut violer les règles réglementaires"
 
 #: html/cgi-bin/wlanap.cgi
 msgid "WiFi Clients"
-msgstr ""
+msgstr "Clients Wi-Fi"
 
 #: html/cgi-bin/wlanap.cgi
 msgid "WiFi Status"
-msgstr "Statut WLan"
+msgstr "État du WiFi"
 
 #: html/cgi-bin/wlanap.cgi
 msgid "Wireless Access Point Configuration"
 msgstr "Configuration du point d'accès"
 
 #: html/cgi-bin/wlanap.cgi
-#, fuzzy, perl-format
+#, perl-format
 msgid "Wireless Client %s"
-msgstr "Client réseau sans fil"
+msgstr "Client réseau sans fil %s"
 
 #: html/cgi-bin/wlanap.cgi
 msgid "Wireless Mode"
-msgstr ""
-
-#: html/cgi-bin/xdpdns.cgi
-#, fuzzy
-msgid "Add Domain"
-msgstr "Domaine"
-
-#: html/cgi-bin/xdpdns.cgi
-#, fuzzy
-msgid "Allowlist"
-msgstr "Autorisé"
-
-#: html/cgi-bin/xdpdns.cgi html/cgi-bin/xdpsni.cgi
-msgid "CCD error: XDP DNS list entry already exists"
-msgstr ""
-
-#: html/cgi-bin/xdpdns.cgi
-#, fuzzy
-msgid "Denylist"
-msgstr "Interdit"
-
-#: html/cgi-bin/xdpdns.cgi
-#, fuzzy
-msgid "Domain Blocklist Entries"
-msgstr "Mise à jour automatique de la liste noire"
-
-#: html/cgi-bin/xdpdns.cgi
-#, fuzzy
-msgid "Edit Domain"
-msgstr "Joindre domaine"
-
-#: html/cgi-bin/xdpdns.cgi
-msgid "Enable XDP DNS Deny"
-msgstr ""
-
-#: html/cgi-bin/xdpdns.cgi html/cgi-bin/xdpsni.cgi
-#, fuzzy
-msgid "Enable or disable"
-msgstr "Activer ou désactiver"
-
-#: html/cgi-bin/xdpdns.cgi
-#, fuzzy
-msgid "List Selection"
-msgstr "Liste des options"
-
-#: html/cgi-bin/xdpdns.cgi
-#, fuzzy
-msgid "Reload"
-msgstr "Envoi :"
-
-#: html/cgi-bin/xdpdns.cgi
-#, fuzzy
-msgid "Select List"
-msgstr "Sélectionner"
-
-#: html/cgi-bin/xdpdns.cgi
-#, fuzzy
-msgid "Success messages"
-msgstr "Sauvegarde réussie !"
-
-#: html/cgi-bin/xdpdns.cgi
-#, fuzzy
-msgid "XDP DNS Blocklist"
-msgstr "Nom liste de blocage"
-
-#: html/cgi-bin/xdpdns.cgi
-msgid "XDP DNS domain lists reloaded successfully"
-msgstr ""
-
-#: html/cgi-bin/xdpdns.cgi
-#, fuzzy
-msgid "XDPDNS domain added"
-msgstr "Nom de domaine"
-
-#: html/cgi-bin/xdpdns.cgi
-msgid "XDPDNS domain changed"
-msgstr ""
-
-#: html/cgi-bin/xdpdns.cgi
-msgid "XDPDNS started"
-msgstr ""
-
-#: html/cgi-bin/xdpdns.cgi
-msgid "XDPDNS stopped"
-msgstr ""
-
-#: html/cgi-bin/xdpsni.cgi
-#, fuzzy
-msgid "XDP SNI Blocklist"
-msgstr "Nom liste de blocage"
-
-#: html/cgi-bin/xdpsni.cgi
-msgid "XDPSNI domain add"
-msgstr ""
-
-#: html/cgi-bin/xdpsni.cgi
-#, fuzzy
-msgid "XDPSNI domain added"
-msgstr "Nom de domaine"
-
-#: html/cgi-bin/xdpsni.cgi
-msgid "XDPSNI domain changed"
-msgstr ""
-
-#: html/cgi-bin/xdpsni.cgi
-msgid "XDPSNI domain edit"
-msgstr ""
-
-#: html/cgi-bin/xdpsni.cgi
-msgid "XDPSNI domain entries"
-msgstr ""
-
-#: html/cgi-bin/xdpsni.cgi
-#, fuzzy
-msgid "XDPSNI domain name"
-msgstr "Nom de domaine"
-
-#: html/cgi-bin/xdpsni.cgi
-#, fuzzy
-msgid "XDPSNI enable"
-msgstr "Activer STP"
-
-#: html/cgi-bin/xdpsni.cgi
-#, fuzzy
-msgid "XDPSNI status"
-msgstr "Statut"
+msgstr "Mode sans fil"
 
 #: html/cgi-bin/zoneconf.cgi
 msgid "A NIC cannot be accessed natively by more than one zone."
@@ -11412,7 +10951,7 @@ msgstr "Effacer la base de données (toutes les données)"
 
 #: src/squid-accounting/accounting.cgi
 msgid "Erase Database (only traffic data)"
-msgstr "Effacer la base de données (données de trafic uniquement)"
+msgstr "Effacer la base de données (seulement les données de trafic)"
 
 #: src/squid-accounting/accounting.cgi
 msgid "Execute"
@@ -11453,11 +10992,11 @@ msgstr "No-HRB"
 
 #: src/squid-accounting/accounting.cgi
 msgid "Has only to be filled when type \"provider\":"
-msgstr "Ne doit être rempli que lorsque le type est \"fournisseur\"  :"
+msgstr "Ne doit être rempli que lorsque le type est \"fournisseur\" :"
 
 #: src/squid-accounting/accounting.cgi
 msgid "Hint:"
-msgstr "Remarque :"
+msgstr "Indice :"
 
 #: src/squid-accounting/accounting.cgi
 msgid "Host Details"
@@ -11506,7 +11045,7 @@ msgstr "Hôtes"
 
 #: src/squid-accounting/accounting.cgi
 msgid "Menu"
-msgstr ""
+msgstr "Menu"
 
 #: src/squid-accounting/accounting.cgi
 msgid "Monthly Data Volume"
@@ -11550,7 +11089,7 @@ msgstr "Veuillez d'abord activer le proxy"
 
 #: src/squid-accounting/accounting.cgi
 msgid "Please activate the proxy log first"
-msgstr ""
+msgstr "Veuillez activer d'abord le journal de proxy"
 
 #: src/squid-accounting/accounting.cgi
 msgid "Postcode"
@@ -11607,7 +11146,7 @@ msgstr "Tâche"
 
 #: src/squid-accounting/accounting.cgi
 msgid "Tax Rate"
-msgstr "Taux de TVA (%)"
+msgstr "Taux d’imposition"
 
 #: src/squid-accounting/accounting.cgi src/squid-accounting/acct-lib.pl
 msgid "Telephone"
@@ -11651,8 +11190,7 @@ msgstr "Vous devez d'abord définir un fournisseur et une adresse client"
 
 #: src/squid-accounting/accounting.cgi
 msgid "You have to fill in all fields for fixed bill positions"
-msgstr ""
-"Vous devez remplir tous les champs pour les postes de facturation fixes"
+msgstr "Vous devez remplir tous les champs pour les postes de facturation fixes"
 
 #: src/squid-accounting/acct-lib.pl
 msgid "(always state bill number)"
@@ -11702,8 +11240,14 @@ msgstr "Total"
 msgid "VAT"
 msgstr "TVA"
 
+#~ msgid "Available"
+#~ msgstr "disponible"
+
 #~ msgid "Buffered Memory"
 #~ msgstr "Mémoire tampon"
+
+#~ msgid "Buffers"
+#~ msgstr "tampons"
 
 #~ msgid "Bytes Read"
 #~ msgstr "Octets lus"
@@ -11719,6 +11263,9 @@ msgstr "TVA"
 
 #~ msgid "CPU Waiting for IO"
 #~ msgstr "Le CPU attend des IO"
+
+#~ msgid "Cached"
+#~ msgstr "en cache"
 
 #~ msgid "Cached Memory"
 #~ msgstr "Mémoire tampon"
@@ -11784,6 +11331,9 @@ msgstr "TVA"
 #~ msgid "Media Information"
 #~ msgstr "Informations du stockage"
 
+#~ msgid "Memory Information"
+#~ msgstr "Informations mémoire"
+
 #~ msgid "Minimum"
 #~ msgstr "Minimum"
 
@@ -11823,17 +11373,26 @@ msgstr "TVA"
 #~ msgid "Outgoing Traffic"
 #~ msgstr "Trafic sortant"
 
+#~ msgid "RAM"
+#~ msgstr "RAM"
+
 #~ msgid "Read"
 #~ msgstr "Lus"
 
 #~ msgid "S.M.A.R.T. Information"
 #~ msgstr "Informations S.M.A.R.T."
 
+#~ msgid "Shared"
+#~ msgstr "partagé"
+
 #~ msgid "Spoofed/Martians"
 #~ msgstr "Usurpé / Martiens"
 
 #~ msgid "Steal CPU Usage"
 #~ msgstr "Utilisation Steal CPU"
+
+#~ msgid "Swap"
+#~ msgstr "Swap"
 
 #~ msgid "System CPU Usage"
 #~ msgstr "Utilisation système CPU"
@@ -11855,3 +11414,377 @@ msgstr "TVA"
 
 #~ msgid "Written"
 #~ msgstr "Écrits"
+
+#: config/cfgroot/header.pl
+#, fuzzy
+msgid "Support the LoongFire project with your donation"
+msgstr "Soutenez le projet IPFire avec votre don"
+
+#: config/menu/60-ipfire.menu
+msgid "XDPDNS"
+msgstr ""
+
+#: config/menu/60-ipfire.menu
+msgid "XDPSNI"
+msgstr ""
+
+#: config/menu/70-log.menu
+msgid "wg log"
+msgstr ""
+
+#: config/menu/70-log.menu
+msgid "xdpdns log"
+msgstr ""
+
+#: config/menu/70-log.menu
+msgid "xdpsni log"
+msgstr ""
+
+#: html/cgi-bin/dnsbl.cgi
+#, fuzzy
+msgid "Enable XDP Acceleration"
+msgstr "Accélérateur (cache)"
+
+#: html/cgi-bin/dnsbl.cgi
+#, fuzzy
+msgid "Information"
+msgstr "Information IP"
+
+#: html/cgi-bin/dnsbl.cgi
+msgid "RPZ filtering is disabled in knot-resolver (XDP active)"
+msgstr ""
+
+#: html/cgi-bin/dnsbl.cgi
+msgid "XDP is active (RPZs disabled in knot-resolver)"
+msgstr ""
+
+#: html/cgi-bin/dnsbl.cgi
+msgid "XDP is inactive (RPZs enabled in knot-resolver)"
+msgstr ""
+
+#: html/cgi-bin/dnsbl.cgi
+#, fuzzy
+msgid "dnsbl xdp disabled"
+msgstr "Activer ou désactiver"
+
+#: html/cgi-bin/dnsbl.cgi
+msgid "dnsbl xdp enabled"
+msgstr ""
+
+#: html/cgi-bin/firewall.cgi
+msgid "Use SYNPROXY"
+msgstr ""
+
+#: html/cgi-bin/ipblocklist.cgi
+msgid "XDP acceleration"
+msgstr ""
+
+#: html/cgi-bin/ipblocklist.cgi
+msgid "ipblocklist iptables active"
+msgstr ""
+
+#: html/cgi-bin/ipblocklist.cgi
+msgid "ipblocklist iptables blocking"
+msgstr ""
+
+#: html/cgi-bin/ipblocklist.cgi
+#, fuzzy
+msgid "ipblocklist log option"
+msgstr "Paramètres listes de blocage"
+
+#: html/cgi-bin/ipblocklist.cgi
+#, fuzzy
+msgid "ipblocklist xdp active"
+msgstr "Mise à jour de la liste noire"
+
+#: html/cgi-bin/ipblocklist.cgi
+msgid "ipblocklist xdp blocking"
+msgstr ""
+
+#: html/cgi-bin/ipblocklist.cgi
+msgid "ipblocklist xdp notice"
+msgstr ""
+
+#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
+#: html/cgi-bin/logs.cgi/xdpsnilog.dat
+#, fuzzy
+msgid "Day after"
+msgstr "Jour d'après"
+
+#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
+#: html/cgi-bin/logs.cgi/xdpsnilog.dat
+#, fuzzy
+msgid "Day before"
+msgstr "Jour d'avant"
+
+#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
+#: html/cgi-bin/logs.cgi/xdpsnilog.dat html/cgi-bin/tcp-ddos.cgi
+#: html/cgi-bin/xdpdns.cgi html/cgi-bin/xdpsni.cgi
+#, fuzzy
+msgid "Error messages"
+msgstr "Remarque :"
+
+#: html/cgi-bin/logs.cgi/wireguardlog.dat
+msgid "WG hits"
+msgstr ""
+
+#: html/cgi-bin/logs.cgi/wireguardlog.dat
+msgid "WG peer"
+msgstr ""
+
+#: html/cgi-bin/logs.cgi/wireguardlog.dat
+#, fuzzy
+msgid "WireGuard Log"
+msgstr "Rapport du pare-feu"
+
+#: html/cgi-bin/logs.cgi/xdpdnslog.dat
+msgid "DNS Query Log from XDP"
+msgstr ""
+
+#: html/cgi-bin/logs.cgi/xdpdnslog.dat
+msgid "Date not in logs"
+msgstr ""
+
+#: html/cgi-bin/logs.cgi/xdpdnslog.dat html/cgi-bin/logs.cgi/xdpsnilog.dat
+#, fuzzy
+msgid "Domain name"
+msgstr "Nom de domaine"
+
+#: html/cgi-bin/logs.cgi/xdpdnslog.dat
+#, fuzzy
+msgid "Total number of DNS query log from XDP"
+msgstr "Nombre total d'url atteintes pour %s: %s"
+
+#: html/cgi-bin/logs.cgi/xdpdnslog.dat
+msgid "could not be opened"
+msgstr ""
+
+#: html/cgi-bin/logs.cgi/xdpsnilog.dat
+msgid "XDPSNI hits"
+msgstr ""
+
+#: html/cgi-bin/logs.cgi/xdpsnilog.dat
+msgid "XDPSNI log"
+msgstr ""
+
+#: html/cgi-bin/memory.cgi
+msgid "Available"
+msgstr "disponible"
+
+#: html/cgi-bin/memory.cgi
+msgid "Buffers"
+msgstr "tampons"
+
+#: html/cgi-bin/memory.cgi
+msgid "Cached"
+msgstr "en cache"
+
+#: html/cgi-bin/memory.cgi
+msgid "Memory Information"
+msgstr "Informations mémoire"
+
+#: html/cgi-bin/memory.cgi
+msgid "RAM"
+msgstr "RAM"
+
+#: html/cgi-bin/memory.cgi
+msgid "Shared"
+msgstr "partagé"
+
+#: html/cgi-bin/memory.cgi
+msgid "Swap"
+msgstr "Swap"
+
+#: html/cgi-bin/optionsfw.cgi
+#, fuzzy
+msgid "Firewall Bridge IP"
+msgstr "Graphes rapport de pare-feu (IP)"
+
+#: html/cgi-bin/optionsfw.cgi
+#, fuzzy
+msgid "Firewall Bridge Mask"
+msgstr "Rapports de pare-feu"
+
+#: html/cgi-bin/optionsfw.cgi
+#, fuzzy
+msgid "Firewall Bridge Mode"
+msgstr "Groupes de pare-feu"
+
+#: html/cgi-bin/optionsfw.cgi
+#, fuzzy
+msgid "Firewall Bridge Mode Disabled"
+msgstr "Fireinfo est desactive"
+
+#: html/cgi-bin/optionsfw.cgi
+msgid "Firewall Bridge Mode Enabled"
+msgstr ""
+
+#: html/cgi-bin/optionsfw.cgi
+msgid "Firewall Bridge Netfilter"
+msgstr ""
+
+#: html/cgi-bin/optionsfw.cgi
+msgid "Firewall Bridge Netfilter Disabled"
+msgstr ""
+
+#: html/cgi-bin/optionsfw.cgi
+msgid "Firewall Bridge Netfilter Enabled"
+msgstr ""
+
+#: html/cgi-bin/optionsfw.cgi
+#, fuzzy
+msgid "Firewall Mode"
+msgstr "Rapport du pare-feu"
+
+#: html/cgi-bin/tcp-ddos.cgi
+msgid "Enable XDP TCP DDoS Protection"
+msgstr ""
+
+#: html/cgi-bin/tcp-ddos.cgi
+#, fuzzy
+msgid "TCP Port"
+msgstr "Port"
+
+#: html/cgi-bin/tcp-ddos.cgi
+msgid "XDP TCP DDoS"
+msgstr ""
+
+#: html/cgi-bin/tcp-ddos.cgi
+#, fuzzy
+msgid "XDP TCP DDoS Configuration"
+msgstr "Configuration DHCP"
+
+#: html/cgi-bin/wireguard.cgi
+#, fuzzy
+msgid "Address"
+msgstr "Adresse IP"
+
+#: html/cgi-bin/wireguard.cgi
+#, fuzzy
+msgid "Invalid wg0 address"
+msgstr "Adresse IP invalide."
+
+#: html/cgi-bin/xdpdns.cgi
+#, fuzzy
+msgid "Add Domain"
+msgstr "Domaine"
+
+#: html/cgi-bin/xdpdns.cgi
+#, fuzzy
+msgid "Allowlist"
+msgstr "Autorisé"
+
+#: html/cgi-bin/xdpdns.cgi html/cgi-bin/xdpsni.cgi
+msgid "CCD error: XDP DNS list entry already exists"
+msgstr ""
+
+#: html/cgi-bin/xdpdns.cgi
+#, fuzzy
+msgid "Denylist"
+msgstr "Interdit"
+
+#: html/cgi-bin/xdpdns.cgi
+#, fuzzy
+msgid "Domain Blocklist Entries"
+msgstr "Mise à jour automatique de la liste noire"
+
+#: html/cgi-bin/xdpdns.cgi
+#, fuzzy
+msgid "Edit Domain"
+msgstr "Joindre domaine"
+
+#: html/cgi-bin/xdpdns.cgi
+msgid "Enable XDP DNS Deny"
+msgstr ""
+
+#: html/cgi-bin/xdpdns.cgi html/cgi-bin/xdpsni.cgi
+#, fuzzy
+msgid "Enable or disable"
+msgstr "Activer ou désactiver"
+
+#: html/cgi-bin/xdpdns.cgi
+#, fuzzy
+msgid "List Selection"
+msgstr "Liste des options"
+
+#: html/cgi-bin/xdpdns.cgi
+#, fuzzy
+msgid "Reload"
+msgstr "Envoi :"
+
+#: html/cgi-bin/xdpdns.cgi
+#, fuzzy
+msgid "Select List"
+msgstr "Sélectionner"
+
+#: html/cgi-bin/xdpdns.cgi
+#, fuzzy
+msgid "Success messages"
+msgstr "Sauvegarde réussie !"
+
+#: html/cgi-bin/xdpdns.cgi
+#, fuzzy
+msgid "XDP DNS Blocklist"
+msgstr "Nom liste de blocage"
+
+#: html/cgi-bin/xdpdns.cgi
+msgid "XDP DNS domain lists reloaded successfully"
+msgstr ""
+
+#: html/cgi-bin/xdpdns.cgi
+#, fuzzy
+msgid "XDPDNS domain added"
+msgstr "Nom de domaine"
+
+#: html/cgi-bin/xdpdns.cgi
+msgid "XDPDNS domain changed"
+msgstr ""
+
+#: html/cgi-bin/xdpdns.cgi
+msgid "XDPDNS started"
+msgstr ""
+
+#: html/cgi-bin/xdpdns.cgi
+msgid "XDPDNS stopped"
+msgstr ""
+
+#: html/cgi-bin/xdpsni.cgi
+#, fuzzy
+msgid "XDP SNI Blocklist"
+msgstr "Nom liste de blocage"
+
+#: html/cgi-bin/xdpsni.cgi
+msgid "XDPSNI domain add"
+msgstr ""
+
+#: html/cgi-bin/xdpsni.cgi
+#, fuzzy
+msgid "XDPSNI domain added"
+msgstr "Nom de domaine"
+
+#: html/cgi-bin/xdpsni.cgi
+msgid "XDPSNI domain changed"
+msgstr ""
+
+#: html/cgi-bin/xdpsni.cgi
+msgid "XDPSNI domain edit"
+msgstr ""
+
+#: html/cgi-bin/xdpsni.cgi
+msgid "XDPSNI domain entries"
+msgstr ""
+
+#: html/cgi-bin/xdpsni.cgi
+#, fuzzy
+msgid "XDPSNI domain name"
+msgstr "Nom de domaine"
+
+#: html/cgi-bin/xdpsni.cgi
+#, fuzzy
+msgid "XDPSNI enable"
+msgstr "Activer STP"
+
+#: html/cgi-bin/xdpsni.cgi
+#, fuzzy
+msgid "XDPSNI status"
+msgstr "Statut"

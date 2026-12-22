@@ -29,18 +29,16 @@ require '/var/ipfire/general-functions.pl';
 require "${General::swroot}/lang.pl";
 require "${General::swroot}/header.pl";
 
-#workaround to suppress a warning when a variable is used only once
-my @dummy = ( ${Header::colouryellow} );
-undef (@dummy);
+use UI::Form;
+use UI::Table;
+use UI::Validate;
 
 # Files used
 my $setting = "${General::swroot}/main/settings";
 our $datafile = "${General::swroot}/main/routing";		#(our: used in subroutine)
 
-my %color = ();
 my %mainsettings = ();
 &General::readhash("${General::swroot}/main/settings", \%mainsettings);
-&General::readhash("/srv/web/ipfire/html/themes/ipfire/include/colors.txt", \%color);
 
 our %settings = ();
 
@@ -54,7 +52,7 @@ $settings{'ACTION'} = '';		# add/edit/remove
 $settings{'KEY1'} = '';			# point record for ACTION
 
 #Define each field that can be used to sort columns
-my $sortstring='^IP|^GATEWAY|^REMARK';
+my $sortstring='^(IP|GATEWAY|REMARK)\z';
 $settings{'SORT_GATEWAYLIST'} = 'GATEWAY';
 my $errormessage = '';
 my $warnmessage = '';
@@ -63,6 +61,9 @@ my $warnmessage = '';
 
 #Get GUI values
 &Header::getcgihash(\%settings);
+
+# The column to sort by (never stored with the settings)
+my $sort_column = delete $settings{'SORT_COLUMN'} // "";
 
 ###############
 # DEBUG DEBUG
@@ -78,14 +79,19 @@ my $warnmessage = '';
 ###############
 
 # Load multiline data
-our @current = ();
-if (open(FILE, "$datafile")) {
-    @current = <FILE>;
-    close (FILE);
-}
+our @current = &General::read_file($datafile, { keep_newlines => 1 });
 
 ## Settings1 Box not used...
 &General::readhash("${General::swroot}/main/settings", \%settings);
+
+# KEY1 is the index of an existing line in @current
+if ((($settings{'ACTION'} eq _('Enable or Disable')) || ($settings{'ACTION'} eq _('Edit'))
+	|| ($settings{'ACTION'} eq _('Remove')) || (($settings{'ACTION'} eq _('Add')) && ($settings{'KEY1'} ne '')))
+	&& (!&General::is_number($settings{'KEY1'}) || ($settings{'KEY1'} >= scalar(@current)))) {
+    $errormessage = _('Invalid Input');
+    $settings{'ACTION'} = '';
+    $settings{'KEY1'} = '';
+}
 
 
 ## Now manipulate the multi-line list with Settings2
@@ -109,18 +115,25 @@ if ($settings{'ACTION'} eq _('Enable or Disable')) {
     &General::log(_('Routing Config Changed'));
 
     #Save current
-    open(FILE, ">$datafile") or die 'routing datafile error';
-    print FILE @current;
-    close(FILE);
+    &General::write_file($datafile, @current) or die 'routing datafile error';
 
     # Rebuild configuration file
     &BuildConfiguration;
 }
 
+my @rules = (
+	"GATEWAY" => { type => "ip_address", required => 1,
+		message => _('Invalid IP Address'). " - "._('Gateway IP') },
+	"EN"      => { type => "one_of", choices => [ "on" ], message => _('Invalid Input') },
+	# Commas and line breaks would break the routing file
+	"REMARK"  => { type => "pattern", pattern => '[^,\r\n]*', message => _('Invalid characters in remark.') },
+);
+
 if ($settings{'ACTION'} eq _('Add')) {
 	# Validate inputs
 	if (!&Network::check_subnet($settings{'IP'})){
 		$errormessage = _('Invalid IP Address')." / "._('Invalid Netmask');
+		&UI::Validate::mark("IP");
 	}else{
 		#set networkip if not already correctly defined
 		my($ip,$cidr) = split(/\//,$settings{'IP'});
@@ -131,19 +144,18 @@ if ($settings{'ACTION'} eq _('Add')) {
 
 	if ($settings{'IP'} =~ /^0\.0\.0\.0/){
 	$errormessage = _('Invalid IP Address')." - 0.0.0.0";
+	&UI::Validate::mark("IP");
 	}
 
-	if( !&Network::check_ip_address($settings{'GATEWAY'}) ) {
-	$errormessage = _('Invalid IP Address'). " - "._('Gateway IP');
+	my @errors = &UI::Validate::check(\%settings, \@rules);
+	$errormessage = $errors[-1] if (@errors);
+
+	#set networkip if not already correctly defined (but keep what has been entered if it is invalid)
+	if (&Network::check_subnet($settings{'IP'})) {
+		my($ip,$cidr) = split(/\//,$settings{'IP'});
+		my $netip=&Network::get_netaddress("$ip/$cidr");
+		$settings{'IP'} = "$netip/$cidr";
 	}
-
-	# Escape input in REMARK field
-	$settings{'REMARK'} = &Header::escape($settings{'REMARK'});
-
-	#set networkip if not already correctly defined
-	my($ip,$cidr) = split(/\//,$settings{'IP'});
-	my $netip=&Network::get_netaddress("$ip/$cidr");
-	$settings{'IP'} = "$netip/$cidr";
 
 	#Check for already existing routing entry
 	foreach my $line (@current) {
@@ -154,11 +166,16 @@ if ($settings{'ACTION'} eq _('Add')) {
 		#Same ip already used?
 		if($temp[1] eq $settings{'IP'} && $settings{'KEY1'} eq ''){
 			$errormessage = _('This route is already in use.');
+			&UI::Validate::mark("IP");
 			last;
 		}
-		#Is the network part of an internal network?
-		$errormessage .= &General::check_net_internal_exact($settings{'IP'});
-		last;
+	}
+
+	#Is the network part of an internal network?
+	my $internal = &General::check_net_internal_exact($settings{'IP'});
+	if ($internal) {
+		$errormessage .= $internal;
+		&UI::Validate::mark("IP");
 	}
 
     unless ($errormessage) {
@@ -171,8 +188,8 @@ if ($settings{'ACTION'} eq _('Add')) {
 	    &General::log(_('Routing Config Changed'));
 	}
 
-        # Write changes to config file.
-        &SortDataFile;				# sort newly added/modified entry
+        # Sort the entries and write them to the config file
+        @current = &General::sort_csv_file($datafile, \@current, [ "EN", "IP", "GATEWAY", "REMARK" ], $settings{'SORT_GATEWAYLIST'}, { "ip_column" => "IP" });
         &BuildConfiguration;			# then re-build routing
 
 	#map ($settings{$_}='' ,@nosaved);	# Clear fields
@@ -193,9 +210,7 @@ if ($settings{'ACTION'} eq _('Edit')) {
 
 if ($settings{'ACTION'} eq _('Remove')) {
     splice (@current,$settings{'KEY1'},1);		# Delete line
-    open(FILE, ">$datafile") or die 'route datafile error';
-    print FILE @current;
-    close(FILE);
+    &General::write_file($datafile, @current) or die 'route datafile error';
     $settings{'KEY1'} = '';				# End remove mode
     &General::log(_('Routing Config Changed'));
 
@@ -204,8 +219,8 @@ if ($settings{'ACTION'} eq _('Remove')) {
 
 ##  Check if sorting is asked
 # If same column clicked, reverse the sort.
-if ($ENV{'QUERY_STRING'} =~ /$sortstring/ ) {
-    my $newsort=$ENV{'QUERY_STRING'};
+if ($sort_column =~ /$sortstring/ ) {
+    my $newsort=$sort_column;
     my $actual=$settings{'SORT_GATEWAYLIST'};
     #Reverse actual sort ?
     if ($actual =~ $newsort) {
@@ -217,8 +232,10 @@ if ($ENV{'QUERY_STRING'} =~ /$sortstring/ ) {
     }
     $settings{'SORT_GATEWAYLIST'}=$newsort;
     map (delete ($settings{$_}) ,(@nosaved,'ACTION','KEY1'));# Must never be saved
-    &General::writehash($setting, \%settings);
-    &SortDataFile;
+    # Only save the sort order, but not any other values from the form
+    $mainsettings{'SORT_GATEWAYLIST'}=$newsort;
+    &General::writehash($setting, \%mainsettings);
+    @current = &General::sort_csv_file($datafile, \@current, [ "EN", "IP", "GATEWAY", "REMARK" ], $settings{'SORT_GATEWAYLIST'}, { "ip_column" => "IP" });
     $settings{'ACTION'} = 'SORT';			# Create an 'ACTION'
     map ($settings{$_} = '' ,@nosaved,'KEY1');		# and reinit vars to empty
 }
@@ -231,18 +248,42 @@ if ($settings{'ACTION'} eq '' ) { # First launch from GUI
 }
 
 &Header::openpage(_('Routing Table Entries'), 1, '');
-&Header::openbigbox('100%', 'left', '', $errormessage);
-my %checked=();     # Checkbox manipulations
 
-if ($errormessage) {
-    &Header::openbox('100%', 'left', _('Error Messages'));
-    print "<font class='base'>$errormessage&nbsp;</font>";
-    &Header::closebox();
+&Header::errorbox($errormessage);
+
+my $table = UI::Table->new(
+	columns => [
+		{ title => _('Host IP Address') . " / " . _('Network'), sort => "IP", align => "center" },
+		{ title => _('Gateway'), sort => "GATEWAY", align => "center" },
+		{ title => _('Remark'),  sort => "REMARK", align => "center" },
+	],
+	sorted_by => $settings{'SORT_GATEWAYLIST'},
+);
+
+my $key = 0;
+foreach my $line (@current) {
+	chomp($line);
+	my @temp = split(/\,/, $line);
+
+	$table->add_row([ $temp[1], $temp[2], $temp[3] ],
+		actions => [
+			{ action => _('Enable or Disable'), image => ($temp[0] ne '' ? "on" : "off"), hidden => { KEY1 => $key } },
+			{ action => _('Edit'),   image => "edit",   hidden => { KEY1 => $key } },
+			{ action => _('Remove'), image => "remove", hidden => { KEY1 => $key } },
+		],
+		highlight => ($settings{'KEY1'} eq $key),
+	);
+
+	$key++;
 }
 
-#
+if ($table->rows()) {
+	&Header::openbox('100%', 'left', _('Routing Table'));
 
-$checked{'EN'}{'on'} = ($settings{'EN'} eq '' ) ? '' : "checked='checked'";
+	print $table->render();
+
+	&Header::closebox();
+}
 
 my $buttontext = _('Add');
 if ($settings{'KEY1'} ne '') {
@@ -253,222 +294,48 @@ if ($settings{'KEY1'} ne '') {
 }
 
 #Edited line number (KEY1) passed until cleared by 'save' or 'remove' or 'new sort order'
-print <<END
-<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-<input type='hidden' name='KEY1' value='$settings{'KEY1'}' />
-<table width='100%'>
-<tr>
-    <td class='base'>@{[ _('Host IP Address') ]} / @{[ _('Network:') ]}&nbsp;</td>
-    <td><input type='text' name='IP' value='$settings{'IP'}' size='25'/></td>
-</tr><tr>
-    <td class='base'>@{[ _('Gateway:') ]}&nbsp;</td>
-    <td><input type='text' name='GATEWAY' value='$settings{'GATEWAY'}' size='25'/></td>
-    <td class='base'>@{[ _('Enabled:') ]}</td>
-    <td><input type='checkbox' name='EN' $checked{'EN'}{'on'} /></td>
-</tr>
-</tr>
-    <td class='base'>@{[ _('Remark:') ]}&nbsp;</td>
-    <td><input type='text' name='REMARK' value='$settings{'REMARK'}' size='25'/></td>
-</tr>
-</table>
-<br>
-<table width='100%'>
-<tr>
-    <td width='50%' align='right'><input type='hidden' name='ACTION' value='@{[ _('Add') ]}' /><input type='submit' name='SUBMIT' value='$buttontext' /></td>
-</tr>
-</table>
-</form>
-END
-;
-&Header::closebox();
+my $form = UI::Form->new(
+	values => \%settings,
+	hidden => { KEY1 => $settings{'KEY1'}, ACTION => _('Add') },
+	rules => \@rules,
+);
 
-&Header::openbox('100%', 'left', _('Routing Table'));
-print <<END
+$form->checkbox("EN", _('Enabled:'), checked => ($settings{'EN'} ne ''));
+$form->text("IP", _('Host IP Address') . " / " . _('Network:'), size => 25, required => 1,
+	placeholder => "192.168.10.0/24",
+	help => _('The destination: a single IP address or a network with its netmask or prefix length.'));
+$form->text("GATEWAY", _('Gateway:'), size => 25,
+	placeholder => "192.168.1.254",
+	help => _('The IP address of the router that traffic for this destination is sent to. It must be reachable directly from this system.'));
+$form->text("REMARK", _('Remark:'), size => 25,
+	help => _('A note for yourself. Commas are not allowed.'));
 
-<table width='100%' class='tbl'>
-<tr>
-    <th width='30%' align='center'><a href='$ENV{'SCRIPT_NAME'}?IP'><b>@{[ _('Host IP Address') ]} / @{[ _('Network') ]}</b></a></th>
-    <th width='30%' align='center'><a href='$ENV{'SCRIPT_NAME'}?GATEWAY'><b>@{[ _('Gateway') ]}</b></a></th>
-    <th width='30%' align='center'><a href='$ENV{'SCRIPT_NAME'}?REMARK'><b>@{[ _('Remark') ]}</b></a></th>
-    <th width='10%' colspan='3' class='boldbase' align='center'><b>@{[ _('Action') ]}</b></th>
-</tr>
-END
-;
+$form->submit($buttontext, name => "SUBMIT");
 
-#
-# Print each line of @current list
-#
-
-my $key = 0;
-my $col="";
-foreach my $line (@current) {
-    chomp($line);				# remove newline
-    my @temp=split(/\,/,$line);
-    $temp[2] ='' unless defined $temp[2]; # not always populated
-    $temp[3] ='' unless defined $temp[2]; # not always populated
-
-    #Choose icon for checkbox
-    my $gif = '';
-    my $gdesc = '';
-    if ($temp[0] ne '' ) {
-	$gif = 'on.gif';
-	$gdesc = _('Enabled (click to disable)');
-    } else {
-	$gif = 'off.gif';
-	$gdesc = _('Disabled (click to enable)');
-    }
-
-    #Colorize each line
-    if ($settings{'KEY1'} eq $key) {
-	print "<tr bgcolor='${Header::colouryellow}'>";
-    } elsif ($key % 2) {
-	print "<tr>";
-	$col="bgcolor='$color{'color20'}'";
-    } else {
-	print "<tr>";
-	$col="bgcolor='$color{'color22'}'";
-    }
-    print <<END
-<td align='center' $col>$temp[1]</td>
-<td align='center' $col>$temp[2]</td>
-<td align='center' $col>$temp[3]</td>
-<td align='center' $col>
-<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-<input type='hidden' name='ACTION' value='@{[ _('Enable or Disable') ]}' />
-<input type='image' name='@{[ _('Enable or Disable') ]}' src='/images/$gif' alt='$gdesc' title='$gdesc' />
-<input type='hidden' name='KEY1' value='$key' />
-</form>
-</td>
-
-<td align='center' $col>
-<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-<input type='hidden' name='ACTION' value='@{[ _('Edit') ]}' />
-<input type='image' name='@{[ _('Edit') ]}' src='/images/edit.gif' alt='@{[ _('Edit') ]}' title='@{[ _('Edit') ]}' />
-<input type='hidden' name='KEY1' value='$key' />
-</form>
-</td>
-
-<td align='center' $col>
-<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-<input type='hidden' name='ACTION' value='@{[ _('Remove') ]}' />
-<input type='image' name='@{[ _('Remove') ]}' src='/images/delete.gif' alt='@{[ _('Remove') ]}' title='@{[ _('Remove') ]}' />
-<input type='hidden' name='KEY1' value='$key' />
-</form>
-</td>
-</tr>
-END
-;
-    $key++;
+# The Back button submits its own form to return to the list
+if ($settings{'KEY1'} ne '') {
+	$form->submit_html(UI::Form->button(_('Back'), name => undef, form => "back", formnovalidate => 1));
 }
-print "</table>";
 
-# If table contains entries, print 'Key to action icons'
-if ($key) {
-print <<END
-<table>
-<tr>
-    <td class='boldbase'>&nbsp;<b>@{[ _('Legend:') ]}&nbsp;</b></td>
-    <td><img src='/images/on.gif' alt='@{[ _('Enabled (click to disable)') ]}' /></td>
-    <td class='base'>@{[ _('Enabled (click to disable)') ]}</td>
-    <td>&nbsp;&nbsp;</td>
-    <td><img src='/images/off.gif' alt='@{[ _('Disabled (click to enable)') ]}' /></td>
-    <td class='base'>@{[ _('Disabled (click to enable)') ]}</td>
-    <td>&nbsp;&nbsp;</td>
-    <td><img src='/images/edit.gif' alt='@{[ _('Edit') ]}' /></td>
-    <td class='base'>@{[ _('Edit') ]}</td>
-    <td>&nbsp;&nbsp;</td>
-    <td><img src='/images/delete.gif' alt='@{[ _('Remove') ]}' /></td>
-    <td class='base'>@{[ _('Remove') ]}</td>
-</tr>
-</table>
-END
-;
+print $form->render();
+
+if ($settings{'KEY1'} ne '') {
+	print "<form method='post' id='back'>@{[ &Header::csrf_field() ]}</form>\n";
 }
 
 &Header::closebox();
 
-my $output = `/sbin/ip route show table static`;
-$output = &Header::escape($output);
+my $output = join("", &General::system_output({ stderr => 0 }, "/sbin/ip", "route", "show", "table", "static"));
 
 if ( $output != "" ) {
 	&Header::openbox('100%', 'left', _('Routing Table Entries'));
-	print "<pre>$output</pre>\n";
+	&Header::pre($output);
 	&Header::closebox();
 }
 
-&Header::closebigbox();
 &Header::closepage();
 
 ## Ouf it's the end !
-
-# Sort the "current" array according to choices
-sub SortDataFile
-{
-    our %entries = ();
-
-    # Sort pair of record received in $a $b special vars.
-    # When IP is specified use numeric sort else alpha.
-    # If sortname ends with 'Rev', do reverse sort.
-    #
-    sub fixedleasesort {
-	my $qs='';             # The sort field specified minus 'Rev'
-	if (rindex ($settings{'SORT_GATEWAYLIST'},'Rev') != -1) {
-	    $qs=substr ($settings{'SORT_GATEWAYLIST'},0,length($settings{'SORT_GATEWAYLIST'})-3);
-	    if ($qs eq 'IP') {
-		my @a = split(/\./,$entries{$a}->{$qs});
-		my @b = split(/\./,$entries{$b}->{$qs});
-		($b[0]<=>$a[0]) ||
-		($b[1]<=>$a[1]) ||
-		($b[2]<=>$a[2]) ||
-		($b[3]<=>$a[3]);
-	    } else {
-		$entries{$b}->{$qs} cmp $entries{$a}->{$qs};
-	    }
-	} else { #not reverse
-	    $qs=$settings{'SORT_GATEWAYLIST'};
-	    if ($qs eq 'IP') {
-		my @a = split(/\./,$entries{$a}->{$qs});
-		my @b = split(/\./,$entries{$b}->{$qs});
-		($a[0]<=>$b[0]) ||
-		($a[1]<=>$b[1]) ||
-		($a[2]<=>$b[2]) ||
-		($a[3]<=>$b[3]);
-	    } else {
-		$entries{$a}->{$qs} cmp $entries{$b}->{$qs};
-	    }
-	}
-    }
-
-    #Use an associative array (%entries)
-    my $key = 0;
-    foreach my $line (@current) {
-	chomp( $line); #remove newline because can be on field 5 or 6 (addition of REMARK)
-	my @temp = ( '','','', '');
-	@temp = split (',',$line);
-
-	# Build a pair 'Field Name',value for each of the data dataline.
-	# Each SORTABLE field must have is pair.
-	# Other data fields (non sortable) can be grouped in one
-
-	my @record = ('KEY',$key++,'EN',$temp[0],'IP',$temp[1],'GATEWAY',$temp[2],'REMARK',$temp[3]);
-	my $record = {};                        	# create a reference to empty hash
-	%{$record} = @record;                		# populate that hash with @record
-	$entries{$record->{KEY}} = $record; 		# add this to a hash of hashes
-    }
-
-    open(FILE, ">$datafile") or die 'routing datafile error';
-
-    # Each field value is printed , with the newline ! Don't forget separator and order of them.
-    foreach my $entry (sort fixedleasesort keys %entries) {
-	print FILE "$entries{$entry}->{EN},$entries{$entry}->{IP},$entries{$entry}->{GATEWAY},$entries{$entry}->{REMARK}\n";
-    }
-
-    close(FILE);
-    # Reload sorted  @current
-    open (FILE, "$datafile");
-    @current = <FILE>;
-    close (FILE);
-}
 
 #
 # Build the configuration file

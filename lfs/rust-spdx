@@ -24,7 +24,7 @@
 
 include Config
 
-VER        = 0.10.1
+VER        = 0.10.9
 
 THISAPP    = spdx-$(VER)
 DL_FILE    = $(THISAPP).tar.gz
@@ -40,7 +40,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = 2fc04c33ff410a0260fab9a9bd8d9ec01112dd3e4fd6b60b26d1d877c4b4090cd09d4a993c17e13843c6252b4c42a2ad4e388c092345141d1c3e42466aead0cb
+$(DL_FILE)_BLAKE2 = 8526325f2529f05464178e1797dc95573cdb97e23054c4f2e259de214f0f4e0497670823b57d3ae0b8c387c3bfc7790a274334ac4ddf83c74e2ade5eb683d891
 
 install : $(TARGET)
 

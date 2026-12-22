@@ -9,8 +9,8 @@ msgstr ""
 "Project-Id-Version: IPFire Project\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-10-06 16:28+0000\n"
-"PO-Revision-Date: 2026-10-07 08:58+0000\n"
-"Last-Translator: Anonymous <noreply@weblate.org>\n"
+"PO-Revision-Date: 2026-12-10 21:51+0000\n"
+"Last-Translator: Pavel Borecki <pavel@borecki.cz>\n"
 "Language-Team: Swedish <https://translate.ipfire.org/projects/ipfire-2/setup/"
 "sv/>\n"
 "Language: sv\n"
@@ -18,23 +18,23 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 2026.9.1\n"
+"X-Generator: Weblate 2026.12\n"
 
 #: dhcp.c:50
 msgid "Start address:"
-msgstr "Startadress"
+msgstr "Startadress:"
 
 #: dhcp.c:51
 msgid "End address:"
-msgstr "Slutadress"
+msgstr "Slutadress:"
 
 #: dhcp.c:52
 msgid "Primary DNS:"
-msgstr "Primär DNS"
+msgstr "Primär DNS:"
 
 #: dhcp.c:53
 msgid "Secondary DNS:"
-msgstr "Sekundär DNS"
+msgstr "Sekundär DNS:"
 
 #: dhcp.c:54
 msgid "Default lease (mins):"
@@ -182,7 +182,7 @@ msgstr "'admin' lösenord"
 
 #: main.c:93
 msgid "              <Tab>/<Alt-Tab> between elements   |  <Space> selects"
-msgstr "<Tab>/<Alt-Tab> mellan menyer | <Mellanslag> väljer"
+msgstr "              <Tab>/<Alt-Tab> mellan menyer | <Mellanslag> väljer"
 
 #: main.c:100
 msgid "Section menu"
@@ -238,11 +238,11 @@ msgstr "PPP DIALUP (PPPoE, modem, ATM...)"
 
 #: netstuff.c:133
 msgid "DHCP Hostname:"
-msgstr "DHCP Värdnamn"
+msgstr "DHCP Värdnamn:"
 
 #: netstuff.c:135
 msgid "Force DHCP MTU:"
-msgstr "Tvinga DHCP MTU"
+msgstr "Tvinga DHCP MTU:"
 
 #: netstuff.c:137
 msgid "Rapid Commit:"
@@ -287,7 +287,7 @@ msgstr "Urkopplat"
 #: netstuff.c:697
 #, c-format
 msgid "Please choose a networkcard for the following interface - %s."
-msgstr "Var god välj ett nätverkskort för följande gränssnitt - %s"
+msgstr "Var god välj ett nätverkskort för följande gränssnitt - %s."
 
 #: netstuff.c:700
 msgid "Extended Network Menu"
@@ -320,7 +320,7 @@ msgstr "Det finns inga otilldelade gränsnitt på ditt system."
 #: netstuff.c:760
 #, c-format
 msgid "Do you really want to remove the assigned %s interface?"
-msgstr "Vill du verkligen ta bort det tilldelade gränsnittet %s"
+msgstr "Vill du verkligen ta bort det tilldelade gränsnittet %s?"
 
 #: netstuff.c:783
 msgid "Select network driver"

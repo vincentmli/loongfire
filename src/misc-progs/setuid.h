@@ -28,13 +28,26 @@
 
 extern char * trusted_env[4];
 
+#define RUN_DISCARD_STDOUT	(1 << 0)
+#define RUN_DISCARD_STDERR	(1 << 1)
+#define RUN_DISCARD_OUTPUT	(RUN_DISCARD_STDOUT|RUN_DISCARD_STDERR)
+
 int run(char* command, char** argv);
-int safe_system(char* command);
-int unpriv_system(char* command, uid_t uid, gid_t gid);
+int run_quiet(char* command, char** argv, int flags);
+int run_output(char* command, char** argv, const char* output);
+int run_unprivileged(char* command, char** argv, uid_t uid, gid_t gid);
+void unlink_glob(const char* pattern);
+int run_initscript(const char* name, char* action, int flags);
+int iptables(int flags, ...);
+int replace_symlink(const char* target, const char* path);
+int concat_files(const char* output, const char** inputs);
+int set_owner_and_mode(const char* path, const char* user, const char* group, mode_t mode);
+int chown_recursive(const char* path, const char* user, const char* group);
 int initsetuid(void);
 
 int is_valid_argument_alnum(const char* arg);
 int is_valid_argument_num(const char* arg);
+int is_valid_username(const char* name);
 
 /* Compatibility for the local copy of strlcat,
  * which has been removed. */

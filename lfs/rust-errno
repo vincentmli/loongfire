@@ -24,7 +24,7 @@
 
 include Config
 
-VER        = 0.3.14
+VER        = 0.3.15
 
 THISAPP    = errno-$(VER)
 DL_FILE    = $(THISAPP).tar.gz
@@ -40,7 +40,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = 57fd842a717086ffdcfa5102a8c52bf8210672820366d78aadb6f159055917477e6771e9fbda88787278bf3a116bc7253dcb705b601e54038a93a1820c3c287a
+$(DL_FILE)_BLAKE2 = f9c9250b86fd99c3ee86938190e71a4c0c9d4f0bcda213bb64079198bba5659c4c73c4b57df3c3f802829b4cd12a88d8c7697e8eebb2f066a7a7d8d01ad961be
 
 install : $(TARGET)
 

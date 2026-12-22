@@ -37,7 +37,8 @@ void exithandler(void)
 int main(void)
 {
 	char s[STRING_SIZE];
-	char command[STRING_SIZE];
+	char dev[STRING_SIZE];
+	char address[STRING_SIZE];
 	char red_netmask[STRING_SIZE];
 	char red_dev[STRING_SIZE];
 	char default_gateway[STRING_SIZE];
@@ -120,11 +121,12 @@ int main(void)
 	}
 
 	// Flush all previous aliases
+	char* flush[] = { "addr", "flush", "secondary", "dev", dev, NULL };
+
 	alias = 0;
 	do {
-		snprintf(command, STRING_SIZE - 1,
-			"ip addr flush secondary dev red%d 2>/dev/null", alias++);
-	} while (safe_system(command) == 0);
+		snprintf(dev, sizeof(dev), "red%d", alias++);
+	} while (run_quiet("/sbin/ip", flush, RUN_DISCARD_STDERR) == 0);
 
 	/* Now set up the new aliases from the config file */
         if (!(file = fopen(CONFIG_ROOT "/ethernet/aliases", "r")))
@@ -182,9 +184,19 @@ int main(void)
 		if (!intf)
 			intf = red_dev;
 
-		snprintf(command, STRING_SIZE - 1, "ip addr add %s/%s secondary dev %s 2>/dev/null",
-			aliasip, red_netmask, intf);
-		safe_system(command);
+		if (!VALID_DEVICE(intf))
+		{
+			fprintf(stderr, "Bad interface : %s in %s(%d)\n",
+					intf,
+					CONFIG_ROOT "/ethernet/aliases",
+					linecounter);
+			exit(1);
+		}
+
+		snprintf(address, sizeof(address), "%s/%s", aliasip, red_netmask);
+
+		char* args[] = { "addr", "add", address, "secondary", "dev", intf, NULL };
+		run_quiet("/sbin/ip", args, RUN_DISCARD_STDERR);
 
 		alias++;
 	}

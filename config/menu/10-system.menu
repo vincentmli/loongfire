@@ -1,65 +1,46 @@
-    $subsystem->{'10.home'} = {
-				'caption' => _('Home'),
-				'uri' => '/cgi-bin/index.cgi',
-				'title' => _('Home'),
-				'enabled' => 1,
-				};
-    $subsystem->{'20.dialup'} = {
-				'caption' => _('Dialup'),
-				'uri' => '/cgi-bin/pppsetup.cgi',
-				'title' => _('Dialup'),
-				'enabled' => 1,
-				};
-    $subsystem->{'21.wlan'} = {
-				'caption' => _('Wireless Client'),
-				'uri' => '/cgi-bin/wirelessclient.cgi',
-				'title' => _('Wireless Client'),
-				'enabled' => 0,
-				};
-    $subsystem->{'22.dma'} = {'caption' => _('Mail Service'),
-				'uri' => '/cgi-bin/mail.cgi',
-				'title' => _('Mail Service'),
-				'enabled' => 1,
-				};
-    $subsystem->{'30.ssh'} = {
-				'caption' => _('SSH Access'),
-				'uri' => '/cgi-bin/remote.cgi',
-				'title' => _('SSH Access'),
-				'enabled' => 1,
-				};
-    $subsystem->{'40.gui'} = {
+    $subsystem->{'10.gui'} = {
 				'caption' => _('GUI Settings'),
 				'uri' => '/cgi-bin/gui.cgi',
 				'title' => _('GUI Settings'),
 				'enabled' => 1,
 				};
-    $subsystem->{'40.backup'} = {
+    $subsystem->{'11.time'} = {'caption' => _('Time Server'),
+				'uri' => '/cgi-bin/time.cgi',
+				'title' => _('Time Server'),
+				'enabled' => 1,
+				};
+    $subsystem->{'12.dma'} = {'caption' => _('Mail Service'),
+				'uri' => '/cgi-bin/mail.cgi',
+				'title' => _('Mail Service'),
+				'enabled' => 1,
+				};
+    $subsystem->{'20.ssh'} = {
+				'caption' => _('SSH Access'),
+				'uri' => '/cgi-bin/remote.cgi',
+				'title' => _('SSH Access'),
+				'enabled' => 1,
+				};
+    $subsystem->{'30.backup'} = {
 				'caption' => _('Backup'),
 				'uri' => '/cgi-bin/backup.cgi',
 				'title' => _('Backup'),
 				'enabled' => 1,
 				};
-    $subsystem->{'41.fireinfo'} = {
+    $subsystem->{'40.fireinfo'} = {
 				'caption' => _('System Information'),
 				'uri' => '/cgi-bin/fireinfo.cgi',
 				'title' => _('System Information'),
 				'enabled' => 1,
 				};
-    $subsystem->{'42.hwvuln'} = {
+    $subsystem->{'41.hwvuln'} = {
 				'caption' => _('Hardware Vulnerabilities'),
 				'uri' => '/cgi-bin/vulnerabilities.cgi',
 				'title' => _('Hardware Vulnerabilities'),
 				'enabled' => 1,
 				};
-    $subsystem->{'43.shutdown'} = {
+    $subsystem->{'90.shutdown'} = {
 				'caption' => _('Shutdown'),
 				'uri' => '/cgi-bin/shutdown.cgi',
 				'title' => _('Shutdown'),
-				'enabled' => 1,
-				};
-    $subsystem->{'99.credits'} = {
-				'caption' => _('Credits'),
-				'uri' => '/cgi-bin/credits.cgi',
-				'title' => _('Credits'),
 				'enabled' => 1,
 				};

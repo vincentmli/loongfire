@@ -81,8 +81,8 @@ if ( -e $rediface ) {
 }
 
 my $redip      = $hostname;
-my $vpnpid     = &readpidfile("/var/run/charon.pid");
-my $ovpnpid    = &readpidfile("/var/run/openvpn-rw.pid");
+my $vpnpid     = &General::read_file("/var/run/charon.pid") // '';
+my $ovpnpid    = &General::read_file("/var/run/openvpn-rw.pid") // '';
 
 my $steptime   = $wiosettings{'CRON'} *= 60;
 my $i_ping     = 'icmp';
@@ -103,10 +103,7 @@ if ( $mailsettings{'USEMAIL'} eq 'on' ) { $mailen = 'on'; }
 else { $mailen = 'off'; }
 
 if ( -e $redactive ) {
-	open(IPADDR, "/var/ipfire/red/local-ipaddress");
-	$redip = <IPADDR>;
-	close IPADDR;
-	chomp($redip);
+	$redip = (&General::read_file("/var/ipfire/red/local-ipaddress"))[0] // $redip;
 }
 
 if ($debug) {
@@ -116,11 +113,12 @@ if ($debug) {
 
 foreach (@ifaces) {
 	if ( $netsettings{"${_}_DEV"} ne '' && $netsettings{"${_}_DEV"} ne 'disabled' ) {
-		my $output = `ifconfig $netsettings{"${_}_DEV"}`;
+		# Skip any interfaces that have not received anything, yet
+		my ($output) = &General::read_file("/sys/class/net/" . $netsettings{"${_}_DEV"} . "/statistics/rx_bytes");
 
-		if ( grep (/RX bytes:0/, $output) ) { next; }
+		if ( defined($output) && $output eq '0' ) { next; }
 		else {
-			@arptmp = `/usr/local/bin/wioscan -s $netsettings{"${_}_DEV"}`;
+			@arptmp = &General::system_output({ stderr => 0 }, "/usr/local/bin/wioscan", "-s", $netsettings{"${_}_DEV"});
 
 			foreach $arpclient (@arptmp) {
 				push (@arpclients, (split (/\,/,$arpclient))[1]);
@@ -131,10 +129,7 @@ foreach (@ifaces) {
 	}
 }
 
-if ( -e "$onoffip" ) { open( FILE, "< $onoffip" ); }
-else { open( FILE, "< $ipadrfile" ); }
-@myarray = <FILE>;
-close(FILE);
+@myarray = &General::read_file( -e $onoffip ? $onoffip : $ipadrfile );
 
 # ping all clients
 
@@ -280,18 +275,14 @@ foreach (@myarray) {
 # write ipadressfile new
 
 if ( !-e $onoffip ) {
-	open( FILE, "> $ipadrfile" );
-	print FILE @status;
-	close(FILE);
+	&General::write_file($ipadrfile, @status);
 }
 else {
 	# Replace the line of the client that has been checked
 	my $old = join(",", map { defined($_) ? $_ : '' } @tmp[0..11]);
 	my $new = "$id,$timestamp,$ipadr,$host,$enable,$remark,$dyndns,$mailon,$mailoff,$ping,$on,$httphost";
 
-	open( FILE, "< $ipadrfile" );
-	my @lines = <FILE>;
-	close(FILE);
+	my @lines = &General::read_file($ipadrfile, { keep_newlines => 1 });
 
 	foreach my $line (@lines) {
 		my $newline = ( $line =~ /\n$/ ? "\n" : '' );
@@ -300,9 +291,7 @@ else {
 		if ( $content eq $old ) { $line = $new . $newline; }
 	}
 
-	open( FILE, "> $ipadrfile" );
-	print FILE @lines;
-	close(FILE);
+	&General::write_file($ipadrfile, @lines);
 
 	chmod ( 0644, $ipadrfile ); 
 	chown ( $owner, $group, $ipadrfile );
@@ -321,18 +310,6 @@ undef (@arptmp);
 undef (@arpclients);
 
 if ( -e $onoffip ) { unlink($onoffip); }
-
-sub readpidfile {
-	my $file = shift;
-
-	return '' unless ( -r $file );
-
-	open(FILE, "$file");
-	my $pid = join('', <FILE>);
-	close (FILE);
-
-	return $pid;
-}
 
 sub updatewiodata {
 	my $id = $_[0];

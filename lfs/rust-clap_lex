@@ -24,7 +24,7 @@
 
 include Config
 
-VER        = 0.7.7
+VER        = 1.1.2
 
 THISAPP    = clap_lex-$(VER)
 DL_FILE    = $(THISAPP).tar.gz
@@ -40,7 +40,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = 609eeecb32aef3e1b3ee773af7f554867e8a06d4c5d1d2f42b0137c65825fa27d50a4438b6186bdfe790ad19abda6f32880e679361d9647b0dc197d3d3869392
+$(DL_FILE)_BLAKE2 = bebdf0b12a55bc6e5ed6ee1d84467f6d6e3e6c453c5077ca2d6c0b35d810411e719c1691f87e47c58ac131f512cb1ca7c3fb80f0caf8c7d477f1482b31425164
 
 install : $(TARGET)
 

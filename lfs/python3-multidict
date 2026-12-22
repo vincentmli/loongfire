@@ -24,7 +24,7 @@
 
 include Config
 
-VER        = 6.7.1
+VER        = 7.2.1
 
 THISAPP    = multidict-$(VER)
 DL_FILE    = $(THISAPP).tar.gz
@@ -40,7 +40,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = 0603dcee6f54ce2523aecca14fda37f26aa3017ab9821032f55e7cefdb7eb7b379f4b6bb24ca2c5fab24577339c51bb842eb5c1ecdd390015ecc6ce6b90c041c
+$(DL_FILE)_BLAKE2 = 4aa37c62b0c4b41eb8668a172e5524f29f67fabbe757e26c83ec17fa9f6d318a8bccec2e16404250173e95d475fb342516baf361a1b96dc8a341ee222f7c81d9
 
 install : $(TARGET)
 
@@ -73,7 +73,9 @@ $(subst %,%_BLAKE2,$(objects)) :
 $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
 	@$(PREBUILD)
 	@rm -rf $(DIR_APP) && cd $(DIR_SRC) && tar zxf $(DIR_DL)/$(DL_FILE)
-	cd $(DIR_APP) && python3 setup.py build
-	cd $(DIR_APP) && python3 setup.py install --root=/
+	cd $(DIR_APP) && python3 -m build \
+					--no-isolation \
+					--wheel
+	cd $(DIR_APP) && python3 -m installer dist/*.whl
 	@rm -rf $(DIR_APP)
 	@$(POSTBUILD)

@@ -24,7 +24,7 @@
 
 include Config
 
-VER        = 1.15.0
+VER        = 1.16.6
 
 THISAPP    = smallvec-$(VER)
 DL_FILE    = $(THISAPP).tar.gz
@@ -40,7 +40,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = c8507c870d84d528c9e17faeb342e4d91356c86af563a8cac7b3a29cb5aa760d4a9f54e5f267d0452cb7301f8acf4da1ac0f48296216417b327441c18971a06d
+$(DL_FILE)_BLAKE2 = 129fd79f5d97c3c2ce17f3efe02b6514d6016a966e56a7f45c086da385176721aa4689bcd5d78c13b0b4753e90bef7d4a76e846aabf70d3a9e05602fee127b76
 
 install : $(TARGET)
 

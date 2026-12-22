@@ -11,8 +11,8 @@ msgstr ""
 "Project-Id-Version: IPFire Project\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-10-06 16:28+0000\n"
-"PO-Revision-Date: 2026-10-07 08:59+0000\n"
-"Last-Translator: Anonymous <noreply@weblate.org>\n"
+"PO-Revision-Date: 2026-12-10 21:51+0000\n"
+"Last-Translator: Pavel Borecki <pavel@borecki.cz>\n"
 "Language-Team: Turkish <https://translate.ipfire.org/projects/ipfire-2/"
 "installer/tr/>\n"
 "Language: tr\n"
@@ -20,7 +20,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
-"X-Generator: Weblate 2026.9.1\n"
+"X-Generator: Weblate 2026.12\n"
 
 #: main.c:79 main.c:404 main.c:662 main.c:688 main.c:895
 msgid "OK"
@@ -141,8 +141,7 @@ msgid ""
 "  %s\n"
 msgstr ""
 "Bağlanamadı: %s - %s:\n"
-"%s\n"
-"\n"
+"  %s\n"
 
 #: main.c:551
 msgid "No hard disk found."
@@ -343,15 +342,15 @@ msgid "Umounting filesystems..."
 msgstr "Dosya sistemleri oluşturuluyor..."
 
 #: main.c:847
-#, fuzzy, c-format
+#, c-format, fuzzy
 msgid ""
 "Could not umount all filesystems successfully:\n"
 "\n"
 "  %s"
 msgstr ""
 "Bağlanamadı: %s - %s:\n"
-"%s\n"
 "\n"
+"  %s"
 
 #: main.c:875
 msgid "Unattended installation has finished. The system will be shutting down in a moment..."

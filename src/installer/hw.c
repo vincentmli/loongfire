@@ -26,6 +26,7 @@
 #include <blkid/blkid.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <inttypes.h>
 #include <libudev.h>
 #include <linux/loop.h>
 #include <math.h>
@@ -38,8 +39,10 @@
 #include <sys/swap.h>
 #include <sys/sysinfo.h>
 #include <sys/utsname.h>
+#include <time.h>
 #include <unistd.h>
 
+#include <btrfsutil.h>
 #include <libsmooth.h>
 
 #include "hw.h"
@@ -537,10 +540,6 @@ static unsigned long long hw_swap_size(struct hw_destination* dest) {
 	return swap_size;
 }
 
-static unsigned long long hw_boot_size(struct hw_destination* dest) {
-	return MB2BYTES(512);
-}
-
 static int hw_device_has_p_suffix(const struct hw_destination* dest) {
 	// All RAID devices have the p suffix.
 	if (dest->is_raid)
@@ -561,7 +560,8 @@ static int hw_calculate_partition_table(struct hw* hw, struct hw_destination* de
 
 	snprintf(path, sizeof(path), "%s%s", dest->path,
 		hw_device_has_p_suffix(dest) ? "p" : "");
-	dest->part_boot_idx = 0;
+	dest->part_bootable_idx = 0;
+	dest->part_bootldr_idx = 0;
 
 	// Determine the size of the target block device
 	if (dest->is_raid) {
@@ -597,36 +597,33 @@ static int hw_calculate_partition_table(struct hw* hw, struct hw_destination* de
 	else if (dest->is_raid)
 		dest->part_table = HW_PART_TABLE_GPT;
 
-	// When using GPT, GRUB2 needs a little bit of space to put
-	// itself in.
-	if (dest->part_table == HW_PART_TABLE_GPT) {
+	// Systems that are booted using UEFI use GPT as that is what UEFI is made for
+	else if (hw->efi)
+		dest->part_table = HW_PART_TABLE_GPT;
+
+	// When using GPT, GRUB2 needs a little bit of space to put itself in
+	// to be able to boot in BIOS mode, which only x86 systems can do.
+	if (dest->part_table == HW_PART_TABLE_GPT && strcmp(hw->arch, "x86_64") == 0) {
 		snprintf(dest->part_bootldr, sizeof(dest->part_bootldr),
 			"%s%d", path, part_idx);
 
 		dest->size_bootldr = MB2BYTES(4);
 
-		dest->part_boot_idx = part_idx++;
+		dest->part_bootldr_idx = part_idx++;
 	} else {
 		*dest->part_bootldr = '\0';
 		dest->size_bootldr = 0;
 	}
 
-	// Disable seperate boot partition for BTRFS installations.
-	if(dest->filesystem == HW_FS_BTRFS) {
-		dest->size_boot = 0;
-	} else {
-		dest->size_boot = hw_boot_size(dest);
-	}
-
 	// Create an EFI partition when running in EFI mode
 	if (hw->efi)
-		dest->size_boot_efi = MB2BYTES(32);
+		dest->size_boot_efi = MB2BYTES(128);
 	else
 		dest->size_boot_efi = 0;
 
 	// Determine the size of the data partition.
 	unsigned long long space_left = dest->size - \
-		(dest->size_bootldr + dest->size_boot + dest->size_boot_efi);
+		(dest->size_bootldr + dest->size_boot_efi);
 
 	// If we have less than 2GB left, we disable swap
 	if (space_left <= MB2BYTES(2048))
@@ -645,14 +642,6 @@ static int hw_calculate_partition_table(struct hw* hw, struct hw_destination* de
 	dest->size_root = space_left;
 
 	// Set partition names
-	if (dest->size_boot > 0) {
-		if (dest->part_boot_idx == 0)
-			dest->part_boot_idx = part_idx;
-
-		snprintf(dest->part_boot, sizeof(dest->part_boot), "%s%d", path, part_idx++);
-	} else
-		*dest->part_boot = '\0';
-
 	if (dest->size_boot_efi > 0) {
 		dest->part_boot_efi_idx = part_idx;
 
@@ -668,10 +657,15 @@ static int hw_calculate_partition_table(struct hw* hw, struct hw_destination* de
 	else
 		*dest->part_swap = '\0';
 
-	// There is always a root partition
-	if (dest->part_boot_idx == 0)
-		dest->part_boot_idx = part_idx;
+	// The ESP is the partition that is flagged as bootable. That is the one that
+	// firmware like U-Boot is looking for. Otherwise, it is the root partition,
+	// but only on MBR as the flag has a different meaning on GPT.
+	if (dest->part_boot_efi_idx > 0)
+		dest->part_bootable_idx = dest->part_boot_efi_idx;
+	else if (dest->part_table == HW_PART_TABLE_MSDOS)
+		dest->part_bootable_idx = part_idx;
 
+	// There is always a root partition
 	snprintf(dest->part_root, sizeof(dest->part_root), "%s%d", path, part_idx++);
 
 	return 0;
@@ -778,14 +772,6 @@ int hw_create_partitions(struct hw_destination* dest, const char* output) {
 		part_start += dest->size_bootldr;
 	}
 
-	if (*dest->part_boot) {
-		asprintf(&cmd, "%s mkpart %s ext2 %lluB %lluB", cmd,
-			(dest->part_table == HW_PART_TABLE_GPT) ? "BOOT" : "primary",
-			part_start, part_start + dest->size_boot - 1);
-
-		part_start += dest->size_boot;
-	}
-
 	if (*dest->part_boot_efi) {
 		asprintf(&cmd, "%s mkpart %s fat32 %lluB %lluB", cmd,
 			(dest->part_table == HW_PART_TABLE_GPT) ? "ESP" : "primary",
@@ -810,16 +796,17 @@ int hw_create_partitions(struct hw_destination* dest, const char* output) {
 		part_start += dest->size_root;
 	}
 
-	if (dest->part_boot_idx > 0)
-		asprintf(&cmd, "%s set %d boot on", cmd, dest->part_boot_idx);
+	if (dest->part_bootable_idx > 0)
+		asprintf(&cmd, "%s set %d boot on", cmd, dest->part_bootable_idx);
 
 	if (dest->part_boot_efi_idx > 0)
 		asprintf(&cmd, "%s set %d esp on", cmd, dest->part_boot_efi_idx);
 
-	if (dest->part_table == HW_PART_TABLE_GPT) {
-		if (*dest->part_bootldr) {
-			asprintf(&cmd, "%s set %d bios_grub on", cmd, dest->part_boot_idx);
-		}
+	if (dest->part_bootldr_idx > 0) {
+		asprintf(&cmd, "%s set %d bios_grub on", cmd, dest->part_bootldr_idx);
+
+		// Some BIOSes do not boot a disk if its protective MBR is not flagged as bootable
+		asprintf(&cmd, "%s disk_set pmbr_boot on", cmd);
 	}
 
 	r = mysystem(output, cmd);
@@ -832,9 +819,6 @@ int hw_create_partitions(struct hw_destination* dest, const char* output) {
 			sleep(1);
 
 			if (*dest->part_bootldr && (try_open(dest->part_bootldr) != 0))
-				continue;
-
-			if (*dest->part_boot && (try_open(dest->part_boot) != 0))
 				continue;
 
 			if (*dest->part_boot_efi && (try_open(dest->part_boot_efi) != 0))
@@ -874,12 +858,72 @@ static int hw_create_btrfs_subvolume(const char* output, const char* subvolume) 
 	return 0;
 }
 
-static int hw_create_btrfs_layout(const char* path, const char* output) {
+// Creates the root filesystem as snapshot #1 in the subvolume for snapshots and makes it
+// the default subvolume, so that it is what is being mounted if nothing else is asked for.
+// This is how SUSE lays out its systems which allows snapper to roll back to any snapshot.
+static int hw_create_btrfs_root_snapshot(const char* output) {
+	char directory[STRING_SIZE];
+	char path[STRING_SIZE];
+	uint64_t id = 0;
+	int r;
+
+	r = snprintf(directory, sizeof(directory), "%s/%s/%u",
+		DESTINATION_MOUNT_PATH, BTRFS_SNAPSHOTS_SUBVOLUME, BTRFS_ROOT_SNAPSHOT);
+	if (r < 0)
+		return r;
+
+	r = hw_mkdir(directory);
+	if (r && errno != EEXIST)
+		return r;
+
+	// Create the subvolume that is going to be the root filesystem
+	r = snprintf(path, sizeof(path), "%s/snapshot", directory);
+	if (r < 0)
+		return r;
+
+	fprintf(flog, "Creating the root filesystem in %s\n", path);
+
+	char command[STRING_SIZE];
+	r = snprintf(command, sizeof(command), "/usr/bin/btrfs subvolume create %s", path);
+	if (r < 0)
+		return r;
+
+	r = mysystem(output, command);
+	if (r)
+		return r;
+
+	// Snapper needs to know about the snapshot
+	r = hw_write_btrfs_snapper_snapshot_info_file(directory, BTRFS_ROOT_SNAPSHOT, "Initial system");
+	if (r < 0) {
+		fprintf(flog, "Could not write the snapshot info file: %s\n", strerror(-r));
+		return r;
+	}
+
+	// Make it the default subvolume
+	r = btrfs_util_subvolume_id(path, &id);
+	if (r != BTRFS_UTIL_OK) {
+		fprintf(flog, "Could not find the ID of the root subvolume: %s\n", btrfs_util_strerror(r));
+		return -1;
+	}
+
+	r = btrfs_util_set_default_subvolume(DESTINATION_MOUNT_PATH, id);
+	if (r != BTRFS_UTIL_OK) {
+		fprintf(flog, "Could not set the default subvolume: %s\n", btrfs_util_strerror(r));
+		return -1;
+	}
+
+	fprintf(flog, "Set default subvolume to %" PRIu64 "\n", id);
+
+	return 0;
+}
+
+static int hw_create_btrfs_layout(struct hw* hw, const char* path, const char* output) {
 	const struct btrfs_subvolumes* subvolume = NULL;
 	char cmd[STRING_SIZE];
 	char volume[STRING_SIZE];
 	int r;
 
+	fprintf(flog, "Creating BTRFS filesystem on %s ... \n", path);
 	r = snprintf(cmd, sizeof(cmd), "/usr/bin/mkfs.btrfs -f %s", path);
 	if (r < 0)
 		return r;
@@ -890,12 +934,22 @@ static int hw_create_btrfs_layout(const char* path, const char* output) {
 		return r;
 
 	// We need to mount the FS in order to create any subvolumes.
+	fprintf(flog, "Mounting main BTRFS filesystem on %s to %s \n", path, DESTINATION_MOUNT_PATH);
 	r = hw_mount(path, DESTINATION_MOUNT_PATH, "btrfs", 0);
 	if (r)
 		return r;
 
 	// Loop through the list of subvolumes to create.
 	for ( subvolume = btrfs_subvolumes; subvolume->name; subvolume++ ) {
+		// Check if the subvolume needs to be created, based on our current running architecture.
+		if ((strcmp(subvolume->arch, "all") != 0) && (strcmp(subvolume->arch, hw->arch) != 0 )) {
+			// Skip subvolume
+			continue;
+		}
+
+		fprintf(flog, "Creating BTRFS subvolume %s \n", subvolume->name);
+
+		// Get the subvolume name
 		r = snprintf(volume, sizeof(volume), "%s", subvolume->name);
 
 		// Abort if snprintf fails.
@@ -908,6 +962,11 @@ static int hw_create_btrfs_layout(const char* path, const char* output) {
 			return r;
 	}
 
+	// Create the root filesystem as the first snapshot
+	r = hw_create_btrfs_root_snapshot(output);
+	if (r)
+		return r;
+
 	// Umount the main BTRFS after subvolume creation.
 	r = hw_umount(DESTINATION_MOUNT_PATH, 0);
 	if (r)
@@ -916,7 +975,7 @@ static int hw_create_btrfs_layout(const char* path, const char* output) {
 	return 0;
 }
 
-static int hw_format_filesystem(const char* path, int fs, const char* output) {
+static int hw_format_filesystem(struct hw* hw, const char* path, int fs, const char* output) {
 	char cmd[STRING_SIZE] = "\0";
 	int r;
 
@@ -934,7 +993,7 @@ static int hw_format_filesystem(const char* path, int fs, const char* output) {
 
 	// BTRFS
 	} else if (fs == HW_FS_BTRFS) {
-		r = hw_create_btrfs_layout(path, output);
+		r = hw_create_btrfs_layout(hw, path, output);
 
 		return r;
 
@@ -950,53 +1009,68 @@ static int hw_format_filesystem(const char* path, int fs, const char* output) {
 	return r;
 }
 
-int hw_create_filesystems(struct hw_destination* dest, const char* output) {
+int hw_create_filesystems(struct hw* hw, struct hw_destination* dest, const char* output) {
 	int r;
-
-	// boot
-	if (*dest->part_boot) {
-		r = hw_format_filesystem(dest->part_boot, dest->filesystem, output);
-		if (r)
-			return r;
-	}
 
 	// ESP
 	if (*dest->part_boot_efi) {
-		r = hw_format_filesystem(dest->part_boot_efi, HW_FS_FAT32, output);
+		r = hw_format_filesystem(hw, dest->part_boot_efi, HW_FS_FAT32, output);
 		if (r)
 			return r;
 	}
 
 	// swap
 	if (*dest->part_swap) {
-		r = hw_format_filesystem(dest->part_swap, HW_FS_SWAP, output);
+		r = hw_format_filesystem(hw, dest->part_swap, HW_FS_SWAP, output);
 		if (r)
 			return r;
 	}
 
 	// root
-	r = hw_format_filesystem(dest->part_root, dest->filesystem, output);
+	r = hw_format_filesystem(hw, dest->part_root, dest->filesystem, output);
 	if (r)
 		return r;
 
 	return 0;
 }
 
-static int hw_mount_btrfs_subvolumes(const char* source) {
+static int hw_mount_btrfs_subvolumes(struct hw* hw, const char* source) {
 	const struct btrfs_subvolumes* subvolume = NULL;
 	char path[STRING_SIZE];
 	char options[STRING_SIZE];
 	int r;
 
+	// Mount the root filesystem which is the default subvolume
+	fprintf(flog, "Mounting the root filesystem to %s\n", DESTINATION_MOUNT_PATH);
+
+	r = mount(source, DESTINATION_MOUNT_PATH, "btrfs", 0, NULL);
+	if (r)
+		return r;
+
+	r = snprintf(options, sizeof(options), "/usr/bin/btrfs property set %s compression %s",
+		DESTINATION_MOUNT_PATH, BTRFS_COMPRESSION);
+	if (r < 0)
+		return r;
+
+	r = mysystem(NULL, options);
+	if (r)
+		fprintf(flog, "Could not enable compression on the root filesystem\n");
+
 	// Loop through the list of known subvolumes.
 	for (subvolume = btrfs_subvolumes; subvolume->name; subvolume++) {
+		// Check if the subvolume needs to be mounted, based on our current running architecture.
+		if ((strcmp(subvolume->arch, "all") != 0) && (strcmp(subvolume->arch, hw->arch) != 0)) {
+			// Skip the subvolume.
+			continue;
+		}
+
 		// Assign subvolume path.
 		r = snprintf(path, sizeof(path), "%s%s", DESTINATION_MOUNT_PATH, subvolume->mount_path);
 		if (r < 0)
 			return r;
 
 		// Assign subvolume name.
-		r = snprintf(options, sizeof(options), "subvol=%s,%s", subvolume->name, BTRFS_MOUNT_OPTIONS);
+		r = snprintf(options, sizeof(options), "subvol=%s", subvolume->name);
 		if (r < 0)
 			return r;
 
@@ -1014,12 +1088,25 @@ static int hw_mount_btrfs_subvolumes(const char* source) {
 		r = mount(source, path, "btrfs", 0, options);
 		if (r)
 			return r;
+
+		// Compress everything that is being written to the subvolume
+		// (and to the snapshots of it)
+		char command[STRING_SIZE];
+
+		r = snprintf(command, sizeof(command), "/usr/bin/btrfs property set %s compression %s",
+			path, BTRFS_COMPRESSION);
+		if (r < 0)
+			return r;
+
+		r = mysystem(NULL, command);
+		if (r)
+			fprintf(flog, "Could not enable compression on %s\n", subvolume->mount_path);
 	}
 
 	return 0;
 }
 
-int hw_mount_filesystems(struct hw_destination* dest, const char* prefix) {
+int hw_mount_filesystems(struct hw* hw, struct hw_destination* dest, const char* prefix) {
 	char target[STRING_SIZE];
 	int r;
 
@@ -1049,7 +1136,7 @@ int hw_mount_filesystems(struct hw_destination* dest, const char* prefix) {
 
 	// root
 	if (dest->filesystem == HW_FS_BTRFS) {
-		r = hw_mount_btrfs_subvolumes(dest->part_root);
+		r = hw_mount_btrfs_subvolumes(hw, dest->part_root);
 		if (r)
 			return r;
 	} else {
@@ -1058,23 +1145,15 @@ int hw_mount_filesystems(struct hw_destination* dest, const char* prefix) {
 			return r;
 	}
 
-	// boot
+	// boot (which lives on the root filesystem and might exist already because of
+	// the subvolumes for the modules of GRUB that have been mounted)
 	snprintf(target, sizeof(target), "%s%s", prefix, HW_PATH_BOOT);
 	r = mkdir(target, S_IRWXU|S_IRWXG|S_IRWXO);
 
-	if (r) {
-		hw_umount_filesystems(dest, prefix);
+	if (r && errno != EEXIST) {
+		hw_umount_filesystems(hw, dest, prefix);
 
 		return r;
-	}
-
-	if (*dest->part_boot) {
-		r = hw_mount(dest->part_boot, target, filesystem, 0);
-		if (r) {
-			hw_umount_filesystems(dest, prefix);
-
-			return r;
-		}
 	}
 
 	// ESP
@@ -1084,7 +1163,7 @@ int hw_mount_filesystems(struct hw_destination* dest, const char* prefix) {
 
 		r = hw_mount(dest->part_boot_efi, target, "vfat", 0);
 		if (r) {
-			hw_umount_filesystems(dest, prefix);
+			hw_umount_filesystems(hw, dest, prefix);
 
 			return r;
 		}
@@ -1094,7 +1173,7 @@ int hw_mount_filesystems(struct hw_destination* dest, const char* prefix) {
 	if (*dest->part_swap) {
 		r = swapon(dest->part_swap, 0);
 		if (r) {
-			hw_umount_filesystems(dest, prefix);
+			hw_umount_filesystems(hw, dest, prefix);
 
 			return r;
 		}
@@ -1120,7 +1199,7 @@ int hw_mount_filesystems(struct hw_destination* dest, const char* prefix) {
 	return 0;
 }
 
-static int hw_umount_btrfs_layout() {
+static int hw_umount_btrfs_layout(struct hw* hw) {
 	const struct btrfs_subvolumes* subvolume = NULL;
 	char path[STRING_SIZE];
 	int counter = 0;
@@ -1133,6 +1212,12 @@ static int hw_umount_btrfs_layout() {
 
 		// Loop through the list of subvolumes
 		for (subvolume = btrfs_subvolumes; subvolume->name; subvolume++) {
+			// Check if the subvolume is mounted, based on the current system architecture.
+			if ((strcmp(subvolume->arch, "all") != 0) && (strcmp(subvolume->arch, hw->arch) != 0)) {
+				// Skip subvolume.
+				continue;
+			}
+
 			// Abort if the subvolume path could not be assigned.
 			r = snprintf(path, sizeof(path), "%s%s", DESTINATION_MOUNT_PATH, subvolume->mount_path);
 			if (r < 0)
@@ -1168,6 +1253,17 @@ static int hw_umount_btrfs_layout() {
 			fprintf(flog, "Umounted %s from %s\n", subvolume->name, path);
 		}
 
+		// Umount the root filesystem once all subvolumes have been umounted
+		if (retry == 0) {
+			r = umount2(DESTINATION_MOUNT_PATH, 0);
+			if (r && errno == EBUSY) {
+				retry = 1;
+			} else if (r && errno != EINVAL && errno != ENOENT) {
+				fprintf(flog, "Could not umount the root filesystem: %s\n", strerror(errno));
+				return r;
+			}
+		}
+
 		// Abort loop if all mountpoins got umounted
 		if (retry == 0)
 			return 0;
@@ -1181,7 +1277,7 @@ static int hw_umount_btrfs_layout() {
 	} while (1);
 }
 
-int hw_umount_filesystems(struct hw_destination* dest, const char* prefix) {
+int hw_umount_filesystems(struct hw* hw, struct hw_destination* dest, const char* prefix) {
 	int r;
 
 	// Write all buffers to disk before umounting
@@ -1190,13 +1286,6 @@ int hw_umount_filesystems(struct hw_destination* dest, const char* prefix) {
 	// ESP
 	if (*dest->part_boot_efi) {
 		r = hw_umount(HW_PATH_BOOT_EFI, prefix);
-		if (r)
-			return -1;
-	}
-
-	// boot
-	if (*dest->part_boot) {
-		r = hw_umount(HW_PATH_BOOT, prefix);
 		if (r)
 			return -1;
 	}
@@ -1225,7 +1314,7 @@ int hw_umount_filesystems(struct hw_destination* dest, const char* prefix) {
 
 	// root
 	if(dest->filesystem == HW_FS_BTRFS) {
-		r = hw_umount_btrfs_layout();
+		r = hw_umount_btrfs_layout(hw);
 	} else {
 		r = hw_umount(prefix, NULL);
 	}
@@ -1333,6 +1422,23 @@ int hw_install_bootloader(struct hw* hw, struct hw_destination* dest, const char
 	return 0;
 }
 
+int hw_update_bootloader_config(struct hw_destination* dest, const char* output) {
+	// The snapshots are only in the boot menu on BTRFS
+	if (dest->filesystem != HW_FS_BTRFS) {
+		return 0;
+	}
+
+	// The configuration was generated when the bootloader was installed, which was
+	// before the snapshot of the installed system has been created.
+	int r = system_chroot(output, DESTINATION_MOUNT_PATH, "/usr/sbin/grub-mkconfig -o /boot/grub/grub.cfg");
+	if (r)
+		return r;
+
+	hw_sync();
+
+	return 0;
+}
+
 static char* hw_get_uuid(const char* dev) {
 	blkid_probe p = blkid_new_probe_from_filename(dev);
 	const char* buffer = NULL;
@@ -1354,7 +1460,7 @@ static char* hw_get_uuid(const char* dev) {
 
 #define FSTAB_FMT "UUID=%s %-8s %-4s %-10s %d %d\n"
 
-int hw_write_fstab(struct hw_destination* dest) {
+int hw_write_fstab(struct hw* hw, struct hw_destination* dest) {
 	const struct btrfs_subvolumes* subvolume = NULL;
 	FILE* f = fopen(DESTINATION_MOUNT_PATH "/etc/fstab", "w");
 	if (!f)
@@ -1362,16 +1468,6 @@ int hw_write_fstab(struct hw_destination* dest) {
 
 	char* uuid = NULL;
 	char mount_options[STRING_SIZE];
-
-	// boot
-	if (*dest->part_boot) {
-		uuid = hw_get_uuid(dest->part_boot);
-
-		if (uuid) {
-			fprintf(f, FSTAB_FMT, uuid, "/boot", "auto", "defaults,nodev,noexec,nosuid", 1, 2);
-			free(uuid);
-		}
-	}
 
 	// ESP
 	if (*dest->part_boot_efi) {
@@ -1398,10 +1494,24 @@ int hw_write_fstab(struct hw_destination* dest) {
 	uuid = hw_get_uuid(dest->part_root);
 	if (uuid) {
 		if(dest->filesystem == HW_FS_BTRFS) {
+			// The root filesystem must not be pinned to a subvolume, so that
+			// the default subvolume or the snapshot that has been selected
+			// in the boot loader is being used.
+			fprintf(f, FSTAB_FMT, uuid, "/", "btrfs", "defaults", 1, 1);
+
 			// Loop through the list of subvolumes
 			for (subvolume = btrfs_subvolumes; subvolume->name; subvolume++) {
+				// Check if the subvolume has been created, based on our current running architecture.
+				if ((strcmp(subvolume->arch, "all") != 0) && (strcmp(subvolume->arch, hw->arch) != 0)) {
+					// Skip the subvolume
+					continue;
+				}
+
+				int r;
+
+				r = snprintf(mount_options, sizeof(mount_options), "defaults,subvol=%s", subvolume->name);
+
 				// Abort if the mount options could not be assigned
-				int r = snprintf(mount_options, sizeof(mount_options), "defaults,%s,subvol=%s", BTRFS_MOUNT_OPTIONS, subvolume->name);
 				if (r < 0) {
 					return r;
 				}
@@ -1453,6 +1563,111 @@ int hw_restore_backup(const char* output, const char* backup_path, const char* d
 
 	if (rc)
 		return -1;
+
+	return 0;
+}
+
+int hw_create_btrfs_snapper_layout(struct hw_destination* dest) {
+	const unsigned int num = BTRFS_ROOT_SNAPSHOT + 1;
+	char directory[STRING_SIZE];
+	char destination[STRING_SIZE];
+	int r;
+
+	// Exit if the selected filesystem is not BTRFS.
+	if (dest->filesystem != HW_FS_BTRFS) {
+		return 0;
+	}
+
+	// The root filesystem is the first snapshot (and runs from it). This creates the
+	// second one, a read-only copy of the system in the state in which it has been
+	// installed. It never changes, so that it can be restored at any time.
+	r = snprintf(directory, sizeof(directory), "%s/.snapshots/%u", DESTINATION_MOUNT_PATH, num);
+	if (r < 0) {
+		return r;
+	}
+
+	fprintf(flog, "Creating snapper directory: %s\n", directory);
+	r = hw_mkdir(directory);
+
+	// Abort if the directory could not be created.
+	if (r != 0 && errno != EEXIST) {
+		return r;
+	}
+
+	r = snprintf(destination, sizeof(destination), "%s/snapshot", directory);
+	if (r < 0) {
+		return r;
+	}
+
+	fprintf(flog, "Creating snapshot of %s to %s\n", DESTINATION_MOUNT_PATH, destination);
+	r = btrfs_util_subvolume_snapshot(DESTINATION_MOUNT_PATH, destination,
+		BTRFS_UTIL_CREATE_SNAPSHOT_READ_ONLY, NULL, NULL);
+	if (r != BTRFS_UTIL_OK) {
+		fprintf(flog, "Could not create snapshot: %s\n", btrfs_util_strerror(r));
+		return -1;
+	}
+
+	r = hw_write_btrfs_snapper_snapshot_info_file(directory, num, "Factory reset");
+	if (r < 0) {
+		fprintf(flog, "Could not write the snapshot info file: %s\n", strerror(-r));
+		return r;
+	}
+
+	return 0;
+}
+
+int hw_write_btrfs_snapper_snapshot_info_file(const char* path, unsigned int num, const char* description) {
+	const char* filename = "info.xml";
+	FILE *fptr;
+	struct tm* timeinfo = NULL;
+	time_t now = -1;
+	char file[STRING_SIZE];
+	char date[STRING_SIZE];
+	int r;
+
+	// Get the current time
+	now = time(NULL);
+	if (now < 0) {
+		return -errno;
+	}
+
+	// snapper stores all timestamps in UTC
+	timeinfo = gmtime(&now);
+	if (!timeinfo) {
+		return -errno;
+	}
+
+	// Format the timestamp
+	if (!strftime(date, sizeof(date), "%Y-%m-%d %H:%M:%S", timeinfo)) {
+		return -EINVAL;
+	}
+
+	// Generate the filename.
+	r = snprintf(file, sizeof(file), "%s/%s", path, filename);
+	if (r < 0) {
+		return r;
+	}
+
+	// Open the file for writing.
+	fptr = fopen(file, "w");
+	if (!fptr) {
+		return -errno;
+	}
+
+	// Write the file content.
+	fprintf(fptr, "<?xml version=\"1.0\"?>\n\n");
+	fprintf(fptr, "<snapshot>\n");
+	fprintf(fptr, "\t<type>single</type>\n");
+	fprintf(fptr, "\t<num>%u</num>\n", num);
+	fprintf(fptr, "\t<date>%s</date>\n", date);
+	fprintf(fptr, "\t<description>%s</description>\n", description);
+	fprintf(fptr, "</snapshot>\n");
+
+	// Close the file
+	r = fclose(fptr);
+	if (r) {
+		return -errno;
+	}
 
 	return 0;
 }

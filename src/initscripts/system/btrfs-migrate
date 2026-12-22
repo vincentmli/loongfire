@@ -1,0 +1,84 @@
+#!/bin/sh
+###############################################################################
+#                                                                             #
+# IPFire.org - A linux based firewall                                         #
+# Copyright (C) 2026  IPFire Team  <info@ipfire.org>                          #
+#                                                                             #
+# This program is free software: you can redistribute it and/or modify        #
+# it under the terms of the GNU General Public License as published by        #
+# the Free Software Foundation, either version 3 of the License, or           #
+# (at your option) any later version.                                         #
+#                                                                             #
+# This program is distributed in the hope that it will be useful,             #
+# but WITHOUT ANY WARRANTY; without even the implied warranty of              #
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the               #
+# GNU General Public License for more details.                                #
+#                                                                             #
+# You should have received a copy of the GNU General Public License           #
+# along with this program.  If not, see <http://www.gnu.org/licenses/>.       #
+#                                                                             #
+###############################################################################
+
+# Migrates a system that has the old BTRFS layout to the new one. This runs
+# before any other filesystem than the root filesystem has been mounted and
+# before anything has been started. The Core Update asks for it by creating
+# /.btrfs-migrate.
+
+. /etc/sysconfig/rc
+. ${rc_functions}
+
+MARKER=/.btrfs-migrate
+BOOTLOADER_MARKER=/.btrfs-migrate-bootloader
+COMMAND=/usr/local/bin/btrfs-migrate
+LOG=/run/btrfs-migrate.log
+
+case "${1}" in
+	start)
+		if [ -e "${MARKER}" ]; then
+			boot_mesg "Migrating the BTRFS layout..."
+
+			mount -o remount,rw / > /dev/null 2>&1
+
+			"${COMMAND}" --log "${LOG}" migrate > "${LOG}" 2>&1
+			rc="${?}"
+
+			case "${rc}" in
+				# Migrated: The new system has to be booted. It asks for the migration
+				# until it is done, so only the marker of this system has to go, which
+				# would otherwise come back if it was rolled back.
+				0)
+					echo_ok
+					rm -f "${MARKER}"
+
+					boot_mesg "Rebooting system..."
+					sync
+					mount -o remount,ro / > /dev/null 2>&1
+					sleep 5
+					reboot -f
+					;;
+
+				# There was nothing to do, or it has failed and this system is being kept
+				*)
+					if [ "${rc}" = "3" ]; then
+						echo_ok
+					else
+						echo_failure
+						cp -f "${LOG}" "${MARKER}.failed" 2> /dev/null
+					fi
+
+					# Never try again. The Core Update has not installed the bootloader
+					# because it expected the migration to do that, so that has to be
+					# done on the system that is being kept.
+					rm -f "${MARKER}"
+					touch "${BOOTLOADER_MARKER}"
+					mount -o remount,ro / > /dev/null 2>&1
+					;;
+			esac
+		fi
+		;;
+
+	*)
+		echo "Usage: ${0} {start}"
+		exit 1
+		;;
+esac

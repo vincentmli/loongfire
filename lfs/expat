@@ -24,7 +24,7 @@
 
 include Config
 
-VER        = 2.10.0
+VER        = 2.11.0
 
 THISAPP    = expat-$(VER)
 DL_FILE    = $(THISAPP).tar.xz
@@ -40,7 +40,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = ac940001ac7e18cfa2639e881324006a8272e69e5b83ca06da4d080eaead60366930782e38dd559abc9fd0dcede23a557683bc871e4bdea287167822fd8f3416
+$(DL_FILE)_BLAKE2 = b8536c478bacf637aecd587fe5a85a0e2d702d3a3dd85e5c88930ec0a4ca5dae064fbff3b65e988bde6fe8aa34dfe9c9e342b44f3c8bf8087cdd5f494a0e23e2
 
 install : $(TARGET)
 

@@ -31,35 +31,17 @@ require '/var/ipfire/general-functions.pl';
 require "${General::swroot}/lang.pl";
 require "${General::swroot}/header.pl";
 
-my %color = ();
-my %mainsettings = ();
-&General::readhash("${General::swroot}/main/settings", \%mainsettings);
-&General::readhash("/srv/web/ipfire/html/themes/ipfire/include/colors.txt", \%color);
+use UI::Form;
+use UI::Table;
+use UI::Validate;
 
 # Path and file of the OVPN connections database.
 my $database = "/var/ipfire/ovpn/clients.db";
 
 my %cgiparams=();
-my %logsettings=();
 my %ovpnsettings=();
 
 my $errormessage='';
-
-# Hash wich contains the month numbers and the translated names for easy access.
-my %monthhash = (
-	"1" => _('January'),
-	"2" => _('February'),
-	"3" => _('March'),
-	"4" => _('April'),
-	"5" => _('May'),
-	"6" => _('June'),
-	"7" => _('July'),
-	"8" => _('August'),
-	"9" => _('September'),
-	"10" => _('October'),
-	"11" => _('November'),
-	"12" => _('December')
-);
 
 # Get current time.
 my ($sec,$min,$hour,$mday,$month,$year,$wday,$yday,$isdst) = localtime(time);
@@ -85,6 +67,17 @@ $cgiparams{'TO_YEAR'} = $year;
 
 # Init DB Module and connect to the database.
 my $database_handle = DBI->connect("DBI:SQLite:dbname=$database", "", "", { RaiseError => 1 });
+
+# Check that the dates are valid
+my @rules = map { (
+	"${_}_DAY"   => { type => "one_of", choices => [ 1 .. 31 ], required => 1 },
+	"${_}_MONTH" => { type => "one_of", choices => [ 1 .. 12 ], required => 1 },
+	"${_}_YEAR"  => { type => "pattern", pattern => qr/\d{4}/, required => 1 },
+) } ("FROM", "TO");
+
+if (&UI::Validate::check(\%cgiparams, \@rules)) {
+	$errormessage = _('Invalid Input');
+}
 
 # Generate datestrings for SQL queries.
 my $from_datestring = sprintf '%04d-%02d-%02d', ($cgiparams{"FROM_YEAR"}, $cgiparams{"FROM_MONTH"}, $cgiparams{"FROM_DAY"});
@@ -141,7 +134,7 @@ my $database_query = qq(
         ORDER BY common_name, duration DESC;
 );
 
-if (($cgiparams{'CONNECTION_NAME'}) && ($cgiparams{'CONNECTION_NAME'} =~ /^[a-zA-Z0-9]+$/)) {
+if (($cgiparams{'CONNECTION_NAME'}) && ($cgiparams{'CONNECTION_NAME'} =~ /^[a-zA-Z0-9]+\z/)) {
 	$database_query = qq(
 		SELECT common_name, DATETIME(connected_at, 'localtime'), DATETIME(disconnected_at, 'localtime'), bytes_received, bytes_sent,
 			STRFTIME('%s', DATETIME(disconnected_at)) - STRFTIME('%s', DATETIME(connected_at)) AS duration FROM sessions
@@ -170,122 +163,80 @@ unless ($errormessage) {
 
 # If an error has been returned, assign it to the errorstring value for displaying.
 if($database_return_value < 0) {
-   $errormessage = "$DBI::errstr";
+   $errormessage = &Header::escape($DBI::errstr);
 }
 
 &Header::showhttpheaders();
 
-&Header::openpage(_('OpenVPN Roadwarrior Connections Log'), 1, '');
+&Header::openpage(_('OpenVPN Roadwarrior Logs'), 1, '');
 
-&Header::openbigbox('100%', 'left', '', $errormessage);
 
-if ($errormessage) {
-	&Header::openbox('100%', 'left', _('Error Messages'));
-	print "<font class='base'>$errormessage&nbsp;</font>\n";
-	&Header::closebox();
+&Header::errorbox($errormessage);
+
+&Header::openbox('100%', 'left', "@{[ _('Settings') ]}");
+
+my @month_names = &Header::month_names();
+
+my $form = UI::Form->new(values => \%cgiparams);
+
+foreach my $prefix ("FROM", "TO") {
+	$form->group(($prefix eq "FROM") ? _('From:') : _('To:'), [
+		_('Day:'),
+		{ type => "select", name => "${prefix}_DAY", options => [ 1 .. 31 ] },
+		_('Month:'),
+		# The months are numbered from 1 to 12 here
+		{ type => "select", name => "${prefix}_MONTH", options => [ map { [ $_, $month_names[$_ - 1] ] } (1 .. 12) ] },
+		_('Year:'),
+		{ type => "select", name => "${prefix}_YEAR", options => [ ($year - 10) .. $year ] },
+	]);
 }
 
-&Header::openbox('100%', 'left', "@{[ _('Settings:') ]}");
+my @connections = ();
 
-print "<form method='post' action=\"$ENV{'SCRIPT_NAME'}\">\n";
-print "<table width='100%'>\n";
-	print "<tr>\n";
-		print "<td class='base' colspan='2'><b>@{[ _('From:') ]}</b></td>\n";
-	print "</tr>\n";
+# Loop through all configured OpenVPN connections and sort them by name.
+foreach my $key (sort { $ovpnsettings{$a}[2] cmp $ovpnsettings{$b}[2] } keys %ovpnsettings) {
+	# Skip all non roadwarrior connections.
+	next unless ($ovpnsettings{"$key"}[3] eq "host");
 
-	print "<tr>\n";
-		print "<td class='base'>@{[ _('Day:') ]}&nbsp\;\n";
-			&generate_select("FROM_DAY", "days");
-		print "</td>\n";
+	push(@connections, $ovpnsettings{$key}[2]);
+}
 
-		print "<td class='base'>@{[ _('Month:') ]}&nbsp\;\n";
-			&generate_select("FROM_MONTH", "months");
-		print "</td>\n";
+$form->select("CONNECTION_NAME", _('Connection Name:'), options => [
+	[ "", _('All') ],
+	@connections,
+]);
 
-		print "<td class='base'>@{[ _('Year:') ]}&nbsp\;\n";
-			&generate_select("FROM_YEAR", "years");
-		print "</td>\n";
-	print "</tr>\n";
+$form->submit(_('Update'));
 
-	print "<tr><td><br></td></tr>\n";
-
-	print "<tr>\n";
-		print "<td class='base' colspan='2'><b>@{[ _('To:') ]}</b></td>\n";
-	print "</tr>\n";
-
-	print "<tr>\n";
-		print "<td class='base'>@{[ _('Day:') ]}&nbsp\;\n";
-			&generate_select("TO_DAY", "days");
-		print "</td>\n";
-
-		print "<td class='base'>@{[ _('Month:') ]}&nbsp\;\n";
-			&generate_select("TO_MONTH", "months");
-		print "</td>\n";
-
-		print "<td class='base'>@{[ _('Year:') ]}&nbsp\;\n";
-			&generate_select("TO_YEAR", "years");
-		print "</td>\n";
-	print "</tr>\n";
-
-	print "<tr><td><br></td></tr>\n";
-
-	print "<tr>\n";
-		print "<td class='base'>@{[ _('Connection Name:') ]}</td>\n";
-		print "<td class='base' colspan='2'>\n";
-
-			print "<select name='CONNECTION_NAME' size='1'>\n";
-				print "<option value=''>@{[ _('All') ]}</option>\n";
-
-				# Loop through all configured OpenVPN connections and sort them by name.
-				foreach my $key (sort { $ovpnsettings{$a}[2] cmp $ovpnsettings{$b}[2] } keys %ovpnsettings) {
-					my $connection_name = $ovpnsettings{$key}[2];
-					my $selected;
-
-					# Skip all non roadwarrior connections.
-					next unless ($ovpnsettings{"$key"}[3] eq "host");
-
-					# Check and mark the selected one.
-					if ($connection_name eq "$cgiparams{'CONNECTION_NAME'}") {
-						$selected = "selected";
-					}
-
-					print "<option value='$connection_name' $selected>$connection_name</option>\n";
-				}
-
-			print "</select>\n";
-		print "</td>\n";
-	print "</tr>\n";
-
-	print "<tr>\n";
-		print "<td width='100%' align='right' colspan='3'><input type='submit' name='ACTION' value='@{[ _('Update') ]}'></td>\n";
-	print "</tr>\n";
-print "</table>\n";
-print "</form>\n";
+print $form->render();
 
 &Header::closebox();
 
 &Header::openbox('100%', 'left', _('Log'));
 
-my $lines = 0;
+my $table;
 
-print "<table width='100%' class='tbl'>";
-
-my $col = "bgcolor='$color{'color20'}'";
-
-	print "<tr>\n";
-		print "<td width='40%' $col><b>@{[ _('Connection Name') ]}</b></td>\n";
-
-	if ($cgiparams{'CONNECTION_NAME'}) {
-		print "<td width='15%' $col><b>@{[ _('Connected') ]}</b></td>\n";
-		print "<td width='15%' $col><b>@{[ _('Disconnected') ]}</b></td>\n";
-		print "<td width='10%' align='right' $col><b>@{[ _('Duration') ]}</b></td>\n";
-		print "<td width='10%' align='right' $col><b>@{[ _('Received') ]}</b></td>\n";
-		print "<td width='10%' align='right' $col><b>@{[ _('Sent') ]}</b></td>\n";
-	} else {
-		print "<td $col><b>@{[ _('Total Connection Time') ]}</b>\n";
-	}
-
-	print "</tr>\n";
+if ($cgiparams{'CONNECTION_NAME'}) {
+	$table = UI::Table->new(
+		columns => [
+			{ title => _('Connection Name') },
+			{ title => _('Connected') },
+			{ title => _('Disconnected') },
+			{ title => _('Duration'), align => "right" },
+			{ title => _('Received'), align => "right" },
+			{ title => _('Sent'),     align => "right" },
+		],
+		empty => _('No entries at the moment.'),
+	);
+} else {
+	$table = UI::Table->new(
+		columns => [
+			{ title => _('Connection Name') },
+			{ title => _('Total Connection Time') },
+		],
+		empty => _('No entries at the moment.'),
+	);
+}
 
 # Only try to fetch the DB items if there is no error message.
 unless ($errormessage) {
@@ -298,92 +249,30 @@ unless ($errormessage) {
 		my $connection_bytes_sent = &General::format_bytes($row[4]);
 		my $duration = &General::format_time($row[5]);
 
-		# Colorize columns.
-		if ($lines % 2) {
-			$col="bgcolor='$color{'color20'}'";
-		} else {
-			$col="bgcolor='$color{'color22'}'";
-		}
-
-		print "<tr>\n";
-			print "<td width='40%' $col>$connection_name</td>\n";
-
 		if ($cgiparams{'CONNECTION_NAME'}) {
-			print "<td width='15%' $col>$connection_open_time</td>\n";
-			print "<td width='15%' $col>$connection_close_time</td>\n";
-			print "<td width='10%' align='right' $col>$duration</td>\n";
-			print "<td width='10%' align='right' $col>$connection_bytes_recieved</td>\n";
-			print "<td width='10%' align='right' $col>$connection_bytes_sent</td>\n";
+			$table->add_row([
+				$connection_name,
+				$connection_open_time,
+				$connection_close_time,
+				$duration,
+				$connection_bytes_recieved,
+				$connection_bytes_sent,
+			]);
 		} else {
 			# Convert total connection time into human-readable format.
 			my $total_time = &General::format_time($row[1]);
 
-			print "<td $col>$total_time</td>\n";
+			$table->add_row([ $connection_name, $total_time ]);
 		}
-
-		print "</tr>\n";
-
-		# Increase lines count.
-		$lines++;
 	}
 }
 
-# If nothing has been fetched, the amount of lines is still zero.
-# In this case display a hint about no data.
-unless ($lines) {
-	print "<tr><td bgcolor='$color{'color22'}' colspan='6' align='center'>@{[ _('No entries at the moment.') ]}</td></tr>\n";
-}
-
-print "</table><br>\n";
+print $table->render();
 
 &Header::closebox();
 
 # Close database connection.
 $database_handle->disconnect();
 
-&Header::closebigbox();
 
 &Header::closepage();
-
-#
-## Function for easy select generation.
-#
-sub generate_select($$) {
-	my ($name, $type) = @_;
-
-	my $start = 1;
-	my $stop;
-
-	# Adjust start and stop by the given type.
-	if ($type eq "days") {
-		$stop = 31;
-	} elsif ($type eq "months") {
-		$stop = 12;
-	} elsif ($type = "years") {
-		$stop = $year;
-		$start = $stop - 10;
-	}
-
-	# Print select HTML tag.
-	print "<select name='$name' size='1'>\n";
-
-	# Loop through the range.
-	for ( my $i = $start; $i <= $stop; $i++) {
-                print "\t<option ";
-
-		# Check and select the current processed item.
-                if ($i == $cgiparams{$name}) {
-                	print 'selected="selected" ';
-		}
-
-		# Check if months are processed and display the corresponding names.
-		if ($type eq "months") {
-			print "value='$i'>$monthhash{$i}</option>\n";
-		} else {
-			print "value='$i'>$i</option>\n";
-		}
-        }
-
-	# Close select HTML tag.
-        print "</select>\n\n";
-}

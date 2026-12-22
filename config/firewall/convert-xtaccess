@@ -60,12 +60,10 @@ if (! -s "$xtaccessconfig") {
         exit(0);
 }
 
-open(FILE, $xtaccessconfig) or die 'Unable to open config file.';
-my @current = <FILE>;
-close(FILE);
-open(FILE1, $aliasconfig) or die 'Unable to open config file.';
-my @alias = <FILE1>;
-close(FILE1);
+-e $xtaccessconfig or die 'Unable to open config file.';
+my @current = &General::read_file($xtaccessconfig, { keep_newlines => 1 });
+-e $aliasconfig or die 'Unable to open config file.';
+my @alias = &General::read_file($aliasconfig, { keep_newlines => 1 });
 &General::readhasharray($inputfwconfig,\%configinputfw);
 
 foreach my $line (@current){

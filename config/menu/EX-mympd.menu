@@ -1,5 +1,6 @@
     $subipfire->{'41.mympd'} = {'caption' => myMPD,
 				  'uri' => '/cgi-bin/mympd.cgi',
 				  'title' => myMPD,
+				  'target' => '_blank',
 				  'enabled' => 1,
 				  };

@@ -20,7 +20,7 @@
 ###############################################################################
 
 use strict;
-use experimental 'smartmatch';
+use JSON::PP;
 
 # enable only the following on debugging purpose
 #use warnings;
@@ -31,14 +31,12 @@ require "${General::swroot}/lang.pl";
 require "${General::swroot}/header.pl";
 require "${General::swroot}/http-client-functions.pl";
 
-#workaround to suppress a warning when a variable is used only once
-my @dummy = ( ${Header::table2colour}, ${Header::colouryellow} );
-undef (@dummy);
+use UI::Form;
+use UI::Table;
+use UI::Validate;
 
-my %color = ();
 my %mainsettings = ();
 &General::readhash("${General::swroot}/main/settings", \%mainsettings);
-&General::readhash("/srv/web/ipfire/html/themes/ipfire/include/colors.txt", \%color);
 
 # Config file for basic configuration.
 my $settingsfile = "${General::swroot}/ddns/settings";
@@ -52,6 +50,9 @@ my @ddnsprog = ("/usr/local/bin/ddnsctrl", "update-all");
 my %settings=();
 my $errormessage = '';
 
+# Set if the general settings have been rejected
+my $settings_rejected = 0;
+
 # DDNS General settings.
 $settings{'BEHINDROUTER'} = 'RED_IP';
 
@@ -64,6 +65,7 @@ $settings{'TOKEN'} = '';
 $settings{'ENABLED'} = '';
 $settings{'PROXY'} = '';
 $settings{'SERVICE'} = '';
+$settings{'SERVER'} = '';
 
 $settings{'ACTION'} = '';
 
@@ -72,6 +74,26 @@ my @providers = &GetProviders("all");
 
 # Get provider which support a token based authentication mechanism.
 my @token_provider = &GetProviders("token-providers");
+
+# The rules to check the general settings
+my $settings_rules = {
+	"BEHINDROUTER" => { type => "one_of", choices => [ "RED_IP", "FETCH_IP" ], message => _('Invalid Input') },
+};
+
+# The rules to check an account (the last error is shown)
+my $account_rules = [
+	"HOSTNAME" => { type => "domainname", required => 1, empty_message => _('Hostname not set.'),
+		message => _('Invalid domain name.') },
+	"SERVICE"  => { type => "one_of", choices => \@providers, required => 1, message => _('Invalid Input') },
+
+	# The server is only used by nsupdate, and is optional
+	"SERVER"   => { type => "ip_address_or_fqdn", message => _('Invalid server.'),
+		when => sub { $_[0]->{'SERVICE'} eq "nsupdate" } },
+
+	# Commas and line breaks would break the configuration files
+	(map { $_ => { type => "pattern", pattern => qr/[^,\r\n]*/, message => _('Invalid Input') } }
+		("LOGIN", "PASSWORD", "TOKEN", "PROXY", "WILDCARDS")),
+];
 
 # Hook to regenerate the configuration files, if cgi got called from command line.
 if ($ENV{"REMOTE_ADDR"} eq "") {
@@ -85,27 +107,54 @@ if ($ENV{"REMOTE_ADDR"} eq "") {
 &Header::getcgihash(\%settings);
 
 # Read configuration file.
-open(FILE, "$datafile") or die "Unable to open $datafile.";
-my @current = <FILE>;
-close (FILE);
+-e $datafile or die "Unable to open $datafile.";
+my @current = &General::read_file($datafile, { keep_newlines => 1 });
+
+#
+# Validate General Settings.
+#
+if ($settings{'ACTION'} eq _('Save')) {
+	if (my @errors = &UI::Validate::check(\%settings, $settings_rules)) {
+		$errormessage = $errors[0];
+		$settings{'ACTION'} = '';
+		$settings_rejected = 1;
+	}
+}
+
+#
+# Validate the ID of an existing account.
+#
+if (($settings{'ACTION'} eq _('Enable or Disable')) || ($settings{'ACTION'} eq _('Update'))
+		|| ($settings{'ACTION'} eq _('Remove')) || ($settings{'ACTION'} eq _('Edit'))) {
+	unless (&General::is_number($settings{'ID'}) && ($settings{'ID'} < scalar(@current))) {
+		$errormessage = _('Invalid Input');
+		$settings{'ACTION'} = '';
+	}
+}
+
+#
+# Validate the new state of a toggled account.
+#
+if ($settings{'ACTION'} eq _('Enable or Disable')) {
+	unless (&General::is_one_of($settings{'ENABLED'}, "on", "off")) {
+		$errormessage = _('Invalid Input');
+		$settings{'ACTION'} = '';
+	}
+}
 
 #
 # Save General Settings.
 #
 if ($settings{'ACTION'} eq _('Save')) {
-	# Open /var/ipfire/ddns/settings for writing.
-	open(FILE, ">$settingsfile") or die "Unable to open $settingsfile.";
-
-	# Lock file for writing.
-	flock FILE, 2;
+	my @lines = ();
 
 	# Check if BEHINDROUTER has been configured.
 	if ($settings{'BEHINDROUTER'} ne '') {
-		print FILE "BEHINDROUTER=$settings{'BEHINDROUTER'}\n";
+		push(@lines, "BEHINDROUTER=$settings{'BEHINDROUTER'}\n");
 	}
 
-	# Close file after writing.
-	close(FILE);
+	# Write /var/ipfire/ddns/settings.
+	&General::write_file($settingsfile, @lines) or die "Unable to open $settingsfile.";
 
 	# Update ddns config file.
 	&GenerateDDNSConfigFile();
@@ -115,12 +164,7 @@ if ($settings{'ACTION'} eq _('Save')) {
 # Toggle enable/disable field.  Field is in second position
 #
 if ($settings{'ACTION'} eq _('Enable or Disable')) {
-	# Open /var/ipfire/ddns/config for writing.
-	open(FILE, ">$datafile") or die "Unable to open $datafile.";
-
-	# Lock file for writing.
-	flock FILE, 2;
-
+	my @lines = ();
 	my @temp;
 	my $id = 0;
 
@@ -136,11 +180,13 @@ if ($settings{'ACTION'} eq _('Enable or Disable')) {
 			# Check if we want to toggle ENABLED or WILDCARDS.
 			if ($settings{'ENABLED'} ne '') {
 				# Update ENABLED.
-				print FILE "$temp[0],$temp[1],$temp[2],$temp[3],$temp[4],$temp[5],$temp[6],$settings{'ENABLED'}\n";
+				$temp[7] = $settings{'ENABLED'};
+
+				push(@lines, join(",", @temp) . "\n");
 			}
 		} else {
-			# Print unmodified line.
-			print FILE "$line\n";
+			# Keep unmodified line.
+			push(@lines, "$line\n");
 		}
 
 		# Increase $id.
@@ -148,8 +194,8 @@ if ($settings{'ACTION'} eq _('Enable or Disable')) {
 	}
 	undef $settings{'ID'};
 
-	# Close file after writing.
-	close(FILE);
+	# Write /var/ipfire/ddns/config.
+	&General::write_file($datafile, @lines) or die "Unable to open $datafile.";
 
 	# Write out logging notice.
 	&General::log(_('Dynamic DNS Hostname Modified'));
@@ -162,21 +208,15 @@ if ($settings{'ACTION'} eq _('Enable or Disable')) {
 # Add new accounts, or edit existing ones.
 #
 if (($settings{'ACTION'} eq _('Add')) || ($settings{'ACTION'} eq _('Update'))) {
-	# Check if a hostname has been given.
-	if ($settings{'HOSTNAME'} eq '') {
-		$errormessage = _('Hostname not set.');
-	}
-
-	# Check if a valid domainname has been provided.
-	if (!&Network::check_domainname($settings{'HOSTNAME'})) {
-		$errormessage = _('Invalid domain name.');
-	}
+	# The server is only used by nsupdate
+	$settings{'SERVER'} = '' if ($settings{'SERVICE'} ne "nsupdate");
 
 	# Check if the choosen provider supports token based authentication.
-	if ($settings{'SERVICE'} ~~ @token_provider) {
+	if (&General::is_one_of($settings{'SERVICE'}, @token_provider)) {
 		# Check if a token has been given.
 		unless ($settings{'TOKEN'}) {
 			$errormessage = _('No Token has been given.');
+			&UI::Validate::mark("TOKEN");
 		}
 
 		# Automatically set the username to token.
@@ -187,14 +227,29 @@ if (($settings{'ACTION'} eq _('Add')) || ($settings{'ACTION'} eq _('Update'))) {
 		# Check if a username has been sent.
 		if ($settings{'LOGIN'} eq '') {
 			$errormessage = _('Username not set.');
+			&UI::Validate::mark("LOGIN");
 		}
 
 		# Check if a password has been typed in.
 		# freedns.afraid.org does not require this field.
 		if (($settings{'PASSWORD'} eq '') && ($settings{'SERVICE'} ne 'freedns.afraid.org') && ($settings{'SERVICE'} ne 'regfish.com')) {
 			$errormessage = _('Password not set.');
+			&UI::Validate::mark("PASSWORD");
 		}
 	}
+
+	# Wildcards (*.example.org) are allowed for all providers, Namecheap also calls
+	# the domain itself "@". The rest has to be a valid domain name.
+	my %account = %settings;
+
+	$account{'HOSTNAME'} =~ s/^\@\.// if ($settings{'SERVICE'} eq "namecheap.com");
+	$account{'HOSTNAME'} =~ s/^\*\.//;
+
+	# Check the fields after the username has been set for providers with tokens
+	my @errors = &UI::Validate::check(\%account, $account_rules);
+
+	# Show the last error
+	$errormessage = $errors[-1] if (@errors);
 
 	# Go furter if there was no error.
 	if (!$errormessage) {
@@ -208,7 +263,7 @@ if (($settings{'ACTION'} eq _('Add')) || ($settings{'ACTION'} eq _('Update'))) {
 		}
 
 		# Handle token provider.
-		if($settings{'SERVICE'} ~~ @token_provider) {
+		if(&General::is_one_of($settings{'SERVICE'}, @token_provider)) {
 			# Clear username and password if they contain values.
 			undef($settings{'LOGIN'});
 			undef($settings{'PASSWORD'});
@@ -219,45 +274,32 @@ if (($settings{'ACTION'} eq _('Add')) || ($settings{'ACTION'} eq _('Update'))) {
 
 		# Handle adding new accounts.
 		if ($settings{'ACTION'} eq _('Add')) {
-			# Open /var/ipfire/ddns/config for writing.
-			open(FILE, ">>$datafile") or die "Unable to open $datafile.";
-
-			# Lock file for writing.
-			flock FILE, 2;
-
-			# Add account data to the file.
-			print FILE "$settings{'SERVICE'},$hostname,$domain,$settings{'PROXY'},$settings{'WILDCARDS'},$settings{'LOGIN'},$settings{'PASSWORD'},$settings{'ENABLED'}\n";
-
-			# Close file after writing.
-			close(FILE);
+			# Add account data to /var/ipfire/ddns/config.
+			&General::append_file($datafile, "$settings{'SERVICE'},$hostname,$domain,$settings{'PROXY'},$settings{'WILDCARDS'},$settings{'LOGIN'},$settings{'PASSWORD'},$settings{'ENABLED'},$settings{'SERVER'}\n")
+				or die "Unable to open $datafile.";
 
 			# Write out notice to logfile.
 			&General::log(_('Dynamic DNS Hostname Added'));
 
 		# Handle account edditing.
 		} elsif ($settings{'ACTION'} eq _('Update')) {
-			# Open /var/ipfire/ddns/config for writing.
-			open(FILE, ">$datafile") or die "Unable to open $datafile.";
-
-			# Lock file for writing.
-			flock FILE, 2;
-
+			my @lines = ();
 			my $id = 0;
 
 			# Read file line by line.
 			foreach my $line (@current) {
 				if ($settings{'ID'} eq $id) {
-					print FILE "$settings{'SERVICE'},$hostname,$domain,$settings{'PROXY'},$settings{'WILDCARDS'},$settings{'LOGIN'},$settings{'PASSWORD'},$settings{'ENABLED'}\n";
+					push(@lines, "$settings{'SERVICE'},$hostname,$domain,$settings{'PROXY'},$settings{'WILDCARDS'},$settings{'LOGIN'},$settings{'PASSWORD'},$settings{'ENABLED'},$settings{'SERVER'}\n");
 				} else {
-					print FILE "$line";
+					push(@lines, $line);
 				}
 
 				# Increase $id.
 				$id++;
 			}
 
-			# Close file after writing.
-			close(FILE);
+			# Write /var/ipfire/ddns/config.
+			&General::write_file($datafile, @lines) or die "Unable to open $datafile.";
 
 			# Write out notice to logfile.
 			&General::log(_('Dynamic DNS Hostname Modified'));
@@ -274,12 +316,7 @@ if (($settings{'ACTION'} eq _('Add')) || ($settings{'ACTION'} eq _('Update'))) {
 # Remove existing accounts.
 #
 if ($settings{'ACTION'} eq _('Remove')) {
-	# Open /var/ipfire/ddns/config for writing.
-	open(FILE, ">$datafile") or die "Unable to open $datafile.";
-
-	# Lock file for writing.
-	flock FILE, 2;
-
+	my @lines = ();
 	my $id = 0;
 
 	# Read file line by line.
@@ -287,7 +324,7 @@ if ($settings{'ACTION'} eq _('Remove')) {
 		# Write back every line, except the one we want to drop
 		# (identified by the ID)
 		unless ($settings{'ID'} eq $id) {
-			print FILE "$line";
+			push(@lines, $line);
 		}
 
 		# Increase id.
@@ -295,8 +332,8 @@ if ($settings{'ACTION'} eq _('Remove')) {
 	}
 	undef $settings{'ID'};
 
-	# Close file after writing.
-	close(FILE);
+	# Write /var/ipfire/ddns/config.
+	&General::write_file($datafile, @lines) or die "Unable to open $datafile.";
 
 	# Write out notice to logfile.
 	&General::log(_('Dynamic DNS Hostname Removed'));
@@ -338,6 +375,7 @@ if ($settings{'ACTION'} eq _('Edit')) {
 			$settings{'PASSWORD'} = $temp[6];
 			$settings{'TOKEN'} = $temp[6];
 			$settings{'ENABLED'} = $temp[7];
+			$settings{'SERVER'} = $temp[8];
 		}
 
 		# Increase $id.
@@ -365,218 +403,63 @@ if (!$settings{'ACTION'}) {
 
 &Header::openpage(_('Dynamic DNS'), 1, '');
 
-### Java Script ###
-print"<script>\n";
+# Send the providers that support a token to ipfire.js which shows the
+# token instead of the username and password for them
+my $token_providers = JSON::PP->new->encode(\@token_provider);
 
-# Generate Java Script Array which contains the provider that support token.
-my $line = "";
-$line = join("', '", @token_provider);
+# Don't let the data end the <script> element
+$token_providers =~ s/\//\\\//g;
 
-print "\t// Array which contains the providers that support token.\n";
-print "\ttoken_provider = ['$line']\;\n\n";
+print "<script type=\"application/json\" id=\"ddns-token-providers\">$token_providers</script>\n";
 
-print <<END
-	// Java Script function to swap the text input fields for
-	// username and password or token.
-	var update_auth = function() {
-		if(inArray(\$('#SERVICE').val(), token_provider)) {
-			\$('.username').hide();
-			\$('.password').hide();
-			\$('.token').show();
-		} else {
-			\$('.username').show();
-			\$('.password').show();
-			\$('.token').hide();
-		}
-	};
-
-	// Java Script function to check if a given value is part of
-	// an array.
-	function inArray(value,array) {
-		var count=array.length;
-
-		for(var i=0;i<count;i++) {
-			if(array[i]===value){
-				return true;
-			}
-		}
-
-		return false;
-	}
-
-	// JQuery function to call corresponding function when
-	// the service provider is changed or the page is loaded for showing/hiding
-	// the username/password or token area.
-	\$(document).ready(function() {
-		\$('#SERVICE').change(update_auth);
-			update_auth();
-	});
-
-</script>
-END
-;
-
-&Header::openbigbox('100%', 'left', '', $errormessage);
 
 # Read file for general ddns settings.
-&General::readhash($settingsfile, \%settings);
-
-my %checked =();
-$checked{'BEHINDROUTER'}{'RED_IP'} = '';
-$checked{'BEHINDROUTER'}{'FETCH_IP'} = '';
-$checked{'BEHINDROUTER'}{$settings{'BEHINDROUTER'}} = "checked='checked'";
-
-$checked{'ENABLED'}{'on'} = '';
-$checked{'ENABLED'}{'off'} = '';
-$checked{'ENABLED'}{$settings{'ENABLED'}} = "checked='checked'";
+# (unless they have been rejected, then the submitted value is shown)
+&General::readhash($settingsfile, \%settings) unless ($settings_rejected);
 
 # Show box for errormessages..
-if ($errormessage) {
-    &Header::openbox('100%', 'left', _('Error Messages'));
-    print "<font class='base'>$errormessage&nbsp;</font>";
-    &Header::closebox();
-}
+&Header::errorbox($errormessage);
 
 &Header::openbox('100%', 'left', _('Settings'));
 
 ##
 # Section for general ddns setup.
-print <<END
-<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-<table width='100%'>
-	<tr>
-		<td class='base'>@{[ _('Dynamic DNS provider(s) will receive an IP address for this IPFire from:') ]}</td>
-	</tr>
-	<tr>
-		<td class='base'><input type='radio' name='BEHINDROUTER' value='RED_IP' $checked{'BEHINDROUTER'}{'RED_IP'} />
-		@{[ _('The classical RED IP used by IPFire during connection') ]}</td>
-	</tr>
-	<tr>
-		<td class='base'><input type='radio' name='BEHINDROUTER' value='FETCH_IP' $checked{'BEHINDROUTER'}{'FETCH_IP'} />
-		@{[ _('Guess the real public IP with help of an external server') ]}</td>
-	</tr>
-</table>
-<br />
-<hr />
+my $form = UI::Form->new(values => \%settings, rules => $settings_rules);
 
-<table width='100%'>
-	<tr>
-		<td align='right' valign='top' class='base'><input type='submit' name='ACTION' value='@{[ _('Save') ]}' /></td>
-	</tr>
-</table>
-</form>
-END
-;
+$form->radio("BEHINDROUTER", _('Dynamic DNS provider(s) will receive an IP address for this IPFire from:'),
+	options => [
+		[ "RED_IP",   _('The classical RED IP used by IPFire during connection') ],
+		[ "FETCH_IP", _('Guess the real public IP with help of an external server') ],
+	],
+);
+
+$form->submit(_('Save'));
+
+print $form->render();
 
 &Header::closebox();
 
 ##
-# Section to add or edit an existing entry.
-
-# Default is add.
-my $buttontext = _('Add');
-
-# Change buttontext and headline if we edit an account.
-if ($settings{'ACTION'} eq _('Edit')) {
-	# Rename button and print headline for updating.
-	$buttontext = _('Update');
-	&Header::openbox('100%', 'left', _('Edit an Existing Host'));
-} else {
-	# Otherwise use default button text and show headline for adding a new account.
-	&Header::openbox('100%', 'left', _('Add a Host'));
-}
-
-print <<END
-<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-<input type='hidden' name='ID' value='$settings{'ID'}' />
-<table width='100%'>
-	<tr>
-		<td width='25%' class='base'>@{[ _('Service:') ]}</td>
-		<td width='25%'>
-END
-;
-		# Generate dropdown menu for service selection.
-		print"<select size='1' name='SERVICE' id='SERVICE'>\n";
-
-		my $selected;
-
-		# Loop to print the providerlist.
-		foreach my $provider (@providers) {
-			# Check if the current provider needs to be selected.
-			if ($provider eq $settings{'SERVICE'}) {
-				$selected = 'selected';
-			} else {
-				$selected = "";
-			}
-
-			# Print out the HTML option field.
-			print "<option value=\"$provider\" $selected>$provider</option>\n";
-		}
-
-		print"</select></td>\n";
-print <<END
-		<td width='20%' class='base'>@{[ _('Hostname:') ]}</td>
-		<td width='30%'><input type='text' name='HOSTNAME' value='$settings{'HOSTNAME'}' /></td>
-	</tr>
-
-	<tr>
-		<td class='base'>@{[ _('Enabled:') ]}</td>
-		<td><input type='checkbox' name='ENABLED' $checked{'ENABLED'}{'on'} /></td>
-
-		<td class='username'>@{[ _('Username:') ]}</td>
-		<td class='username'><input type='text' name='LOGIN'
-			value='@{[ &Header::escape($settings{'LOGIN'}) ]}' /></td>
-
-		<td class='token' style='display:none'>@{[ _('Token:') ]}</td>
-		<td class='token' style='display:none'><input type='text' name='TOKEN'
-			value='@{[ &Header::escape($settings{'TOKEN'}) ]}' /></td>
-	</tr>
-
-	<tr class='password'>
-		<td class='base'></td>
-		<td></td>
-		<td class='base'>@{[ _('Password:') ]}</td>
-		<td><input type='password' name='PASSWORD' value='@{[ &Header::escape($settings{'PASSWORD'}) ]}' /></td>
-	</tr>
-</table>
-<br>
-<hr>
-
-<table width='100%'>
-<tr>
-    <td width='30%' align='right' class='base'>
-	<input type='hidden' name='ACTION' value='$buttontext'>
-	<input type='submit' name='SUBMIT' value='$buttontext'></td>
-</tr>
-</table>
-</form>
-END
-;
-&Header::closebox();
-
-##
-# Third section, display all created ddns hosts.
+# Second section, display all created ddns hosts.
 # Re-open file to get changes.
-open(FILE, $datafile) or die "Unable to open $datafile.";
-@current = <FILE>;
-close(FILE);
+-e $datafile or die "Unable to open $datafile.";
+@current = &General::read_file($datafile, { keep_newlines => 1 });
 
-# Get IP address of the red interface.
-my $ip = &HTTPClient::GetDyndnsRedIP();
+# The address of the hosts, which may have to be fetched from a server: only
+# get it when needed
+my $ip;
 my $id = 0;
 my $toggle_enabled;
 
 if (@current) {
 	&Header::openbox('100%', 'left', _('Current Hosts'));
 
-	print <<END;
-<table width='100%' class='tbl'>
-	<tr>
-		<th width='30%' align='center' class='boldbase'><b>@{[ _('Service') ]}</b></th>
-		<th width='50%' align='center' class='boldbase'><b>@{[ _('Hostname') ]}</b></th>
-		<th width='20%' colspan='3' class='boldbase' align='center'><b>@{[ _('Action') ]}</b></th>
-	</tr>
-END
+	my $table = UI::Table->new(
+		columns => [
+			{ title => _('Service'),  align => "center", html => 1 },
+			{ title => _('Hostname'), align => "center", html => 1 },
+		],
+	);
 
 	foreach my $line (@current) {
 		# Remove newlines.
@@ -592,106 +475,102 @@ END
 			$hostname="$temp[1]";
 		}
 
-		# Generate value for enable/disable checkbox.
-		my $sync = '';
-		my $gif = '';
-		my $gdesc = '';
+		# Show whether the hostname is in sync
+		my $sync;
 
 		if ($temp[7] eq "on") {
-			$gif = 'on.gif';
-			$gdesc = _('Enabled (click to disable)');
-
 			# Check if the given hostname is a FQDN before doing a nslookup.
-			if (&Network::check_fqdn($hostname)) {
-				$sync = (&HTTPClient::DyndnsServiceSync ($ip,$temp[1], $temp[2]) ? "<font color='green'>": "<font color='red'>") ;
+			# Wildcards and "@" (for the domain itself) are fine, too.
+			my $fqdn = $hostname;
+			$fqdn =~ s/^[\*\@]\.//;
+
+			if (&Network::check_fqdn($fqdn)) {
+				$ip //= &HTTPClient::GetDyndnsRedIP();
+				$sync = (&HTTPClient::DyndnsServiceSync ($ip,$temp[1], $temp[2]) ? "has-text-success" : "has-text-danger");
 			}
 
 			$toggle_enabled = 'off';
 		} else {
-			$sync = "<font color='blue'>";
-			$gif = 'off.gif';
-			$gdesc = _('Disabled (click to enable)');
+			$sync = "has-text-info";
 			$toggle_enabled = 'on';
 		}
 
-		# Background color.
-		my $col="";
+		my $hostname_html = &Header::escape($hostname);
 
-		if ($settings{'ID'} eq $id) {
-			$col="bgcolor='${Header::colouryellow}'";
-		} elsif (!($temp[0] ~~ @providers)) {
-			$col="bgcolor='#FF4D4D'";
-		} elsif ($id % 2) {
-			$col="bgcolor='$color{'color20'}'";
-		} else {
-			$col="bgcolor='$color{'color22'}'";
+		if ($sync) {
+			$hostname_html = "<span class='$sync'>$hostname_html</span>";
 		}
 
-		# Handle hostname details. Only connect the values with a dott if both are available.
-		my $hostname="";
+		$table->add_row([
+				"<a href='http://@{[ &Header::escape($temp[0]) ]}'>@{[ &Header::escape($temp[0]) ]}</a>",
+				$hostname_html,
+			],
+			actions => [
+				{ action => _('Enable or Disable'), image => ($temp[7] eq "on") ? "on" : "off", hidden => { ID => $id, ENABLED => $toggle_enabled } },
+				{ action => _('Edit'),   image => "edit",   hidden => { ID => $id } },
+				{ action => _('Remove'), image => "remove", hidden => { ID => $id } },
+			],
+			highlight => ($settings{'ID'} eq $id),
 
-		if (($temp[1]) && ($temp[2])) {
-			$hostname="$temp[1].$temp[2]";
-		} else {
-			$hostname="$temp[1]";
-		}
+			# Mark providers which are not supported (any more)
+			class => (&General::is_one_of($temp[0], @providers) ? undef : "is-danger"),
+		);
 
-		# The following HTML Code still is part of the loop.
-		print <<END;
-<tr>
-	<td align='center' $col><a href='http://$temp[0]'>$temp[0]</a></td>
-	<td align='center' $col>$sync$hostname</td>
-
-	<td align='center' $col><form method='post' action='$ENV{'SCRIPT_NAME'}'>
-		<input type='hidden' name='ID' value='$id'>
-		<input type='hidden' name='ENABLED' value='$toggle_enabled'>
-		<input type='hidden' name='ACTION' value='@{[ _('Enable or Disable') ]}' />
-		<input type='image' name='@{[ _('Enable or Disable') ]}' src='/images/$gif' alt='$gdesc' title='$gdesc' />
-	</form></td>
-
-	<td align='center' $col><form method='post' action='$ENV{'SCRIPT_NAME'}'>
-		<input type='hidden' name='ID' value='$id'>
-		<input type='hidden' name='ACTION' value='@{[ _('Edit') ]}' />
-		<input type='image' name='@{[ _('Edit') ]}' src='/images/edit.gif' alt='@{[ _('Edit') ]}' title='@{[ _('Edit') ]}' />
-	</form></td>
-
-	<td align='center' $col><form method='post' action='$ENV{'SCRIPT_NAME'}'>
-		<input type='hidden' name='ID' value='$id'>
-		<input type='hidden' name='ACTION' value='@{[ _('Remove') ]}' />
-		<input type='image' name='@{[ _('Remove') ]}' src='/images/delete.gif' alt='@{[ _('Remove') ]}' title='@{[ _('Remove') ]}' />
-	</form></td>
-</tr>
-END
- 	   	$id++;
+		$id++;
 	}
 
-	print <<END;
-</table>
-<table width='100%'>
-	<tr>
-		<td class='boldbase'>&nbsp;<b>@{[ _('Legend:') ]}&nbsp;</b></td>
-		<td><img src='/images/on.gif' alt='@{[ _('Enabled (click to disable)') ]}' /></td>
-		<td class='base'>@{[ _('Enabled (click to disable)') ]}</td>
-		<td>&nbsp;&nbsp;</td>
-		<td><img src='/images/off.gif' alt='@{[ _('Disabled (click to enable)') ]}' /></td>
-		<td class='base'>@{[ _('Disabled (click to enable)') ]}</td>
-		<td>&nbsp;&nbsp;</td>
-		<td><img src='/images/edit.gif' alt='@{[ _('Edit') ]}' /></td>
-		<td class='base'>@{[ _('Edit') ]}</td>
-		<td>&nbsp;&nbsp;</td>
-		<td><img src='/images/delete.gif' alt='@{[ _('Remove') ]}' /></td>
-		<td class='base'>@{[ _('Remove') ]}</td>
-		<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-			<td align='right' width='30%'><input type='submit' name='ACTION' value='@{[ _('Instant Update') ]}' /></td>
-		</form>
-	</tr>
-</table>
-END
+	print $table->render();
+
+	$form = UI::Form->new();
+
+	$form->submit(_('Instant Update'));
+
+	print $form->render();
 
 	&Header::closebox();
 }
 
-&Header::closebigbox();
+##
+# Third section to add or edit an existing entry.
+
+# Default is add.
+my $buttontext = _('Add');
+
+# Change buttontext and headline if we edit an account
+# (also if the changes have been rejected).
+if (($settings{'ACTION'} eq _('Edit')) || ($settings{'ACTION'} eq _('Update'))) {
+	# Rename button and print headline for updating.
+	$buttontext = _('Update');
+	&Header::openbox('100%', 'left', _('Edit an Existing Host'));
+} else {
+	# Otherwise use default button text and show headline for adding a new account.
+	&Header::openbox('100%', 'left', _('Add a Host'));
+}
+
+$form = UI::Form->new(values => \%settings, rules => $account_rules,
+	hidden => { ID => $settings{'ID'}, ACTION => $buttontext });
+
+# The username, password and token are shown depending on the provider
+$form->checkbox("ENABLED", _('Enabled:'));
+$form->select("SERVICE", _('Service:'), id => "SERVICE", options => \@providers);
+$form->text("HOSTNAME", _('Hostname:'));
+$form->text("LOGIN", _('Username:'), row_class => "username");
+$form->text("TOKEN", _('Token:'), row_class => "token");
+$form->password("PASSWORD", _('Password:'), row_class => "password", value => $settings{'PASSWORD'});
+$form->text("SERVER", _('Server:'), row_class => "server");
+
+$form->submit($buttontext, name => "SUBMIT");
+
+if (($settings{'ACTION'} eq _('Edit')) || ($settings{'ACTION'} eq _('Update'))) {
+	# The Back button submits the empty form below to open the main page
+	$form->submit(_('Back'), name => undef, form => "ddns-return", formnovalidate => 1);
+}
+
+print $form->render();
+print "<form method='get' action='/cgi-bin/ddns.cgi' id='ddns-return'></form>\n";
+
+&Header::closebox();
+
 &Header::closepage();
 
 # Function to generate the required configuration file for the DDNS tool.
@@ -699,16 +578,21 @@ sub GenerateDDNSConfigFile {
 	# Open datafile file
 	open(SETTINGS, "<$datafile") or die "Could not open $datafile.";
 
-	open(FILE, ">${General::swroot}/ddns/ddns.conf");
+	my @config = ();
+
+	# Read the general settings. They are not in %settings when an account
+	# has been changed, which would otherwise turn off guessing the IP address.
+	my %generalsettings = ();
+	&General::readhash($settingsfile, \%generalsettings);
 
 	# Global configuration options.
-	print FILE "[config]\n";
+	push(@config, "[config]\n");
 
 	# Check if we guess our IP address by an extranal server.
-	if ($settings{'BEHINDROUTER'} eq "FETCH_IP") {
-		print FILE "guess_external_ip = true\n";
+	if ($generalsettings{'BEHINDROUTER'} eq "FETCH_IP") {
+		push(@config, "guess_external_ip = true\n");
 	} else {
-		print FILE "guess_external_ip = false\n";
+		push(@config, "guess_external_ip = false\n");
 	}
 
 	# Use an upstream proxy and generate proxy url.
@@ -723,10 +607,10 @@ sub GenerateDDNSConfigFile {
 
 		$proxy_string .= $proxysettings{'UPSTREAM_PROXY'};
 
-		print FILE "proxy = $proxy_string\n";
+		push(@config, "proxy = $proxy_string\n");
 	}
 
-	print FILE "\n";
+	push(@config, "\n");
 
 	while (<SETTINGS>) {
 		my $line = $_;
@@ -734,64 +618,70 @@ sub GenerateDDNSConfigFile {
 
 		# Generate array based on the line content (seperator is a single or multiple space's)
 		my @settings = split(/,/, $line);
-		my ($provider, $hostname, $domain, $proxy, $wildcards, $username, $password, $enabled) = @settings;
+		my ($provider, $hostname, $domain, $proxy, $wildcards, $username, $password, $enabled, $server) = @settings;
 
 		# Skip entries if they are not (longer) supported.
-		next unless ($provider ~~ @providers);
+		next unless (&General::is_one_of($provider, @providers));
 
 		# Skip disabled entries.
 		next unless ($enabled eq "on");
 
 		# Handle hostname details. Only connect the values with a dott if both are available.
 		if (($hostname) && ($domain)) {
-			print FILE "[$hostname.$domain]\n";
+			push(@config, "[$hostname.$domain]\n");
 		} else {
-			print FILE "[$hostname]\n";
+			push(@config, "[$hostname]\n");
 		}
 
-		print FILE "provider = $provider\n";
+		push(@config, "provider = $provider\n");
 
 		my $use_token = 0;
 
 		# Handle token based auth for various providers.
-		if ($provider ~~ @token_provider) {
+		if (&General::is_one_of($provider, @token_provider)) {
 			$use_token = 1;
 		}
 
 		# Handle token auth for freedns.afraid.org and regfish.com.
-		if ($provider ~~ ["freedns.afraid.org", "regfish.com"] && $password eq "") {
+		if (&General::is_one_of($provider, "freedns.afraid.org", "regfish.com") && $password eq "") {
 			$use_token = 1;
 			$password = $username;
 
 		# Handle keys for nsupdate
 		} elsif (($provider eq "nsupdate") && $username && $password) {
-			print FILE "key = $username\n";
-			print FILE "secret = $password\n";
+			push(@config, "key = $username\n");
+			push(@config, "secret = $password\n");
 
 			$username = "";
 			$password = "";
 
 		# Handle keys for nsupdate.info
 		} elsif (($provider eq "nsupdate.info") && $password) {
-			print FILE "secret = $password\n";
+			push(@config, "secret = $password\n");
 
 			$username = "";
 			$password = "";
 		}
 
-		# Write auth details.
-		if ($use_token) {
-			print FILE "token = $password\n";
-		} elsif ($username && $password) {
-			print FILE "username = $username\n";
-			print FILE "password = $password\n";
+		# Set the server for nsupdate
+		if (($provider eq "nsupdate") && $server) {
+			push(@config, "server = $server\n");
 		}
 
-		print FILE "\n";
+		# Write auth details.
+		if ($use_token) {
+			push(@config, "token = $password\n");
+		} elsif ($username && $password) {
+			push(@config, "username = $username\n");
+			push(@config, "password = $password\n");
+		}
+
+		push(@config, "\n");
 	}
 
 	close(SETTINGS);
-	close(FILE);
+
+	&General::write_file("${General::swroot}/ddns/ddns.conf", @config);
 }
 
 # Function which generates an array (@providers) which contains the supported providers.
@@ -801,19 +691,21 @@ sub GetProviders ($) {
 	# Set default type to get all providers
 	$type = $type ? $type : "all";
 
+	my @output = ();
+
 	# Check if the requested type is "token-providers".
 	if ($type eq "token-providers") {
 		# Call ddns util to only get providers which supports token based auth.
-		open(PROVIDERS, "/usr/bin/ddns list-token-providers |");
+		@output = &General::system_output({ stderr => 0 }, "/usr/bin/ddns", "list-token-providers");
 	} else {
 		# Get all supported providers.
-		open(PROVIDERS, "/usr/bin/ddns list-providers |");
+		@output = &General::system_output({ stderr => 0 }, "/usr/bin/ddns", "list-providers");
 	}
 
 	# Create new array to store the providers.
 	my @providers = ();
 
-	while (<PROVIDERS>) {
+	foreach (@output) {
 		my $provider = $_;
 
 		# Remove following newlines.
@@ -822,8 +714,6 @@ sub GetProviders ($) {
 		# Add provider to the array.
 		push(@providers, $provider);
 	}
-
-	close(PROVIDERS);
 
 	# Return our array.
 	return @providers;

@@ -24,7 +24,7 @@
 
 include Config
 
-VER        = 2.1.1
+VER        = 2.4.0
 
 THISAPP    = icu_normalizer_data-$(VER)
 DL_FILE    = $(THISAPP).tar.gz
@@ -40,7 +40,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = edd3436fb594109ceca6d5d9420ca876a091c0313e793ae96c932198d7a7d973416f0fd22fcd54faed2799977f10b33c169c1ba9c11b3ae461cf751dcf153f46
+$(DL_FILE)_BLAKE2 = 6a7a037fdd8c30d908187dd807e9ccb134a30fa2cc8b954c03c2e4f823bbd8d53003a13248f38a4f6b8741a0d921f29ef11fb31bc00af13f573c0249fe185363
 
 install : $(TARGET)
 

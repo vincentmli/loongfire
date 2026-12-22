@@ -1,0 +1,95 @@
+diff -Nur old/server/Client.cc new/server/Client.cc
+--- old/server/Client.cc	2026-04-22 13:19:59.000000000 +0000
++++ new/server/Client.cc	2026-07-09 18:19:10.467445612 +0000
+@@ -27,6 +27,7 @@
+ 
+ #include <snapper/LoggerImpl.h>
+ #include <snapper/SnapperTmpl.h>
++#include <snapper/Filesystem.h>
+ #include <snapper/Version.h>
+ #include <dbus/DBusMessage.h>
+ #include <dbus/DBusConnection.h>
+@@ -332,6 +333,11 @@
+ 	"      <arg name='read-only' type='b' direction='in'/>\n"
+ 	"    </method>\n"
+ 
++	"    <method name='SetDefaultSnapshot'>\n"
++	"      <arg name='config-name' type='s' direction='in' />\n"
++	"      <arg name='number' type='u' direction='in' />\n"
++	"    </method>\n"
++
+ 	"    <method name='GetDefaultSnapshot'>\n"
+ 	"      <arg name='config-name' type='s' direction='in'/>\n"
+ 	"      <arg name='valid' type='b' direction='out'/>\n"
+@@ -1208,6 +1214,44 @@
+     conn.send(reply);
+ }
+ 
++void
++Client::set_default_snapshot(DBus::Connection& conn, DBus::Message& msg)
++{
++    string fstype;
++    string subvolume;
++    string config_name;
++    dbus_uint32_t num;
++
++    DBus::Unmarshaller unmarshaller(msg);
++    unmarshaller >> config_name >> num;
++
++    y2deb("SetDefaultSnapshot config_name:" << config_name << " num:" << num);
++
++    boost::unique_lock<boost::shared_mutex> lock(big_mutex);
++
++    MetaSnappers::iterator it = meta_snappers.find(config_name);
++
++    check_permission(conn, msg, *it);
++
++    it->getConfigInfo().get_value("FSTYPE", fstype);
++    it->getConfigInfo().get_value("SUBVOLUME", subvolume);
++
++    Snapper* snapper = it->getSnapper();
++    Snapshots& snapshots = snapper->getSnapshots();
++
++    Snapshots::iterator snapshot = snapshots.find(num);
++
++    if (snapshot == snapshots.end())
++        SN_THROW(IllegalSnapshotException());
++
++    // XXX
++    unique_ptr<const Filesystem> filesystem = Filesystem::create(fstype, subvolume, "/");
++    filesystem->setDefault(snapshot->getNum(), report);
++
++    DBus::MessageMethodReturn reply(msg);
++
++    conn.send(reply);
++}
+ 
+ void
+ Client::get_default_snapshot(DBus::Connection& conn, DBus::Message& msg)
+@@ -1876,6 +1920,7 @@
+ 	{ "DeleteSnapshots", &Client::delete_snapshots },
+ 	{ "IsSnapshotReadOnly", &Client::is_snapshot_read_only },
+ 	{ "SetSnapshotReadOnly", &Client::set_snapshot_read_only },
++	{ "SetDefaultSnapshot", &Client::set_default_snapshot },
+ 	{ "GetDefaultSnapshot", &Client::get_default_snapshot },
+ 	{ "GetActiveSnapshot", &Client::get_active_snapshot },
+ 	{ "CalculateUsedSpace", &Client::calculate_used_space },
+diff -Nur old/server/Client.h new/server/Client.h
+--- old/server/Client.h	2026-04-22 13:19:59.000000000 +0000
++++ new/server/Client.h	2026-07-09 18:23:11.555784150 +0000
+@@ -34,6 +34,7 @@
+ #include <snapper/Snapper.h>
+ #include <snapper/Snapshot.h>
+ #include <snapper/Comparison.h>
++#include <snapper/Filesystem.h>
+ #include <snapper/Plugins.h>
+ #include <dbus/DBusConnection.h>
+ #include <dbus/DBusMessage.h>
+@@ -105,6 +106,7 @@
+     void delete_snapshots(DBus::Connection& conn, DBus::Message& msg);
+     void is_snapshot_read_only(DBus::Connection& conn, DBus::Message& msg);
+     void set_snapshot_read_only(DBus::Connection& conn, DBus::Message& msg);
++    void set_default_snapshot(DBus::Connection& conn, DBus::Message& msg);
+     void get_default_snapshot(DBus::Connection& conn, DBus::Message& msg);
+     void get_active_snapshot(DBus::Connection& conn, DBus::Message& msg);
+     void calculate_used_space(DBus::Connection& conn, DBus::Message& msg);

@@ -97,7 +97,7 @@ while ($line = <>) {
 
 		# Catch invalid responses from squidGuard.
 		if ($redirector eq "/usr/bin/squidGuard" && $response eq "Processing file and database") {
-			system("logger -t ipfire 'Emergency - squidGuard not initialised please run squidGuard -C all'");
+			&General::log("ipfire", "Emergency - squidGuard not initialised please run squidGuard -C all");
 			next;
 		}
 
@@ -134,7 +134,5 @@ sub writetolog {
 	my $message = shift;
 	chomp($message);
 
-	open(FILE, ">>/var/log/squid/redirector_debug") || die "Unable to acces file /var/log/squid/redirector_debug";
-	print FILE "$message\n";
-	close(FILE);
+	&General::append_file("/var/log/squid/redirector_debug", "$message\n") || die "Unable to acces file /var/log/squid/redirector_debug";
 }

@@ -10,21 +10,19 @@
 #
 
 use strict;
-use HTTP::Date;
+use Digest::MD5 ();
+use File::Copy ();
+use File::Path ();
 
 require '/var/ipfire/updatexlrator/updxlrator-lib.pl';
 
 my $logfile="/var/log/updatexlrator/download.log";
 my $logging=0;
 my $repository='/var/updatecache';
-my $login='';
-my $dlrate='';
+my @dlrate=();
 my $uuid='';
 my %xlratorsettings=();
 my %proxysettings=();
-my @http_header=();
-my $remote_size=0;
-my $remote_mtime=0;
 my $updatefile='';
 my $unique=0;
 my $mirror=1;
@@ -45,9 +43,15 @@ $updatefile = substr($sourceurl,rindex($sourceurl,"/")+1);
 $updatefile =~ s@\%20@ @ig;
 $vendorid =~ tr/A-Z/a-z/;
 
+# Don't accept anything that cannot be used as a path component or that looks like an option
+exit unless ($vendorid =~ m/^[a-z0-9][a-z0-9_\-]*$/);
+exit if (($updatefile eq '') || ($updatefile eq '.') || ($updatefile eq '..') || ($updatefile =~ m/^-/));
+exit if ($sourceurl =~ m/^-/);
+exit unless (&General::is_one_of($cfmirror, "0", "1") && &General::is_one_of($restartdl, "0", "1"));
+
 unless (-d "$repository/download/$vendorid")
 {
-	system("mkdir -p $repository/download/$vendorid");
+	File::Path::make_path("$repository/download/$vendorid");
 	chmod 0775, "$repository/download/$vendorid";
 }
 
@@ -58,7 +62,7 @@ if($restartdl == 0)
 
 	# hinder multiple downloads from starting simultaneously. Create empty "lock" file.
 	# TODO: Another thread may sneak in between these two commands - so not fool-proof, but good enough?
-	system("touch $repository/download/$vendorid/$updatefile");
+	&General::touch("$repository/download/$vendorid/$updatefile");
 
 }
 else
@@ -71,9 +75,9 @@ else
 
 if ($cfmirror)
 {
-	$uuid = `echo $updatefile | md5sum`;
+	$uuid = Digest::MD5::md5_hex("$updatefile\n");
 } else {
-	$uuid = `echo $sourceurl  | md5sum`;
+	$uuid = Digest::MD5::md5_hex("$sourceurl\n");
 }
 
 $uuid =~ s/[^0-9a-f]//g;
@@ -81,26 +85,19 @@ $uuid =~ s/([a-f\d]{8})([a-f\d]{4})([a-f\d]{4})([a-f\d]{4})([a-f\d]{12})/$1-$2-$
 
 if (-e "$UPDXLT::swroot/updatexlrator/settings")
 {
-	&UPDXLT::readhash("$UPDXLT::swroot/updatexlrator/settings", \%xlratorsettings);
-	if ($xlratorsettings{'MAX_DOWNLOAD_RATE'} ne '') { $dlrate = "--limit-rate=" . int($xlratorsettings{'MAX_DOWNLOAD_RATE'} / 8) . "k" };
+	&General::readhash("$UPDXLT::swroot/updatexlrator/settings", \%xlratorsettings);
+	if ($xlratorsettings{'MAX_DOWNLOAD_RATE'} ne '') { @dlrate = ("--limit-rate=" . int($xlratorsettings{'MAX_DOWNLOAD_RATE'} / 8) . "k") };
 }
 
-if (-e "$UPDXLT::swroot/proxy/settings") { &UPDXLT::readhash("$UPDXLT::swroot/proxy/settings", \%proxysettings); }
+if (-e "$UPDXLT::swroot/proxy/settings") { &General::readhash("$UPDXLT::swroot/proxy/settings", \%proxysettings); }
 
 if (-e "$UPDXLT::swroot/proxy/advanced/settings")
 {
 	%proxysettings=();
-	&UPDXLT::readhash("$UPDXLT::swroot/proxy/advanced/settings", \%proxysettings);
+	&General::readhash("$UPDXLT::swroot/proxy/advanced/settings", \%proxysettings);
 }
 
-if (($proxysettings{'UPSTREAM_PROXY'}) && ($proxysettings{'UPSTREAM_USER'}))
-{
-	$login = "--proxy-user=\"$proxysettings{'UPSTREAM_USER'}\"";
-	if ($proxysettings{'UPSTREAM_PASSWORD'})
-	{
-		$login .= " --proxy-password=\"$proxysettings{'UPSTREAM_PASSWORD'}\"";
-	}
-}
+my @login = &UPDXLT::proxy_login(\%proxysettings);
 
 if ($xlratorsettings{'MAX_DOWNLOAD_RATE'} eq '')
 {
@@ -109,21 +106,13 @@ if ($xlratorsettings{'MAX_DOWNLOAD_RATE'} eq '')
 	&writelog("Retrieving file for local cache at max. " . $xlratorsettings{'MAX_DOWNLOAD_RATE'} . " kbit/s: $updatefile");
 }
 
-$ENV{'http_proxy'} = $proxysettings{'UPSTREAM_PROXY'};
-@http_header = `$UPDXLT::wget $login --user-agent="$UPDXLT::useragent" --spider -S $sourceurl 2>&1`;
-$ENV{'http_proxy'} = '';
+my %remote = &UPDXLT::get_remote_info($sourceurl, $proxysettings{'UPSTREAM_PROXY'}, @login);
 
-foreach (@http_header)
-{
-	chomp;
-	if (/^\s*Content-Length:\s/) { s/[^0-9]//g; $remote_size=$_; &writelog("Remote file size: $_ bytes"); }
-	if (/^\s*Last-Modified:\s/)
-	{
-		s/^\s*Last-Modified:\s//;
-		$remote_mtime = HTTP::Date::str2time($_);
-		&writelog("Remote file date: $_");
-	}
-}
+my $remote_size  = $remote{'size'};
+my $remote_mtime = $remote{'mtime'};
+
+if ($remote_size) { &writelog("Remote file size: $remote_size bytes"); }
+if (defined $remote{'last_modified'}) { &writelog("Remote file date: $remote{'last_modified'}"); }
 
 $ENV{'http_proxy'} = $proxysettings{'UPSTREAM_PROXY'};
 
@@ -145,11 +134,10 @@ $dlinfo{'CFMIRROR'} = $cfmirror;
 $dlinfo{'REMOTETIME'} = $remote_mtime;
 $dlinfo{'REMOTESIZE'} = $remote_size;
 $dlinfo{'STATUS'} = "1";
-&UPDXLT::writehash("$repository/download/$vendorid/$updatefile.info", \%dlinfo);
+&General::writehash("$repository/download/$vendorid/$updatefile.info", \%dlinfo);
 
-my $cmd = "$UPDXLT::wget $login $dlrate --user-agent=\"$UPDXLT::useragent\" -q -P $repository/download/$vendorid --continue $sourceurl";
-
-$_ = system("$cmd");
+&General::system($UPDXLT::wget, @login, @dlrate, "--user-agent=$UPDXLT::useragent", "-q", "-P", "$repository/download/$vendorid", "--continue", "--", $sourceurl);
+$_ = $?;
 $ENV{'http_proxy'} = '';
 
 if ($_ == 0)
@@ -158,22 +146,20 @@ if ($_ == 0)
 
 	unless (-d "$repository/$vendorid")
 	{
-		system("mkdir -p $repository/$vendorid");
+		File::Path::make_path("$repository/$vendorid");
 		chmod 0775, "$repository/$vendorid";
 	}
 
 	unless (-d "$repository/$vendorid/$uuid")
 	{
-		system("mkdir -p $repository/$vendorid/$uuid");
+		File::Path::make_path("$repository/$vendorid/$uuid");
 		chmod 0775, "$repository/$vendorid/$uuid";
 	}
 
 	&writelog("Moving file to the cache directory: $vendorid/$uuid");
-	$updatefile =~ s@ @\\ @ig;
-	system("mv $repository/download/$vendorid/$updatefile $repository/$vendorid/$uuid");
+	File::Copy::move("$repository/download/$vendorid/$updatefile", "$repository/$vendorid/$uuid/$updatefile");
 	# Workaround for IPCop's mv bug:
 	utime time,$remote_mtime,"$repository/$vendorid/$uuid/$updatefile";
-	$updatefile =~ s@\\ @ @ig;
 
 	&UPDXLT::setcachestatus("$repository/$vendorid/$uuid/source.url",$sourceurl);
 	&UPDXLT::setcachestatus("$repository/$vendorid/$uuid/status",$UPDXLT::sfOk);
@@ -202,13 +188,7 @@ if ($_ == 0)
 
 sub writelog
 {
-	if ($logging)
-	{
-        	open (LOGFILE,">>$logfile");
-	        my @now = localtime(time);
-        	printf LOGFILE "%04d-%02d-%02d %02d:%02d:%02d [%d] %s\n",$now[5]+1900,$now[4]+1,$now[3],$now[2],$now[1],$now[0],$$,$_[0];
-	        close LOGFILE;
-	}
+	&UPDXLT::writelog($logfile, $_[0]) if ($logging);
 }
 
 # -------------------------------------------------------------------

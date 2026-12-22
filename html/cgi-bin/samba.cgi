@@ -28,11 +28,13 @@ require '/var/ipfire/general-functions.pl';
 require "${General::swroot}/lang.pl";
 require "${General::swroot}/header.pl";
 
+use UI::Form;
+use UI::Table;
+use UI::Validate;
+
 my %sambasettings = ();
 my %cgisettings = ();
-my %checked = ();
 my %netsettings = ();
-my %color = ();
 my %mainsettings = ();
 my $message = "";
 my $errormessage = "";
@@ -41,14 +43,12 @@ my $userentry = "";
 my @user = ();
 my @userline = ();
 my $userfile = "${General::swroot}/samba/private/smbpasswd";
-my %selected= () ;
 
 my $defaultoption= "[My Share]\npath = \ncomment = Share - Public Access\nbrowseable = yes\nwriteable = yes\ncreate mask = 0644\ndirectory mask = 0755\npublic = yes\nforce user = samba";
 my %shares = &config("${General::swroot}/samba/shares");
 
 &General::readhash("${General::swroot}/ethernet/settings", \%netsettings);
 &General::readhash("${General::swroot}/main/settings", \%mainsettings);
-&General::readhash("/srv/web/ipfire/html/themes/ipfire/include/colors.txt", \%color);
 
 ############################################################################################################################
 #################################### Initialisierung von Samba Variablen fr global Settings ###############################
@@ -76,11 +76,14 @@ if ($ENV{"REMOTE_ADDR"} eq "") {
 
 &Header::showhttpheaders();
 
+# The guest account cannot be changed on this page
+my $guestaccount = $sambasettings{'GUESTACCOUNT'};
+
 &Header::getcgihash(\%sambasettings);
+$sambasettings{'GUESTACCOUNT'} = $guestaccount;
 delete $sambasettings{'__CGI__'};delete $sambasettings{'x'};delete $sambasettings{'y'};
 
 &Header::openpage('Samba', 1, '');
-&Header::openbigbox('100%', 'left', '', $errormessage);
 
 ############################################################################################################################
 ############################################# Samba Rootskript aufrufe fr SU-Actions #######################################
@@ -95,6 +98,30 @@ if ($sambasettings{'ACTION'} eq 'smbstop'){&General::system("/usr/local/bin/samb
 if ($sambasettings{'ACTION'} eq 'smbreload'){&General::system("/usr/local/bin/sambactrl", "smbreload");}
 if ($sambasettings{'ACTION'} eq 'join') {
 	$message .= &joindomain($sambasettings{'USERNAME'}, $sambasettings{'PASSWORD'});
+}
+
+# The action of a share that has been rejected (the form is shown again)
+my $share_error = '';
+
+# The share options are free text, but they must start with the
+# section of the share and must not open any further sections.
+if ($sambasettings{'ACTION'} =~ /^smbshare(add|change)\z/) {
+	my @sections = ($sambasettings{'SHAREOPTION'} =~ m/^\s*\[/mg);
+
+	if ($sambasettings{'SHAREOPTION'} !~ m/\A\s*\[[^\[\]\r\n]+\]/ || scalar(@sections) != 1) {
+		$errormessage = _('Invalid Input');
+		&UI::Validate::mark("SHAREOPTION");
+		$share_error = $sambasettings{'ACTION'};
+		$sambasettings{'ACTION'} = '';
+	}
+}
+
+# Only existing shares can be changed or deleted
+if ($sambasettings{'ACTION'} =~ /^smbshare(change|del)\z/) {
+	unless (exists $shares{$sambasettings{'NAME'}}) {
+		$errormessage = _('Invalid Input');
+		$sambasettings{'ACTION'} = '';
+	}
 }
 
 if ($sambasettings{'ACTION'} eq 'smbshareadd') {
@@ -132,7 +159,27 @@ if ($sambasettings{'ACTION'} eq 'userdelete'){&General::system("/usr/local/bin/s
 ############################################################################################################################
 ##################################### Schreiben settings und bersetzen fr smb.conf #######################################
 
+my @rules = (
+	# The values which are offered as drop-downs
+	"ROLE"           => { type => "one_of", choices => [ "standalone", "member" ], required => 1,
+		message => _('Invalid Input') },
+	"ENCRYPTION"     => { type => "one_of", choices => [ "optional", "desired", "required" ], required => 1,
+		message => _('Invalid Input') },
+	"MAPTOGUEST"     => { type => "one_of", choices => [ "Bad User", "Bad Password" ], required => 1,
+		message => _('Invalid Input') },
+
+	# The text fields are written into smb.conf and must not
+	# contain any line breaks.
+	"WORKGRP"        => { type => "pattern", pattern => '[^\r\n]*', message => _('Invalid Input') },
+	"REMOTEANNOUNCE" => { type => "pattern", pattern => '[^\r\n]*', message => _('Invalid Input') },
+	"REMOTESYNC"     => { type => "pattern", pattern => '[^\r\n]*', message => _('Invalid Input') },
+);
+
 if ($sambasettings{'ACTION'} eq _('Save')) {
+	$errormessage = (&UI::Validate::check(\%sambasettings, \@rules))[0] // "";
+}
+
+if ($sambasettings{'ACTION'} eq _('Save') && !$errormessage) {
 	&General::writehash("${General::swroot}/samba/settings", \%sambasettings);
 
 	# Write configuration to file
@@ -141,16 +188,13 @@ if ($sambasettings{'ACTION'} eq _('Save')) {
 	&General::system("/usr/local/bin/sambactrl", "smbreload");
 }
 
-&General::readhash("${General::swroot}/samba/settings", \%sambasettings);
+# After an error the form shows what has been entered
+unless ($sambasettings{'ACTION'} eq _('Save') && $errormessage) {
+	&General::readhash("${General::swroot}/samba/settings", \%sambasettings);
+}
 
 
-if ($errormessage)
-	{
-	&Header::openbox('100%', 'left', _('Error Messages'));
-	print "<class name='base'>$errormessage\n";
-	print "&nbsp;</class>\n";
-	&Header::closebox();
-	}
+&Header::errorbox($errormessage);
 
 if ($message) {
 	$message = &Header::escape($message);
@@ -164,18 +208,9 @@ if ($message) {
 ############################################################################################################################
 ########################################## Aktivieren von Checkboxen und Dropdowns #########################################
 
-$selected{'ENCRYPTION'}{'optional'} = '';
-$selected{'ENCRYPTION'}{'desired'} = '';
-$selected{'ENCRYPTION'}{'required'} = '';
-$selected{'ENCRYPTION'}{$sambasettings{'ENCRYPTION'}} = "selected='selected'";
-$selected{'ROLE'}{'standalone'} = '';
-$selected{'ROLE'}{'member'} = '';
-$selected{'ROLE'}{$sambasettings{'ROLE'}} = "selected='selected'";
-
 if ( $sambasettings{'MAPTOGUEST'} eq "Never" ) {
 	$sambasettings{'MAPTOGUEST'}="Bad User";
 }
-$selected{'MAPTOGUEST'}{$sambasettings{'MAPTOGUEST'}} = "selected='selected'";
 
 ############################################################################################################################
 ################################### Aufbau der HTML Seite fr globale Sambaeinstellungen ###################################
@@ -196,108 +231,42 @@ $selected{'MAPTOGUEST'}{$sambasettings{'MAPTOGUEST'}} = "selected='selected'";
 	},
 });
 
-print <<END;
-	<br>
-
-	<table width="100%">
-		<td width="33%" align="center">
-			<form method="POST" action="$ENV{'SCRIPT_NAME'}">
-				<input type="hidden" name="ACTION" value="smbstart">
-				<input type="submit" value="@{[ _('Enable') ]}">
-			</form>
-		</td>
-
-		<td width="33%" align="center">
-			<form method="POST" action="$ENV{'SCRIPT_NAME'}">
-				<input type="hidden" name="ACTION" value="smbstop">
-				<input type="submit" value="@{[ _('Disable') ]}">
-			</form>
-		</td>
-
-		<td width="33%" align="center">
-			<form method="POST" action="$ENV{'SCRIPT_NAME'}">
-				<input type="hidden" name="ACTION" value="smbrestart">
-				<input type="submit" value="@{[ _('Restart') ]}">
-			</form>
-		</td>
-	</table>
-END
+print UI::Form::button_bar(
+	{ label => _('Enable'),  name => undef, hidden => { ACTION => "smbstart" } },
+	{ label => _('Disable'), name => undef, hidden => { ACTION => "smbstop" } },
+	{ label => _('Restart'), name => undef, hidden => { ACTION => "smbrestart" } },
+);
 
 &Header::closesection();
 
 &Header::openbox('100%', 'center', _('Samba'));
 
-print <<END
-	<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-		<h6>@{[ _('Basic Options') ]}</h6>
+my $form = UI::Form->new(values => \%sambasettings, title => _('Basic Options'),
+	hidden => { ACTION => _('Save') }, rules => \@rules);
 
-		<table class="form">
-			<tr>
-				<td>@{[ _('Workgroup') ]}</td>
-				<td>
-					<input type='text' name='WORKGRP' value='$sambasettings{'WORKGRP'}' size="30" />
-				</td>
-			</tr>
-		</table>
+$form->text("WORKGRP", _('Workgroup'));
 
-		<h6>@{[ _('Security Options') ]}</h6>
+$form->section(_('Security Options'));
 
-		<table class="form">
-			<tr>
-				<td>@{[ _('Security') ]}</td>
-				<td>
-					<select name='ROLE'>
-						<option value='standalone' $selected{'ROLE'}{'standalone'}>@{[ _('Standalone') ]}</option>
-						<option value='member' $selected{'ROLE'}{'member'}>@{[ _('Domain Member') ]}</option>
-					</select>
-				</td>
-			</tr>
-			<tr>
-				<td>@{[ _('Encryption:') ]}</td>
-				<td>
-					<select name='ENCRYPTION'>
-						<option value='optional' $selected{'ENCRYPTION'}{'optional'}>@{[ _('Optional') ]}</option>
-						<option value='desired' $selected{'ENCRYPTION'}{'desired'}>@{[ _('Desired') ]}</option>
-						<option value='required' $selected{'ENCRYPTION'}{'required'}>@{[ _('Required') ]}</option>
-					</select>
-				</td>
-			</tr>
-			<tr>
-				<td>@{[ _('Map to Guest') ]}</td>
-				<td>
-					<select name='MAPTOGUEST'>
-						<option value='Bad User' $selected{'MAPTOGUEST'}{'Bad User'}>Bad User</option>
-						<option value='Bad Password' $selected{'MAPTOGUEST'}{'Bad Password'}>Bad Password</option>
-					</select>
-				</td>
-			</tr>
-		</table>
+$form->select("ROLE", _('Security'), options => [
+	[ "standalone", _('Standalone') ],
+	[ "member",     _('Domain Member') ],
+]);
+$form->select("ENCRYPTION", _('Encryption:'), options => [
+	[ "optional", _('Optional') ],
+	[ "desired",  _('Desired') ],
+	[ "required", _('Required') ],
+]);
+$form->select("MAPTOGUEST", _('Map to Guest'), options => [ "Bad User", "Bad Password" ]);
 
-		<h6>@{[ _('Network Options') ]}</h6>
+$form->section(_('Network Options'));
 
-		<table class="form">
-			<tr>
-				<td>@{[ _('Remote Announce') ]}</td>
-				<td>
-					<input type='text' name='REMOTEANNOUNCE' value='$sambasettings{'REMOTEANNOUNCE'}' size="30" />
-				</td>
-			</tr>
-			<tr>
-				<td>@{[ _('Remote Browse Sync') ]}</td>
-				<td>
-					<input type='text' name='REMOTESYNC' value='$sambasettings{'REMOTESYNC'}' size="30" />
-				</td>
-			</tr>
+$form->text("REMOTEANNOUNCE", _('Remote Announce'));
+$form->text("REMOTESYNC", _('Remote Browse Sync'));
 
-			<tr class="action">
-				<td colspan="2">
-					<input type='hidden' name='ACTION' value="@{[ _('Save') ]}">
-					<input type='submit' value="@{[ _('Save') ]}">
-				</td>
-			</tr>
-		</table>
-END
-;
+$form->submit(_('Save'), name => undef);
+
+print $form->render();
 
 &Header::closebox();
 
@@ -307,171 +276,76 @@ END
 if ($sambasettings{'ROLE'} eq 'standalone') {
 	&Header::openbox('100%', 'center', _('User Management'));
 
-	print <<END;
-		<table class="tbl" width='100%' cellspacing='0'>
-			<tr>
-				<th align='left'>@{[ _('User') ]}</th>
-				<th colspan='3' width='5%'></th>
-			</tr>
-END
+	my $table = UI::Table->new(
+		columns => [
+			{ title => _('User') },
+		],
+	);
 
 	&General::system("/usr/local/bin/sambactrl", "readsmbpasswd");
-	open(FILE, "<${General::swroot}/samba/private/smbpasswd") or die "Can't read user file: $!";
-	my @users = <FILE>;
-	close(FILE);
+	-e "${General::swroot}/samba/private/smbpasswd" or die "Can't read user file: $!";
+	my @users = &General::read_file("${General::swroot}/samba/private/smbpasswd", { keep_newlines => 1 });
 	&General::system("/usr/local/bin/sambactrl", "locksmbpasswd");
 
-	my $lines = 0;
 	foreach $userentry (sort @users) {
 		@userline = split( /\:/, $userentry);
 
-		if ($lines % 2) {
-			print "<tr bgcolor='$color{'color20'}'>";
-		} else {
-			print "<tr bgcolor='$color{'color22'}'>";
-		}
-
-		# Print username
-		print "<td align='left'>$userline[0]</td>";
+		my @actions = ();
 
 		if ($userline[4] =~ /D/) {
-			print <<END;
-				<td align='center'>
-					<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-						<input type='hidden' name='NAME' value='$userline[0]' />
-						<input type='hidden' name='ACTION' value='smbuserenable' />
-						<input type='image' alt='@{[ _('Activate') ]}' title='@{[ _('Activate') ]}' src='/images/off.gif' />
-					</form>
-				</td>
-END
+			push(@actions, { action => 'smbuserenable', image => "off", title => _('Activate'), hidden => { NAME => $userline[0] } });
 		} else {
-			print <<END;
-				<td align='center'>
-					<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-						<input type='hidden' name='NAME' value='$userline[0]' />
-						<input type='hidden' name='ACTION' value='smbuserdisable' />
-						<input type='image' alt='@{[ _('Deactivate') ]}' title='@{[ _('Deactivate') ]}' src='/images/on.gif' />
-					</form>
-				</td>
-END
+			push(@actions, { action => 'smbuserdisable', image => "on", title => _('Deactivate'), hidden => { NAME => $userline[0] } });
 		}
 
 		# Machine accounts can't be edited
 		if ($userline[0] =~ /\$/) {
-			print "<td></td>";
+			push(@actions, undef);
 		} else {
-			print <<END;
-				<td align='center'>
-					<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-						<input type='hidden' name='NAME' value='$userline[0]' />
-						<input type='hidden' name='ACTION' value='userchangepw' />
-						<input type='image' alt='@{[ _('Edit') ]}' title='@{[ _('Edit') ]}' src='/images/edit.gif' />
-					</form>
-				</td>
-END
+			push(@actions, { action => 'userchangepw', image => "edit", hidden => { NAME => $userline[0] } });
 		}
 
-		print <<END;
-			<td align='center'>
-				<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-					<input type='hidden' name='NAME' value='$userline[0]' />
-					<input type='hidden' name='ACTION' value='userdelete' />
-					<input type='image' alt='@{[ _('Delete') ]}' title='@{[ _('Delete') ]}' src='/images/delete.gif' />
-				</form>
-			</td>
-		</tr>
-END
-		$lines++;
+		push(@actions, { action => 'userdelete', image => "delete", hidden => { NAME => $userline[0] } });
+
+		$table->add_row([ $userline[0] ], actions => \@actions);
 	}
 
-	print <<END;
-		</table>
+	print $table->render();
 
-		<br>
-
-		<table width='10%' cellspacing='0'>
-			<tr>
-				<td align='center'>
-					<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-						<input type='hidden' name='ACTION' value='useradd'>
-						<input type='submit' value='@{[ _('Add User') ]}'>
-					</form>
-				</td>
-			</tr>
-		</table>
-END
+	print UI::Form::button_bar(
+		{ label => _('Add User'), name => undef, hidden => { ACTION => "useradd" } },
+	);
 
 	if ($sambasettings{'ACTION'} eq 'userchangepw') {
-		my $username = $sambasettings{'NAME'};
-		my $password = 'samba';
+		my $form = UI::Form->new(title => _('Change Passwords'),
+			hidden => { ACTION => "smbchangepw" });
 
-		print <<END
-			<br>
-			<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-				<table width='100%' cellspacing='0'>
-					<tr bgcolor='$color{'color20'}'>
-						<td colspan='2' align='left'><b>@{[ _('Change Passwords') ]}</b></td>
-					</tr>
-					<tr>
-						<td align='left'>@{[ _('Username:') ]}</td>
-						<td>
-							<input type='text' name='USERNAME' value='$username' size='30' readonly='readonly' />
-						</td>
-					</tr>
-					<tr>
-						<td align='left'>@{[ _('Password:') ]}</td>
-						<td>
-							<input type='password' name='PASSWORD' value='$password' size='30' />
-						</td>
-					</tr>
-					<tr>
-						<td colspan='2' align='center'>
-							<input type='hidden' name='ACTION' value='smbchangepw'>
-							<input type='submit' value='@{[ _('Save') ]}'>
-						</td>
-					</tr>
-				</table>
-			</form>
-END
+		$form->text("USERNAME", _('Username:'), value => $sambasettings{'NAME'}, readonly => 1);
+		$form->password("PASSWORD", _('Password:'), value => "samba");
+
+		$form->submit(_('Save'), name => undef);
+
+		# The Back button submits the empty form below to open the main page
+		$form->submit(_('Back'), name => undef, form => "samba-return");
+
+		print $form->render();
+		print "<form method='get' action='/cgi-bin/samba.cgi' id='samba-return'></form>\n";
 	}
 
 	if ($sambasettings{'ACTION'} eq 'useradd') {
-		my $username = "user";
-		my $password = "samba";
-		chomp $username;
-		$username=~s/\s//g;
-		chomp $password;
-		$password=~s/\s//g;
+		my $form = UI::Form->new(title => _('Add User'),
+			hidden => { ACTION => "smbuseradd" });
 
-		print <<END;
-			<br>
+		$form->text("USERNAME", _('Username:'), value => "user");
+		$form->password("PASSWORD", _('Password:'), value => "samba");
 
-			<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-				<table width='100%' cellspacing='0'>
-					<tr bgcolor='$color{'color20'}'>
-						<td colspan='2' align='left'><b>@{[ _('Add User') ]}</b></td>
-					</tr>
-					<tr>
-						<td align='left'>@{[ _('Username:') ]}</td>
-						<td>
-							<input type='text' name='USERNAME' value='$username' size='30' />
-						</td>
-					</tr>
-					<tr>
-						<td align='left'>@{[ _('Password:') ]}</td>
-						<td>
-							<input type='password' name='PASSWORD' value='$password' size='30' />
-						</td>
-					</tr>
-					<tr>
-						<td colspan='2' align='center'>
-							<input type='hidden' name='ACTION' value='smbuseradd'>
-							<input type='submit' value='@{[ _('Save') ]}'>
-						</td>
-					</tr>
-				</table>
-			</form>
-END
+		$form->submit(_('Save'), name => undef);
+
+		# The Back button submits the empty form below to open the main page
+		$form->submit(_('Back'), name => undef, form => "samba-return");
+
+		print $form->render();
+		print "<form method='get' action='/cgi-bin/samba.cgi' id='samba-return'></form>\n";
 	}
 
 	&Header::closebox();
@@ -482,46 +356,15 @@ if ($sambasettings{'ROLE'} eq "member") {
 
 	my $AD_DOMAINNAME = uc($mainsettings{'DOMAINNAME'});
 
-	print <<END;
-	<form method="POST" action="$ENV{'SCRIPT_NAME'}">
-		<input type="hidden" name="ACTION" value="join">
+	my $form = UI::Form->new(hidden => { ACTION => "join" });
 
-		<table width="100%">
-			<tbody>
-				<tr>
-					<td width="40%">
-						@{[ _('Domain') ]}
-					</td>
-					<td>
-						$AD_DOMAINNAME
-					</td>
-				</tr>
-				<tr>
-					<td width="40%">
-						@{[ _('Administrator Username') ]}
-					</td>
-					<td>
-						<input type="text" name="USERNAME" size="30">
-					</td>
-				</tr>
-				<tr>
-					<td width="40%">
-						@{[ _('Administrator Password') ]}
-					</td>
-					<td>
-						<input type="password" name="PASSWORD" size="30">
-					</td>
-				</tr>
-				<tr>
-					<td></td>
-					<td>
-						<input type="submit" value="@{[ _('Join Domain') ]}">
-					</td>
-				</tr>
-			</tbody>
-		</table>
-	</form>
-END
+	$form->row(_('Domain'), &Header::escape($AD_DOMAINNAME));
+	$form->text("USERNAME", _('Administrator Username'));
+	$form->password("PASSWORD", _('Administrator Password'));
+
+	$form->submit(_('Join Domain'), name => undef);
+
+	print $form->render();
 
 	&Header::closebox();
 }
@@ -531,118 +374,58 @@ END
 
 &Header::openbox('100%', 'center', _('Shares'));
 
-print <<END;
-	<table class="tbl" width='100%' cellspacing='0'>
-		<tr>
-			<th align='left'>@{[ _('Share Name') ]}</th>
-			<th colspan='2' width="5%" align='center'></th>
-		</tr>
-END
+my $table = UI::Table->new(
+	columns => [
+		{ title => _('Share Name') },
+	],
+);
 
-my @shares = keys(%shares);
-my $lines = 0;
-my $col="";
-foreach my $shareentry (sort @shares) {
+foreach my $shareentry (sort keys %shares) {
 	chomp $shareentry;
 
-	if ($lines % 2) {
-		$col = "bgcolor='$color{'color20'}'";
-	} else {
-		$col = "bgcolor='$color{'color22'}'";
-	}
-
-	print <<END;
-		<tr>
-			<td align='left' $col>$shareentry</td>
-			<td $col>
-				<form method='post' action='$ENV{'SCRIPT_NAME'}#@{[ _('Manage Shares') ]}'>
-					<input type='hidden' name='NAME' value='$shareentry' />
-					<input type='hidden' name='ACTION' value='sharechange' />
-					<input type='image' alt='@{[ _('Edit') ]}' title='@{[ _('Edit') ]}' src='/images/edit.gif' />
-				</form>
-			</td>
-			<td $col>
-				<form method='post' action='$ENV{'SCRIPT_NAME'}#@{[ _('Manage Shares') ]}'>
-					<input type='hidden' name='NAME' value='$shareentry' />
-					<input type='hidden' name='ACTION' value='smbsharedel' />
-					<input type='image' alt='@{[ _('Delete') ]}' title='@{[ _('Delete') ]}' src='/images/delete.gif' />
-				</form>
-			</td>
-		</tr>
-END
-;
-	$lines++;
+	$table->add_row([ $shareentry ], actions => [
+		{ action => 'sharechange', image => "edit", hidden => { NAME => $shareentry }, url => "$ENV{'SCRIPT_NAME'}#" . _('Manage Shares') },
+		{ action => 'smbsharedel', image => "delete", hidden => { NAME => $shareentry }, url => "$ENV{'SCRIPT_NAME'}#" . _('Manage Shares') },
+	]);
 }
 
-print <<END;
-	</table>
+print $table->render();
 
-	<br>
+print UI::Form::button_bar(
+	{ label => _('Add Share'), name => undef, hidden => { ACTION => "shareadd" } },
+);
 
-	<table width='100%' cellspacing='0'>
-		<tr>
-			<td align='center'>
-				<form method='POST' action='$ENV{'SCRIPT_NAME'}'>
-					<input type='hidden' name='ACTION' value='shareadd'>
-					<input type='submit' value='@{[ _('Add Share') ]}'>
-				</form>
-			</td>
-		</tr>
-	</table>
-END
+if ($sambasettings{'ACTION'} eq 'shareadd' || $share_error eq 'smbshareadd') {
+	my $form = UI::Form->new(title => _('Add Share'),
+		hidden => { ACTION => "smbshareadd" });
 
-if ($sambasettings{'ACTION'} eq 'shareadd') {
-	print <<END;
-		<br />
+	$form->textarea("SHAREOPTION", undef, cols => 121, rows => 15,
+		value => $share_error ? $sambasettings{'SHAREOPTION'} : $defaultoption);
 
-		<form method='POST' action='$ENV{'SCRIPT_NAME'}'>
-			<table width='100%' cellspacing='0'>
-				<tr bgcolor='$color{'color20'}'>
-					<td align='left'><b>@{[ _('Add Share') ]}</b></td>
-				</tr>
-				<tr>
-					<td align='center'>
-						<textarea name="SHAREOPTION" cols="121" rows="15">$defaultoption</textarea>
-					</td>
-				</tr>
-				<tr>
-					<td align='center'>
-						<input type='hidden' name='ACTION' value='smbshareadd'>
-						<input type='submit' value='@{[ _('Save') ]}'>
-					</td>
-				</tr>
-			</table>
-		</form>
-END
+	$form->submit(_('Save'), name => undef);
+
+	# The Back button submits the empty form below to open the main page
+	$form->submit(_('Back'), name => undef, form => "samba-return");
+
+	print $form->render();
+	print "<form method='get' action='/cgi-bin/samba.cgi' id='samba-return'></form>\n";
 }
 
-if ($sambasettings{'ACTION'} eq 'sharechange') {
-	my $shareoption = $shares{$sambasettings{'NAME'}};
+if ($sambasettings{'ACTION'} eq 'sharechange'
+		|| ($share_error eq 'smbsharechange' && exists $shares{$sambasettings{'NAME'}})) {
+	my $form = UI::Form->new(title => _('Edit Share'),
+		hidden => { ACTION => "smbsharechange", NAME => $sambasettings{'NAME'} });
 
-	print <<END;
-		<br />
+	$form->textarea("SHAREOPTION", undef, cols => 121, rows => 15,
+		value => $share_error ? $sambasettings{'SHAREOPTION'} : $shares{$sambasettings{'NAME'}});
 
-		<form method='POST' action='$ENV{'SCRIPT_NAME'}'>
-			<input type='hidden' name='NAME' value='$sambasettings{'NAME'}'>
+	$form->submit(_('Save'), name => undef);
 
-			<table width='100%' cellspacing='0'>
-				<tr bgcolor='$color{'color20'}'>
-					<td align='left'><b>@{[ _('Edit Share') ]}</b></td>
-				</tr>
-				<tr>
-					<td align='center'>
-						<textarea name="SHAREOPTION" cols="121" rows="15">$shareoption</textarea>
-					</td>
-				</tr>
-				<tr>
-					<td align='center'>
-						<input type='hidden' name='ACTION' value='smbsharechange'>
-						<input type='submit' value='@{[ _('Save') ]}'>
-					</td>
-				</tr>
-			</table>
-		</form>
-END
+	# The Back button submits the empty form below to open the main page
+	$form->submit(_('Back'), name => undef, form => "samba-return");
+
+	print $form->render();
+	print "<form method='get' action='/cgi-bin/samba.cgi' id='samba-return'></form>\n";
 }
 
 &Header::closebox();
@@ -652,18 +435,14 @@ END
 
 &Header::openbox('100%', 'left', _('Status'));
 
-my $status = qx(/usr/local/bin/sambactrl smbstatus);
-$status = &Header::escape($status);
+my $status = join("", &General::system_output({ stderr => 0 }, "/usr/local/bin/sambactrl", "smbstatus"));
 
-print <<END;
-	<small>
-		<pre>$status</pre>
-	</small>
-END
+print "<small>\n";
+&Header::pre($status);
+print "</small>\n";
 
 &Header::closebox();
 
-&Header::closebigbox();
 &Header::closepage();
 
 ############################################################################################################################
@@ -700,23 +479,19 @@ return(%hash);
 sub save
 {
 my $smb = shift;
-open (FILE, ">${General::swroot}/samba/$smb") or die "Can't $smb settings $!";
-flock (FILE, 2);
+my @content = ();
 
 if ( $smb eq 'shares')
-	{while (my ($name, $option) = each %shares){chomp $option;$option =~ s/\r\n/\n/gi;$option =~ s/^\n//gi;$option =~ s/^\r//gi;$option =~ s/^.\n//gi;$option =~ s/^.\r//gi;print FILE "$option\n";}	}
+	{while (my ($name, $option) = each %shares){chomp $option;$option =~ s/\r\n/\n/gi;$option =~ s/^\n//gi;$option =~ s/^\r//gi;$option =~ s/^.\n//gi;$option =~ s/^.\r//gi;push(@content, "$option\n");}	}
 
-close FILE;
+&General::write_file("${General::swroot}/samba/$smb", @content) or die "Can't $smb settings $!";
 
 &General::system("/usr/local/bin/sambactrl", "smbsafeconf");
 &General::system("/usr/local/bin/sambactrl", "smbreload");
 }
 
 sub writeconfiguration() {
-	open (FILE, ">${General::swroot}/samba/global") or die "Can't save the global settings: $!";
-	flock (FILE, 2);
-
-	print FILE <<END;
+	my @content = (<<END);
 # global.settings by IPFire Project
 
 [global]
@@ -757,26 +532,20 @@ END
 
 # Server Role
 if ($sambasettings{'ROLE'} eq "standalone") {
-	print FILE "server role = standalone\n";
+	push(@content, "server role = standalone\n");
 } elsif ($sambasettings{'ROLE'} eq "member") {
-	print FILE "server role = member server\n";
+	push(@content, "server role = member server\n");
 }
 
 if ($sambasettings{'ENCRYPTION'} =~ m/(desired|required)/) {
-	print FILE "smb encrypt = $1\n";
+	push(@content, "smb encrypt = $1\n");
 }
 
 # Include smb.conf.local
-if (-e "${General::swroot}/samba/smb.conf.local") {
-	open(LOCAL, "<${General::swroot}/samba/smb.conf.local");
+my $local = &General::read_file("${General::swroot}/samba/smb.conf.local");
+push(@content, $local) if (defined $local);
 
-	# Copy content line by line
-	while (<LOCAL>) {
-		print FILE $_;
-	}
-
-	close(LOCAL);
-}
+&General::write_file("${General::swroot}/samba/global", @content) or die "Can't save the global settings: $!";
 	&General::system("/usr/local/bin/sambactrl", "smbsafeconf");
 }
 

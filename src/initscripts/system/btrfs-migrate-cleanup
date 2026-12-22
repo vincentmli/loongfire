@@ -1,0 +1,59 @@
+#!/bin/sh
+###############################################################################
+#                                                                             #
+# IPFire.org - A linux based firewall                                         #
+# Copyright (C) 2026  IPFire Team  <info@ipfire.org>                          #
+#                                                                             #
+# This program is free software: you can redistribute it and/or modify        #
+# it under the terms of the GNU General Public License as published by        #
+# the Free Software Foundation, either version 3 of the License, or           #
+# (at your option) any later version.                                         #
+#                                                                             #
+# This program is distributed in the hope that it will be useful,             #
+# but WITHOUT ANY WARRANTY; without even the implied warranty of              #
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the               #
+# GNU General Public License for more details.                                #
+#                                                                             #
+# You should have received a copy of the GNU General Public License           #
+# along with this program.  If not, see <http://www.gnu.org/licenses/>.       #
+#                                                                             #
+###############################################################################
+
+# Removes the subvolumes of the old BTRFS layout after the new system has been
+# started twice successfully, which is when it is not possible to roll back
+# any more. This runs when everything has been started. The migration asks for
+# it by creating /.btrfs-migrate-cleanup with the number of boots to wait for.
+
+. /etc/sysconfig/rc
+. ${rc_functions}
+
+COUNTER=/.btrfs-migrate-cleanup
+COMMAND=/usr/local/bin/btrfs-migrate
+
+case "${1}" in
+	start)
+		if [ -e "${COUNTER}" ]; then
+			boots="$(( $(cat "${COUNTER}") - 1 ))"
+
+			if [ "${boots}" -gt 0 ]; then
+				echo "${boots}" > "${COUNTER}.new" && mv -f "${COUNTER}.new" "${COUNTER}"
+			else
+				boot_mesg "Removing the old BTRFS layout..."
+
+				if "${COMMAND}" cleanup > /dev/null 2>&1; then
+					echo_ok
+					rm -f "${COUNTER}"
+				else
+					# This is tried again at the next boot
+					echo_failure
+					echo 1 > "${COUNTER}"
+				fi
+			fi
+		fi
+		;;
+
+	*)
+		echo "Usage: ${0} {start}"
+		exit 1
+		;;
+esac

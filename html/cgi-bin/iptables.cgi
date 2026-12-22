@@ -23,6 +23,9 @@ require '/var/ipfire/general-functions.pl';
 require "${General::swroot}/lang.pl";
 require "${General::swroot}/header.pl";
 
+use UI::Form;
+use UI::Table;
+
 # only enable the following for debugging purposes
 #use warnings;
 #use CGI::Carp 'fatalsToBrowser';
@@ -47,7 +50,6 @@ my %cgiparams=();
 
 &Header::showhttpheaders();
 &Header::openpage(_('iptables'), 1, '');
-&Header::openbigbox('100%', 'LEFT');
 
 # This debug is used to see what inputs are done via the cgi and
 # what parameters are to be executed
@@ -56,14 +58,19 @@ if ( $debug ){
 	&Header::openbox('100%', 'center', 'DEBUG');
 	my $debugCount = 0;
 	foreach my $line (sort keys %cgiparams) {
-		print "$line = '$cgiparams{$line}'<br />\n";
+		print "@{[ &Header::escape($line) ]} = '@{[ &Header::escape($cgiparams{$line}) ]}'<br />\n";
 		$debugCount++;
 	}
 	print "&nbsp;Count: $debugCount\n";
 	&Header::closebox();
 }
 
-&Header::openbox('100%', 'LEFT', _('iptables:'));
+# One form selects the chains of all tables
+my $form = UI::Form->new();
+
+print $form->start();
+
+&Header::openbox('100%', 'LEFT', _('iptables'));
 
 # If the cgi is called the first time the default chain is
 # used, otherwise if user selected a chains in the selectboxes
@@ -77,18 +84,11 @@ if ( $cgiparams{'selectedchain'} ne "" ){
 	$selectedchain = "INPUT";
 }
 
-print <<END
-
-<div align='left'>
-END
-;
-
 # We´ll get iptables output and examine each line, if the line
 # start with an Chain the the name, start- and endline of the
 # chain is extracted into a hash
 
-	open (FILE, '/usr/local/bin/getipstat | ');
-	while (<FILE>){
+	foreach (&General::system_output({ stderr => 0 }, "/usr/local/bin/getipstat")) {
 
 		$iplines[$lines] = $_;
 
@@ -108,7 +108,6 @@ END
 
 	}
 	$chains{$chainname."end"} = $lines-1;
-	close (FILE);
 
 # now the chain hash is extracted to get the correct name of the chain
 # all chains are displayed as a select box and can be choosen for display
@@ -118,74 +117,41 @@ END
 # network addresses should be colorized by an extra function to make a nice
 # colored gui
 
-	print "<form method='post' action='$ENV{'SCRIPT_NAME'}'>\n<select name='selectedchain' style='width: 250px'>\n";
-	foreach (sort(keys(%chains))){
+	$form->select("selectedchain", undef, selected => $selectedchain,
+		options => [ map { s/start$//r } grep { /start$/ } sort keys %chains ]);
 
-		if ( $_ =~ /end$/ ){
-			next;
-		} else {
-			$_ =~ s/start$//gi;
-		}
+	$form->submit(_('Update'));
 
-		print "   <option value='".$_;
-		if ( $_ eq $selectedchain ){
-			print "' selected='selected' >".$_."</option>\n";
-		} else {
-			print "'>".$_."</option>\n";
-		}
-	}
-	print "</select><input type='submit' name='ACTION' value='@{[ _('Update') ]}' /><form><br /><br />\n\n";
+	print $form->fields();
 
 	$string = $iplines[$chains{$selectedchain."start"}];
 	$string =~ s/\s$//gi;
 
-	print "<strong>".$string."</strong><br />\n\n";
-	print "<table width='100%' cellspacing='1'>\n<tr>\n";
-	foreach (split(/ +/,$iplines[$chains{$selectedchain."start"}+1])){
-		if ( $_  =~ /[^a-zA-Z]/ ){chomp($_);}
-		print "   <th align='left'><strong>".$_."</strong></th>\n";
+	print "<p><strong>" . &Header::escape($string) . "</strong></p>\n";
+
+	# The titles of the columns are in the line after the name of the chain
+	my @titles = split(" ", $iplines[$chains{$selectedchain."start"}+1]);
+
+	my $table = UI::Table->new(columns => [ map { { title => $_ } } (@titles, "") ]);
+
+	for (my $i = $chains{$selectedchain."start"}+2; $i <= $chains{$selectedchain."end"}; $i++) {
+		my @line = split(" ", $iplines[$i]);
+
+		$table->add_row([
+			@line[0 .. 4],
+
+			# Colourise the interfaces and networks
+			(map { { html => &Header::colorize(&Header::escape($_)) } } @line[5 .. 8]),
+
+			join(" ", @line[9 .. $#line]),
+		]);
 	}
 
-	print "</tr>\n";
-
-	print "<tr>\n";
-	print "   <td width='0'></td>\n   <td width='60'></td>\n   <td width='60'></td>\n";
-	print "   <td width='150'></td>\n   <td width='30'></td>\n";
-	print "   <td width='30'></td>\n   <td width='40'></td>\n";
-	print "   <td width='40'></td>\n   <td width='95'></td>\n";
-	print "   <td width='95'></td>\n   <td width='260'></td>\n";
-	print "</tr>\n";
-
-
-	for(my $i = $chains{$selectedchain."start"}+2; $i <= $chains{$selectedchain."end"}; $i++) {
-		print "<tr>\n";
-
-		my @iptablesline = split(/ +/,$iplines[$i]);
-		my $offset=0;
-
-		 if ( $iptablesline[0] eq "" ){
-			$offset=1;
-		 }
-
-		print "   <td></td>\n   <td>".$iptablesline[0+$offset]."</td>\n   <td>".$iptablesline[1+$offset]."</td>\n";
-		print "   <td>".$iptablesline[2+$offset]."</td>\n   <td>".$iptablesline[3+$offset]."</td>\n";
-		print "   <td>".$iptablesline[4+$offset]."</td>\n   <td>".&Header::colorize($iptablesline[5+$offset])."</td>\n";
-		print "   <td>".&Header::colorize($iptablesline[6+$offset])."</td>\n";
-		print "   <td>".&Header::colorize($iptablesline[7+$offset])."</td>\n";
-		print "   <td>".&Header::colorize($iptablesline[8+$offset])."</td>\n   <td>";
-
-		for (my $i=9+$offset; $i <= $#iptablesline; $i++){
-			$string = $iptablesline[$i];
-			$string =~ s/\s$//gi;
-			print " ".$string;
-		}
-		print "</td>\n</tr>\n";
-	}
-print "</table></div><br />";
+	print $table->render();
 &Header::closebox();
 
 ## MANGLE
-&Header::openbox('100%', 'LEFT', _('IPTable Mangles:'));
+&Header::openbox('100%', 'LEFT', _('IPTable Mangles'));
 
 # If the cgi is called the first time the default chain is
 # used, otherwise if user selected a chains in the selectboxes
@@ -199,20 +165,13 @@ if ( $cgiparams{'selectedchain'} ne "" ){
 	$selectedchain = "PREROUTING";
 }
 
-print <<END
-
-<div align='left'>
-END
-;
-
 # We´ll get iptables output and examine each line, if the line
 # start with an Chain the the name, start- and endline of the
 # chain is extracted into a hash
 
-	open (FILE, '/usr/local/bin/getipstat -m | ');
-	while (<FILE>){
+	foreach (&General::system_output({ stderr => 0 }, "/usr/local/bin/getipstat", "-m")) {
 
-		$ipmlines[$manlines] = $_;
+		$ipmanlines[$manlines] = $_;
 
 		if ( $_ =~ /^Chain/  ){
 
@@ -230,7 +189,6 @@ END
 
 	}
 	$chainsman{$chainname."end"} = $manlines-1;
-	close (FILE);
 
 # now the chain hash is extracted to get the correct name of the chain
 # all chains are displayed as a select box and can be choosen for display
@@ -240,79 +198,42 @@ END
 # network addresses should be colorized by an extra function to make a nice
 # colored gui
 
-	print "<form method='post' action='$ENV{'SCRIPT_NAME'}'>\n<select name='selectedchain' style='width: 250px'>\n";
-	foreach (sort(keys(%chainsman))){
+	$form->select("selectedchain", undef, selected => $selectedchain,
+		options => [ map { s/start$//r } grep { /start$/ } sort keys %chainsman ]);
 
-		if ( $_ =~ /end$/ ){
-			next;
-		} else {
-			$_ =~ s/start$//gi;
-		}
+	$form->submit(_('Update'));
 
-		print "   <option value='".$_;
-		if ( $_ eq $selectedchain ){
-			print "' selected='selected' >".$_."</option>\n";
-		} else {
-			print "'>".$_."</option>\n";
-		}
-	}
-	print "</select><input type='submit' name='ACTION' value='@{[ _('Update') ]}' /><form><br /><br />\n\n";
+	print $form->fields();
 
 	$string = $ipmanlines[$chainsman{$selectedchain."start"}];
 	$string =~ s/\s$//gi;
 
-	print "<strong>".$string."</strong><br />\n\n";
-	print "<table width='100%' cellspacing='1'>\n<tr>\n";
-	foreach (split(/ +/,$ipmlines[$chainsman{$selectedchain."start"}+1])){
-		if ( $_  =~ /[^a-zA-Z]/ ){chomp($_);}
-		print "   <th align='left'><strong>".$_."</strong></th>\n";
+	print "<p><strong>" . &Header::escape($string) . "</strong></p>\n";
+
+	# The titles of the columns are in the line after the name of the chain
+	my @titles = split(" ", $ipmanlines[$chainsman{$selectedchain."start"}+1]);
+
+	my $table = UI::Table->new(columns => [ map { { title => $_ } } (@titles, "") ]);
+
+	for (my $i = $chainsman{$selectedchain."start"}+2; $i <= $chainsman{$selectedchain."end"}; $i++) {
+		my @line = split(" ", $ipmanlines[$i]);
+
+		# Mangles with marks need to be converted from hex to number to show the correct QoS class
+		$table->add_row([
+			@line[0 .. 4],
+
+			# Colourise the interfaces and networks
+			(map { { html => &Header::colorize(&Header::escape($_)) } } @line[5 .. 8]),
+
+			join(" ", map { /^0x/ ? hex($_) : $_ } @line[9 .. $#line]),
+		]);
 	}
 
-	print "</tr>\n";
-
-	print "<tr>\n";
-	print "   <td width='0'></td>\n   <td width='60'></td>\n   <td width='60'></td>\n";
-	print "   <td width='150'></td>\n   <td width='30'></td>\n";
-	print "   <td width='30'></td>\n   <td width='40'></td>\n";
-	print "   <td width='40'></td>\n   <td width='95'></td>\n";
-	print "   <td width='95'></td>\n   <td width='260'></td>\n";
-	print "</tr>\n";
-
-	for(my $i = $chainsman{$selectedchain."start"}+2; $i <= $chainsman{$selectedchain."end"}; $i++) {
-		print "<tr>\n";
-		my @iptablesline = split(/ +/,$ipmlines[$i]);
-		my $offset=0;
-
-		 if ( $iptablesline[0] eq "" ){
-			$offset=1;
-		}
-
-		print "   <td></td>\n   <td>".$iptablesline[0+$offset]."</td>\n   <td>".$iptablesline[1+$offset]."</td>\n";
-		print "   <td>".$iptablesline[2+$offset]."</td>\n   <td>".$iptablesline[3+$offset]."</td>\n";
-		print "   <td>".$iptablesline[4+$offset]."</td>\n   <td>".&Header::colorize($iptablesline[5+$offset])."</td>\n";
-		print "   <td>".&Header::colorize($iptablesline[6+$offset])."</td>\n";
-		print "   <td>".&Header::colorize($iptablesline[7+$offset])."</td>\n";
-		print "   <td>".&Header::colorize($iptablesline[8+$offset])."</td>\n   <td>";
-
-		for (my $i=9+$offset; $i <= $#iptablesline; $i++){
-			$string = $iptablesline[$i];
-			$string =~ s/\s$//gi;
-
-# mangles with marks need to be converted from hex to number to show the correct qos class
-
-			if ( $string =~ /^0x/){
-				$string = hex($string);
-			}
-
-			print " ".$string;
-		}
-		print "</td>\n</tr>\n";
-	}
-print "</table></div><br />";
+	print $table->render();
 &Header::closebox();
 
 ## NAT
-&Header::openbox('100%', 'LEFT', _('IPTable Network Address Translation:'));
+&Header::openbox('100%', 'LEFT', _('IPTable Network Address Translation'));
 
 # If the cgi is called the first time the default chain is
 # used, otherwise if user selected a chains in the selectboxes
@@ -326,18 +247,11 @@ if ( $cgiparams{'selectedchain'} ne "" ){
 	$selectedchain = "PREROUTING";
 }
 
-print <<END
-
-<div align='left'>
-END
-;
-
 # We´ll get iptables output and examine each line, if the line
 # start with an Chain the the name, start- and endline of the
 # chain is extracted into a hash
 
-	open (FILE, '/usr/local/bin/getipstat -n | ');
-	while (<FILE>){
+	foreach (&General::system_output({ stderr => 0 }, "/usr/local/bin/getipstat", "-n")) {
 
 		$ipnatlines[$natlines] = $_;
 
@@ -357,7 +271,6 @@ END
 
 	}
 	$chainsnat{$chainname."end"} = $natlines-1;
-	close (FILE);
 
 # now the chain hash is extracted to get the correct name of the chain
 # all chains are displayed as a select box and can be choosen for display
@@ -367,68 +280,39 @@ END
 # network addresses should be colorized by an extra function to make a nice
 # colored gui
 
-	print "<form method='post' action='$ENV{'SCRIPT_NAME'}'>\n<select name='selectedchain' style='width: 250px'>\n";
-	foreach (sort(keys(%chainsnat))){
+	$form->select("selectedchain", undef, selected => $selectedchain,
+		options => [ map { s/start$//r } grep { /start$/ } sort keys %chainsnat ]);
 
-		if ( $_ =~ /end$/ ){
-			next;
-		} else {
-			$_ =~ s/start$//gi;
-		}
+	$form->submit(_('Update'));
 
-		print "   <option value='".$_;
-		if ( $_ eq $selectedchain ){
-			print "' selected='selected' >".$_."</option>\n";
-		} else {
-			print "'>".$_."</option>\n";
-		}
-	}
-	print "</select><input type='submit' name='ACTION' value='@{[ _('Update') ]}' /><form><br /><br />\n\n";
+	print $form->fields();
 
 	$string = $ipnatlines[$chainsnat{$selectedchain."start"}];
 	$string =~ s/\s$//gi;
 
-	print "<strong>".$string."</strong><br />\n\n";
-	print "<table width='100%' cellspacing='1'>\n<tr>\n";
-	foreach (split(/ +/,$ipnatlines[$chainsnat{$selectedchain."start"}+1])){
-		if ( $_  =~ /[^a-zA-Z]/ ){chomp($_);}
-		print "<th align='left'><strong>".$_."</strong></th>\n";
+	print "<p><strong>" . &Header::escape($string) . "</strong></p>\n";
+
+	# The titles of the columns are in the line after the name of the chain
+	my @titles = split(" ", $ipnatlines[$chainsnat{$selectedchain."start"}+1]);
+
+	my $table = UI::Table->new(columns => [ map { { title => $_ } } (@titles, "") ]);
+
+	for (my $i = $chainsnat{$selectedchain."start"}+2; $i <= $chainsnat{$selectedchain."end"}; $i++) {
+		my @line = split(" ", $ipnatlines[$i]);
+
+		$table->add_row([
+			@line[0 .. 4],
+
+			# Colourise the interfaces and networks
+			(map { { html => &Header::colorize(&Header::escape($_)) } } @line[5 .. 8]),
+
+			join(" ", @line[9 .. $#line]),
+		]);
 	}
 
-	print "</tr>\n";
-
-	print "<tr>\n";
-	print "   <td width='0'></td>\n   <td width='60'></td>\n   <td width='60'></td>\n";
-	print "   <td width='150'></td>\n   <td width='30'></td>\n";
-	print "   <td width='30'></td>\n   <td width='40'></td>\n";
-	print "   <td width='40'></td>\n   <td width='95'></td>\n";
-	print "   <td width='95'></td>\n   <td width='260'></td>\n";
-	print "</tr>\n";
-
-	for(my $i = $chainsnat{$selectedchain."start"}+2; $i <= $chainsnat{$selectedchain."end"}; $i++) {
-		print "<tr>\n";
-		my @iptablesline = split(/ +/,$ipnatlines[$i]);
-		my $offset=0;
-
-		 if ( $iptablesline[0] eq "" ){
-			$offset=1;
-		}
-
-		print "   <td></td>\n<td>".$iptablesline[0+$offset]."</td>\n   <td>".$iptablesline[1+$offset]."</td>\n";
-		print "   <td>".$iptablesline[2+$offset]."</td>\n   <td>".$iptablesline[3+$offset]."</td>\n";
-		print "   <td>".$iptablesline[4+$offset]."</td>\n   <td>".&Header::colorize($iptablesline[5+$offset])."</td>\n";
-		print "   <td>".&Header::colorize($iptablesline[6+$offset])."</td>\n";
-		print "   <td>".&Header::colorize($iptablesline[7+$offset])."</td>\n";
-		print "   <td>".&Header::colorize($iptablesline[8+$offset])."</td>\n   <td>";
-
-		for (my $i=9+$offset; $i <= $#iptablesline; $i++){
-			$string = $iptablesline[$i];
-			$string =~ s/\s$//gi;
-			print " ".$string;
-		}
-		print "</td>\n</tr>\n";
-	}
-print "</table></div><br />";
+	print $table->render();
 &Header::closebox();
-&Header::closebigbox();
+
+print $form->end();
+
 &Header::closepage();

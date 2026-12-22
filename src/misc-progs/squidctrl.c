@@ -11,6 +11,7 @@
 #include <unistd.h>
 #include <sys/types.h>
 #include <fcntl.h>
+#include <glob.h>
 #include "setuid.h"
 
 int main(int argc, char *argv[]) {
@@ -24,20 +25,22 @@ int main(int argc, char *argv[]) {
 	}
 
 	if (strcmp(argv[1], "start") == 0) {
-		safe_system("/etc/rc.d/init.d/squid start");
+		run_initscript("squid", "start", 0);
 	} else if (strcmp(argv[1], "stop") == 0) {
-		safe_system("/etc/rc.d/init.d/squid stop");
+		run_initscript("squid", "stop", 0);
 	} else if (strcmp(argv[1], "restart") == 0) {
-		safe_system("/etc/rc.d/init.d/squid restart");
+		run_initscript("squid", "restart", 0);
 	} else if (strcmp(argv[1], "reconfigure") == 0) {
-		safe_system("/etc/rc.d/init.d/squid reconfigure");
+		run_initscript("squid", "reconfigure", 0);
 	} else if (strcmp(argv[1], "flush") == 0) {
-		safe_system("/etc/rc.d/init.d/squid flush");
+		run_initscript("squid", "flush", 0);
 	} else if (strcmp(argv[1], "enable") == 0) {
-		safe_system("ln -fs ../init.d/squid /etc/rc.d/rc0.d/K00squid >/dev/null 2>&1");
-		safe_system("ln -fs ../init.d/squid /etc/rc.d/rc6.d/K00squid >/dev/null 2>&1");
+		unlink("/etc/rc.d/rc0.d/K00squid");
+		symlink("../init.d/squid", "/etc/rc.d/rc0.d/K00squid");
+		unlink("/etc/rc.d/rc6.d/K00squid");
+		symlink("../init.d/squid", "/etc/rc.d/rc6.d/K00squid");
 	} else if (strcmp(argv[1], "disable") == 0) {
-		safe_system("rm -f /etc/rc.d/rc*.d/*squid >/dev/null 2>&1");
+		unlink_glob("/etc/rc.d/rc*.d/*squid");
 	} else {
 		fprintf(stderr, "\nBad argument given.\n\nsquidctrl (start|stop|restart|flush|reconfigure|setperms)\n\n");
 		exit(1);

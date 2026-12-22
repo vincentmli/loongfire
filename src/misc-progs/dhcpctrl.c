@@ -11,6 +11,7 @@
 #include <unistd.h>
 #include <sys/types.h>
 #include <fcntl.h>
+#include <glob.h>
 #include "setuid.h"
 
 int main(int argc, char *argv[]) {
@@ -24,19 +25,22 @@ int main(int argc, char *argv[]) {
 	}
 
 	if (strcmp(argv[1], "start") == 0) {
-		safe_system("/etc/rc.d/init.d/dhcp start");
+		run_initscript("dhcp", "start", 0);
 	} else if (strcmp(argv[1], "stop") == 0) {
-		safe_system("/etc/rc.d/init.d/dhcp stop");
+		run_initscript("dhcp", "stop", 0);
 	} else if (strcmp(argv[1], "restart") == 0) {
-		safe_system("/etc/rc.d/init.d/dhcp restart");
+		run_initscript("dhcp", "restart", 0);
 	} else if (strcmp(argv[1], "reload") == 0) {
-		safe_system("/etc/rc.d/init.d/dhcp reload");
+		run_initscript("dhcp", "reload", 0);
 	} else if (strcmp(argv[1], "enable") == 0) {
-		safe_system("ln -fs ../init.d/dhcp /etc/rc.d/rc3.d/S30dhcp >/dev/null 2>&1");
-		safe_system("ln -fs ../init.d/dhcp /etc/rc.d/rc0.d/K30dhcp >/dev/null 2>&1");
-		safe_system("ln -fs ../init.d/dhcp /etc/rc.d/rc6.d/K30dhcp >/dev/null 2>&1");
+		unlink("/etc/rc.d/rc3.d/S30dhcp");
+		symlink("../init.d/dhcp", "/etc/rc.d/rc3.d/S30dhcp");
+		unlink("/etc/rc.d/rc0.d/K30dhcp");
+		symlink("../init.d/dhcp", "/etc/rc.d/rc0.d/K30dhcp");
+		unlink("/etc/rc.d/rc6.d/K30dhcp");
+		symlink("../init.d/dhcp", "/etc/rc.d/rc6.d/K30dhcp");
 	} else if (strcmp(argv[1], "disable") == 0) {
-		safe_system("rm -f /etc/rc.d/rc*.d/*dhcp >/dev/null 2>&1");
+		unlink_glob("/etc/rc.d/rc*.d/*dhcp");
 	} else {
 		fprintf(stderr, "\nBad argument given.\n\ndhcpctrl (start|stop|restart|reload)\n\n");
 		exit(1);

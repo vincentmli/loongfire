@@ -26,7 +26,7 @@ include Config
 
 SUMMARY    = A Network Traffic Analyser
 
-VER        = 4.6.10
+VER        = 5.0.1
 
 THISAPP    = wireshark-$(VER)
 DL_FILE    = $(THISAPP).tar.xz
@@ -35,7 +35,7 @@ DIR_APP    = $(DIR_SRC)/$(THISAPP)
 TARGET     = $(DIR_INFO)/$(THISAPP)
 PROG       = tshark
 DEPS       = c-ares libxxhash
-PAK_VER    = 40
+PAK_VER    = 42
 
 SERVICES   =
 
@@ -47,7 +47,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = 82be7df587d5a39362896772258167c8ce735e0c9b7a04fb250df91e2cb8dc842c6ba9d0953a4530067078a1897432f9530a6d4d8c42051cf45e3cd97a4cf7f0
+$(DL_FILE)_BLAKE2 = f5c61465be4ec04682a538bf51b21099d97ea85177a05f48c8a9568c32df7723c2d9a01c41edd987f6fa5c4a0043b0fe1ac1c5b6d44e48a718c7c52384e7361f
 
 install : $(TARGET)
 

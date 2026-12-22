@@ -24,7 +24,7 @@
 
 include Config
 
-VER        = 5.0.1
+VER        = 5.0.3
 
 THISAPP    = screen-$(VER)
 DL_FILE    = $(THISAPP).tar.gz
@@ -40,7 +40,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = ce8478718903ea4f9f7d5de2c77008cee304fef1065f3d564844844cb3ba7acb88bfe2cda051cecee0f034b19ea4e52a0fcc1549f9339eac33e7748ab59cd0f5
+$(DL_FILE)_BLAKE2 = 38327f12cc2b786c8a37cd7d3ae210deb79c96ebea450810a127a7830d31b54cf0f8c35d5a9ac50c58f076aa60e9fcfc0aa618e5a4a92792aed45a37613cd22d
 
 install : $(TARGET)
 

@@ -29,9 +29,10 @@ require '/var/ipfire/general-functions.pl';
 require "${General::swroot}/lang.pl";
 require "${General::swroot}/header.pl";
 
+use UI::Form;
+use UI::Validate;
+
 my %logsettings=();
-my %checked=();
-my %selected=();
 my $errormessage='';
 
 &Header::showhttpheaders();
@@ -47,32 +48,35 @@ $logsettings{'REMOTELOG_PROTOCOL'} = 'udp';
 $logsettings{'ACTION'} = '';
 &Header::getcgihash(\%logsettings);
 
+my @rules = (
+	# The address is saved even if remote logging is disabled
+	"REMOTELOG_ADDR"     => { type => "ip_address_or_fqdn", required => 1,
+		when => sub { $_[0]->{'ENABLE_REMOTELOG'} eq 'on' || $_[0]->{'REMOTELOG_ADDR'} ne '' },
+		message => _('Invalid Syslogd Server Address') },
+	"REMOTELOG_PROTOCOL" => { label => _('Protocol:'), type => "one_of", choices => [ 'udp', 'tcp' ],
+		required => 1, message => _('Invalid Syslogd Server Protocol') },
+	"LOGWATCH_KEEP"      => { type => "number",
+		required => 1, message => _('Keep time must be a valid number') },
+	"LOGWATCH_LEVEL"     => { label => _('Detail Level:'), type => "one_of", choices => [ 'Low', 'Med', 'High' ],
+		required => 1, message => _('Invalid Input') },
+	"LOGVIEW_VIEWSIZE"   => { label => _('Lines per Page:'), type => "one_of", choices => \@VS,
+		required => 1, message => _('Invalid Input') },
+
+	# Checkboxes
+	map { $_ => { type => "one_of", choices => [ 'on', 'off' ], required => 1, message => _('Invalid Input') } }
+		('LOGVIEW_REVERSE', 'ENABLE_REMOTELOG'),
+);
+
 if ($logsettings{'ACTION'} eq _('Save'))
 {
-  if ($logsettings{'ENABLE_REMOTELOG'} eq 'on')
-  {
-    unless ( &Network::check_fqdn($logsettings{'REMOTELOG_ADDR'}) ||
-             &Network::check_ip_address  ($logsettings{'REMOTELOG_ADDR'}))
-    {
-      $errormessage = _('Invalid Syslogd Server Address');
-    }
-    unless ($logsettings{'REMOTELOG_PROTOCOL'} =~ /^udp|tcp$/)
-    {
-      $errormessage = _('Invalid Syslogd Server Protocol');
-    }
-  }
-  unless ($logsettings{'LOGWATCH_KEEP'} =~ /^\d+$/)
-  {
-    $errormessage = _('Keep time must be a valid number');
-  }
-  unless ($logsettings{'LOGWATCH_LEVEL'} =~ /^Low|Med|High$/)
-  {
-    $errormessage = _('Invalid Input');
-  }
+  # Show the message of the last invalid field
+  my @errors = &UI::Validate::check(\%logsettings, \@rules);
+  $errormessage = $errors[-1] if (@errors);
+
   unless ($errormessage)
   {
     &General::writehash("${General::swroot}/logging/settings", \%logsettings);
-    system('/usr/local/bin/syslogdctrl') == 0
+    &General::system("/usr/local/bin/syslogdctrl") == 0
       or $errormessage = "@{[ _('Helper Program Returned Error Code') ]} " . $?/256;
   }
 
@@ -80,107 +84,63 @@ if ($logsettings{'ACTION'} eq _('Save'))
 
 &General::readhash("${General::swroot}/logging/settings", \%logsettings);
 
-$checked{'ENABLE_REMOTELOG'}{'off'} = '';
-$checked{'ENABLE_REMOTELOG'}{'on'} = '';
-$checked{'ENABLE_REMOTELOG'}{$logsettings{'ENABLE_REMOTELOG'}} = "checked='checked'";
-
-$selected{'REMOTELOG_PROTOCOL'}{'udp'} = '';
-$selected{'REMOTELOG_PROTOCOL'}{'tcp'} == '';
-$selected{'REMOTELOG_PROTOCOL'}{$logsettings{'REMOTELOG_PROTOCOL'}} = "selected='selected'";
-
-$checked{'LOGVIEW_REVERSE'}{'off'} = '';
-$checked{'LOGVIEW_REVERSE'}{'on'} = '';
-$checked{'LOGVIEW_REVERSE'}{$logsettings{'LOGVIEW_REVERSE'}} = "checked='checked'";
-
-$selected{'LOGWATCH_LEVEL'}{'Low'} = '';
-$selected{'LOGWATCH_LEVEL'}{'Med'} = '';
-$selected{'LOGWATCH_LEVEL'}{'High'} = '';
-$selected{'LOGWATCH_LEVEL'}{$logsettings{'LOGWATCH_LEVEL'}} = "selected='selected'";
-
-map ($selected{'LOGVIEW_VIEWSIZE'}{$_} = '', @VS);
-$selected{'LOGVIEW_VIEWSIZE'}{$logsettings{'LOGVIEW_VIEWSIZE'}} = "selected='selected'";
-
 &Header::openpage(_('Log Settings'), 1, '');
 
-&Header::openbigbox('100%', 'left', '', $errormessage);
 
-if ($errormessage) {
-  &Header::openbox('100%', 'left', _('Error Messages'));
-  print "<font class='base'>$errormessage&nbsp;</font>\n";
-  &Header::closebox();
-}
+&Header::errorbox($errormessage);
 
-print "<form method='post' action='$ENV{'SCRIPT_NAME'}'>\n";
+# The form spans all boxes
+my $form = UI::Form->new(values => \%logsettings, rules => \@rules);
+
+print $form->start();
 
 &Header::openbox('100%', 'left', _('Log Viewing Options'));
-print <<END
-<table width='100%'>
-<tr>
-	<td><input type='checkbox' name='LOGVIEW_REVERSE' $checked{'LOGVIEW_REVERSE'}{'on'} /></td>
-	<td class='base' width='50%'>@{[ _('Sort in Reverse Chronological Order') ]}</td>
-	<td class='base' width='25%' align='right'>@{[ _('Lines per Page:') ]}&nbsp;</td>
-	<td width='25%'><select name='LOGVIEW_VIEWSIZE'>
-END
-;
-foreach my $vs (@VS) {
-    print "\t<option value='$vs' $selected{'LOGVIEW_VIEWSIZE'}{$vs}>$vs</option>\n";
-}
-print <<END
-	</select></td>
-</tr>
-</table>
-END
-;
+
+$form->checkbox("LOGVIEW_REVERSE", _('Sort in Reverse Chronological Order'));
+$form->select("LOGVIEW_VIEWSIZE", _('Lines per Page:'), options => [ @VS ]);
+
+print $form->fields();
+
 &Header::closebox();
 
 &Header::openbox('100%', 'left', _('Log Summaries'));
-print <<END
-<table width='100%'>
-<tr>
-  <td class='base' width='50%'>@{[ sprintf(_('Keep Summaries for %s Days'), qq{<input type='text' name='LOGWATCH_KEEP' value='$logsettings{'LOGWATCH_KEEP'}' size='4' />}) ]}</td>
-  <td>@{[ _('Detail Level:') ]}</td><td>
-  <select name='LOGWATCH_LEVEL'>
-  <option value='Low' $selected{'LOGWATCH_LEVEL'}{'Low'}>@{[ _('Low') ]}</option>
-  <option value='Med' $selected{'LOGWATCH_LEVEL'}{'Med'}>@{[ _('Medium') ]}</option>
-  <option value='High' $selected{'LOGWATCH_LEVEL'}{'High'}>@{[ _('High') ]}</option>
-  </select></td>
-</tr>
-</table>
-END
-;
+
+# The field is shown in the middle of the text
+my ($keep_before, $keep_after) = split(/%s/, _('Keep Summaries for %s Days'), 2);
+
+$form->group($keep_before, [
+	{ type => "text", name => "LOGWATCH_KEEP", size => 4 },
+	$keep_after,
+]);
+
+$form->select("LOGWATCH_LEVEL", _('Detail Level:'), options => [
+	[ "Low",  _('Low') ],
+	[ "Med",  _('Medium') ],
+	[ "High", _('High') ],
+]);
+
+print $form->fields();
+
 &Header::closebox();
 
 &Header::openbox('100%', 'left', _('Remote Logging'));
-$logsettings{'REMOTELOG_ADDR'} = &Header::escape($logsettings{'REMOTELOG_ADDR'});
-print <<END
-<table width='100%'>
-<tr>
-  <td class='base'>@{[ _('Enabled:') ]}</td><td><input type='checkbox' name='ENABLE_REMOTELOG' $checked{'ENABLE_REMOTELOG'}{'on'} /></td>
-  <td>@{[ _('Syslog Server:') ]}</td><td><input type='text' name='REMOTELOG_ADDR' value='$logsettings{'REMOTELOG_ADDR'}' /></td>
-  <td>@{[ _('Protocol:') ]}</td><td>
-  <select name='REMOTELOG_PROTOCOL'>
-  <option value='udp' $selected{'REMOTELOG_PROTOCOL'}{'udp'}>@{[ _('UDP (less overhead)') ]}</option>
-  <option value='tcp' $selected{'REMOTELOG_PROTOCOL'}{'tcp'}>@{[ _('TCP (more reliable)') ]}</option>
-  </select></td>
-</tr>
-</table>
-END
-;
+
+$form->checkbox("ENABLE_REMOTELOG", _('Enabled:'));
+$form->text("REMOTELOG_ADDR", _('Syslog Server:'));
+$form->select("REMOTELOG_PROTOCOL", _('Protocol:'), options => [
+	[ "udp", _('UDP (less overhead)') ],
+	[ "tcp", _('TCP (more reliable)') ],
+]);
+
+print $form->fields();
+
 &Header::closebox();
 
-print <<END
-<div align='center'>
-<table width='60%'>
-<tr>
-  <td align='center'><input type='submit' name='ACTION' value='@{[ _('Save') ]}' /></td>
-</tr>
-</table>
-</div>
-END
-;
+$form->submit(_('Save'));
 
-print "</form>\n";
+print $form->fields();
 
-&Header::closebigbox();
+print $form->end();
+
 
 &Header::closepage();

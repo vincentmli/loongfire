@@ -92,16 +92,32 @@ $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
 	cd $(DIR_APP) && find . -name wchar.in.h | xargs sed -i 's/^\(_GL_EXTERN_C wchar_t \*\)wmemchr (/\1(wmemchr) (/'
 	cd $(DIR_APP) && find . -name stdlib.in.h | xargs sed -i 's/^\(_GL_EXTERN_C void \*\)bsearch (/\1(bsearch) (/'
 
-	cd $(DIR_APP) && ./configure $(EXTRA_CONFIG)
-	cd $(DIR_APP) && make $(MAKETUNING)
-
 ifeq "$(TOOLCHAIN)" "1"
+	# The toolchain only needs three programs, so we only configure and build
+	# what they depend on instead of the entire package
+	cd $(DIR_APP)/libtextstyle && ./configure $(EXTRA_CONFIG)
+	cd $(DIR_APP)/gettext-tools && ./configure $(EXTRA_CONFIG) \
+		--with-included-libtextstyle \
+		--disable-java \
+		--disable-csharp \
+		--disable-native-java \
+		--without-emacs \
+		--without-git \
+		--without-cvs
+
+	cd $(DIR_APP) && make $(MAKETUNING) -C libtextstyle
+	cd $(DIR_APP) && make $(MAKETUNING) -C gettext-tools/gnulib-lib
+	cd $(DIR_APP) && make $(MAKETUNING) -C gettext-tools/src textstyle.h
+	cd $(DIR_APP) && make $(MAKETUNING) -C gettext-tools/src msgfmt msgmerge xgettext
+
 	install -v -m 755 \
 		$(DIR_APP)/gettext-tools/src/msgfmt \
 		$(DIR_APP)/gettext-tools/src/msgmerge \
 		$(DIR_APP)/gettext-tools/src/xgettext \
 		$(TOOLS_DIR)/bin
 else
+	cd $(DIR_APP) && ./configure $(EXTRA_CONFIG)
+	cd $(DIR_APP) && make $(MAKETUNING)
 	cd $(DIR_APP) && make install
 endif
 

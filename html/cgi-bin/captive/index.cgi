@@ -48,11 +48,17 @@ my $settingsfile="${General::swroot}/captive/settings";
 my $errormessage;
 my $url=param('redirect');
 
+# Only redirect to web URLs and don't allow line breaks which would
+# inject further HTTP headers into the response
+if ($url !~ m/^https?:\/\/[\x21-\x7e]+\z/i) {
+	$url = "";
+}
+
 #Create /var/ipfire/captive/clients if not exist
-unless (-f $clients){ open(FILE, ">>$clients"); close(FILE); }
+&General::touch($clients) unless (-f $clients);
 
 #Get GUI variables
-&getcgihash(\%cgiparams);
+&Header::getcgihash(\%cgiparams);
 
 #Read settings
 &General::readhash("$settingsfile", \%settings) if(-f $settingsfile);
@@ -143,7 +149,7 @@ if ($cgiparams{'ACTION'} eq "SUBMIT") {
 	if (!$errormessage) {
 		&General::writehasharray("$clients", \%clientshash);
 
-		system("/usr/local/bin/captivectrl");
+		&General::system("/usr/local/bin/captivectrl");
 
 		# Redirect client to the original URL
 		print "Status: 302 Moved Temporarily\n";
@@ -158,7 +164,10 @@ my $tmpl = HTML::Template->new(
 	die_on_bad_params => 0
 );
 
-$tmpl->param(REDIRECT => $url);
+$tmpl->param(REDIRECT => &Header::escape($url));
+
+# The token against cross-site request forgery
+$tmpl->param(CSRF_TOKEN => &Header::csrf_token());
 
 # Coupon
 if ($settings{'AUTH'} eq "COUPON") {
@@ -169,7 +178,7 @@ if ($settings{'AUTH'} eq "COUPON") {
 }
 
 $tmpl->param(TITLE => &Header::escape($settings{'TITLE'}));
-$tmpl->param(COLOR => $settings{'COLOR'});
+$tmpl->param(COLOR => &Header::escape($settings{'COLOR'}));
 $tmpl->param(ERROR => $errormessage);
 
 $tmpl->param(TERMS => &getterms());
@@ -188,48 +197,9 @@ print "Content-type: text/html\n\n";
 # Print rendered template
 print $tmpl->output();
 
-sub getcgihash {
-	my ($hash, $params) = @_;
-	my $cgi = CGI->new ();
-	$hash->{'__CGI__'} = $cgi;
-	return if ($ENV{'REQUEST_METHOD'} ne 'POST');
-	if (!$params->{'wantfile'}) {
-		$CGI::DISABLE_UPLOADS = 1;
-		$CGI::POST_MAX        = 1024 * 1024;
-	} else {
-		$CGI::POST_MAX = 10 * 1024 * 1024;
-	}
-	$cgi->referer() =~ m/^http?\:\/\/([^\/]+)/;
-	my $referer = $1;
-	$cgi->url() =~ m/^http?\:\/\/([^\/]+)/;
-	my $servername = $1;
-	return if ($referer ne $servername);
-
-	### Modified for getting multi-vars, split by |
-	my %temp = $cgi->Vars();
-        foreach my $key (keys %temp) {
-		$hash->{$key} = $temp{$key};
-		$hash->{$key} =~ s/\0/|/g;
-		$hash->{$key} =~ s/^\s*(.*?)\s*$/$1/;
-        }
-
-	if (($params->{'wantfile'})&&($params->{'filevar'})) {
-		$hash->{$params->{'filevar'}} = $cgi->upload
-						($params->{'filevar'});
-	}
-	return;
-}
-
 sub getterms() {
-	my @terms = ();
-
-	open(my $handle, "<:utf8", "/var/ipfire/captive/terms.txt");
-	while(<$handle>) {
-		push(@terms, $_);
-	}
-	close($handle);
-
-	my $terms = join("\n", @terms);
+	# Every line break is a paragraph break
+	my $terms = join("\n\n", &General::read_file("/var/ipfire/captive/terms.txt", ":encoding(UTF-8)"));
 
 	# Escape the string
 	$terms = &Header::escape($terms);

@@ -24,7 +24,7 @@
 
 include Config
 
-VER        = 1.16.4
+VER        = 1.16.6
 THISAPP    = dbus-$(VER)
 DL_FILE    = $(THISAPP).tar.xz
 DL_FROM    = $(URL_IPFIRE)
@@ -39,7 +39,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = a357b37526259f461d525f19efffdbc26a3a2c19eda2ee68850f3f47983fa3d824a48ec06f9c0376f7c4d177149270e55dc86db7c0cf82d454ec54293ca7a6d3
+$(DL_FILE)_BLAKE2 = bbc00453f7f31603096ad6ab69cb51ca4bd9a4edf7a9b0bc4d58012e04345e98fedf9f794e2e57f19095fdbc5501cf12d23a3400d60c8aa0eca6f5dadb8798fd
 
 install : $(TARGET)
 

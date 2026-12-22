@@ -118,6 +118,29 @@ class RRD(object):
 		self.changes.append((field, rrds, callback))
 
 	@staticmethod
+	def ds_names(path):
+		"""
+			Returns the names of all data sources of the RRD file
+		"""
+		output = subprocess.check_output(["rrdtool", "info", "%s" % path], text=True)
+
+		return re.findall(r"^ds\[(.+)\]\.index = ", output, re.MULTILINE)
+
+	@staticmethod
+	def resolve(path, field):
+		"""
+			collectd has named the data source of the same type differently
+			depending on which version has created the file (e.g. "ping" or
+			"value"). If a file has only one data source, that is the one we want.
+		"""
+		names = RRD.ds_names(path)
+
+		if field not in names and len(names) == 1:
+			return names[0]
+
+		return field
+
+	@staticmethod
 	def dump(path):
 		"""
 			Returns the RRD file in XML format line by line
@@ -163,8 +186,12 @@ class RRD(object):
 		# The names of the fields
 		fields = []
 
+		# Find the actual names of the fields that are being changed
+		changes = [(RRD.resolve(self.path, field), rrds, callback)
+			for field, rrds, callback in self.changes]
+
 		# The fields that are being changed
-		changed = set(field for field, rrds, callback in self.changes)
+		changed = set(field for field, rrds, callback in changes)
 
 		# The index of the data source whose state is being read
 		ds = -1
@@ -232,7 +259,7 @@ class RRD(object):
 			if row:
 				values = [float(v) for v in VALUE.findall(row.group(1))]
 
-				for field, rrds, callback in self.changes:
+				for field, rrds, callback in changes:
 					i = fields.index(field)
 
 					# Transform the value
@@ -284,6 +311,9 @@ class Converter(object):
 
 		# Add the source (if given and if collectd has collected this)
 		if source and exists(source):
+			# Use the name of the only data source if the file has called it differently
+			source_field = RRD.resolve(source.path if isinstance(source, RRD) else source, source_field)
+
 			# Store the source
 			self.sources.append(source)
 

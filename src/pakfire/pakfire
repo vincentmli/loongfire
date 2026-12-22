@@ -108,6 +108,13 @@
 		}
 	}
 
+	### Check if the root filesystem can be changed
+	#
+	if (("$ARGV[0]" =~ /^(install|remove|upgrade)$/) && &Pakfire::root_is_read_only()) {
+		&Pakfire::message("PAKFIRE ERROR: The root filesystem is read-only and any changes would be lost on reboot!");
+		exit 1;
+	}
+
 	if ("$ARGV[0]" eq "install") {
 		shift;
 

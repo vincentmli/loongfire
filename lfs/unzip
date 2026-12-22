@@ -76,8 +76,12 @@ $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
 	cd $(DIR_APP) && patch -Np1 < $(DIR_SRC)/src/patches/unzip-gnu89-build.patch
 	cd $(DIR_APP) && make -f unix/Makefile clean
 	cd $(DIR_APP)/unix && CFLAGS="$(CFLAGS)" ./configure
+
+	# configure generates the linker flags and overrides anything passed to make
+	cd $(DIR_APP) && sed -i 's/^LFLAGS1=""/LFLAGS1="$(LDFLAGS)"/' unix/configure
+
 	# ARM/x86_64 cannot use the x86 32 bit assembly code.
-	cd $(DIR_APP) && make -f unix/Makefile LOCAL_UNZIP="$(CFLAGS) -D_FILE_OFFSET_BITS=64" LF2="-s $(LDFLAGS)" generic_gcc
+	cd $(DIR_APP) && make -f unix/Makefile LOCAL_UNZIP="$(CFLAGS) -D_FILE_OFFSET_BITS=64" generic_gcc
 	cd $(DIR_APP) && make prefix=/usr MANDIR=/usr/share/man/man1 -f unix/Makefile install
 	@rm -rf $(DIR_APP)
 	@$(POSTBUILD)

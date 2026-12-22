@@ -129,8 +129,6 @@ handle_udev_event() {
 }
 
 main() {
-	( echo "$@"; set ) > /tmp/extrahd.$$
-
 	local command="${1}"
 	shift
 

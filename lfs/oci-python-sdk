@@ -24,18 +24,19 @@
 
 include Config
 
-VER        = 2.107.0
+VER        = 2.192.0
 
-THISAPP    = oci-python-sdk-$(VER)
+THISAPP    = oci-$(VER)
 DL_FILE    = $(THISAPP).tar.gz
 DL_FROM    = $(URL_IPFIRE)
 DIR_APP    = $(DIR_SRC)/$(THISAPP)
 TARGET     = $(DIR_INFO)/$(THISAPP)
 PROG       = oci-python-sdk
-PAK_VER    = 4
+PAK_VER    = 5
 
-DEPS       = python3-certifi python3-click python3-circuitbreaker \
-	python3-cryptography python3-dateutil python3-pytz python3-six
+DEPS       = python3-aiohttp python3-certifi python3-click python3-circuitbreaker \
+	python3-crc32c python3-cryptography python3-dateutil python3-pkcs11 \
+	python3-pyjwt python3-pyopenssl python3-pytz python3-six
 
 ###############################################################################
 # Top-level Rules
@@ -45,7 +46,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = e5299b00aa44b66ad08b11702be9b98c6255357f5e02e17cebc4a046d7703f7ac896fb512eb209879ee287b76a3072eb893cd263e7bd2988ecfa90daf0635352
+$(DL_FILE)_BLAKE2 = 3ae1556070826fcf0f0ff55c00b1d24edade4991426dd163c94db5fcc8042d7d74c0e04940265df122a5172bf748cab5d06b5167880e64f9fa52135cf20a8f82
 
 install : $(TARGET)
 
@@ -78,7 +79,11 @@ $(subst %,%_BLAKE2,$(objects)) :
 $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
 	@$(PREBUILD)
 	@rm -rf $(DIR_APP) && cd $(DIR_SRC) && tar zxf $(DIR_DL)/$(DL_FILE)
-	cd $(DIR_APP) && python3 setup.py build
-	cd $(DIR_APP) && python3 setup.py install --root=/
+	# The build requirements of this package pin setuptools<84, but it builds fine with the installed version
+	cd $(DIR_APP) && python3 -m build \
+					--no-isolation \
+					--skip-dependency-check \
+					--wheel
+	cd $(DIR_APP) && python3 -m installer dist/*.whl
 	@rm -rf $(DIR_APP)
 	@$(POSTBUILD)

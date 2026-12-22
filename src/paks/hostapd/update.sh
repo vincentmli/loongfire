@@ -23,5 +23,13 @@
 #
 . /opt/pakfire/lib/functions.sh
 exctract_backup_includes
+
+# Remove any previous DEBUG= statements
+if [ -e "/var/ipfire/wlanap/settings" ]; then
+	sed -i /var/ipfire/wlanap/settings \
+		-e "/^DEBUG=/d" \
+		-e "/^V?HTCAPS=/d"
+fi
+
 ./uninstall.sh
 ./install.sh

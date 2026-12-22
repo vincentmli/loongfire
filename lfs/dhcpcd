@@ -24,7 +24,7 @@
 
 include Config
 
-VER        = 10.5.2
+VER        = 10.5.3
 
 THISAPP    = dhcpcd-$(VER)
 DL_FILE    = $(THISAPP).tar.xz
@@ -40,7 +40,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = 5852f07fc163137ec5e3224a7043de9b792551f13509bb20b5740be77f08280335eeb92cd22f98fb40a2d527d4190fffcda9ddde009412aad62f286ad069ebb4
+$(DL_FILE)_BLAKE2 = b4bbbcc9649d396fee73b1c188271fd6400bad80f24b79256d499824c922af34ba56e30543ddd79d48bfd598c2a736d30640d58d609565682607eba89c67c6c7
 
 install : $(TARGET)
 

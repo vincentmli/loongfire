@@ -1,0 +1,17 @@
+usr/lib/python3.14/site-packages/markupsafe
+#usr/lib/python3.14/site-packages/markupsafe-3.0.4.dist-info
+#usr/lib/python3.14/site-packages/markupsafe-3.0.4.dist-info/METADATA
+#usr/lib/python3.14/site-packages/markupsafe-3.0.4.dist-info/RECORD
+#usr/lib/python3.14/site-packages/markupsafe-3.0.4.dist-info/WHEEL
+#usr/lib/python3.14/site-packages/markupsafe-3.0.4.dist-info/licenses
+#usr/lib/python3.14/site-packages/markupsafe-3.0.4.dist-info/licenses/LICENSE.txt
+#usr/lib/python3.14/site-packages/markupsafe-3.0.4.dist-info/top_level.txt
+usr/lib/python3.14/site-packages/markupsafe/__init__.py
+usr/lib/python3.14/site-packages/markupsafe/__pycache__
+usr/lib/python3.14/site-packages/markupsafe/__pycache__/__init__.cpython-314.pyc
+usr/lib/python3.14/site-packages/markupsafe/__pycache__/_native.cpython-314.pyc
+usr/lib/python3.14/site-packages/markupsafe/_native.py
+usr/lib/python3.14/site-packages/markupsafe/_speedups.c
+usr/lib/python3.14/site-packages/markupsafe/_speedups.cpython-314-@ARCH@-linux-gnu.so
+usr/lib/python3.14/site-packages/markupsafe/_speedups.pyi
+usr/lib/python3.14/site-packages/markupsafe/py.typed

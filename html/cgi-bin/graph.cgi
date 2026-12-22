@@ -30,6 +30,8 @@ require '/var/ipfire/general-functions.pl';
 require "${General::swroot}/header.pl";
 require "${General::swroot}/graphs.pl";
 
+use UI::Empty;
+
 # URL format: /?graph=[graph name]&object=[object]
 my $uri = URI->new($ENV{'REQUEST_URI'});
 my %query = $uri->query_form;
@@ -40,20 +42,20 @@ my $object = $query{'object'} // '';
 my %info = ();
 
 # Only show graphs from telemetryd
-if ($graph =~ m/^[A-Za-z0-9]+$/ && $object !~ m/[\x00-\x1f\x7f]/) {
+if ($graph =~ m/^[A-Za-z0-9]+\z/ && $object !~ m/[\x00-\x1f\x7f]/) {
 	%info = &Graphs::check($graph, $object);
 }
 
 &Header::showhttpheaders();
 
-&Header::openpage($info{'title'} // _('Graph'), 1, '');
+&Header::openpage((defined $info{'title'}) ? &Header::escape($info{'title'}) : _('Graph'), 1, '');
 
 if ($info{'available'}) {
+	&Header::opensection();
 	&Graphs::makegraphbox($graph, $object, $info{'retention'}, $info{'description'});
+	&Header::closesection();
 } else {
-	&Header::openbox('100%', 'center');
-	print _('No Data');
-	&Header::closebox();
+	print UI::Empty->new(icon => "monitor", title => _('No Data'))->render();
 }
 
 &Header::closepage();

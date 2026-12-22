@@ -21,6 +21,10 @@
 
 use strict;
 use experimental 'smartmatch';
+use JSON::PP;
+use UI::Form;
+use UI::Table;
+use UI::Validate;
 
 # enable only the following on debugging purpose
 #use warnings;
@@ -35,19 +39,15 @@ require "${General::swroot}/network-functions.pl";
 # Import ruleset providers file.
 require "$IDS::rulesetsourcesfile";
 
-my %color = ();
 my %mainsettings = ();
 my %idsrules = ();
 my %idssettings=();
 my %used_providers=();
 my %cgiparams=();
-my %checked=();
-my %selected=();
 my %ignored=();
 
 # Read-in main settings, for language, theme and colors.
 &General::readhash("${General::swroot}/main/settings", \%mainsettings);
-&General::readhash("/srv/web/ipfire/html/themes/ipfire/include/colors.txt", \%color);
 
 # Get the available network zones, based on the config type of the system and store
 # the list of zones in an array.
@@ -66,36 +66,59 @@ my $errormessage;
 # Create files if they does not exist yet.
 &IDS::check_and_create_filelayout();
 
-# Hash which contains the colour code of a network zone.
-my %colourhash = (
-	'red' => $Header::colourred,
-	'green' => $Header::colourgreen,
-	'blue' => $Header::colourblue,
-	'orange' => $Header::colourorange,
-	'ipsec' => $Header::colourvpn,
-	'ovpn' => $Header::colourovpn,
-	'wg' => $Header::colourwg,
-);
-
 &Header::showhttpheaders();
 
 #Get GUI values
 &Header::getcgihash(\%cgiparams);
 
+# Going back from the editor of the whitelist shows the main page without selecting an entry
+if ($cgiparams{'WHITELIST'} eq _('Back')) {
+	undef($cgiparams{'ID'});
+	undef($cgiparams{'WHITELIST'});
+}
+
+# Check if a given ID is numeric and refers to an existing entry.
+if ($cgiparams{'ID'} ne '') {
+	my %entries = ();
+
+	# IDs of the whitelist refer to the ignore file, all others to the providers.
+	my $file = ($cgiparams{'WHITELIST'} ne '') ? $IDS::ignored_file : $IDS::providers_settings_file;
+
+	# Read-in the file.
+	&General::readhasharray($file, \%entries) if (-e $file);
+
+	unless (&General::is_number($cgiparams{'ID'}) && (exists($entries{$cgiparams{'ID'}}))) {
+		$errormessage = _('Invalid Input');
+
+		# Don't perform any action.
+		undef($cgiparams{'ID'});
+		undef($cgiparams{'WHITELIST'});
+		undef($cgiparams{'PROVIDERS'});
+		undef($cgiparams{'AUTOUPDATE'});
+	}
+}
+
+# Remember if the settings have been submitted (to show them again after an error)
+my $settings_submitted = ($cgiparams{'IDS'} eq _('Save'));
+
+## The rules for the entries of the ignore file.
+#
+my @whitelist_rules = (
+	"IGNORE_ENTRY_ADDRESS" => { type => "ip_address_or_subnet", required => 1,
+		empty_message => _('Empty input: Please enter a valid host address or subnet.'),
+		message => _('Invalid host address or subnet.') },
+
+	# The remark must not contain any commas, which would break the file format.
+	"IGNORE_ENTRY_REMARK"  => { type => "pattern", pattern => '[^,\r\n]*', message => _('Invalid characters in remark.') },
+);
+
 ## Add/edit an entry to the ignore file.
 #
 if (($cgiparams{'WHITELIST'} eq _('Add')) || ($cgiparams{'WHITELIST'} eq _('Update'))) {
 
-	# Check if any input has been performed.
-	if ($cgiparams{'IGNORE_ENTRY_ADDRESS'} ne '') {
-
-		# Check if the given input is no valid IP-address or IP-address with subnet, display an error message.
-		if ((!&Network::check_ip_address($cgiparams{'IGNORE_ENTRY_ADDRESS'})) && (!&Network::check_subnet($cgiparams{'IGNORE_ENTRY_ADDRESS'}))) {
-			$errormessage = _('Invalid host address or subnet.');
-		}
-	} else {
-		$errormessage = _('Empty input: Please enter a valid host address or subnet.');
-	}
+	# The last error is shown
+	my @errors = &UI::Validate::check(\%cgiparams, \@whitelist_rules);
+	$errormessage = $errors[-1] if (@errors);
 
 	# Go further if there was no error.
 	if ($errormessage eq '') {
@@ -241,13 +264,53 @@ if (-e $IDS::ids_page_lock_file) {
 	&reload();
 }
 
+# Gather the details of the ruleset.
+#
+# Only the list of the rules files is read for the page that customizes the
+# ruleset. The rules themselves are parsed when the rules of a file are shown or
+# when the changes are applied (only for the files that have been shown).
+my @rulefiles = ();
+my %enabled_rulefiles = ();
+
+if ($cgiparams{'RULESET'} || ($cgiparams{'RULESET_FILE'} ne '')) {
+	# Get the rules files of the enabled providers.
+	@rulefiles = &IDS::get_ruleset_files();
+
+	# Get the rules files that are in use.
+	foreach my $provider (&IDS::get_enabled_providers()) {
+		foreach my $rulefile (&IDS::get_provider_used_rulesfiles($provider)) {
+			$enabled_rulefiles{$rulefile} = 1;
+		}
+	}
+
+	# Find the files whose rules we need. Only names of existing files are accepted.
+	my @load = ();
+
+	if ($cgiparams{'RULESET_FILE'} ne '') {
+		@load = ($cgiparams{'RULESET_FILE'});
+	} elsif ($cgiparams{'RULESET'} eq _('Apply')) {
+		@load = split(/\|/, $cgiparams{'RULES_LOADED'});
+	}
+
+	foreach my $rulefile (@rulefiles) {
+		&readrulesfile($rulefile) if (grep { $_ eq $rulefile } @load);
+	}
+}
+
+# Show the rules of a file (requested by the page that customizes the ruleset).
+if ($cgiparams{'RULESET_FILE'} ne '') {
+	&show_ruleset_file($cgiparams{'RULESET_FILE'});
+
+	exit(0);
+}
+
 # Check if any error has been stored.
 if (-e $IDS::storederrorfile) {
         # Open file to read in the stored error message.
         open(FILE, "<$IDS::storederrorfile") or die "Could not open $IDS::storederrorfile. $!\n";
 
         # Read the stored error message.
-        $errormessage = <FILE>;
+        $errormessage = &Header::escape(scalar <FILE>);
 
         # Close file.
         close (FILE);
@@ -256,65 +319,14 @@ if (-e $IDS::storederrorfile) {
         unlink($IDS::storederrorfile);
 }
 
-# Gather ruleset details.
-if ($cgiparams{'RULESET'}) {
-	## Grab all available rules and store them in the idsrules hash.
-	#
+# Only accept known ruleset providers, the handle is used in file names.
+if (($cgiparams{'PROVIDERS'} eq _('Add')) || ($cgiparams{'PROVIDERS'} eq _('Update')) ||
+    ($cgiparams{'PROVIDERS'} eq _('Reset Provider')) || ($cgiparams{'PROVIDERS'} eq _('Force Ruleset Update'))) {
+	unless (exists($IDS::Ruleset::Providers{$cgiparams{'PROVIDER'}})) {
+		$errormessage = _('Invalid Input');
 
-	# Get enabled providers.
-	my @enabled_providers = &IDS::get_enabled_providers();
-
-	# Open rules directory and do a directory listing.
-	opendir(DIR, $IDS::rulespath) or die $!;
-		# Loop through the direcory.
-		while (my $file = readdir(DIR)) {
-
-			# We only want files.
-			next unless (-f "$IDS::rulespath/$file");
-
-			# Ignore empty files.
-			next if (-z "$IDS::rulespath/$file");
-
-			# Use a regular expression to find files ending in .rules
-			next unless ($file =~ m/\.rules$/);
-
-			# Ignore files which are not read-able.
-			next unless (-R "$IDS::rulespath/$file");
-
-			# Skip whitelist rules file.
-			next if( $file eq "whitelist.rules");
-
-			# Splitt vendor from filename.
-			my @filename_parts = split(/-/, $file);
-
-			# Assign vendor name for easy processing.
-			my $vendor = @filename_parts[0];
-
-			# Skip rulefile if the provider is disabled.
-			next unless ($vendor ~~ @enabled_providers);
-
-			# Call subfunction to read-in rulefile and add rules to
-			# the idsrules hash.
-			&readrulesfile("$file");
-		}
-
-	closedir(DIR);
-
-	# Loop through the array of used providers.
-	foreach my $provider (@enabled_providers) {
-		# Gather used rulefiles.
-		my @used_rulesfiles = &IDS::get_provider_used_rulesfiles($provider);
-
-		# Loop through the array of used rulesfiles.
-		foreach my $rulefile (@used_rulesfiles) {
-			# Check if the current rulefile exists in the %idsrules hash.
-			# If not, the file probably does not exist anymore or contains
-			# no rules.
-			if($idsrules{$rulefile}) {
-				# Add the rulefile state to the %idsrules hash.
-				$idsrules{$rulefile}{'Rulefile'}{'State'} = "on";
-			}
-		}
+		# Don't perform any action.
+		undef($cgiparams{'PROVIDERS'});
 	}
 }
 
@@ -340,8 +352,8 @@ if ($cgiparams{'RULESET'} eq _('Apply')) {
 		# Read-in modifications file, if exists.
 		&General::readhash("$modifications_file", \%enabled_disabled_sids) if (-f "$modifications_file");
 
-		# Loop through the hash of idsrules.
-		foreach my $rulefile (keys %idsrules) {
+		# Loop through the rules files.
+		foreach my $rulefile (@rulefiles) {
 			# Split the rulefile to get the vendor.
 			my @filename_parts = split(/-/, $rulefile);
 
@@ -354,11 +366,19 @@ if ($cgiparams{'RULESET'} eq _('Apply')) {
 			# Check if the rulefile is enabled.
 			if ($cgiparams{$rulefile} eq "on") {
 				# Add the rulefile to the hash of enabled rulefiles of this provider.
-				$used_rulefiles{$rulefile} = "enabled";
+				# The name is stored without the extension (and anything after a dot),
+				# which is how it is read again and what can be written to the file.
+				my ($name) = split(/\./, $rulefile);
+
+				$used_rulefiles{$name} = "enabled";
 
 				# Drop item from cgiparams hash.
 				delete $cgiparams{$rulefile};
 			}
+
+			# The rules have only been submitted for the files that have been
+			# shown. The state of the rules of all other files stays unchanged.
+			next unless ($idsrules{$rulefile});
 
 			# Loop through the single rules of the rulefile.
 			foreach my $sid (keys %{$idsrules{$rulefile}}) {
@@ -554,6 +574,7 @@ if ($cgiparams{'RULESET'} eq _('Apply')) {
 		# Check if at least one provider is enabled. Otherwise abort and display an error.
 		unless(@enabled_providers) {
 			$errormessage = _('No enabled ruleset is available. Please activate or add one first.');
+			&UI::Validate::mark("ENABLE_IDS");
 		}
 
 		# Loop through the array of available interfaces.
@@ -571,6 +592,7 @@ if ($cgiparams{'RULESET'} eq _('Apply')) {
 		# Check if at least one zone should be monitored, or show an error.
 		unless ($monitored_zones >= 1) {
 			$errormessage = _('Please select at least one network zone to be monitored');
+			&UI::Validate::mark(map { "ENABLE_IDS_" . uc($_) } @network_zones);
 		}
 	}
 
@@ -580,34 +602,54 @@ if ($cgiparams{'RULESET'} eq _('Apply')) {
 		# Check if a sender mail address has been provided.
 		unless($cgiparams{'EMAIL_SENDER'}) {
 			$errormessage = _('No Sender Email Address Specified');
-		}
-
-		# Check if the given sender mail address is valid.
-		if (&_validate_mail_address($cgiparams{'EMAIL_SENDER'})) {
-			$errormessage = "$cgiparams{'EMAIL_SENDER'} - @{[ _('Is or contains an invalid mail address.') ]}";
+			&UI::Validate::mark("EMAIL_SENDER");
 		}
 
 		# Check if at least one mail recipient has been given.
 		unless($cgiparams{'EMAIL_RECIPIENTS'}) {
 			$errormessage = _('No Email Recipients Given');
+			&UI::Validate::mark("EMAIL_RECIPIENTS");
 		}
+	}
 
-		# Check if the given recipient mail address or addresses are valid.
-		if (&_validate_mail_address($cgiparams{'EMAIL_RECIPIENTS'})) {
-			$errormessage = "$cgiparams{'EMAIL_RECIPIENTS'} - @{[ _('Is or contains an invalid mail address.') ]}";
-		}
+	# The addresses end up in the configuration, so they must be valid even if the
+	# e-mail feature is not used right now
+	# Check if the given sender mail address is valid.
+	if (&_validate_mail_address($cgiparams{'EMAIL_SENDER'})) {
+		$errormessage = "@{[ &Header::escape($cgiparams{'EMAIL_SENDER'}) ]} - @{[ _('Is or contains an invalid mail address.') ]}";
+		&UI::Validate::mark("EMAIL_SENDER");
+	}
 
-		if (&_validate_mail_address($cgiparams{'EMAIL_RECIPIENTS_REPORT_DAILY'})) {
-			$errormessage = "@{[ _('Is or contains an invalid mail address.') ]}: $cgiparams{'EMAIL_RECIPIENTS_REPORT_DAILY'}";
-		}
+	# Check if the given recipient mail address or addresses are valid.
+	if (&_validate_mail_address($cgiparams{'EMAIL_RECIPIENTS'})) {
+		$errormessage = "@{[ &Header::escape($cgiparams{'EMAIL_RECIPIENTS'}) ]} - @{[ _('Is or contains an invalid mail address.') ]}";
+		&UI::Validate::mark("EMAIL_RECIPIENTS");
+	}
 
-		if (&_validate_mail_address($cgiparams{'EMAIL_RECIPIENTS_REPORT_WEEKLY'})) {
-			$errormessage = "@{[ _('Is or contains an invalid mail address.') ]}: $cgiparams{'EMAIL_RECIPIENTS_REPORT_WEEKLY'}";
-		}
+	if (&_validate_mail_address($cgiparams{'EMAIL_RECIPIENTS_REPORT_DAILY'})) {
+		$errormessage = "@{[ _('Is or contains an invalid mail address.') ]}: @{[ &Header::escape($cgiparams{'EMAIL_RECIPIENTS_REPORT_DAILY'}) ]}";
+		&UI::Validate::mark("EMAIL_RECIPIENTS_REPORT_DAILY");
+	}
 
-		if (&_validate_mail_address($cgiparams{'EMAIL_RECIPIENTS_REPORT_MONTHLY'})) {
-			$errormessage = "@{[ _('Is or contains an invalid mail address.') ]}: $cgiparams{'EMAIL_RECIPIENTS_REPORT_MONTHLY'}";
-		}
+	if (&_validate_mail_address($cgiparams{'EMAIL_RECIPIENTS_REPORT_WEEKLY'})) {
+		$errormessage = "@{[ _('Is or contains an invalid mail address.') ]}: @{[ &Header::escape($cgiparams{'EMAIL_RECIPIENTS_REPORT_WEEKLY'}) ]}";
+		&UI::Validate::mark("EMAIL_RECIPIENTS_REPORT_WEEKLY");
+	}
+
+	if (&_validate_mail_address($cgiparams{'EMAIL_RECIPIENTS_REPORT_MONTHLY'})) {
+		$errormessage = "@{[ _('Is or contains an invalid mail address.') ]}: @{[ &Header::escape($cgiparams{'EMAIL_RECIPIENTS_REPORT_MONTHLY'}) ]}";
+		&UI::Validate::mark("EMAIL_RECIPIENTS_REPORT_MONTHLY");
+	}
+
+	# Check all checkboxes and the alert severity.
+	my @rules = (
+		(map { $_ => { type => "one_of", choices => [ "on", "off" ], message => _('Invalid Input') } }
+			grep { m/^ENABLE_/ } sort keys %cgiparams),
+		"EMAIL_ALERT_SEVERITY" => { type => "one_of", choices => [ 1 .. 4 ], message => _('Invalid Input') },
+	);
+
+	if (my ($error) = &UI::Validate::check(\%cgiparams, \@rules)) {
+		$errormessage = $error;
 	}
 
 	# Go on if there are no error messages.
@@ -718,6 +760,7 @@ if ($cgiparams{'RULESET'} eq _('Apply')) {
 			if ($used_providers{$id}[0] eq "$provider") {
 				# Assign error message.
 				$errormessage = _('The chosen provider is already in use.');
+				&UI::Validate::mark("PROVIDER");
 			}
 		}
 	}
@@ -729,11 +772,13 @@ if ($cgiparams{'RULESET'} eq _('Apply')) {
 			# Check if the code contains unallowed chars.
 			unless ($subscription_code =~ /^[a-z0-9]+$/) {
 				$errormessage = _('Invalid Input for Subscription Code');
+				&UI::Validate::mark("SUBSCRIPTION_CODE");
 			}
 		} else {
 			# Print an error message, that an subsription code is required for this
 			# provider.
 			$errormessage = _('The selected ruleset requires a subscription code');
+			&UI::Validate::mark("SUBSCRIPTION_CODE");
 		}
 	}
 
@@ -843,10 +888,10 @@ if ($cgiparams{'RULESET'} eq _('Apply')) {
 			# Perform a reload of the page.
 			&reload();
 		}
-	}
 
-	# Undefine providers flag.
-	undef($cgiparams{'PROVIDERS'});
+		# Undefine providers flag (the form is shown again after an error in the input).
+		undef($cgiparams{'PROVIDERS'});
+	}
 
 ## Toggle Enabled/Disabled for an existing provider.
 #
@@ -1004,7 +1049,6 @@ if ($cgiparams{'RULESET'} eq _('Apply')) {
 
 &Header::openpage(_('Intrusion Prevention System'), 1, '');
 
-&Header::openbigbox('100%', 'left', '', $errormessage);
 
 &show_display_error_message();
 
@@ -1016,19 +1060,13 @@ if ($cgiparams{'RULESET'} eq _('Customize Ruleset') ) {
 	&show_mainpage();
 }
 
-&Header::closebigbox();
 &Header::closepage();
 
 #
 ## Tiny function to show if a error message happened.
 #
 sub show_display_error_message() {
-	if ($errormessage) {
-		&Header::openbox('100%', 'left', _('Error Messages'));
-			print "<class name='base'>$errormessage\n";
-			print "&nbsp;</class>\n";
-		&Header::closebox();
-	}
+	&Header::errorbox($errormessage);
 }
 
 #
@@ -1042,24 +1080,14 @@ sub show_mainpage() {
 	# Read-in ignored hosts.
 	&General::readhasharray("$IDS::ignored_file", \%ignored) if (-e $IDS::ignored_file);
 
-	$checked{'ENABLE_IDS'}{'off'} = '';
-	$checked{'ENABLE_IDS'}{'on'} = '';
-	$checked{'ENABLE_IDS'}{$idssettings{'ENABLE_IDS'}} = "checked='checked'";
-	$checked{'ENABLE_EMAIL'}{'off'} = '';
-	$checked{'ENABLE_EMAIL'}{'on'} = '';
-	$checked{'ENABLE_EMAIL'}{$idssettings{'ENABLE_EMAIL'}} = "checked='checked'";
+	# After an error in the settings the submitted values are shown
+	my $rejected = ($settings_submitted && $errormessage);
 
-	$selected{'EMAIL_ALERT_SEVERITY'}{$idssettings{'EMAIL_ALERT_SEVERITY'}} = "selected";
-
-	$checked{'ENABLE_REPORT_DAILY'}{'off'} = '';
-	$checked{'ENABLE_REPORT_DAILY'}{'on'} = '';
-	$checked{'ENABLE_REPORT_DAILY'}{$idssettings{'ENABLE_REPORT_DAILY'}} = "checked='checked'";
-	$checked{'ENABLE_REPORT_WEEKLY'}{'off'} = '';
-	$checked{'ENABLE_REPORT_WEEKLY'}{'on'} = '';
-	$checked{'ENABLE_REPORT_WEEKLY'}{$idssettings{'ENABLE_REPORT_WEEKLY'}} = "checked='checked'";
-	$checked{'ENABLE_REPORT_MONTHLY'}{'off'} = '';
-	$checked{'ENABLE_REPORT_MONTHLY'}{'on'} = '';
-	$checked{'ENABLE_REPORT_MONTHLY'}{$idssettings{'ENABLE_REPORT_MONTHLY'}} = "checked='checked'";
+	# Checkboxes are checked if they are enabled in the settings (or in the
+	# submitted form in case of an error)
+	my %enabled = map {
+		$_ => ($rejected ? $cgiparams{$_} eq 'on' : $idssettings{$_} eq 'on')
+	} ("ENABLE_IDS", "ENABLE_EMAIL", "ENABLE_REPORT_DAILY", "ENABLE_REPORT_WEEKLY", "ENABLE_REPORT_MONTHLY");
 
 	# Set E-Mail settings from settings hash.
 	my $email_sender = $idssettings{'EMAIL_SENDER'};
@@ -1072,13 +1100,7 @@ sub show_mainpage() {
 	);
 
 	# Set form values to cgiparams state in error case.
-	if ($errormessage) {
-		$checked{'ENABLE_IDS'}{$cgiparams{'ENABLE_IDS'}} = "checked='checked'";
-		$checked{'ENABLE_EMAIL'}{$cgiparams{'ENABLE_EMAIL'}} = "checked='checked'";
-		$checked{'ENABLE_REPORT_DAILY'}{$cgiparams{'ENABLE_REPORT_DAILY'}} = "checked='checked'";
-		$checked{'ENABLE_REPORT_WEEKLY'}{$cgiparams{'ENABLE_REPORT_WEEKLY'}} = "checked='checked'";
-		$checked{'ENABLE_REPORT_MONTHLY'}{$cgiparams{'ENABLE_REPORT_MONTHLY'}} = "checked='checked'";
-
+	if ($rejected) {
 		$email_sender = $cgiparams{'EMAIL_SENDER'};
 		$email_recipients = $cgiparams{'EMAIL_RECIPIENTS'};
 
@@ -1100,254 +1122,70 @@ sub show_mainpage() {
 
 	# Only show this area, if at least one ruleset provider is configured.
 	if (%used_providers) {
-		my $num_zones = scalar @network_zones;
+		my $form = UI::Form->new(values => $rejected ? \%cgiparams : \%idssettings);
 
-print <<END
-		<br>
+		$form->checkbox("ENABLE_IDS", _('Enable Intrusion Prevention System'), checked => $enabled{'ENABLE_IDS'});
 
-		<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-			<table class='form'>
-				<tr>
-					<td>
-						@{[ _('Enable Intrusion Prevention System') ]}
-					</td>
+		$form->section(_('Monitored Interfaces'));
 
-					<td>
-						<input type='checkbox' name='ENABLE_IDS' $checked{'ENABLE_IDS'}{'on'}>
-					</td>
-				</tr>
-			</table>
-
-			<h6>
-				@{[ _('Monitored Interfaces') ]}
-			</h6>
-
-			<table class="form">
-END
-;
+		# The translated names and the CSS classes of the network zones
+		my %zone_names = (
+			'green'  => [ _('GREEN'),     "green" ],
+			'blue'   => [ _('BLUE'),      "blue" ],
+			'orange' => [ _('ORANGE'),    "orange" ],
+			'red'    => [ _('RED'),       "red" ],
+			'ipsec'  => [ _('IPsec'),     "ipsec" ],
+			'wg'     => [ _('WireGuard'), "wireguard" ],
+			'ovpn'   => [ _('OpenVPN'),   "openvpn" ],
+		);
 
 		# Loop through the array of available networks and print config options.
 		foreach my $zone (@network_zones) {
-			my $checked_input;
-			my $checked_forward;
-
 			# Convert current zone name to upper case.
 			my $zone_upper = uc($zone);
 
-			# Get the translated zone name.
-			my %zone_names = (
-				'green'  => _('GREEN'),
-				'blue'   => _('BLUE'),
-				'orange' => _('ORANGE'),
-				'red'    => _('RED'),
-				'ipsec'  => _('IPsec'),
-				'wg'     => _('WireGuard'),
-				'ovpn'   => _('OpenVPN'),
-			);
+			my ($zone_name, $zone_class) = @{ $zone_names{$zone} || [ $zone, "" ] };
 
-			# Get the translated zone name (with fallback)
-			my $zone_name = $zone_names{$zone} || $zone_upper;
-
-			# Grab checkbox status from settings hash.
-			if ($idssettings{"ENABLE_IDS_$zone_upper"} eq "on") {
-				$checked_input = "checked = 'checked'";
-			}
-
-			# Set the checkbox status to the cgiparams state in error case.
-			if ($errormessage) {
-				$checked_input = "checked = 'checked'" if ($cgiparams{"ENABLE_IDS_$zone_upper"} eq "on");
-			}
-
-			print <<END;
-				<tr>
-					<td>
-						&nbsp; &nbsp; <font color='$colourhash{$zone}'> $zone_name</font>
-					</td>
-
-					<td>
-						<input type='checkbox' name='ENABLE_IDS_$zone_upper' $checked_input>
-					</td>
-				</tr>
-END
+			# Grab checkbox status from settings hash (or the cgiparams state in error case).
+			$form->checkbox("ENABLE_IDS_$zone_upper", undef,
+				label_html => "<span class='has-text-zone " . &Header::escape($zone_class) . "'>" . &Header::escape($zone_name) . "</span>",
+				checked => ($rejected ? $cgiparams{"ENABLE_IDS_$zone_upper"} eq "on"
+					: $idssettings{"ENABLE_IDS_$zone_upper"} eq "on"));
 		}
 
-print <<END
-			</table>
+		$form->section(_('Email Alerts'));
 
-			<h6>
-				@{[ _('Email Alerts') ]}
-			</h6>
+		$form->text("EMAIL_SENDER", _('Sender Address'), value => $email_sender);
+		$form->text("EMAIL_RECIPIENTS", _('Recipients'), value => $email_recipients);
+		$form->checkbox("ENABLE_EMAIL", _('Send Email on Alert'), id => "ENABLED_EMAIL", checked => $enabled{'ENABLE_EMAIL'});
+		$form->select("EMAIL_ALERT_SEVERITY", _('Severity'), options => [
+			[ "4", _('All, Including Informational Alerts') ],
+			[ "3", _('High, Medium, and Low Severity') ],
+			[ "2", _('High and Medium Severity') ],
+			[ "1", _('High Severity Only') ],
+		]);
 
-			<table class="form">
-				<tr>
-					<td>
-						<label for='EMAIL_SENDER'>@{[ _('Sender Address') ]}</label>
-					</td>
+		# One row for each of the reports
+		$form->section(_('Reports'));
 
-					<td>
-						<input type="text" name="EMAIL_SENDER" value="$email_sender">
-					<td>
-				</tr>
+		my %reports = (
+			"DAILY"   => _('Daily Report'),
+			"WEEKLY"  => _('Weekly Report'),
+			"MONTHLY" => _('Monthly Report'),
+		);
 
-				<tr>
-					<td>
-						<label for='EMAIL_RECIPIENTS'>@{[ _('Recipients') ]}</label>
-					</td>
+		foreach my $report ("DAILY", "WEEKLY", "MONTHLY") {
+			$form->group($reports{$report}, [
+				{ type => "checkbox", name => "ENABLE_REPORT_$report", id => "ENABLE_REPORT_$report",
+					label_after => _('Enable'), checked => $enabled{"ENABLE_REPORT_$report"} },
+				{ type => "text", name => "EMAIL_RECIPIENTS_REPORT_$report", value => $email_recipients_reports{$report},
+					placeholder => _('Recipients'), size => 40 },
+			]);
+		}
 
-					<td>
-						<input type="text" name="EMAIL_RECIPIENTS" value="$email_recipients">
-					</td>
-				</tr>
+		$form->submit(_('Save'), name => "IDS");
 
-				<tr>
-					<td colspan="2">&nbsp;</td>
-				</tr>
-
-				<tr>
-					<td>
-						<label for="ENABLE_EMAIL">
-							@{[ _('Send Email on Alert') ]}
-						</label>
-					</td>
-
-					<td>
-						<input type='checkbox' name='ENABLE_EMAIL' id="ENABLED_EMAIL" $checked{'ENABLE_EMAIL'}{'on'}>
-					</td>
-				</tr>
-
-				<tr>
-					<td>
-						<label for="EMAIL_ALERT_SEVERITY">
-							@{[ _('Severity') ]}
-						</label>
-					</td>
-
-					<td>
-						<select name="EMAIL_ALERT_SEVERITY">
-							<option value="4" $selected{'EMAIL_ALERT_SEVERITY'}{'4'}>
-								@{[ _('All, Including Informational Alerts') ]}
-							</option>
-							<option value="3" $selected{'EMAIL_ALERT_SEVERITY'}{'3'}>
-								@{[ _('High, Medium, and Low Severity') ]}
-							</option>
-							<option value="2" $selected{'EMAIL_ALERT_SEVERITY'}{'2'}>
-								@{[ _('High and Medium Severity') ]}
-							</option>
-							<option value="1" $selected{'EMAIL_ALERT_SEVERITY'}{'1'}>
-								@{[ _('High Severity Only') ]}
-							</option>
-						</select>
-					</td>
-				</tr>
-			</table>
-
-			<h6>
-				@{[ _('Daily Report') ]}
-			</h6>
-
-			<table class="form">
-				<tr>
-					<td>
-						<label for="ENABLE_REPORT_DAILY">
-							@{[ _('Enable') ]}
-						</label>
-					</td>
-
-					<td>
-						<input type='checkbox' name='ENABLE_REPORT_DAILY'
-							id="ENABLE_REPORT_DAILY" $checked{'ENABLE_REPORT_DAILY'}{'on'}>
-					</td>
-				</tr>
-
-				<tr>
-					<td>
-						<label for="EMAIL_RECIPIENTS_REPORT_DAILY">
-							@{[ _('Recipients') ]}
-						</label>
-					</td>
-
-					<td>
-						<input type="text" name="EMAIL_RECIPIENTS_REPORT_DAILY"
-							value="$email_recipients_reports{'DAILY'}">
-					</td>
-				</tr>
-			</table>
-
-			<h6>
-				@{[ _('Weekly Report') ]}
-			</h6>
-
-			<table class="form">
-				<tr>
-					<td>
-						<label for="ENABLE_REPORT_WEEKLY">
-							@{[ _('Enable') ]}
-						</label>
-					</td>
-
-					<td>
-						<input type='checkbox' name='ENABLE_REPORT_WEEKLY'
-							id="ENABLE_REPORT_WEEKLY" $checked{'ENABLE_REPORT_WEEKLY'}{'on'}>
-					</td>
-				</tr>
-
-				<tr>
-					<td>
-						<label for="EMAIL_RECIPIENTS_REPORT_WEEKLY">
-							@{[ _('Recipients') ]}
-						</label>
-					</td>
-
-					<td>
-						<input type="text" name="EMAIL_RECIPIENTS_REPORT_WEEKLY"
-							value="$email_recipients_reports{'WEEKLY'}">
-					</td>
-				</tr>
-			</table>
-
-			<h6>
-				@{[ _('Monthly Report') ]}
-			</h6>
-
-			<table class="form">
-				<tr>
-					<td>
-						<label for="ENABLE_REPORT_MONTHLY">
-							@{[ _('Enable') ]}
-						</label>
-					</td>
-
-					<td>
-						<input type='checkbox' name='ENABLE_REPORT_MONTHLY'
-							id="ENABLE_REPORT_MONTHLY" $checked{'ENABLE_REPORT_MONTHLY'}{'on'}>
-					</td>
-				</tr>
-
-				<tr>
-					<td>
-						<label for="EMAIL_RECIPIENTS_REPORT_MONTHLY">
-							@{[ _('Recipients') ]}
-						</label>
-					</td>
-
-					<td>
-						<input type="text" name="EMAIL_RECIPIENTS_REPORT_MONTHLY"
-							value="$email_recipients_reports{'MONTHLY'}">
-					</td>
-				</tr>
-			</table>
-
-			<table class="form">
-				<tr class="action">
-					<td>
-						<input type='submit' name='IDS' value='@{[ _('Save') ]}' />
-					</td>
-				</tr>
-			</table>
-		</form>
-END
-;
-
+		print $form->render();
 	}
 
 	&Header::closesection();
@@ -1357,133 +1195,51 @@ END
 	#
 	&Header::openbox('100%', 'center', _('Rulesets'));
 
-print <<END;
-	<table width='100%' border='0' class='tbl'>
-		<tr>
-			<th>@{[ _('Ruleset Provider') ]}</td>
-			<th>@{[ _('Last Updated') ]}</td>
-			<th align='center'>@{[ _('Automatic Updates') ]}</td>
-			<th align='center' colspan='3'>@{[ _('Action') ]}</td>
-		</tr>
-END
-		my $line = 1;
+	my $table = UI::Table->new(
+		columns => [
+			{ title => _('Ruleset Provider'), row_header => 1 },
+			{ title => _('Last Updated'), align => "center" },
+			{ title => _('Automatic Updates'), align => "center", html => 1 },
+		],
+		empty => _('No entries at the moment.'),
+	);
 
-		# Check if some providers has been configured.
-		if (keys (%used_providers)) {
-			my $col = "";
+	# Loop through all entries of the hash.
+	foreach my $id (sort keys(%used_providers)) {
+		# Assign data array positions to some nice variable names.
+		my $provider = $used_providers{$id}[0];
+		my $provider_name = &get_provider_name($provider);
+		my $rulesetdate = &IDS::get_ruleset_date($provider);
 
-			# Loop through all entries of the hash.
-			foreach my $id (sort keys(%used_providers)) {
-				# Assign data array positions to some nice variable names.
-				my $provider = $used_providers{$id}[0];
-				my $provider_name = &get_provider_name($provider);
-				my $rulesetdate = &IDS::get_ruleset_date($provider);
+		my $autoupdate_status = $used_providers{$id}[2];
+		my $status  = $used_providers{$id}[3];
 
-				my $subscription_code = $used_providers{$id}[1];
-				my $autoupdate_status = $used_providers{$id}[2];
-				my $status  = $used_providers{$id}[3];
-				my $unsupported;
+		# Handle providers which are not longer supported.
+		my $unsupported = !$IDS::Ruleset::Providers{$provider}{'dl_url'};
 
-				# Handle providers which are not longer supported.
-				unless ($IDS::Ruleset::Providers{$provider}{'dl_url'}) {
-					$col = "bgcolor='$Header::colouryellow'";
-					$unsupported = _('(EOL)');
-				}
+		$table->add_row([
+			$unsupported ? "$provider_name " . _('(EOL)') : $provider_name,
+			$rulesetdate,
+			&Header::action_button(field => "AUTOUPDATE", action => _('Enable or Disable'), image => ($autoupdate_status eq 'enabled' ? "on" : "off"), hidden => { ID => $id }),
+		], actions => [
+			{ field => "PROVIDERS", action => _('Enable or Disable'), image => ($status eq 'enabled' ? "on" : "off"), hidden => { ID => $id } },
+			{ field => "PROVIDERS", action => _('Edit'), image => "edit", hidden => { ID => $id } },
+			{ field => "PROVIDERS", action => _('Remove'), image => "remove", hidden => { ID => $id } },
+		], highlight => $unsupported);
+	}
 
-				# Choose icons for the checkboxes.
-				my $status_gif;
-				my $status_gdesc;
-				my $autoupdate_status_gif;
-				my $autoupdate_status_gdesc;
+	print $table->render();
 
-				# Check if the status is enabled and select the correct image and description.
-				if ($status eq 'enabled' ) {
-					$status_gif = 'on.gif';
-					$status_gdesc = _('Enabled (click to disable)');
-				} else {
-					$status_gif = 'off.gif';
-					$status_gdesc = _('Disabled (click to enable)');
-				}
-
-				# Check if the autoupdate status is enabled and select the correct image and description.
-				if ($autoupdate_status eq 'enabled') {
-					$autoupdate_status_gif = 'on.gif';
-					$autoupdate_status_gdesc = _('Enabled (click to disable)');
-				} else {
-					$autoupdate_status_gif = 'off.gif';
-					$autoupdate_status_gdesc = _('Disabled (click to enable)');
-				}
-
-print <<END;
-				<tr>
-					<th scope='row' width='33%' $col>$provider_name $unsupported</th>
-					<td width='30%' $col align='center'>$rulesetdate</td>
-
-					<td align='center' $col>
-						<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-							<input type='hidden' name='AUTOUPDATE' value='@{[ _('Enable or Disable') ]}' />
-							<input type='image' name='@{[ _('Enable or Disable') ]}' src='/images/$autoupdate_status_gif' alt='$autoupdate_status_gdesc' title='$autoupdate_status_gdesc' />
-							<input type='hidden' name='ID' value='$id' />
-						</form>
-					</td>
-
-					<td align='center' $col>
-						<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-							<input type='hidden' name='PROVIDERS' value='@{[ _('Enable or Disable') ]}'>
-							<input type='image' name='@{[ _('Enable or Disable') ]}' src='/images/$status_gif' alt='$status_gdesc' title='$status_gdesc'>
-							<input type='hidden' name='ID' value='$id'>
-						</form>
-					</td>
-
-					<td align='center' $col>
-						<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-							<input type='hidden' name='PROVIDERS' value='@{[ _('Edit') ]}'>
-							<input type='image' name='@{[ _('Edit') ]}' src='/images/edit.gif' alt='@{[ _('Edit') ]}' title='@{[ _('Edit') ]}'>
-							<input type='hidden' name='ID' value='$id'>
-						</form>
-					</td>
-
-					<td align='center' $col>
-						<form method='post' name='$provider' action='$ENV{'SCRIPT_NAME'}'>
-							<input type='image' name='@{[ _('Remove') ]}' src='/images/delete.gif' title='@{[ _('Remove') ]}' alt='@{[ _('Remove') ]}'>
-							<input type='hidden' name='ID' value='$id'>
-							<input type='hidden' name='PROVIDERS' value='@{[ _('Remove') ]}'>
-						</form>
-					</td>
-				</tr>
-END
-			# Increment lines value.
-			$line++;
-
-			}
-
-		} else {
-			# Print notice that currently no hosts are ignored.
-			print "<tr>\n";
-			print "<td class='base' colspan='6'>@{[ _('No entries at the moment.') ]}</td>\n";
-			print "</tr>\n";
-		}
-
-	print "</table>\n";
-
-	# Section to add new elements or edit existing ones.
-	print <<END;
-	<br>
-
-	<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-		<div align='right'>
-END
+	my @buttons = ();
 
 	# Only show this button if a ruleset provider is configured.
 	if (%used_providers) {
-		print "<input type='submit' name='RULESET' value='@{[ _('Customize Ruleset') ]}'>\n";
+		push(@buttons, { label => _('Customize Ruleset'), name => "RULESET" });
 	}
 
-print <<END;
-			<input type='submit' name='PROVIDERS' value='@{[ _('Add Provider') ]}'>
-		</div>
-	</form>
-END
+	push(@buttons, { label => _('Add Provider'), name => "PROVIDERS" });
+
+	print UI::Form::button_bar(@buttons);
 
 	&Header::closebox();
 
@@ -1492,131 +1248,66 @@ END
 	#
 	&Header::openbox('100%', 'center', _('Whitelisted Hosts'));
 
-	print <<END;
-	<table class='tbl'>
-		<tr>
-			<th>@{[ _('IP Address') ]}</td>
-			<th>@{[ _('Remark') ]}</td>
-			<th colspan='3'></td>
-		</tr>
-END
-		# Check if some hosts have been added to be ignored.
-		if (keys (%ignored)) {
-			my $col = "";
+	$table = UI::Table->new(
+		columns => [
+			{ title => _('IP Address') },
+			{ title => _('Remark') },
+		],
+		empty => _('No entries at the moment.'),
+	);
 
-			# Loop through all entries of the hash.
-			foreach my $key (sort { $a <=> $b } keys %ignored)  {
-				# Assign data array positions to some nice variable names.
-				my $address = $ignored{$key}[0];
-				my $remark = $ignored{$key}[1];
-				my $status  = $ignored{$key}[2];
+	# Loop through all entries of the hash.
+	foreach my $key (sort { $a <=> $b } keys %ignored)  {
+		# Assign data array positions to some nice variable names.
+		my $address = $ignored{$key}[0];
+		my $remark = $ignored{$key}[1];
+		my $status  = $ignored{$key}[2];
 
-				# Check if the key (id) number is even or not.
-				if ($cgiparams{'ID'} eq $key) {
-					$col="bgcolor='${Header::colouryellow}'";
-				}
+		$table->add_row([ $address, $remark ], actions => [
+			{ field => "WHITELIST", action => _('Enable or Disable'), image => ($status eq 'enabled' ? "on" : "off"), hidden => { ID => $key } },
+			{ field => "WHITELIST", action => _('Edit'), image => "edit", hidden => { ID => $key } },
+			{ field => "WHITELIST", action => _('Remove'), image => "remove", hidden => { ID => $key } },
+		], highlight => ($cgiparams{'ID'} eq $key));
+	}
 
-				# Choose icon for the checkbox.
-				my $gif;
-				my $gdesc;
+	print $table->render();
 
-				# Check if the status is enabled and select the correct image and description.
-				if ($status eq 'enabled' ) {
-					$gif = 'on.gif';
-					$gdesc = _('Enabled (click to disable)');
-				} else {
-					$gif = 'off.gif';
-					$gdesc = _('Disabled (click to enable)');
-				}
+	# Section to add new elements or edit existing ones.
+	my $buttontext;
+	my $title;
+	my $entry_address;
+	my $entry_remark;
 
-print <<END;
-				<tr>
-					<td width='20%' $col>$address</td>
-					<td width='65%' $col>$remark</td>
+	# Check if an ID (key) has been given, in this case an existing entry should be edited.
+	if ($cgiparams{'ID'} ne '') {
+		$buttontext = _('Update');
+		$title = _('Update');
 
-					<td align='center' $col>
-						<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-							<input type='hidden' name='WHITELIST' value='@{[ _('Enable or Disable') ]}'>
-							<input type='image' name='@{[ _('Enable or Disable') ]}' src='/images/$gif' alt='$gdesc' title='$gdesc'>
-							<input type='hidden' name='ID' value='$key'>
-						</form>
-					</td>
+		# Grab address and remark for the given key.
+		$entry_address = $ignored{$cgiparams{'ID'}}[0];
+		$entry_remark = $ignored{$cgiparams{'ID'}}[1];
+	} else {
+		$buttontext = _('Add');
+		$title = _('Add a New Entry');
+	}
 
-					<td align='center' $col>
-						<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-							<input type='hidden' name='WHITELIST' value='@{[ _('Edit') ]}'>
-							<input type='image' name='@{[ _('Edit') ]}' src='/images/edit.gif' alt='@{[ _('Edit') ]}' title='@{[ _('Edit') ]}'>
-							<input type='hidden' name='ID' value='$key'>
-						</form>
-					</td>
+	# After an error show what has been submitted
+	if ($errormessage && (($cgiparams{'WHITELIST'} eq _('Add')) || ($cgiparams{'WHITELIST'} eq _('Update')))) {
+		$entry_address = $cgiparams{'IGNORE_ENTRY_ADDRESS'};
+		$entry_remark = $cgiparams{'IGNORE_ENTRY_REMARK'};
+	}
 
-					<td align='center' $col>
-						<form method='post' name='$key' action='$ENV{'SCRIPT_NAME'}'>
-							<input type='image' name='@{[ _('Remove') ]}' src='/images/delete.gif' title='@{[ _('Remove') ]}' alt='@{[ _('Remove') ]}'>
-							<input type='hidden' name='ID' value='$key'>
-							<input type='hidden' name='WHITELIST' value='@{[ _('Remove') ]}'>
-						</form>
-						</td>
-					</tr>
-END
-				}
-			} else {
-				# Print notice that currently no hosts are ignored.
-				print "<tr>\n";
-				print "<td class='base' colspan='5'>@{[ _('No entries at the moment.') ]}</td>\n";
-				print "</tr>\n";
-			}
+	my $form = UI::Form->new(hidden => { ID => $cgiparams{'ID'} // "" }, title => $title, rules => \@whitelist_rules);
 
-		print "</table>\n";
+	$form->text("IGNORE_ENTRY_ADDRESS", _('IP Address'), value => $entry_address, size => 24);
+	$form->text("IGNORE_ENTRY_REMARK", _('Remark'), value => $entry_remark, size => 24);
 
-		# Section to add new elements or edit existing ones.
-print <<END;
-		<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-			<input type='hidden' name='ID' value='$cgiparams{'ID'}'>
+	$form->submit($buttontext, name => "WHITELIST");
 
-			<table class='form'>
-END
+	# Leave the editor without saving
+	$form->submit(_('Back'), name => "WHITELIST", formnovalidate => 1) if ($cgiparams{'ID'} ne '');
 
-		# Assign correct headline and button text.
-		my $buttontext;
-		my $entry_address;
-		my $entry_remark;
-
-		# Check if an ID (key) has been given, in this case an existing entry should be edited.
-		if ($cgiparams{'ID'} ne '') {
-			$buttontext = _('Update');
-				print "<tr><td colspan='2'><h6>@{[ _('Update') ]}</h6></td></tr>\n";
-
-				# Grab address and remark for the given key.
-				$entry_address = $ignored{$cgiparams{'ID'}}[0];
-				$entry_remark = $ignored{$cgiparams{'ID'}}[1];
-			} else {
-				$buttontext = _('Add');
-				print "<tr><td colspan='2'><h6>@{[ _('Add a New Entry') ]}</h6></td></tr>\n";
-			}
-
-print <<END;
-				<tr>
-					<td>@{[ _('IP Address') ]}</td>
-					<td>
-						<input type='text' name='IGNORE_ENTRY_ADDRESS' value='$entry_address' size='24' />
-					</td>
-				</tr>
-
-				<tr>
-					<td>@{[ _('Remark') ]}</td>
-					<td>
-						<input type='text' name=IGNORE_ENTRY_REMARK
-							value='@{[ &Header::escape($entry_remark) ]}' size='24' />
-					</td>
-				</tr>
-
-				<tr class='action'>
-					<td colspan='2'><input type='submit' name='WHITELIST' value='$buttontext' /></td>
-				</tr>
-			</table>
-		</form>
-END
+	print $form->render();
 
 	&Header::closebox();
 }
@@ -1625,135 +1316,98 @@ END
 ## Function to show the customize ruleset section.
 #
 sub show_customize_ruleset() {
-	### Java Script ###
-	print"<script>\n";
-
-	# Java script variable declaration for show and hide.
-	print"var show = \"@{[ _('Show') ]}\"\;\n";
-	print"var hide = \"@{[ _('Hide') ]}\"\;\n";
-
-print <<END
-	// Tiny javascript function to show/hide the rules
-	// of a given category.
-	function showhide(tblname) {
-		\$("#" + tblname).toggle();
-
-		// Get current content of the span element.
-		var content = document.getElementById("span_" + tblname);
-
-		if (content.innerHTML === show) {
-			content.innerHTML = hide;
-		} else {
-			content.innerHTML = show;
-		}
-	}
-	</script>
-END
-;
 	&Header::openbox('100%', 'LEFT', _('Ruleset') );
-	print"<form method='POST' action='$ENV{'SCRIPT_NAME'}'>\n";
+
+	my $form = UI::Form->new();
+
+	print $form->start();
 
 	# Output display table for rule files
-	print "<table width='100%'>\n";
+	my $table = UI::Table->new(
+		columns => [
+			{ html => 1 },
+			{ html => 1 },
+			{ align => "right", html => 1 },
+		],
+		header => 0,
+	);
 
 	# Loop over each rule file
-	foreach my $rulefile (sort keys(%idsrules)) {
-		my $rulechecked = '';
+	foreach my $rulefile (@rulefiles) {
+		# HTML-escaped copy for output.
+		my $rulefile_html = &Header::escape($rulefile);
 
-		# Check if rule file is enabled
-		if ($idsrules{$rulefile}{'Rulefile'}{'State'} eq 'on') {
-			$rulechecked = 'CHECKED';
-		}
+		# The rules are loaded into the hidden row when the link is clicked.
+		$table->add_row([
+			"<input type='checkbox' name='$rulefile_html' @{[ &Header::checked($enabled_rulefiles{$rulefile}) ]}>",
+			"<strong>$rulefile_html</strong>",
+			"<a href='#' data-rules='$rulefile_html' data-show='@{[ &Header::escape(_('Show')) ]}' data-hide='@{[ &Header::escape(_('Hide')) ]}' data-error='@{[ &Header::escape(_('The rules could not be loaded.')) ]}'>@{[ _('Show') ]}</a>",
+		], details => [ { html => "", class => "is-hidden" } ]);
+	}
 
-		# Convert rulefile name into category name.
-		my $categoryname = &_rulefile_to_category($rulefile);
+	print $table->render();
 
-		# Table and rows for the rule files.
-		print"<tr>\n";
-		print"<td class='base' width='5%'>\n";
-		print"<input type='checkbox' name='$rulefile' $rulechecked>\n";
-		print"</td>\n";
-		print"<td class='base' width='90%'><b>$rulefile</b></td>\n";
-		print"<td class='base' width='5%' align='right'>\n";
-		print"<a href=\"javascript:showhide('$categoryname')\"><span id='span_$categoryname'>@{[ _('Show') ]}</span></a>\n";
-		print"</td>\n";
-		print"</tr>\n";
+	$form->submit(_('Back'), name => undef);
+	$form->submit(_('Apply'), name => "RULESET");
 
-		# Rows which will be hidden per default and will contain the single rules.
-		print"<tr  style='display:none' id='$categoryname'>\n";
-		print"<td colspan='3'>\n";
+	print $form->fields() . $form->end();
 
-		# Local vars
-		my $lines;
-		my $rows;
-		my $col;
+	&Header::closebox();
+}
 
-		# New table for the single rules.
-		print "<table width='100%'>\n";
+#
+## Function to show the rules of a rules file.
+##
+## Only this fragment (a table with a checkbox for each rule) is sent, when the
+## rules of a file are requested by the page that customizes the ruleset.
+#
+sub show_ruleset_file($) {
+	my $rulefile = shift;
+
+	print "<div class='ids-rules'>\n";
+
+	# Only files of the list can be shown.
+	if ($idsrules{$rulefile}) {
+		# Remember that the rules of this file have been submitted.
+		print "<input type='hidden' name='RULES_LOADED' value='@{[ &Header::escape($rulefile) ]}'>\n";
+
+		# Table for the single rules.
+		my $rules = UI::Table->new(
+			columns => [
+				{ align => "right", html => 1 },
+				{ class => "ids-rule" },
+				{ align => "right", html => 1 },
+				{ class => "ids-rule" },
+			],
+			header => 0,
+		);
+
+		my @cells = ();
 
 		# Loop over rule file rules
 		foreach my $sid (sort {$a <=> $b} keys(%{$idsrules{$rulefile}})) {
-			# Local vars
-			my $ruledefchecked = '';
-
-			# Skip rulefile itself.
-			next if ($sid eq "Rulefile");
-
-			# If 2 rules have been displayed, start a new row
-			if (($lines % 2) == 0) {
-				print "</tr><tr>\n";
-
-				# Increase rows by once.
-				$rows++;
-			}
-
-			# Colour lines.
-			if ($rows % 2) {
-				$col="bgcolor='$color{'color20'}'";
-			} else {
-				$col="bgcolor='$color{'color22'}'";
-			}
-
-			# Set rule state
-			if ($idsrules{$rulefile}{$sid}{'State'} eq 'on') {
-				$ruledefchecked = 'CHECKED';
-			}
-
 			# Create rule checkbox and display rule description
-			print "<td class='base' width='5%' align='right' $col>\n";
-			print "<input type='checkbox' NAME='$sid' $ruledefchecked>\n";
-			print "</td>\n";
-			print "<td class='base' width='45%' $col>$idsrules{$rulefile}{$sid}{'Description'}</td>";
+			push(@cells,
+				"<input type='checkbox' name='@{[ &Header::escape($sid) ]}' @{[ &Header::checked($idsrules{$rulefile}{$sid}{'State'} eq 'on') ]}>",
+				$idsrules{$rulefile}{$sid}{'Description'},
+			);
 
-			# Increment rule count
-			$lines++;
+			# If 2 rules have been collected, add a row
+			if (@cells == 4) {
+				$rules->add_row([ @cells ]);
+				@cells = ();
+			}
 		}
 
-		# If do not have a second rule for row, create empty cell
-		if (($lines % 2) != 0) {
-			print "<td class='base'></td>";
-		}
+		# Add the last rule (without a second one)
+		$rules->add_row([ @cells ]) if (@cells);
 
-		# Close display table
-		print "</tr></table></td></tr>";
+		print $rules->render();
+	} else {
+		print "<p>@{[ _('Invalid Input') ]}</p>\n";
 	}
 
-	# Close display table
-	print "</table>";
-
-	print <<END
-<table width='100%'>
-<tr>
-	<td width='100%' align='right'>
-		<input type='submit' value='@{[ _('Back') ]}'>
-		<input type='submit' name='RULESET' value='@{[ _('Apply') ]}'>
-	</td>
-</tr>
-</table>
-</form>
-END
-;
-	&Header::closebox();
+	print "</div>\n";
 }
 
 #
@@ -1769,12 +1423,7 @@ sub show_add_provider() {
 	# Get all supported ruleset providers.
 	my @ruleset_providers = &IDS::get_ruleset_providers();
 
-	### Java Script ###
-	print "<script>\n";
-
-	# Generate Java Script Object which contains the URL of the providers.
-	print "\t// Object, which contains the webpages of the ruleset providers.\n";
-	print "\tvar url = {\n";
+	my %urls = ();
 
 	# Loop through the array of supported providers.
 	foreach my $provider (@ruleset_providers) {
@@ -1785,215 +1434,117 @@ sub show_add_provider() {
 		}
 
 		# Grab the URL for the provider.
-		my $url = $IDS::Ruleset::Providers{$provider}{'website'};
-
-		# Print the URL to the Java Script Object.
-		print "\t\t$provider: \"$url\"\,\n";
+		$urls{$provider} = $IDS::Ruleset::Providers{$provider}{'website'};
 	}
 
-	# Close the Java Script Object declaration.
-	print "\t}\;\n\n";
-
-	# Generate Java Script Array which contains the provider that requires a subscription.
-	my $line = "";
-	$line = join("', '", @subscription_providers);
-
-	print "\t// Array which contains the providers that requires a subscription.\n";
-	print "\tsubscription_provider = ['$line']\;\n\n";
-
-print <<END
-	// Java Script function to swap the text input field for
-	// entering a subscription code.
-	var update_provider = function() {
-		if(inArray(\$('#PROVIDER').val(), subscription_provider)) {
-			\$('.subscription_code').show();
-		} else {
-			\$('.subscription_code').hide();
-		}
-
-		// Call function to change the website url.
-		change_url(\$('#PROVIDER').val());
-	};
-
-	// Java Script function to check if a given value is part of
-	// an array.
-	function inArray(value,array) {
-		var count=array.length;
-
-		for(var i=0;i<count;i++) {
-			if(array[i]===value){
-				return true;
-			}
-		}
-
-		return false;
-	}
-
-	// Tiny function to change the website url based on the selected element in the "PROVIDERS"
-	// dropdown menu.
-	function change_url(provider) {
-		// Get and change the href to the corresponding url.
-		document.getElementById("website").href = url[provider];
-	}
-
-	// JQuery function to call corresponding function when
-	// the ruleset provider is changed or the page is loaded for showing/hiding
-	// the subscription_code area.
-	\$(document).ready(function() {
-		\$('#PROVIDER').change(update_provider);
-			update_provider();
+	# Send the websites of the providers and which providers require a
+	# subscription to ipfire.js
+	my $providers = JSON::PP->new->canonical->encode({
+		"urls"         => \%urls,
+		"subscription" => \@subscription_providers,
 	});
 
-	</script>
-END
-;
+	# Don't let the data end the <script> element
+	$providers =~ s/\//\\\//g;
+
+	print "<script type=\"application/json\" id=\"ids-providers\">$providers</script>\n";
+
+	my $enable_autoupdate = 0;
+	my $monitor_traffic_only = 0;
+
+	# The input has been rejected, so that the form is shown again
+	my $rejected = (($cgiparams{'PROVIDERS'} eq _('Add')) || ($cgiparams{'PROVIDERS'} eq _('Update')));
+
+	# Check if an existing provider is edited (or has been edited before an error).
+	my $edit = (($cgiparams{'PROVIDERS'} eq _('Edit')) || ($cgiparams{'PROVIDERS'} eq _('Update')));
 
 	# Check if an existing provider should be edited.
-	if($cgiparams{'PROVIDERS'} eq _('Edit')) {
+	if ($rejected) {
+		$enable_autoupdate = ($cgiparams{'ENABLE_AUTOUPDATE'} eq "on");
+		$monitor_traffic_only = ($cgiparams{'MONITOR_TRAFFIC_ONLY'} eq "on");
+
+		# Display section to force an rules update and to reset the provider.
+		&show_additional_provider_actions() if ($edit);
+
+	} elsif ($cgiparams{'PROVIDERS'} eq _('Edit')) {
 		# Check if autoupdate is enabled for this provider.
-		if ($used_providers{$cgiparams{'ID'}}[2] eq "enabled") {
-			# Set the checkbox to be checked.
-			$checked{'ENABLE_AUTOUPDATE'} = "checked='checked'";
-		}
+		$enable_autoupdate = ($used_providers{$cgiparams{'ID'}}[2] eq "enabled");
 
 		# Check if the monitor traffic only mode is set for this provider.
-		if ($used_providers{$cgiparams{'ID'}}[4] eq "IDS") {
-			# Set the checkbox to be checked.
-			$checked{'MONITOR_TRAFFIC_ONLY'} = "checked='checked'";
-		}
+		$monitor_traffic_only = ($used_providers{$cgiparams{'ID'}}[4] eq "IDS");
 
 		# Display section to force an rules update and to reset the provider.
 		&show_additional_provider_actions();
 
 	} elsif ($cgiparams{'PROVIDERS'} eq _('Add Provider')) {
 		# Set the autoupdate to true as default.
-		$checked{'ENABLE_AUTOUPDATE'} = "checked='checked'";
+		$enable_autoupdate = 1;
 	}
 
 	&Header::openbox('100%', 'center', _('Provider Settings'));
 
-print <<END
-	<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-		<table width='100%' border='0'>
-			<tr>
-				<td colspan='2'><b>@{[ _('Ruleset Provider') ]}</b></td>
-			</tr>
+	my $form = UI::Form->new(hidden => { ID => $cgiparams{'ID'} // "" });
 
-			<tr>
-				<td width='40%'>
-					<input type='hidden' name='ID' value='$cgiparams{'ID'}'>
-END
-;
-					# Value to allow disabling the dropdown menu.
-					my $disabled;
+	# Add hidden input with the provider because the disabled select does not
+	# submit it.
+	if ($edit) {
+		$form->hidden("PROVIDER", $used_providers{$cgiparams{'ID'}}[0]);
+	}
 
-					# Check if we are in edit mode.
-					if ($cgiparams{'PROVIDERS'} eq _('Edit')) {
-						$disabled = "disabled";
+	# Temporary hash to store the provier names and their handles.
+	my %tmphash = ();
 
-						# Add hidden input with the provider because the disable select does not provider
-						# this.
-						print "<input type='hidden' name='PROVIDER' value='$used_providers{$cgiparams{'ID'}}[0]'>\n";
-					}
+	# Loop through the array of ruleset providers.
+	foreach my $handle (@ruleset_providers) {
+		# Get the provider name.
+		my $name = &get_provider_name($handle);
 
-					print "<select name='PROVIDER' id='PROVIDER' $disabled>\n";
-						# Temporary hash to store the provier names and their handles.
-						my %tmphash = ();
+		# Add the grabbed provider  name and handle to the
+		# temporary hash.
+		$tmphash{$name} = "$handle";
+	}
 
-						# Loop through the array of ruleset providers.
-						foreach my $handle (@ruleset_providers) {
-							# Get the provider name.
-							my $name = &get_provider_name($handle);
+	my @providers = ();
 
-							# Add the grabbed provider  name and handle to the
-							# temporary hash.
-							$tmphash{$name} = "$handle";
-						}
+	# Sort and loop through the temporary hash.
+	foreach my $provider_name ( sort keys %tmphash ) {
+		# Grab the provider handle.
+		my $provider = $tmphash{$provider_name};
 
-						# Sort and loop through the temporary hash.
-						foreach my $provider_name ( sort keys %tmphash ) {
-							# Grab the provider handle.
-							my $provider = $tmphash{$provider_name};
+		# Check if we are not in edit mode.
+		unless ($edit) {
+			# Skip unsupported ruleset provider.
+			next unless(exists($IDS::Ruleset::Providers{$provider}{"dl_url"}));
+		}
 
-							# Check if we are not in edit mode.
-							if ($cgiparams{'PROVIDERS'} ne _('Edit')) {
-								# Skip unsupported ruleset provider.
-								next unless(exists($IDS::Ruleset::Providers{$provider}{"dl_url"}));
-							}
+		push(@providers, [ $provider, $provider_name ]);
+	}
 
-							# Pre-select the provider if one is given.
-							if (($used_providers{$cgiparams{'ID'}}[0] eq "$provider") || ($cgiparams{'PROVIDER'} eq "$provider")) {
-								$selected{$provider} = "selected='selected'";
-							}
+	# Pre-select the provider if one is given.
+	$form->select("PROVIDER", _('Ruleset Provider'), id => "PROVIDER", disabled => $edit, options => \@providers,
+		selected => [ $used_providers{$cgiparams{'ID'}}[0], $cgiparams{'PROVIDER'} ],
+		help_html => "<a id='website' target='_blank' href='#'>" . &Header::escape(_('Visit Provider Website')) . "</a>");
 
-							# Add the provider to the dropdown menu.
-							print "<option value='$provider' $selected{$provider}>$provider_name</option>\n";
-						}
-print <<END
-					</select>
-				</td>
+	# This field is only shown for providers that require a subscription
+	$form->text("SUBSCRIPTION_CODE", _('Subscription Code'), size => 40,
+		value => $rejected ? $cgiparams{'SUBSCRIPTION_CODE'} : $used_providers{$cgiparams{'ID'}}[1], row_class => "subscription_code is-hidden");
 
-				<td width='60%'>
-					<b><a id="website" target="_blank" href="#">@{[ _('Visit Provider Website') ]}</a></b>
-				</td>
-			</tr>
+	$form->checkbox("ENABLE_AUTOUPDATE", _('Enable Automatic Updates'), checked => $enable_autoupdate);
+	$form->checkbox("MONITOR_TRAFFIC_ONLY", _('Monitor Traffic Only'), checked => $monitor_traffic_only);
 
-			<tr>
-				<td colspan='2'><br><br></td>
-			</tr>
+	$form->submit(_('Back'), name => undef);
 
-			<tr class='subscription_code' style='display:none' id='subscription_code'>
-				<td colspan='2'>
-					<table border='0'>
-						<tr>
-							<td>
-								<b>@{[ _('Subscription Code') ]}</b>
-							</td>
-						</tr>
+	# Check if a provider should be added or edited.
+	if ($edit) {
+		# Display button for updating the existing provider.
+		$form->submit(_('Update'), name => "PROVIDERS");
+	} else {
+		# Display button to add the new provider.
+		$form->submit(_('Add'), name => "PROVIDERS");
+	}
 
-						<tr>
-							<td>
-								<input type='text' size='40' name='SUBSCRIPTION_CODE' value='$used_providers{$cgiparams{'ID'}}[1]'>
-							</td>
-						</tr>
+	print $form->render();
 
-						<tr>
-							<td><br><br></td>
-						</tr>
-					</table>
-				</td>
-			</tr>
-
-			<tr>
-				<td>
-					<input type='checkbox' name='ENABLE_AUTOUPDATE' $checked{'ENABLE_AUTOUPDATE'}>&nbsp;@{[ _('Enable Automatic Updates') ]}
-				</td>
-
-				<td>
-					<input type='checkbox' name='MONITOR_TRAFFIC_ONLY' $checked{'MONITOR_TRAFFIC_ONLY'}>&nbsp;@{[ _('Monitor Traffic Only') ]}
-				</td>
-			</tr>
-
-			<tr>
-				<td colspan='2' align='right'>
-					<input type='submit' value='@{[ _('Back') ]}'>
-END
-;
-				# Check if a provider should be added or edited.
-				if ($cgiparams{'PROVIDERS'} eq _('Edit')) {
-					# Display button for updating the existing provider.
-					print "<input type='submit' name='PROVIDERS' value='@{[ _('Update') ]}'>\n";
-				} else {
-					# Display button to add the new provider.
-					print "<input type='submit' name='PROVIDERS' value='@{[ _('Add') ]}'>\n";
-				}
-print <<END
-				</td>
-			</tr>
-		</table>
-	</form>
-END
-;
 	&Header::closebox();
 }
 
@@ -2001,8 +1552,6 @@ END
 ## Function to show the area where additional provider actions can be done.
 #
 sub show_additional_provider_actions() {
-	my $disabled_reset;
-	my $disabled_update;
 	my %used_providers = ();
 
 	# Read-in providers settings file.
@@ -2015,31 +1564,18 @@ sub show_additional_provider_actions() {
 	# ruleset modifications file.
 	my $modifications_file = &IDS::get_provider_ruleset_modifications_file($provider);
 
-	# Disable the reset provider button if no provider modified sids file exists.
-	unless (-f $modifications_file) {
-		$disabled_reset = "disabled";
-	}
-
-	# Disable the manual update button if the provider is not longer supported.
-	unless ($IDS::Ruleset::Providers{$provider}{"dl_url"}) {
-		$disabled_update = "disabled";
-	}
-
 	&Header::openbox('100%', 'center', "");
-	print <<END
-		<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-			<table width='100%' border="0">
-				<tr>
-					<td align='center'>
-						<input type='hidden' name='PROVIDER' value='$provider'>
-						<input type='submit' name='PROVIDERS' value='@{[ _('Reset Provider') ]}' $disabled_reset>
-						<input type='submit' name='PROVIDERS' value='@{[ _('Force Ruleset Update') ]}' $disabled_update>
-					</td>
-				</tr>
-			</table>
-		</form>
-END
-;
+
+	print UI::Form::button_bar(
+		# Disable the reset provider button if no provider modified sids file exists.
+		{ label => _('Reset Provider'), name => "PROVIDERS", hidden => { PROVIDER => $provider },
+			disabled => !(-f $modifications_file) },
+
+		# Disable the manual update button if the provider is not longer supported.
+		{ label => _('Force Ruleset Update'), name => "PROVIDERS", hidden => { PROVIDER => $provider },
+			disabled => !$IDS::Ruleset::Providers{$provider}{"dl_url"} },
+	);
+
 	&Header::closebox();
 }
 
@@ -2061,14 +1597,11 @@ sub _open_working_notice ($) {
 	my ($message) = @_;
 
 	&Header::openpage(_('Intrusion Prevention System'), 1, '');
-	&Header::openbigbox('100%', 'left', '', $errormessage);
 	&Header::openbox( 'Waiting', 1,);
 		print <<END;
-			<table>
-				<tr>
-					<td><img src='/images/indicator.gif' alt='@{[ _('Active') ]}' /></td>
-					<td>$message</td>
-				</tr>
+			<p>@{[ &Header::icon("busy") ]} $message</p>
+
+			<ul>
 END
 }
 
@@ -2076,10 +1609,9 @@ END
 ## Private function to close a working notice.
 #
 sub _close_working_notice () {
-	print "</table>\n";
+	print "</ul>\n";
 
 	&Header::closebox();
-	&Header::closebigbox();
 	&Header::closepage();
 }
 
@@ -2100,15 +1632,13 @@ sub oinkmaster_web () {
         # Check if the files in rulesdir have the correct permissions.
         &IDS::_check_rulesdir_permissions();
 
-	print "<tr><td><br><br></td></tr>\n";
-
         # Cleanup the rules directory before filling it with the new rulests.
         &_add_to_notice(_('Remove Old Rule Structures...'));
         &IDS::_cleanup_rulesdir();
 
         # Loop through the array of enabled providers.
         foreach my $provider (@enabled_providers) {
-                &_add_to_notice("@{[ _('Extracting Ruleset for Provider:') ]} $provider");
+                &_add_to_notice("@{[ _('Extracting Ruleset for Provider:') ]} @{[ &Header::escape($provider) ]}");
                 # Call the extractruleset function.
                 &IDS::extractruleset($provider);
         }
@@ -2144,7 +1674,7 @@ sub oinkmaster_web () {
 sub _add_to_notice ($) {
 	my ($message) = @_;
 
-	print "<tr><td colspan='2'><li><b>$message</b></li></td></tr>\n";
+	print "<li><strong>$message</strong></li>\n";
 }
 
 #
@@ -2167,7 +1697,7 @@ sub readrulesfile ($) {
 	my $rulefile = shift;
 
 	# Open rule file and read in contents
-	open(RULEFILE, "$IDS::rulespath/$rulefile") or die "Unable to read $rulefile!";
+	open(RULEFILE, "<", "$IDS::rulespath/$rulefile") or die "Unable to read $rulefile!";
 
 	# Store file content in an array.
 	my @lines = <RULEFILE>;
@@ -2283,30 +1813,6 @@ sub remove_provider($) {
 }
 
 #
-## Private function to convert a given rulefile to a category name.
-## ( No file extension anymore and if the name contained a dot, it
-## would be replaced by a underline sign.)
-#
-sub _rulefile_to_category($) {
-        my ($filename) = @_;
-
-	# Splitt the filename into single chunks and store them in a
-	# temorary array.
-        my @parts = split(/\./, $filename);
-
-	# Return / Remove last element of the temporary array.
-	# This removes the file extension.
-        pop @parts;
-
-	# Join together the single elements of the temporary array.
-	# If these are more than one, use a "underline" for joining.
-        my $category = join '_', @parts;
-
-	# Return the converted filename.
-        return $category;
-}
-
-#
 ## Private function to validate if a given string contains one or
 ## more valid mail addresses.
 #
@@ -2322,9 +1828,10 @@ sub _validate_mail_address($) {
 
 	# Loop through the array of mail addresses.
 	foreach my $addr (@temp) {
-		# If the address contains a '@' with at least one character before and after,
-		# we consider it valid.
-		return 1 unless ($addr =~ m/.@./);
+		# Ignore the whitespace around the addresses
+		$addr =~ s/^\s+|\s+$//g;
+
+		return 1 unless (&General::validemail($addr));
 	}
 
 	# Return nothing if the address is valid.

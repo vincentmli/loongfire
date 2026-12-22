@@ -69,4 +69,8 @@ $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
 	-mkdir -p /var/ipfire/backup/addons
 	-mkdir -p /var/ipfire/backup/addons/includes
 	-mkdir -p /var/ipfire/backup/addons/backup
+
+	# Install all migrations
+	-mkdir -p /usr/lib/ipfire/migrations
+	install -v -m 755 $(DIR_SRC)/config/migrations/* /usr/lib/ipfire/migrations/
 	@$(POSTBUILD)

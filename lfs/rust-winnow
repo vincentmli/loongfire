@@ -24,7 +24,7 @@
 
 include Config
 
-VER        = 0.6.20
+VER        = 1.0.5
 
 THISAPP    = winnow-$(VER)
 DL_FILE    = $(THISAPP).tar.gz
@@ -40,7 +40,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = b47ba6cd94ec80a72b51ad09c5cb9de350d2243295d3997732d5d3d9f8d08bd83e3129150fb24992243949120da1bd6091d580db5ff10258fd745afaa944c791
+$(DL_FILE)_BLAKE2 = cb3aaf6d4d8dcf66e5e798ab922a4b269df2348a5ccbaea8aa6942be98389b1aa77dc0ee37bfc70102c8d482043a9b5df67afe6a3381479dc2f9442a6d4cc261
 
 install : $(TARGET)
 

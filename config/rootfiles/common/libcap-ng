@@ -30,6 +30,7 @@ usr/lib/libdrop_ambient.so.0.0.0
 #usr/share/man/man3/capng_get_rootid.3
 #usr/share/man/man3/capng_have_capabilities.3
 #usr/share/man/man3/capng_have_capability.3
+#usr/share/man/man3/capng_last_cap.3
 #usr/share/man/man3/capng_lock.3
 #usr/share/man/man3/capng_name_to_capability.3
 #usr/share/man/man3/capng_print_caps_numeric.3
@@ -40,6 +41,7 @@ usr/lib/libdrop_ambient.so.0.0.0
 #usr/share/man/man3/capng_setpid.3
 #usr/share/man/man3/capng_stage_additional_groups.3
 #usr/share/man/man3/capng_update.3
+#usr/share/man/man3/capng_update_list.3
 #usr/share/man/man3/capng_updatev.3
 #usr/share/man/man7/libdrop_ambient.7
 #usr/share/man/man8/filecap.8

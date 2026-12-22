@@ -10,7 +10,7 @@ msgstr ""
 "Project-Id-Version: IPFire Project\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-10-06 16:28+0000\n"
-"PO-Revision-Date: 2026-10-07 08:58+0000\n"
+"PO-Revision-Date: 2026-12-12 19:39+0000\n"
 "Last-Translator: Roberto Peña <contacto@northsecure.es>\n"
 "Language-Team: Spanish <https://translate.ipfire.org/projects/ipfire-2/setup/"
 "es/>\n"
@@ -19,19 +19,19 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 2026.9.1\n"
+"X-Generator: Weblate 2026.12\n"
 
 #: dhcp.c:50
 msgid "Start address:"
-msgstr "Dirección inicial:"
+msgstr "Dirección de inicio:"
 
 #: dhcp.c:51
 msgid "End address:"
-msgstr "Dirección final:"
+msgstr "Dirección de destino:"
 
 #: dhcp.c:52
 msgid "Primary DNS:"
-msgstr "DNS primario:"
+msgstr "DNS principal:"
 
 #: dhcp.c:53
 msgid "Secondary DNS:"
@@ -39,22 +39,22 @@ msgstr "DNS secundario:"
 
 #: dhcp.c:54
 msgid "Default lease (mins):"
-msgstr "Concesión por defecto (mins):"
+msgstr "Duración predeterminada del arrendamiento (minutos):"
 
 #: dhcp.c:55
 msgid "Max lease (mins):"
-msgstr "Concesión máxima (mins):"
+msgstr "Duración máxima del arrendamiento (minutos):"
 
 #: dhcp.c:56
 msgid "Domain name suffix:"
-msgstr "Sufijo del nombre de dominio:"
+msgstr "Sufijo de nombre de dominio:"
 
 #: dhcp.c:86 dhcp.c:93 dhcp.c:101 domainname.c:34 hostname.c:37 keymap.c:70
 #: misc.c:33 netstuff.c:427 netstuff.c:594 netstuff.c:732 networking.c:123
 #: networking.c:236 networking.c:272 networking.c:327 networking.c:418
 #: networking.c:525 networking.c:576 networking.c:583 timezone.c:63
 msgid "Unable to open settings file"
-msgstr "No se puede abrir archivo de configuración"
+msgstr "No se puede abrir el archivo de configuración"
 
 #: dhcp.c:111
 msgid "DHCP server configuration"
@@ -63,12 +63,11 @@ msgstr "Configuración del servidor DHCP"
 #: dhcp.c:116
 msgid "Configure the DHCP server by entering the settings information."
 msgstr ""
-"Configurar el servidor DHCP mediante la introducción de la información de "
-"configuración."
+"Configure el servidor DHCP introduciendo la información de configuración."
 
 #: dhcp.c:125
 msgid "Enabled"
-msgstr "Habilitado"
+msgstr "Activado"
 
 #: dhcp.c:142 domainname.c:43 hostname.c:47 keymap.c:86 main.c:102 main.c:169
 #: main.c:171 netstuff.c:199 netstuff.c:761 netstuff.c:784 networking.c:135
@@ -76,7 +75,7 @@ msgstr "Habilitado"
 #: networking.c:286 networking.c:390 networking.c:533 networking.c:615
 #: networking.c:626 passwords.c:89 timezone.c:78
 msgid "OK"
-msgstr "Ok"
+msgstr "OK"
 
 #: dhcp.c:143 domainname.c:43 hostname.c:47 keymap.c:86 netstuff.c:200
 #: netstuff.c:701 netstuff.c:761 netstuff.c:784 networking.c:286
@@ -148,7 +147,7 @@ msgstr "Introduzca el nombre de host de la máquina."
 
 #: hostname.c:53
 msgid "Hostname cannot be empty."
-msgstr "El nombre de host no puede estar vacio."
+msgstr "El nombre de host no puede estar vacío."
 
 #: hostname.c:55
 msgid "Hostname cannot contain spaces."
@@ -172,7 +171,7 @@ msgstr "Zona horaria"
 
 #: main.c:75 networking.c:100 networking.c:105
 msgid "Networking"
-msgstr "Networking"
+msgstr "Redes de contactos"
 
 #: main.c:76
 msgid "'root' password"
@@ -248,7 +247,7 @@ msgstr "Forzar DHCP MTU:"
 
 #: netstuff.c:137
 msgid "Rapid Commit:"
-msgstr ""
+msgstr "Confirmación rápida:"
 
 #: netstuff.c:161
 msgid "IP address:"
@@ -260,7 +259,7 @@ msgstr "Máscara de red:"
 
 #: netstuff.c:187
 msgid "Gateway:"
-msgstr ""
+msgstr "Puerta de enlace:"
 
 #: netstuff.c:215
 msgid "The following fields are invalid:"
@@ -276,7 +275,7 @@ msgstr "Máscara de red"
 
 #: netstuff.c:237
 msgid "Gateway"
-msgstr ""
+msgstr "Puerta de enlace"
 
 #: netstuff.c:247
 msgid "DHCP hostname"
@@ -478,7 +477,7 @@ msgstr "Tarjetas asignadas"
 
 #: networking.c:493
 msgid "Remove"
-msgstr "Quitar"
+msgstr "Eliminar"
 
 #: networking.c:529 networking.c:622
 #, c-format

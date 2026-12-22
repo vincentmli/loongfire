@@ -1,2 +1,2 @@
-#lib/modules/KVER/extra/wlan
-#lib/modules/KVER/extra/wlan/8812au.ko.xz
+#lib/modules/@KERNEL_RELEASE@/extra/wlan
+#lib/modules/@KERNEL_RELEASE@/extra/wlan/8812au.ko.xz

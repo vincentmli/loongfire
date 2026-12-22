@@ -29,18 +29,16 @@ require '/var/ipfire/general-functions.pl';
 require "${General::swroot}/lang.pl";
 require "${General::swroot}/header.pl";
 
-#workaround to suppress a warning when a variable is used only once
-my @dummy = ( ${Header::colouryellow} );
-undef (@dummy);
+use UI::Form;
+use UI::Table;
+use UI::Validate;
 
 # Files used
 my $setting = "${General::swroot}/main/settings";
 our $datafile = "${General::swroot}/main/hosts";		#(our: used in subroutine)
 
-my %color = ();
 my %mainsettings = ();
 &General::readhash("${General::swroot}/main/settings", \%mainsettings);
-&General::readhash("/srv/web/ipfire/html/themes/ipfire/include/colors.txt", \%color);
 
 our %settings = ();
 #Settings1
@@ -59,7 +57,7 @@ $settings{'ACTION'} = '';		# add/edit/remove
 $settings{'KEY1'} = '';			# point record for ACTION
 
 #Define each field that can be used to sort columns
-my $sortstring='^IP|^HOST|^DOM';
+my $sortstring='^(IP|HOST|DOM)\z';
 $settings{'SORT_HOSTSLIST'} = 'HOST';
 my $errormessage = '';
 my $warnmessage = '';
@@ -69,11 +67,18 @@ my $warnmessage = '';
 #Get GUI values
 &Header::getcgihash(\%settings);
 
+# The column to sort by (never stored with the settings)
+my $sort_column = delete $settings{'SORT_COLUMN'} // "";
+
 # Load multiline data
-our @current = ();
-if (open(FILE, "$datafile")) {
-    @current = <FILE>;
-    close (FILE);
+our @current = &General::read_file($datafile, { keep_newlines => 1 });
+
+# KEY1 is the index of a line in @current
+if (($settings{'KEY1'} eq '' && grep { $_ eq $settings{'ACTION'} } (_('Enable or Disable'), _('Edit'), _('Remove'))) ||
+    ($settings{'KEY1'} ne '' && !&General::is_number($settings{'KEY1'}, 0, $#current))) {
+    $errormessage = _('Invalid key.');
+    $settings{'ACTION'} = '';
+    $settings{'KEY1'} = '';
 }
 
 ## Settings1 Box not used...
@@ -105,27 +110,26 @@ if ($settings{'ACTION'} eq _('Enable or Disable')) {
     &General::log(_('Hosts Config Changed'));
 
     #Save current
-    open(FILE, ">$datafile") or die 'hosts datafile error';
-    print FILE @current;
-    close(FILE);
+    &General::write_file($datafile, @current) or die 'hosts datafile error';
 
     # Rebuild configuration file
     &BuildConfiguration;
 }
 
+my @rules = (
+	"IP"   => { type => "ip_address", required => 1, message => _('Invalid Fixed IP Address') },
+	"HOST" => { type => "hostname", required => 1, message => _('Invalid hostname.') },
+	"DOM"  => { type => "domainname", message => _('Invalid domain name.') },
+
+	# Checkboxes (PTR is set to off if it was not received)
+	"EN"   => { type => "one_of", choices => [ "on" ], message => _('Invalid Input') },
+	"PTR"  => { type => "one_of", choices => [ "on", "off" ], message => _('Invalid Input') },
+);
+
 if ($settings{'ACTION'} eq _('Add')) {
     # Validate inputs
-    unless(&Network::check_ip_address($settings{'IP'})) {
-	$errormessage = _('Invalid Fixed IP Address');
-    }
-
-    unless(&Network::check_hostname($settings{'HOST'})) {
-	$errormessage = _('Invalid hostname.');
-    }
-
-    if ($settings{'DOM'} && ! &Network::check_domainname($settings{'DOM'})) {
-        $errormessage = _('Invalid domain name.');
-    }
+    my @errors = &UI::Validate::check(\%settings, \@rules);
+    $errormessage = $errors[-1] if (@errors);
 
     unless ($errormessage) {
 	if ($settings{'KEY1'} eq '') { #add or edit ?
@@ -137,8 +141,8 @@ if ($settings{'ACTION'} eq _('Add')) {
 	    &General::log(_('Hosts Config Changed'));
 	}
 
-        # Write changes to config file.
-        &SortDataFile;				# sort newly added/modified entry
+        # Sort the entries and write them to the config file
+        @current = &General::sort_csv_file($datafile, \@current, [ "EN", "IP", "HOST", "DOM", "PTR" ], $settings{'SORT_HOSTSLIST'}, { "ip_column" => "IP" });
         &BuildConfiguration;			# then re-build new host
 
 	#map ($settings{$_}='' ,@nosaved);	# Clear fields
@@ -163,9 +167,7 @@ if ($settings{'ACTION'} eq _('Edit')) {
 
 if ($settings{'ACTION'} eq _('Remove')) {
     splice (@current,$settings{'KEY1'},1);		# Delete line
-    open(FILE, ">$datafile") or die 'hosts datafile error';
-    print FILE @current;
-    close(FILE);
+    &General::write_file($datafile, @current) or die 'hosts datafile error';
     $settings{'KEY1'} = '';				# End remove mode
     &General::log(_('Hosts Config Changed'));
 
@@ -176,8 +178,8 @@ if ($settings{'ACTION'} eq _('Remove')) {
 
 ##  Check if sorting is asked
 # If same column clicked, reverse the sort.
-if ($ENV{'QUERY_STRING'} =~ /$sortstring/ ) {
-    my $newsort=$ENV{'QUERY_STRING'};
+if ($sort_column =~ /$sortstring/ ) {
+    my $newsort=$sort_column;
     my $actual=$settings{'SORT_HOSTSLIST'};
     #Reverse actual sort ?
     if ($actual =~ $newsort) {
@@ -188,9 +190,13 @@ if ($ENV{'QUERY_STRING'} =~ /$sortstring/ ) {
 	$newsort.=$Rev;
     }
     $settings{'SORT_HOSTSLIST'}=$newsort;
-    map (delete ($settings{$_}) ,(@nosaved,'ACTION','KEY1'));# Must never be saved
-    &General::writehash($setting, \%settings);
-    &SortDataFile;
+
+    # Only change the sort order in the main settings
+    my %savedsettings = ();
+    &General::readhash($setting, \%savedsettings);
+    $savedsettings{'SORT_HOSTSLIST'} = $newsort;
+    &General::writehash($setting, \%savedsettings);
+    @current = &General::sort_csv_file($datafile, \@current, [ "EN", "IP", "HOST", "DOM", "PTR" ], $settings{'SORT_HOSTSLIST'}, { "ip_column" => "IP" });
     $settings{'ACTION'} = 'SORT';			# Create an 'ACTION'
     map ($settings{$_} = '' ,@nosaved,'KEY1');		# and reinit vars to empty
 }
@@ -203,53 +209,54 @@ if ($settings{'ACTION'} eq '' ) { # First launch from GUI
 }
 
 &Header::openpage(_('Hostname'), 1, '');
-&Header::openbigbox('100%', 'left', '', $errormessage);
-my %checked=();     # Checkbox manipulations
 
-if ($errormessage) {
-    &Header::openbox('100%', 'left', _('Error Messages'));
-    print "<font class='base'>$errormessage&nbsp;</font>";
-    &Header::closebox();
+&Header::errorbox($errormessage);
+
+#
+# The first box shows the list, in columns
+#
+# Columns headers may content a link. In this case it must be named in $sortstring
+#
+my $table = UI::Table->new(
+	columns => [
+		{ title => _('Host IP Address'), sort => "IP", align => "center" },
+		{ title => _('Hostname'),        sort => "HOST", align => "center" },
+		{ title => _('Domain Name'),     sort => "DOM", align => "center" },
+		{ title => _('PTR'), align => "center" },
+	],
+	sorted_by => $settings{'SORT_HOSTSLIST'},
+);
+
+my $key = 0;
+foreach my $line (@current) {
+	chomp($line);
+	my @temp = split(/\,/, $line);
+
+	# The PTR is enabled unless it has been disabled
+	my $ptr = ($temp[4] // '') eq 'off' ? _('No') : _('Yes');
+
+	$table->add_row([ $temp[1], $temp[2], $temp[3], $ptr ],
+		actions => [
+			{ action => _('Enable or Disable'), image => ($temp[0] ne '' ? "on" : "off"), hidden => { KEY1 => $key } },
+			{ action => _('Edit'),   image => "edit",   hidden => { KEY1 => $key } },
+			{ action => _('Remove'), image => "remove", hidden => { KEY1 => $key } },
+		],
+		highlight => ($settings{'KEY1'} eq $key),
+	);
+
+	$key++;
+}
+
+# Do not show an empty box if nothing has been configured
+if ($table->rows()) {
+	&Header::openbox('100%', 'left', _('Current Hosts'));
+	print $table->render();
+	&Header::closebox();
 }
 
 #
-# Remove if no Setting1 needed
+# The second box is for editing the list
 #
-#if ($warnmessage) {
-#    $warnmessage = "<font color=${Header::colourred}><b>@{[ _('WARNING') ]}</b></font>: $warnmessage";
-#}
-#&Header::openbox('100%', 'left', _('Settings'));
-#print "<form method='post' action='$ENV{'SCRIPT_NAME'}'>";
-#print <<END
-#<table width='100%'>
-#<tr>
-#    <td class='base'>@{[ _('Domain Name') ]} : $settings{'DOMAINNAME'}</td>
-#</table>
-#
-#END
-#;
-#
-#print <<END
-#<table width='100%'>
-#<hr />
-#<tr>
-#    <td class='base' width='25%'><!--<img src='/blob.gif' align='top' alt='*' />&nbsp;@{[ _('Required Field') ]}</td>-->
-#    <td class='base' width='25%'>$warnmessage</td>
-#    <td width='50%' align='center'><input type='submit' name='ACTION' value='@{[ _('Save') ]}' disabled='disabled' /></td>
-#</tr>
-#</table>
-#</form>
-#END
-#;
-#&Header::closebox();   # end of Settings1
-
-
-#
-# Second check box is for editing the list
-#
-$checked{'EN'}{'on'} = ($settings{'EN'} eq '' ) ? '' : "checked='checked'";
-$checked{'PTR'}{'on'} = ($settings{'PTR'} eq 'off' ) ? '' : "checked='checked'";
-
 my $buttontext = _('Add');
 if ($settings{'KEY1'} ne '') {
     $buttontext = _('Update');
@@ -259,229 +266,34 @@ if ($settings{'KEY1'} ne '') {
 }
 
 #Edited line number (KEY1) passed until cleared by 'save' or 'remove' or 'new sort order'
-print <<END
-<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-<input type='hidden' name='KEY1' value='$settings{'KEY1'}' />
-<table width='100%'>
-<tr>
-    <td class='base'>@{[ _('Host IP Address:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
-    <td><input type='text' name='IP' value='$settings{'IP'}' /></td>
-    <td class='base'>@{[ _('Hostname:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
-    <td><input type='text' name='HOST' value='$settings{'HOST'}' /></td>
-</tr>
-<tr>
-    <td class='base'>@{[ _('Domain Name:') ]}</td>
-    <td><input type='text' name='DOM' value='$settings{'DOM'}' /></td>
-    <td class='base'>@{[ _('Generate PTR:') ]}</td>
-    <td><input type='checkbox' name='PTR' $checked{'PTR'}{'on'} /></td>
-</tr>
-<tr>
-    <td>&nbsp;</td>
-    <td>&nbsp;</td>
-    <td class='base'>@{[ _('Enabled:') ]}</td>
-    <td><input type='checkbox' name='EN' $checked{'EN'}{'on'} /></td>
-</tr>
-</table>
-<br>
-<hr />
-<table width='100%'>
-<tr>
-    <td class='base' width='50%'><img src='/blob.gif' align='top' alt='*' />&nbsp;@{[ _('Required Field') ]}</td>
-    <td width='50%' align='right'><input type='hidden' name='ACTION' value='@{[ _('Add') ]}' /><input type='submit' name='SUBMIT' value='$buttontext' /></td>
-</tr>
-</table>
-</form>
-END
-;
-&Header::closebox();
+my $form = UI::Form->new(values => \%settings,
+	hidden => { KEY1 => $settings{'KEY1'}, ACTION => _('Add') }, rules => \@rules);
 
-#
-# Third box shows the list, in columns
-#
-# Columns headers may content a link. In this case it must be named in $sortstring
-#
-&Header::openbox('100%', 'left', _('Current Hosts'));
-print <<END
-<table width='100%' class='tbl'>
-<tr>
-    <th width='20%' align='center'><a href='$ENV{'SCRIPT_NAME'}?IP'><b>@{[ _('Host IP Address') ]}</b></a></th>
-    <th width='20%' align='center'><a href='$ENV{'SCRIPT_NAME'}?HOST'><b>@{[ _('Hostname') ]}</b></a></th>
-    <th width='40%' align='center'><a href='$ENV{'SCRIPT_NAME'}?DOM'><b>@{[ _('Domain Name') ]}</b></a></th>
-    <th width='10%' align='center' class='boldbase'><b>@{[ _('PTR') ]}</b></th>
-    <th width='10%' colspan='3' class='boldbase' align='center'><b>@{[ _('Action') ]}</b></th>
-</tr>
-END
-;
+$form->checkbox("EN", _('Enabled:'), checked => ($settings{'EN'} ne ''));
+$form->text("IP", _('Host IP Address:'), mark_required => 1);
+$form->text("HOST", _('Hostname:'), mark_required => 1);
+$form->text("DOM", _('Domain Name:'));
+$form->checkbox("PTR", _('Generate PTR:'), checked => ($settings{'PTR'} ne 'off'),
+	help => _('Also answer reverse DNS lookups (PTR records) for this IP address with the hostname. Disable this if the IP address is used by more than one host name, so that it resolves to one name only.'));
+$form->row(undef, &Header::required() . " " . &Header::escape(_('Required Field')));
 
-#
-# Print each line of @current list
-#
-my $col="";
-my $key = 0;
-foreach my $line (@current) {
-    chomp($line);				# remove newline
-    my @temp=split(/\,/,$line);
-    $temp[3] ='' unless defined $temp[3]; # not always populated
+$form->submit($buttontext, name => "SUBMIT");
 
-    #Choose icon for checkbox
-    my $gif = '';
-    my $gdesc = '';
-    if ($temp[0] ne '' ) {
-	$gif = 'on.gif';
-	$gdesc = _('Enabled (click to disable)');
-    } else {
-	$gif = 'off.gif';
-	$gdesc = _('Disabled (click to enable)');
-    }
-
-   if ($temp[4] eq '' || $temp[4] eq 'on') {
-        $temp[4] = _('Yes');
-   } else {
-        $temp[4] = _('No');
-   }
-
-    #Colorize each line
-    if ($settings{'KEY1'} eq $key) {
-	print "<tr bgcolor='${Header::colouryellow}'>";
-    } elsif ($key % 2) {
-	print "<tr>";
-	$col="bgcolor='$color{'color20'}'";
-    } else {
-	print "<tr>";
-	$col="bgcolor='$color{'color22'}'";
-    }
-    print <<END
-<td align='center' $col>$temp[1]</td>
-<td align='center' $col>$temp[2]</td>
-<td align='center' $col>$temp[3]</td>
-<td align='center' $col>$temp[4]</td>
-<td align='center' $col>
-<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-<input type='hidden' name='ACTION' value='@{[ _('Enable or Disable') ]}' />
-<input type='image' name='@{[ _('Enable or Disable') ]}' src='/images/$gif' alt='$gdesc' title='$gdesc' />
-<input type='hidden' name='KEY1' value='$key' />
-</form>
-</td>
-
-<td align='center' $col>
-<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-<input type='hidden' name='ACTION' value='@{[ _('Edit') ]}' />
-<input type='image' name='@{[ _('Edit') ]}' src='/images/edit.gif' alt='@{[ _('Edit') ]}' title='@{[ _('Edit') ]}' />
-<input type='hidden' name='KEY1' value='$key' />
-</form>
-</td>
-
-<td align='center' $col>
-<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-<input type='hidden' name='ACTION' value='@{[ _('Remove') ]}' />
-<input type='image' name='@{[ _('Remove') ]}' src='/images/delete.gif' alt='@{[ _('Remove') ]}' title='@{[ _('Remove') ]}' />
-<input type='hidden' name='KEY1' value='$key' />
-</form>
-</td>
-</tr>
-END
-;
-    $key++;
-}
-print "</table>";
-
-# If table contains entries, print 'Key to action icons'
-if ($key) {
-print <<END
-<table>
-<tr>
-    <td class='boldbase'>&nbsp;<b>@{[ _('Legend:') ]}&nbsp;</b></td>
-    <td><img src='/images/on.gif' alt='@{[ _('Enabled (click to disable)') ]}' /></td>
-    <td class='base'>@{[ _('Enabled (click to disable)') ]}</td>
-    <td>&nbsp;&nbsp;</td>
-    <td><img src='/images/off.gif' alt='@{[ _('Disabled (click to enable)') ]}' /></td>
-    <td class='base'>@{[ _('Disabled (click to enable)') ]}</td>
-    <td>&nbsp;&nbsp;</td>
-    <td><img src='/images/edit.gif' alt='@{[ _('Edit') ]}' /></td>
-    <td class='base'>@{[ _('Edit') ]}</td>
-    <td>&nbsp;&nbsp;</td>
-    <td><img src='/images/delete.gif' alt='@{[ _('Remove') ]}' /></td>
-    <td class='base'>@{[ _('Remove') ]}</td>
-</tr>
-</table>
-END
-;
+# The Back button submits its own form to return to the list
+if ($settings{'KEY1'} ne '') {
+	$form->submit_html(UI::Form->button(_('Back'), name => undef, form => "back", formnovalidate => 1));
 }
 
+print $form->render();
+
+if ($settings{'KEY1'} ne '') {
+	print "<form method='post' id='back'>@{[ &Header::csrf_field() ]}</form>\n";
+}
 &Header::closebox();
-&Header::closebigbox();
+
 &Header::closepage();
 
 ## Ouf it's the end !
-
-# Sort the "current" array according to choices
-sub SortDataFile
-{
-    our %entries = ();
-
-    # Sort pair of record received in $a $b special vars.
-    # When IP is specified use numeric sort else alpha.
-    # If sortname ends with 'Rev', do reverse sort.
-    #
-    sub fixedleasesort {
-	my $qs='';             # The sort field specified minus 'Rev'
-	if (rindex ($settings{'SORT_HOSTSLIST'},'Rev') != -1) {
-	    $qs=substr ($settings{'SORT_HOSTSLIST'},0,length($settings{'SORT_HOSTSLIST'})-3);
-	    if ($qs eq 'IP') {
-		my @a = split(/\./,$entries{$a}->{$qs});
-		my @b = split(/\./,$entries{$b}->{$qs});
-		($b[0]<=>$a[0]) ||
-		($b[1]<=>$a[1]) ||
-		($b[2]<=>$a[2]) ||
-		($b[3]<=>$a[3]);
-	    } else {
-		$entries{$b}->{$qs} cmp $entries{$a}->{$qs};
-	    }
-	} else { #not reverse
-	    $qs=$settings{'SORT_HOSTSLIST'};
-	    if ($qs eq 'IP') {
-		my @a = split(/\./,$entries{$a}->{$qs});
-		my @b = split(/\./,$entries{$b}->{$qs});
-		($a[0]<=>$b[0]) ||
-		($a[1]<=>$b[1]) ||
-		($a[2]<=>$b[2]) ||
-		($a[3]<=>$b[3]);
-	    } else {
-		$entries{$a}->{$qs} cmp $entries{$b}->{$qs};
-	    }
-	}
-    }
-
-    #Use an associative array (%entries)
-    my $key = 0;
-    foreach my $line (@current) {
-	chomp( $line); #remove newline because can be on field 5 or 6 (addition of REMARK)
-	my @temp = ( '','','','','');
-	@temp = split (',',$line);
-
-	# Build a pair 'Field Name',value for each of the data dataline.
-	# Each SORTABLE field must have is pair.
-	# Other data fields (non sortable) can be grouped in one
-
-	my @record = ('KEY',$key++,'EN',$temp[0],'IP',$temp[1],'HOST',$temp[2],'DOM',$temp[3],'PTR',$temp[4]);
-	my $record = {};                        	# create a reference to empty hash
-	%{$record} = @record;                		# populate that hash with @record
-	$entries{$record->{KEY}} = $record; 		# add this to a hash of hashes
-    }
-
-    open(FILE, ">$datafile") or die 'hosts datafile error';
-
-    # Each field value is printed , with the newline ! Don't forget separator and order of them.
-    foreach my $entry (sort fixedleasesort keys %entries) {
-	print FILE "$entries{$entry}->{EN},$entries{$entry}->{IP},$entries{$entry}->{HOST},$entries{$entry}->{DOM},$entries{$entry}->{PTR}\n";
-    }
-
-    close(FILE);
-    # Reload sorted  @current
-    open (FILE, "$datafile");
-    @current = <FILE>;
-    close (FILE);
-}
 
 #
 # Build the configuration file

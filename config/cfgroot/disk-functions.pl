@@ -27,18 +27,10 @@ package Disk;
 
 # Include required functions
 require "/var/ipfire/general-functions.pl";
-require "${General::swroot}/header.pl";
 
 # Returns an array with all block devices that could be disk
 sub scan() {
-	my @devices;
-
-	# Open /sys/block and read all entries
-	opendir(my $dh, "/sys/block") or die "Cannot open /sys/block: $!";
-	@devices = grep { /^sd|^mmcblk|^nvme|^xvd|^vd|^md/ } readdir($dh);
-	closedir($dh);
-
-	return @devices;
+	return grep { /^sd|^mmcblk|^nvme|^xvd|^vd|^md/ } &General::list_directory("/sys/block");
 }
 
 # Fetches a specific property of a disk
@@ -65,7 +57,7 @@ sub get_property($$) {
 sub list() {
 	my @disks = ();
 
-	foreach my $disk (sort &scan()) {
+	foreach my $disk (&scan()) {
 		my $vendor = &get_property($disk, "ID_VENDOR");
 		my $model  = &get_property($disk, "ID_MODEL");
 		my $path   = &get_property($disk, "DEVNAME");

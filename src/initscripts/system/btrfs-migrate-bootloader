@@ -1,0 +1,51 @@
+#!/bin/sh
+###############################################################################
+#                                                                             #
+# IPFire.org - A linux based firewall                                         #
+# Copyright (C) 2026  IPFire Team  <info@ipfire.org>                          #
+#                                                                             #
+# This program is free software: you can redistribute it and/or modify        #
+# it under the terms of the GNU General Public License as published by        #
+# the Free Software Foundation, either version 3 of the License, or           #
+# (at your option) any later version.                                         #
+#                                                                             #
+# This program is distributed in the hope that it will be useful,             #
+# but WITHOUT ANY WARRANTY; without even the implied warranty of              #
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the               #
+# GNU General Public License for more details.                                #
+#                                                                             #
+# You should have received a copy of the GNU General Public License           #
+# along with this program.  If not, see <http://www.gnu.org/licenses/>.       #
+#                                                                             #
+###############################################################################
+
+# The bootloader of a system that has been migrated to the new BTRFS layout
+# has to be installed again so that it finds its modules in the subvolumes that
+# have been created for them. This runs when everything has been mounted.
+
+. /etc/sysconfig/rc
+. ${rc_functions}
+
+MARKER=/.btrfs-migrate-bootloader
+COMMAND=/usr/bin/install-bootloader
+
+case "${1}" in
+	start)
+		if [ -e "${MARKER}" ]; then
+			boot_mesg "Installing the bootloader..."
+
+			if "${COMMAND}" > /dev/null 2>&1; then
+				echo_ok
+				rm -f "${MARKER}"
+			else
+				# This is tried again at the next boot
+				echo_failure
+			fi
+		fi
+		;;
+
+	*)
+		echo "Usage: ${0} {start}"
+		exit 1
+		;;
+esac

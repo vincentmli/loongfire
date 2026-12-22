@@ -10,7 +10,7 @@ msgstr ""
 "Project-Id-Version: IPFire Project\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-10-06 16:28+0000\n"
-"PO-Revision-Date: 2026-10-07 08:58+0000\n"
+"PO-Revision-Date: 2026-11-28 08:14+0000\n"
 "Last-Translator: Tom H <tomphz@gmail.com>\n"
 "Language-Team: Polish <https://translate.ipfire.org/projects/ipfire-2/setup/"
 "pl/>\n"
@@ -21,7 +21,7 @@ msgstr ""
 "Plural-Forms: nplurals=4; plural=(n==1 ? 0 : (n%10>=2 && n%10<=4) && "
 "(n%100<12 || n%100>14) ? 1 : n!=1 && (n%10>=0 && n%10<=1) || (n%10>=5 && "
 "n%10<=9) || (n%100>=12 && n%100<=14) ? 2 : 3);\n"
-"X-Generator: Weblate 2026.9.1\n"
+"X-Generator: Weblate 2026.11.2\n"
 
 #: dhcp.c:50
 msgid "Start address:"
@@ -250,7 +250,7 @@ msgstr "Wymuś DHCP MTU:"
 
 #: netstuff.c:137
 msgid "Rapid Commit:"
-msgstr ""
+msgstr "Szybkie Zatwierdzanie:"
 
 #: netstuff.c:161
 msgid "IP address:"
@@ -262,7 +262,7 @@ msgstr "Maska podsieci:"
 
 #: netstuff.c:187
 msgid "Gateway:"
-msgstr ""
+msgstr "Brama:"
 
 #: netstuff.c:215
 msgid "The following fields are invalid:"
@@ -270,7 +270,7 @@ msgstr "Następujące pola są nieprawidłowe:"
 
 #: netstuff.c:225
 msgid "IP address"
-msgstr "IP address"
+msgstr "adres IP"
 
 #: netstuff.c:231
 msgid "Network mask"
@@ -278,7 +278,7 @@ msgstr "Maska podsieci"
 
 #: netstuff.c:237
 msgid "Gateway"
-msgstr ""
+msgstr "Brama"
 
 #: netstuff.c:247
 msgid "DHCP hostname"
@@ -515,8 +515,8 @@ msgstr "Problem z ustawieniem hasła użytkownika 'root'."
 #, c-format
 msgid "Enter %s 'admin' user password. This is the user to use for logging into the %s web administration pages."
 msgstr ""
-"Wprowadź haslo użytkownika 'admin' systemu %s. Zalogowanie się na tego "
-"użytkownika umożliwi dostęp do administracyjnej strony WWW %s."
+"Wprowadź hasło użytkownika 'admin' systemu %s. Zalogowanie się na tego "
+"użytkownika umożliwi dostęp do administracyjnych stron WWW %s."
 
 #: passwords.c:60
 #, c-format

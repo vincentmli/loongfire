@@ -25,7 +25,7 @@ int main(void)
 	if (!(initsetuid()))
 		exit(1);
 
-	safe_system("/var/ipfire/wio/wio.pl");
+	run("/var/ipfire/wio/wio.pl", NULL);
 
 	return 0;
 }

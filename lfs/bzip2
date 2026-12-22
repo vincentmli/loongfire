@@ -79,7 +79,9 @@ $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
 	@rm -rf $(DIR_APP) && cd $(DIR_SRC) && tar zxf $(DIR_DL)/$(DL_FILE)
 ifeq "$(ROOT)" ""
 	cd $(DIR_APP) && sed -i 's@tempfile -d /tmp -p bz@mktemp -p /tmp@' bzdiff
-	cd $(DIR_APP) && make -f Makefile-libbz2_so CFLAGS="$(CFLAGS) -Winline -D_FILE_OFFSET_BITS=64"
+	# The shared library and the shared bzip2 do not use any linker flags
+	cd $(DIR_APP) && sed -i 's/-o libbz2.so.1.0.8/$$(LDFLAGS) &/; s/-o bzip2-shared/$$(LDFLAGS) &/' Makefile-libbz2_so
+	cd $(DIR_APP) && make -f Makefile-libbz2_so CFLAGS="$(CFLAGS) -Winline -D_FILE_OFFSET_BITS=64" LDFLAGS="$(LDFLAGS)"
 	cd $(DIR_APP) && make clean
 	cd $(DIR_APP) && make $(MAKETUNING) CFLAGS="$(CFLAGS) -Winline -D_FILE_OFFSET_BITS=64" LDFLAGS="$(LDFLAGS)"
 	cd $(DIR_APP) && make install PREFIX=/usr

@@ -24,7 +24,7 @@
 
 include Config
 
-VER        = 6.0.3
+VER        = 6.0.4
 
 THISAPP    = pyyaml-$(VER)
 DL_FILE    = $(THISAPP).tar.gz
@@ -40,7 +40,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = 6c20c1ba8e82b7f4235d826a9e893306be25a54fa8a499421ed5d30aeb1dbe9be9c70e5282d7c6a2b89583faba778fa0151f3145311fae10afdeba4ced50d161
+$(DL_FILE)_BLAKE2 = 10bfd55debd0107f9c7579d25935db99308f4f918c9c7675e398787c94cba9ddccae1771499c3446f7513ff71f658338f8a5d0a6af256397b7498c1cbe2b5ef2
 
 install : $(TARGET)
 
@@ -70,7 +70,9 @@ $(subst %,%_BLAKE2,$(objects)) :
 $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
 	@$(PREBUILD)
 	@rm -rf $(DIR_APP) && cd $(DIR_SRC) && tar zxf $(DIR_DL)/$(DL_FILE)
-	cd $(DIR_APP) && python3 setup.py build
-	cd $(DIR_APP) && python3 setup.py install --root=/
+	cd $(DIR_APP) && python3 -m build \
+					--no-isolation \
+					--wheel
+	cd $(DIR_APP) && python3 -m installer dist/*.whl
 	@rm -rf $(DIR_APP)
 	@$(POSTBUILD)

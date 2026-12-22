@@ -46,6 +46,8 @@ usr/lib/libncursesw.so.6.6
 #usr/lib/libpanelw.so
 usr/lib/libpanelw.so.6
 usr/lib/libpanelw.so.6.6
+#usr/lib/libtic.so
+#usr/lib/libtinfo.so
 #usr/lib/pkgconfig/form.pc
 #usr/lib/pkgconfig/formw.pc
 #usr/lib/pkgconfig/menu.pc
@@ -55,6 +57,8 @@ usr/lib/libpanelw.so.6.6
 #usr/lib/pkgconfig/ncursesw.pc
 #usr/lib/pkgconfig/panel.pc
 #usr/lib/pkgconfig/panelw.pc
+#usr/lib/pkgconfig/tic.pc
+#usr/lib/pkgconfig/tinfo.pc
 #usr/lib/terminfo
 #usr/share/man/man1/captoinfo.1m
 #usr/share/man/man1/clear.1

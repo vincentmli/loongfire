@@ -11,7 +11,9 @@ int main(int argc, char *argv[]) {
 	if (!(initsetuid()))
 		exit(1);
 
-	safe_system("/etc/init.d/static-routes start >/dev/null 2>&1");
+	char* args[] = { "start", NULL };
+
+	run_quiet("/etc/init.d/static-routes", args, RUN_DISCARD_OUTPUT);
 
 	return 0;
 }

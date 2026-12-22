@@ -1,0 +1,12 @@
+diff -Nur a/server/Client.cc b/server/Client.cc
+--- a/server/Client.cc	2026-04-22 15:19:59.000000000 +0200
++++ b/server/Client.cc	2026-07-30 17:35:24.766289426 +0200
+@@ -351,7 +351,7 @@
+ 	"    <method name='GetUsedSpace'>\n"
+ 	"      <arg name='config-name' type='s' direction='in'/>\n"
+ 	"      <arg name='number' type='u' direction='in'/>\n"
+-	"      <arg name='sued-space' type='u' direction='out'/>\n"
++	"      <arg name='sued-space' type='t' direction='out'/>\n"
+ 	"    </method>\n"
+ 
+ 	"    <method name='MountSnapshot'>\n"

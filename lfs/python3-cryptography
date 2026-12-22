@@ -24,7 +24,7 @@
 
 include Config
 
-VER        = 38.0.1
+VER        = 50.0.2
 
 THISAPP    = cryptography-$(VER)
 DL_FILE    = $(THISAPP).tar.gz
@@ -32,11 +32,9 @@ DL_FROM    = $(URL_IPFIRE)
 DIR_APP    = $(DIR_SRC)/$(THISAPP)
 TARGET     = $(DIR_INFO)/$(THISAPP)
 PROG       = python3-cryptography
-PAK_VER    = 4
+PAK_VER    = 6
 
 DEPS       = python3-cffi
-
-export CARGOPATH = $(CARGO_PATH)
 
 ###############################################################################
 # Top-level Rules
@@ -46,7 +44,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = 40e17d43b72c35e77fab27efb66762e1d8002f9ba419220de68eb5ce957a31410cca821a40494e0963cc590a4e0c01c70e4076009022056a26d08d22ce859664
+$(DL_FILE)_BLAKE2 = ecb2d2f897a4f2c541eb2986ecbd8add4644520b165450d8e2d6d75e54fa9fbf2d076382a7bad8892038ee4882003ac8ee5dc5e00d79b476a295eb87abbd00fb
 
 install : $(TARGET)
 
@@ -80,8 +78,9 @@ $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
 	@$(PREBUILD)
 	@rm -rf $(DIR_APP) && cd $(DIR_SRC) && tar zxf $(DIR_DL)/$(DL_FILE)
 	cd $(DIR_APP) && $(CARGO_PREPARE)
-	cd $(DIR_APP) && rm -vf src/rust/Cargo.lock
-	cd $(DIR_APP) && python3 setup.py build
-	cd $(DIR_APP) && python3 setup.py install --root=/
+	cd $(DIR_APP) && $(CARGO_ENV) python3 -m build \
+					--no-isolation \
+					--wheel
+	cd $(DIR_APP) && python3 -m installer dist/*.whl
 	@rm -rf $(DIR_APP)
 	@$(POSTBUILD)

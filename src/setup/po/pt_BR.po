@@ -12,8 +12,8 @@ msgstr ""
 "Project-Id-Version: IPFire Project\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-10-06 16:28+0000\n"
-"PO-Revision-Date: 2026-10-07 08:58+0000\n"
-"Last-Translator: Anonymous <noreply@weblate.org>\n"
+"PO-Revision-Date: 2026-12-14 11:15+0000\n"
+"Last-Translator: Fabio Fernandes <fabiomask@gmail.com>\n"
 "Language-Team: Portuguese (Brazil) <https://translate.ipfire.org/projects/"
 "ipfire-2/setup/pt_BR/>\n"
 "Language: pt_BR\n"
@@ -21,7 +21,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n > 1;\n"
-"X-Generator: Weblate 2026.9.1\n"
+"X-Generator: Weblate 2026.12\n"
 
 #: dhcp.c:50
 msgid "Start address:"
@@ -45,7 +45,7 @@ msgstr "Concessão padrão (min):"
 
 #: dhcp.c:55
 msgid "Max lease (mins):"
-msgstr "Concessão máxima (min)"
+msgstr "Concessão máxima (min):"
 
 #: dhcp.c:56
 msgid "Domain name suffix:"
@@ -64,7 +64,7 @@ msgstr "Configuração do servidor DHCP"
 
 #: dhcp.c:116
 msgid "Configure the DHCP server by entering the settings information."
-msgstr "Configurar servidor DHCP digitando as informações de configuração"
+msgstr "Configurar servidor DHCP digitando as informações de configuração."
 
 #: dhcp.c:125
 msgid "Enabled"
@@ -90,7 +90,7 @@ msgid ""
 "The following fields are invalid:\n"
 "\n"
 msgstr ""
-"Os campos a seguir são inválidos: \n"
+"Os campos a seguir são inválidos:\n"
 "\n"
 
 #: dhcp.c:159
@@ -119,7 +119,7 @@ msgstr "Tempo de concessão máximo"
 
 #: domainname.c:42 main.c:74
 msgid "Domain name"
-msgstr "Nome de Domínio "
+msgstr "Nome de Domínio"
 
 #: domainname.c:42
 msgid "Enter Domain name"
@@ -163,12 +163,11 @@ msgstr "Selecione seu teclado"
 
 #: keymap.c:85
 msgid "Choose the type of keyboard you are using from the list below."
-msgstr ""
-"Escolha o tipo do teclado que você esta usando a partir da lista abaixo:"
+msgstr "Escolha o tipo de teclado que você está usando na lista abaixo."
 
 #: main.c:72 timezone.c:77
 msgid "Timezone"
-msgstr "Fuso horário "
+msgstr "Fuso horário"
 
 #: main.c:75 networking.c:100 networking.c:105
 msgid "Networking"
@@ -176,15 +175,15 @@ msgstr "Rede"
 
 #: main.c:76
 msgid "'root' password"
-msgstr "senha 'ROOT'"
+msgstr "senha 'root'"
 
 #: main.c:77
 msgid "'admin' password"
-msgstr "senha 'ADMIN'"
+msgstr "senha 'admin'"
 
 #: main.c:93
 msgid "              <Tab>/<Alt-Tab> between elements   |  <Space> selects"
-msgstr "<Tab>/<Alt-Tab> entre elementos | <Space> seleciona"
+msgstr "              <Tab>/<Alt-Tab> entre elementos | <Space> seleciona"
 
 #: main.c:100
 msgid "Section menu"
@@ -214,7 +213,7 @@ msgstr ""
 
 #: misc.c:44
 msgid "Unable to set hostname."
-msgstr "Não foi possível aplicar o Hostname"
+msgstr "Não foi possível aplicar o Hostname."
 
 #: netstuff.c:97
 #, c-format
@@ -224,11 +223,11 @@ msgstr "Interface - %s"
 #: netstuff.c:102
 #, c-format
 msgid "Enter the IP address information for the %s interface."
-msgstr "Entre com a informação do endereço IP  para a interface %s."
+msgstr "Entre com a informação do endereço IP para a interface %s."
 
 #: netstuff.c:123
 msgid "Static"
-msgstr "Estático "
+msgstr "Estático"
 
 #: netstuff.c:124
 msgid "DHCP"
@@ -248,7 +247,7 @@ msgstr "Forçar DHCP MTU:"
 
 #: netstuff.c:137
 msgid "Rapid Commit:"
-msgstr ""
+msgstr "Confirmação rápida:"
 
 #: netstuff.c:161
 msgid "IP address:"
@@ -260,7 +259,7 @@ msgstr "Mascara de rede:"
 
 #: netstuff.c:187
 msgid "Gateway:"
-msgstr ""
+msgstr "Gateway:"
 
 #: netstuff.c:215
 msgid "The following fields are invalid:"
@@ -276,11 +275,11 @@ msgstr "Marcara de rede"
 
 #: netstuff.c:237
 msgid "Gateway"
-msgstr ""
+msgstr "Gateway"
 
 #: netstuff.c:247
 msgid "DHCP hostname"
-msgstr "Nome do Host DHCP:"
+msgstr "Nome do Host DHCP"
 
 #: netstuff.c:446 netstuff.c:737
 msgid "Unset"
@@ -504,11 +503,11 @@ msgstr "Configurar senha"
 
 #: passwords.c:38
 msgid "Setting 'root' password...."
-msgstr "Configurar senha 'root'"
+msgstr "Definindo a senha de 'root'...."
 
 #: passwords.c:39
 msgid "Problem setting 'root' password."
-msgstr "Problema ao configurar senha 'root'"
+msgstr "Problema ao definir a senha de 'root'."
 
 #: passwords.c:53
 #, c-format

@@ -24,7 +24,7 @@
 
 include Config
 
-VER        = 0.3.1
+VER        = 0.9.5
 
 THISAPP    = wcwidth-$(VER)
 DL_FILE    = $(THISAPP).tar.gz
@@ -32,7 +32,7 @@ DL_FROM    = $(URL_IPFIRE)
 DIR_APP    = $(DIR_SRC)/$(THISAPP)
 TARGET     = $(DIR_INFO)/$(THISAPP)
 PROG       = python3-wcwidth
-PAK_VER    = 1
+PAK_VER    = 2
 
 ###############################################################################
 # Top-level Rules
@@ -42,7 +42,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = dca2e1458299b9dd76ee5abf23dbf42179c214a27d03e297bfed4e806367b17eb80adeb2d132b6af854c736ce566827fbd71700b6732665e75ccb6c264dbd9fb
+$(DL_FILE)_BLAKE2 = f5d5fa76c14514c7b0463c5387f730c7bad35d168d39506cb26a644db120b74ca11ab225868aae4af7a0058efb2d6b7953f88995d09fe7c1e172bfdf3f4ed18f
 
 install : $(TARGET)
 
@@ -83,6 +83,6 @@ $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
 	cd $(DIR_APP) && sed -e "s/^license-files/#&/" -i pyproject.toml
 
 	cd $(DIR_APP) && python3 -m build --wheel --no-isolation
-	cd $(DIR_APP) && python3 -m install --destdir=/ dist/*.whl
+	cd $(DIR_APP) && python3 -m installer dist/*.whl
 	@rm -rf $(DIR_APP)
 	@$(POSTBUILD)

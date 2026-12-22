@@ -24,7 +24,7 @@
 
 include Config
 
-VER        = 1.2.2
+VER        = 1.2.3
 
 THISAPP    = form_urlencoded-$(VER)
 DL_FILE    = $(THISAPP).tar.gz
@@ -40,7 +40,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = e02670f9af81a09e8df16680dbb80708632ac9e708297fda2f821af8076fb827c011ff359d4ce50d5ddb8f4403d4e19f74a4b68d11441f32eabc6fa2e38b3b09
+$(DL_FILE)_BLAKE2 = de977ca72330f09e4540fc0b2e5e6889df6ce7326cc244390f35858a44a348216cc3cb3a360c18b35636e98ed37427161e5b74d0531da7162ef953018f8ccdfe
 
 install : $(TARGET)
 

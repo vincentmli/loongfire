@@ -13,8 +13,14 @@
                                 'title' => _('XDPSNI'),
                                 'enabled' => 1,
                                 };
-    $subipfire->{'99.help'} = {'caption' => _('Help'),,
+    $subipfire->{'90.credits'} = {
+				'caption' => _('Credits'),
+				'uri' => '/cgi-bin/credits.cgi',
+				'title' => _('Credits'),
+				'enabled' => 1,
+				};
+    $subipfire->{'99.help'} = {'caption' => _('Help'),
 				  'uri' => '/cgi-bin/help.cgi',
-				  'title' => _('Help'),,
+				  'title' => _('Help'),
 				  'enabled' => 1,
 				  };

@@ -20,6 +20,7 @@
 ###############################################################################
 
 use strict;
+use IO::Socket;
 
 # enable only the following on debugging purpose
 #use warnings;
@@ -30,9 +31,9 @@ require "${General::swroot}/location-functions.pl";
 require "${General::swroot}/lang.pl";
 require "${General::swroot}/header.pl";
 
-#workaround to suppress a warning when a variable is used only once
-my @dummy = ( ${Header::colouryellow} );
-undef (@dummy);
+use UI::Form;
+use UI::Table;
+use UI::Validate;
 
 my @bandwidth_limits = (
 	1000 * 1024, # 1 GBit/s
@@ -59,41 +60,11 @@ my %accounting_period_names = (
 
 my $TOR_CONTROL_PORT = 9051;
 
-my $string=();
-my $memory=();
-my @memory=();
-my @pid=();
-my @tor=();
-sub daemonstats
-{
-	$memory = 0;
-	# for pid and memory
-	open(FILE, '/usr/local/bin/addonctrl tor status | ');
-	@tor = <FILE>;
-	close(FILE);
-	$string = join("", @tor);
-	$string =~ s/[a-z_]//gi;
-	$string =~ s/\[[0-1]\;[0-9]+//gi;
-	$string =~ s/[\(\)\.]//gi;
-	$string =~ s/  //gi;
-	$string =~ s///gi;
-	@pid = split(/\s/,$string);
-	if (open(FILE, "/proc/$pid[0]/statm")){
-		my $temp = <FILE>;
-		@memory = split(/ /,$temp);
-		close(FILE);
-		}
-	$memory+=$memory[0];
-}
-daemonstats();
-
 our %netsettings = ();
 &General::readhash("${General::swroot}/ethernet/settings", \%netsettings);
 
-our %color = ();
 our %mainsettings = ();
 &General::readhash("${General::swroot}/main/settings", \%mainsettings);
-&General::readhash("/srv/web/ipfire/html/themes/ipfire/include/colors.txt", \%color);
 
 our %settings = ();
 
@@ -130,38 +101,60 @@ my $warnmessage = '';
 # Get GUI values.
 &Header::getcgihash(\%settings);
 
+# The rules to check the settings (the last error is shown)
+my $settings_rules = [
+	"TOR_RELAY_NICKNAME" => { type => "pattern", pattern => qr/[a-zA-Z0-9]+/,
+		message => "@{[ _('Invalid Relay Nickname:') ]} %s" },
+	"TOR_SOCKS_PORT" => { type => "port", required => 1,
+		message => "@{[ _('Invalid SOCKS Port:') ]} %s" },
+	"TOR_RELAY_PORT" => { type => "port", required => 1,
+		message => "@{[ _('Invalid Relay Port:') ]} %s" },
+
+	# Check the values of the checkboxes and drop-downs
+	(map { $_ => { type => "one_of", choices => [ "on", "off" ], required => 1, message => _('Invalid Input') } }
+		("TOR_ENABLED", "TOR_RELAY_ENABLED")),
+	"TOR_RELAY_MODE" => { type => "one_of", choices => [ "exit", "relay", "bridge", "private-bridge" ],
+		required => 1, message => _('Invalid Input') },
+	(map { $_ => { type => "one_of", choices => [ 0, @bandwidth_limits ], required => 1, message => _('Invalid Input') } }
+		("TOR_RELAY_BANDWIDTH_RATE", "TOR_RELAY_BANDWIDTH_BURST")),
+	"TOR_RELAY_ACCOUNTING_PERIOD" => { type => "one_of", choices => \@accounting_periods,
+		required => 1, message => _('Invalid Input') },
+
+	# The contact info is written into torrc
+	"TOR_RELAY_CONTACT_INFO" => { type => "pattern", pattern => qr/[^\r\n]*/, message => _('Invalid Input') },
+
+	"TOR_RELAY_ACCOUNTING_LIMIT" => { type => "number", min => 0, required => 1,
+		message => "@{[ _('Invalid Accounting Limit:') ]} %s" },
+
+	# 0 disables the directory port
+	"TOR_RELAY_DIRPORT" => { type => "port", required => 1, when => sub { $_[0]->{'TOR_RELAY_DIRPORT'} ne '0' },
+		message => "@{[ _('Invalid Directory Port:') ]} %s" },
+	"TOR_RELAY_ADDRESS" => { type => "ip_address_or_fqdn",
+		message => "@{[ _('Invalid Relay Address:') ]} %s" },
+];
+
 # Create tor command connection.
 our $torctrl = &TorConnect();
 
 # Toggle enable/disable field.
 if ($settings{'ACTION'} eq _('Save')) {
-	if ($settings{'TOR_RELAY_NICKNAME'} ne '') {
-		if ($settings{'TOR_RELAY_NICKNAME'} !~ /^[a-zA-Z0-9]+$/) {
-			$errormessage = "@{[ _('Invalid Relay Nickname:') ]} $settings{'TOR_RELAY_NICKNAME'}";
+	my @errors = &UI::Validate::check(\%settings, $settings_rules);
+
+	# Show the last error
+	$errormessage = $errors[-1] if (@errors);
+
+	# Check the selected countries against the list of known countries
+	my @country_codes = &Location::Functions::get_locations("no_special_locations");
+
+	foreach my $key ("TOR_GUARD_COUNTRY", "TOR_EXIT_COUNTRY") {
+		foreach my $country (split(/\|/, $settings{$key})) {
+			next if ($country eq '');
+
+			unless (grep { uc($_) eq $country } @country_codes) {
+				$errormessage = "@{[ _('Invalid Input') ]}: @{[ &Header::escape($country) ]}";
+				&UI::Validate::mark($key);
+			}
 		}
-	}
-
-	if (!&Network::check_port($settings{'TOR_SOCKS_PORT'})) {
-		$errormessage = "@{[ _('Invalid SOCKS Port:') ]} $settings{'TOR_SOCKS_PORT'}";
-	}
-
-	if (!&Network::check_port($settings{'TOR_RELAY_PORT'})) {
-		$errormessage = "@{[ _('Invalid Relay Port:') ]} $settings{'TOR_RELAY_PORT'}";
-	}
-	if ($settings{'TOR_RELAY_DIRPORT'} ne '0') {
-		if (!&Network::check_port($settings{'TOR_RELAY_DIRPORT'})) {
-			$errormessage = "@{[ _('Invalid Directory Port:') ]} $settings{'TOR_RELAY_DIRPORT'}";
-		}
-	}
-
-	if ($settings{'TOR_RELAY_ADDRESS'} ne '') {
-		if ((!&Network::check_fqdn($settings{'TOR_RELAY_ADDRESS'})) && (!&Network::check_ip_address($settings{'TOR_RELAY_ADDRESS'}))) {
-			$errormessage = "@{[ _('Invalid Relay Address:') ]} $settings{'TOR_RELAY_ADDRESS'}";
-		}
-	}
-
-	if ($settings{'TOR_RELAY_ACCOUNTING_LIMIT'} !~ /^\d+$/) {
-		$errormessage = "@{[ _('Invalid Accounting Limit:') ]} $settings{'TOR_RELAY_ACCOUNTING_LIMIT'}";
 	}
 
 	my @temp = split(/[\n,]/,$settings{'TOR_ALLOWED_SUBNETS'});
@@ -170,7 +163,8 @@ if ($settings{'ACTION'} eq _('Save')) {
 		s/^\s+//g; s/\s+$//g;
 		if ($_) {
 			unless (&Network::check_subnet($_)) {
-				$errormessage = "@{[ _('Invalid IP Subnet:') ]} $_";
+				$errormessage = "@{[ _('Invalid IP Subnet:') ]} @{[ &Header::escape($_) ]}";
+				&UI::Validate::mark("TOR_ALLOWED_SUBNETS");
 			}
 			$settings{'TOR_ALLOWED_SUBNETS'} .= $_.",";
 		}
@@ -181,6 +175,11 @@ if ($settings{'ACTION'} eq _('Save')) {
 	foreach (@temp) {
 		s/^\s+//g; s/\s+$//g;
 		if ($_) {
+			# Only allow fingerprints and nicknames
+			unless (/^\$?[A-Za-z0-9]{1,40}\z/) {
+				$errormessage = "@{[ _('Invalid Input') ]}: @{[ &Header::escape($_) ]}";
+				&UI::Validate::mark("TOR_USE_EXIT_NODES");
+			}
 			$settings{'TOR_USE_EXIT_NODES'} .= $_.",";
 		}
 	}
@@ -190,19 +189,24 @@ if ($settings{'ACTION'} eq _('Save')) {
 	foreach (@temp) {
 		s/^\s+//g; s/\s+$//g;
 		if ($_) {
+			# Only allow fingerprints and nicknames
+			unless (/^\$?[A-Za-z0-9]{1,40}\z/) {
+				$errormessage = "@{[ _('Invalid Input') ]}: @{[ &Header::escape($_) ]}";
+				&UI::Validate::mark("TOR_USE_GUARD_NODES");
+			}
 			$settings{'TOR_USE_GUARD_NODES'} .= $_.",";
 		}
 	}
 
-	# Burst bandwidth must be less or equal to bandwidth rate.
-	if ($settings{'TOR_RELAY_BANDWIDTH_RATE'} == 0) {
-		$settings{'TOR_RELAY_BANDWIDTH_BURST'} = 0;
-
-	} elsif ($settings{'TOR_RELAY_BANDWIDTH_BURST'} < $settings{'TOR_RELAY_BANDWIDTH_RATE'}) {
-		$settings{'TOR_RELAY_BANDWIDTH_BURST'} = $settings{'TOR_RELAY_BANDWIDTH_RATE'};
-	}
-
 	if ($errormessage eq '') {
+		# Burst bandwidth must be less or equal to bandwidth rate.
+		if ($settings{'TOR_RELAY_BANDWIDTH_RATE'} == 0) {
+			$settings{'TOR_RELAY_BANDWIDTH_BURST'} = 0;
+
+		} elsif ($settings{'TOR_RELAY_BANDWIDTH_BURST'} < $settings{'TOR_RELAY_BANDWIDTH_RATE'}) {
+			$settings{'TOR_RELAY_BANDWIDTH_BURST'} = $settings{'TOR_RELAY_BANDWIDTH_RATE'};
+		}
+
 		# Write configuration settings to file.
 		&General::writehash("${General::swroot}/tor/settings", \%settings);
 
@@ -222,27 +226,24 @@ if ($settings{'ACTION'} eq _('Save')) {
 # Functions
 
 sub showMainBox() {
-	my %checked = ();
-	my %selected = ();
-
-	$checked{'TOR_ENABLED'}{'on'} = '';
-	$checked{'TOR_ENABLED'}{'off'} = '';
-	$checked{'TOR_ENABLED'}{$settings{'TOR_ENABLED'}} = 'checked';
-
-	$checked{'TOR_RELAY_ENABLED'}{'on'} = '';
-	$checked{'TOR_RELAY_ENABLED'}{'off'} = '';
-	$checked{'TOR_RELAY_ENABLED'}{$settings{'TOR_RELAY_ENABLED'}} = 'checked';
-
 	&Header::openpage(_('Tor Configuration'), 1, '');
-	&Header::openbigbox('100%', 'left', '', $errormessage);
 
-	if ($errormessage) {
-		&Header::openbox('100%', 'left', _('Error Messages'));
-		print "<font class='base'>$errormessage&nbsp;</font>\n";
-		&Header::closebox();
-	}
+	&Header::errorbox($errormessage);
 
-	print "<form method='post' action='$ENV{'SCRIPT_NAME'}'>\n";
+	my @temp = split(",", $settings{'TOR_ALLOWED_SUBNETS'});
+	$settings{'TOR_ALLOWED_SUBNETS'} = join("\n", @temp);
+
+	@temp = split(",", $settings{'TOR_USE_EXIT_NODES'});
+	$settings{'TOR_USE_EXIT_NODES'} = join("\n", @temp);
+
+	@temp = split(",", $settings{'TOR_USE_GUARD_NODES'});
+	$settings{'TOR_USE_GUARD_NODES'} = join("\n", @temp);
+
+	# The form spans the boxes with the configuration
+	my $form = UI::Form->new(values => \%settings, title => _('Common Settings'),
+		rules => $settings_rules);
+
+	print $form->start();
 
 	&Header::openbox('100%', 'center', _('Tor'));
 
@@ -256,309 +257,79 @@ sub showMainBox() {
 
 	&Header::openbox('100%', 'center', _('Tor Configuration'));
 
-	print <<END;
-		<table width='95%'>
-			<tr>
-				<td colspan='4' class='base' bgcolor='$color{'color20'}'><b>@{[ _('Common Settings') ]}</b></td>
-			</tr>
-			<tr>
-				<td width='25%' class='base'>@{[ _('Enable Tor:') ]}</td>
-				<td width='30%'><input type='checkbox' name='TOR_ENABLED' $checked{'TOR_ENABLED'}{'on'} /></td>
-				<td width='25%' class='base'>@{[ _('SOCKS Port:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
-				<td width='20%'><input type='text' name='TOR_SOCKS_PORT' value='$settings{'TOR_SOCKS_PORT'}' size='5' /></td>
-			</tr>
-			<tr>
-				<td width='25%' class='base'>@{[ _('Enable Tor Relay:') ]}</td>
-				<td width='30%'><input type='checkbox' name='TOR_RELAY_ENABLED' $checked{'TOR_RELAY_ENABLED'}{'on'} /></td>
-				<td width='25%' class='base'></td>
-				<td width='20%'></td>
-			</tr>
-		</table>
-END
+	$form->checkbox("TOR_ENABLED", _('Enable Tor:'));
+	$form->text("TOR_SOCKS_PORT", _('SOCKS Port:'), mark_required => 1);
+	$form->checkbox("TOR_RELAY_ENABLED", _('Enable Tor Relay:'));
 
-	my @temp = split(",", $settings{'TOR_ALLOWED_SUBNETS'});
-	$settings{'TOR_ALLOWED_SUBNETS'} = join("\n", @temp);
+	$form->section(_('Access Control'));
 
-	@temp = split(",", $settings{'TOR_USE_EXIT_NODES'});
-	$settings{'TOR_USE_EXIT_NODES'} = join("\n", @temp);
+	$form->textarea("TOR_ALLOWED_SUBNETS", _('Allowed Subnets (one per line):'), cols => 32, rows => 3, wrap => "off");
 
-	@temp = split(",", $settings{'TOR_USE_GUARD_NODES'});
-	$settings{'TOR_USE_GUARD_NODES'} = join("\n", @temp);
+	# All countries to select guard and exit nodes
+	my @countries = ([ "", "- " . _('Any Country') . " -" ]);
 
-	print <<END;
-		<br>
-		<br>
+	foreach my $country_code (&Location::Functions::get_locations("no_special_locations")) {
+		# Convert country code into upper case format.
+		$country_code = uc($country_code);
 
-		<table width='95%'>
-			<tr>
-				<td colspan='4' class='base' bgcolor='$color{'color20'}'><b>@{[ _('Access Control') ]}</b></td>
-			</tr>
-			<tr>
-				<td colspan='2' class='base' width='55%'>
-					@{[ _('Allowed Subnets (one per line):') ]}
-				</td>
-				<td colspan='2' width='45%'></td>
-			</tr>
-			<tr>
-				<td colspan='2' class='base' width='55%'>
-					<textarea name='TOR_ALLOWED_SUBNETS' cols='32' rows='3' wrap='off'>$settings{'TOR_ALLOWED_SUBNETS'}</textarea>
-				</td>
-				<td colspan='2' width='45%'></td>
-			</tr>
-		</table>
+		# Get country name.
+		my $country_name = &Location::Functions::get_full_country_name($country_code);
 
-		<br />
-		<br />
+		push(@countries, [ $country_code, "$country_name ($country_code)" ]);
+	}
 
-		<table width='95%'>
-			<tr>
-				<td colspan='4' class='base' bgcolor='$color{'color20'}'><b>@{[ _('Guard Nodes') ]}</b></td>
-			</tr>
-			<tr>
-				<td colspan='2' class='base' width='55%'></td>
-				<td colspan='2' class='base' width='45%'>@{[ _('Use only these guard nodes (one fingerprint per line):') ]}</td>
-			</tr>
-			<tr>
-				<td width='50%' colspan='2'>
-					<select name='TOR_GUARD_COUNTRY' multiple='multiple'>
-						<option value=''>- @{[ _('Any Country') ]} -</option>
-END
+	$form->section(_('Guard Nodes'));
 
-		# Convert Guard country strings into lists to make comparison easier
-		my @guard_countries;
-		if ($settings{'TOR_GUARD_COUNTRY'} ne '') {
-			@guard_countries = split(/\|/, $settings{'TOR_GUARD_COUNTRY'});
-		}
+	$form->select("TOR_GUARD_COUNTRY", "", multiple => 1, options => \@countries,
+		selected => [ grep { $_ ne '' } split(/\|/, $settings{'TOR_GUARD_COUNTRY'}) ]);
+	$form->textarea("TOR_USE_GUARD_NODES", _('Use only these guard nodes (one fingerprint per line):'), cols => 32, rows => 3, wrap => "off");
 
-		my @country_codes = &Location::Functions::get_locations("no_special_locations");
-		foreach my $country_code (@country_codes) {
-			# Convert country code into upper case format.
-			$country_code = uc($country_code);
+	$form->section(_('Exit Nodes'));
 
-			# Get country name.
-			my $country_name = &Location::Functions::get_full_country_name($country_code);
+	$form->select("TOR_EXIT_COUNTRY", "", multiple => 1, options => \@countries,
+		selected => [ grep { $_ ne '' } split(/\|/, $settings{'TOR_EXIT_COUNTRY'}) ]);
+	$form->textarea("TOR_USE_EXIT_NODES", _('Use only these exit nodes (one fingerprint per line):'), cols => 32, rows => 3, wrap => "off");
 
-			print "<option value='$country_code'";
-
-			if ($settings{'TOR_GUARD_COUNTRY'} ne '') {
-				print " selected" if grep /$country_code/, @guard_countries;
-			}
-
-			print ">$country_name ($country_code)</option>\n";
-		}
-
-	print <<END;
-					</select>
-				</td>
-				<td width='50%' colspan='2'>
-					<textarea name='TOR_USE_GUARD_NODES' cols='32' rows='3' wrap='off'>$settings{'TOR_USE_GUARD_NODES'}</textarea>
-				</td>
-			</tr>
-		</table>
-
-		<br />
-		<br />
-
-		<table width='95%'>
-			<tr>
-				<td colspan='4' class='base' bgcolor='$color{'color20'}'><b>@{[ _('Exit Nodes') ]}</b></td>
-			</tr>
-			<tr>
-				<td colspan='2' class='base' width='55%'></td>
-				<td colspan='2' class='base' width='45%'>@{[ _('Use only these exit nodes (one fingerprint per line):') ]}</td>
-			</tr>
-			<tr>
-				<td width='50%' colspan='2'>
-					<select name='TOR_EXIT_COUNTRY' multiple='multiple'>
-						<option value=''>- @{[ _('Any Country') ]} -</option>
-END
-		my @country_codes = &Location::Functions::get_locations("no_special_locations");
-
-		# Convert Exit country strings into lists to make comparison easier
-		my @exit_countries;
-		if ($settings{'TOR_EXIT_COUNTRY'} ne '') {
-			@exit_countries = split(/\|/, $settings{'TOR_EXIT_COUNTRY'});
-		}
-
-		foreach my $country_code (@country_codes) {
-			# Convert country code into upper case format.
-			$country_code = uc($country_code);
-
-			# Get country name.
-			my $country_name = &Location::Functions::get_full_country_name($country_code);
-
-			print "<option value='$country_code'";
-
-			if ($settings{'TOR_EXIT_COUNTRY'} ne '') {
-				print " selected" if grep /$country_code/, @exit_countries;
-			}
-
-			print ">$country_name ($country_code)</option>\n";
-		}
-
-	print <<END;
-					</select>
-				</td>
-				<td width='50%' colspan='2'>
-					<textarea name='TOR_USE_EXIT_NODES' cols='32' rows='3' wrap='off'>$settings{'TOR_USE_EXIT_NODES'}</textarea>
-				</td>
-			</tr>
-		</table>
-END
+	print $form->fields();
 
 	&Header::closebox();
 
 	# Tor relay box
-	$selected{'TOR_RELAY_MODE'}{'bridge'} = '';
-	$selected{'TOR_RELAY_MODE'}{'exit'} = '';
-	$selected{'TOR_RELAY_MODE'}{'private-bridge'} = '';
-	$selected{'TOR_RELAY_MODE'}{'relay'} = '';
-	$selected{'TOR_RELAY_MODE'}{$settings{'TOR_RELAY_MODE'}} = 'selected';
-
-	$selected{'TOR_RELAY_BANDWIDTH_RATE'}{'0'} = '';
-	foreach (@bandwidth_limits) {
-		$selected{'TOR_RELAY_BANDWIDTH_RATE'}{$_} = '';
-	}
-	$selected{'TOR_RELAY_BANDWIDTH_RATE'}{$settings{'TOR_RELAY_BANDWIDTH_RATE'}} = 'selected';
-
-	$selected{'TOR_RELAY_BANDWIDTH_BURST'}{'0'} = '';
-	foreach (@bandwidth_limits) {
-		$selected{'TOR_RELAY_BANDWIDTH_BURST'}{$_} = '';
-	}
-	$selected{'TOR_RELAY_BANDWIDTH_BURST'}{$settings{'TOR_RELAY_BANDWIDTH_BURST'}} = 'selected';
-
-	foreach (@accounting_periods) {
-		$selected{'TOR_RELAY_ACCOUNTING_PERIOD'}{$_} = '';
-	}
-	$selected{'TOR_RELAY_ACCOUNTING_PERIOD'}{$settings{'TOR_RELAY_ACCOUNTING_PERIOD'}} = 'selected';
-
 	&Header::openbox('100%', 'center', _('Tor Relay Configuration'));
 
-	print <<END;
-		<table width='95%'>
-			<tr>
-				<td width='25%' class='base'>@{[ _('Relay Mode:') ]}</td>
-				<td width='30%'>
-					<select name='TOR_RELAY_MODE'>
-						<option value='exit' $selected{'TOR_RELAY_MODE'}{'exit'}>@{[ _('Exit-Node') ]}</option>
-						<option value='relay' $selected{'TOR_RELAY_MODE'}{'relay'}>@{[ _('Relay Only') ]}</option>
-						<option value='bridge' $selected{'TOR_RELAY_MODE'}{'bridge'}>@{[ _('Bridge') ]}</option>
-						<option value='private-bridge' $selected{'TOR_RELAY_MODE'}{'private-bridge'}>@{[ _('Private Bridge') ]}</option>
-					</select>
-				</td>
-				<td width='25%' class='base'>@{[ _('Relay Nickname:') ]}</td>
-				<td width='20%'>
-					<input type='text' name='TOR_RELAY_NICKNAME' value='$settings{'TOR_RELAY_NICKNAME'}' maxlength='19' />
-				</td>
-			</tr>
-			<tr>
-				<td width='25%' class='base'>@{[ _('Relay Address:') ]}</td>
-				<td width='30%'>
-					<input type='text' name='TOR_RELAY_ADDRESS' value='$settings{'TOR_RELAY_ADDRESS'}' />
-				</td>
-				<td width='25%' class='base'>@{[ _('Relay Port:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
-				<td width='20%'>
-					<input type='text' name='TOR_RELAY_PORT' value='$settings{'TOR_RELAY_PORT'}' size='5' />
-				</td>
-			</tr>
-			<tr>
-				<td width='25%'>&nbsp;</td>
-				<td width='30%'>&nbsp;</td>
-				<td width='25%' class='base'>@{[ _('Directory Port:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
-				<td width='20%'>
-					<input type='text' name='TOR_RELAY_DIRPORT' value='$settings{'TOR_RELAY_DIRPORT'}' size='5' />&nbsp;@{[ _('0 = Disabled') ]}
-				</td>
-			</tr>
-			<tr>
-				<td width='25%' class='base'>@{[ _('Contact Info:') ]}</td>
-				<td width='75%' colspan='3'>
-					<input type='text' name='TOR_RELAY_CONTACT_INFO' value='$settings{'TOR_RELAY_CONTACT_INFO'}' style='width: 98%;' />
-				</td>
-			</tr>
-		</table>
+	$form->select("TOR_RELAY_MODE", _('Relay Mode:'), options => [
+		[ "exit",           _('Exit-Node') ],
+		[ "relay",          _('Relay Only') ],
+		[ "bridge",         _('Bridge') ],
+		[ "private-bridge", _('Private Bridge') ],
+	]);
+	$form->text("TOR_RELAY_NICKNAME", _('Relay Nickname:'), maxlength => 19);
+	$form->text("TOR_RELAY_ADDRESS", _('Relay Address:'));
+	$form->text("TOR_RELAY_PORT", _('Relay Port:'), mark_required => 1);
+	$form->text("TOR_RELAY_DIRPORT", _('Directory Port:'), required => 1, mark_required => 1,
+		help => _('0 = Disabled'));
+	$form->text("TOR_RELAY_CONTACT_INFO", _('Contact Info:'));
 
-		<br>
+	$form->section(_('Bandwidth Settings'));
 
-		<table width='95%'>
-			<tr>
-				<td colspan='4' class='base' bgcolor='$color{'color20'}'><b>@{[ _('Bandwidth Settings') ]}</b></td>
-			</tr>
-			<tr>
-				<td width='25%' class='base'>@{[ _('Max. Rate:') ]}</td>
-				<td width='30%' class='base'>
-					<select name='TOR_RELAY_BANDWIDTH_RATE'>
-END
+	my @bandwidths = map { [ $_, ($_ >= 1024) ? ($_ / 1024) . " Mbit/s" : "$_ kbit/s" ] } @bandwidth_limits;
+	push(@bandwidths, [ 0, _('Unlimited') ]);
 
-	foreach (@bandwidth_limits) {
-		if ($_ >= 1024) {
-			print "<option value='$_' $selected{'TOR_RELAY_BANDWIDTH_RATE'}{$_}>". $_ / 1024 ." Mbit/s</option>\n";
-		} else {
-			print "<option value='$_' $selected{'TOR_RELAY_BANDWIDTH_RATE'}{$_}>$_ kbit/s</option>\n";
-		}
-	}
+	$form->select("TOR_RELAY_BANDWIDTH_RATE", _('Max. Rate:'), options => \@bandwidths);
+	$form->number("TOR_RELAY_ACCOUNTING_LIMIT", _('Accounting Limit (MB):'), mark_required => 1);
+	$form->select("TOR_RELAY_BANDWIDTH_BURST", _('Max. Burst:'), options => \@bandwidths);
+	$form->select("TOR_RELAY_ACCOUNTING_PERIOD", _('Accounting Period:'),
+		options => [ map { [ $_, $accounting_period_names{$_} ] } @accounting_periods ]);
 
-	print <<END;
-						<option value='0' $selected{'TOR_RELAY_BANDWIDTH_RATE'}{'0'}>@{[ _('Unlimited') ]}</option>
-					</select>
-				</td>
-				<td width='25%' class='base'>@{[ _('Accounting Limit (MB):') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
-				<td width='20%'>
-					<input type='text' name='TOR_RELAY_ACCOUNTING_LIMIT' value='$settings{'TOR_RELAY_ACCOUNTING_LIMIT'}' size='12' />
-				</td>
-			</tr>
-			<tr>
-				<td width='25%' class='base'>@{[ _('Max. Burst:') ]}</td>
-				<td width='20%' class='base'>
-					<select name='TOR_RELAY_BANDWIDTH_BURST'>
-END
+	$form->row(undef, &Header::required() . " " . &Header::escape(_('Required Field')));
 
-	foreach (@bandwidth_limits) {
-		if ($_ >= 1024) {
-			print "<option value='$_' $selected{'TOR_RELAY_BANDWIDTH_BURST'}{$_}>". $_ / 1024 ." Mbit/s</option>\n";
-		} else {
-			print "<option value='$_' $selected{'TOR_RELAY_BANDWIDTH_BURST'}{$_}>$_ kbit/s</option>\n";
-		}
-	}
-	print <<END;
-						<option value='0' $selected{'TOR_RELAY_BANDWIDTH_BURST'}{'0'}>@{[ _('Unlimited') ]}</option>
-					</select>
-				</td>
-				<td width='25%' class='base'>@{[ _('Accounting Period:') ]}</td>
-				<td width='20%'>
-					<select name='TOR_RELAY_ACCOUNTING_PERIOD'>
-END
+	$form->submit(_('Save'));
 
-	foreach (@accounting_periods) {
-		print "<option value='$_' $selected{'TOR_RELAY_ACCOUNTING_PERIOD'}{$_}>$accounting_period_names{$_}</option>";
-	}
-
-	print <<END;
-					</select>
-				</td>
-			</tr>
-		</table>
-END
+	print $form->fields();
 
 	&Header::closebox();
 
-	print <<END;
-		<table width='95%'>
-			<tr>
-				<td><img src='/blob.gif' align='top' alt='*' />&nbsp;<font class='base'>@{[ _('Required Field') ]}</font></td>
-				<td align='right'>&nbsp;</td>
-			</tr>
-		</table>
-
-		<hr>
-
-		<table width='95%'>
-			<tr>
-				<td>&nbsp;</td>
-				<td align='center'><input type='submit' name='ACTION' value='@{[ _('Save') ]}' /></td>
-				<td>&nbsp;</td>
-			</tr>
-		</table>
-END
+	print $form->end();
 
 	# If we have a control connection, show the stats.
 	if ($torctrl) {
@@ -567,116 +338,90 @@ END
 		my @traffic = &TorTrafficStats($torctrl);
 
 		if (@traffic) {
-			print <<END;
-				<table width='95%'>
-END
+			my $table = UI::Table->new(
+				columns => [
+					{ row_header => 1 },
+					{ html => 1 },
+				],
+				header => 0,
+			);
 
-		if ($settings{'TOR_RELAY_ENABLED'} eq 'on') {
-			my $fingerprint = &TorRelayFingerprint($torctrl);
-			if ($fingerprint) {
-				print <<END;
-					<tr>
-						<td width='40%' class='base'>@{[ _('Relay Fingerprint:') ]}</td>
-						<td width='60%'>
-							<a href='https://metrics.torproject.org/rs.html#details/$fingerprint' target='_blank'>$fingerprint</a>
-						</td>
-					</tr>
-END
+			if ($settings{'TOR_RELAY_ENABLED'} eq 'on') {
+				my $fingerprint = &TorRelayFingerprint($torctrl);
+
+				if ($fingerprint) {
+					$table->add_row([
+						_('Relay Fingerprint:'),
+						"<a href='https://metrics.torproject.org/rs.html#details/@{[ &Header::escape($fingerprint) ]}' target='_blank'>@{[ &Header::escape($fingerprint) ]}</a>",
+					]);
+				}
 			}
-		}
 
-		my $address = TorGetInfo($torctrl, "address");
-		if ($address) {
-			print <<END;
-				<tr>
-					<td width='40%' class='base'>@{[ _('Relay External Address:') ]}</td>
-					<td width='60%'>$address</td>
-				</tr>
-END
-		}
+			my $address = TorGetInfo($torctrl, "address");
 
-		print <<END;
-					<tr>
-						<td width='40%'>@{[ _('Total Traffic (read/written):') ]}</td>
-END
-			print "<td width='60%'>" . &General::format_bytes($traffic[0]) ."/". &General::format_bytes($traffic[1]) . "</td>";
-			print <<END;
-					</tr>
-				</table>
-END
+			if ($address) {
+				$table->add_row([ _('Relay External Address:'), &Header::escape($address) ]);
+			}
+
+			$table->add_row([
+				_('Total Traffic (read/written):'),
+				&Header::escape(&General::format_bytes($traffic[0]) . "/" . &General::format_bytes($traffic[1])),
+			]);
+
+			print $table->render();
 		}
 
 		my $accounting = &TorAccountingStats($torctrl);
+
 		if ($accounting) {
-			print <<END;
-				<table width='95%'>
-					<tr>
-						<td colspan='2' class='base'><b>@{[ _('Accounting', 'Tor') ]}</b></td>
-					</tr>
-END
+			my $table = UI::Table->new(
+				columns => [
+					{ title => _('Accounting', 'Tor'), header_span => 2 },
+					{},
+				],
+			);
 
 			if ($accounting->{'hibernating'} eq "hard") {
-				print <<END;
-					<tr>
-						<td class='base' colspan='2' bgcolor="$Header::colourred" align='center'>
-							<font color='white'>@{[ _('Traffic limit has been reached.') ]}</font>
-						</td>
-					</tr>
-END
+				$table->add_row([
+					{ text => _('Traffic limit has been reached.'), colspan => 2, class => "has-text-centered" },
+				], class => "is-danger");
+
 			} elsif ($accounting->{'hibernating'} eq "soft") {
-				print <<END;
-					<tr>
-						<td class='base' colspan='2' bgcolor="$Header::colourorange" align='center'>
-							<font color='white'>@{[ _('Traffic limit almost reached. Not accepting any new connections.') ]}</font>
-						</td>
-					</tr>
-END
+				$table->add_row([
+					{ text => _('Traffic limit almost reached. Not accepting any new connections.'), colspan => 2, class => "has-text-centered" },
+				], highlight => 1);
 			}
 
-			print <<END;
-					<tr>
-						<td width='40%' class='base'>@{[ _('Interval (UTC)') ]}</td>
-						<td width='60%'>
-							$accounting->{'interval-start'} - $accounting->{'interval-end'}
-						</td>
-					</tr>
-					<tr>
-						<td width='40%' class='base'>@{[ _('Traffic (read/written)') ]}</td>
-						<td width='60%'>
-END
+			$table->add_row([
+				_('Interval (UTC)'),
+				"$accounting->{'interval-start'} - $accounting->{'interval-end'}",
+			]);
 
-			print &General::format_bytes($accounting->{'bytes_read'}) . "/" . &General::format_bytes($accounting->{'bytes_written'});
-			print " (" . &General::format_bytes($accounting->{'bytes-left_read'}) . "/" . &General::format_bytes($accounting->{'bytes-left_written'});
-			print " @{[ _('Left') ]})";
+			$table->add_row([
+				_('Traffic (read/written)'),
+				&General::format_bytes($accounting->{'bytes_read'}) . "/" . &General::format_bytes($accounting->{'bytes_written'})
+					. " (" . &General::format_bytes($accounting->{'bytes-left_read'}) . "/" . &General::format_bytes($accounting->{'bytes-left_written'})
+					. " " . _('Left') . ")",
+			]);
 
-			print <<END;
-						</td>
-					</tr>
-				</table>
-END
+			print $table->render();
 		}
 
 		my @nodes = &TorORConnStatus($torctrl);
+
 		if (@nodes) {
 			my $nodes_length = scalar @nodes;
-			print <<END;
-				<table width='95%'>
-					<tr>
-						<td width='40%' class='base'><b>@{[ _('Connected Relays') ]}</b></td>
-						<td width='60%' colspan='2'>($nodes_length)</td>
-					</tr>
-END
+
+			my $table = UI::Table->new(
+				columns => [
+					{ title => _('Connected Relays'), html => 1 },
+					{ title => "($nodes_length)", header_span => 2, html => 1 },
+					{ align => "right" },
+				],
+			);
 
 			foreach my $node (@nodes) {
-				print <<END;
-					<tr>
-						<td width='40%'>
-							<a href='https://metrics.torproject.org/rs.html#details/$node->{'fingerprint'}' target='_blank'>
-								$node->{'name'}
-							</a>
-						</td>
-						<td width='30%'>
-END
+				my $address = "";
 
 				if (exists($node->{'country_code'})) {
 					# Get the flag icon of the country.
@@ -684,30 +429,27 @@ END
 
 					# Check if a flag for the given country is available.
 					if ($flag_icon) {
-						print "<a href='country.cgi#$node->{'country_code'}'><img src='$flag_icon' border='0' align='absmiddle' alt='$node->{'country_code'}'></a>";
+						$address .= "<a href='country.cgi#@{[ &Header::escape($node->{'country_code'}) ]}'>" . &Header::icon($flag_icon, title => $node->{'country_code'}) . "</a> ";
 					} else {
-						print "<img src='/images/flags/blank.png' border='0' align='absmiddle'/>";
+						$address .= &Header::icon("/images/flags/blank.png") . " ";
 					}
 				}
 
-				print <<END;
-							<a href='ipinfo.cgi?ip=$node->{'address'}'>$node->{'address'}</a>:$node->{'port'}
-						</td>
-						<td width='30%' align='right'>
-							~$node->{'bandwidth_string'}
-						</td>
-					</tr>
-END
+				$address .= "<a href='ipinfo.cgi?ip=@{[ &Header::escape($node->{'address'}) ]}'>@{[ &Header::escape($node->{'address'}) ]}</a>:@{[ &Header::escape($node->{'port'}) ]}";
+
+				$table->add_row([
+					"<a href='https://metrics.torproject.org/rs.html#details/@{[ &Header::escape($node->{'fingerprint'}) ]}' target='_blank'>@{[ &Header::escape($node->{'name'}) ]}</a>",
+					$address,
+					"~$node->{'bandwidth_string'}",
+				]);
 			}
-			print "</table>";
+
+			print $table->render();
 		}
 
 		&Header::closebox();
 	}
 
-	print "</form>\n";
-
-	&Header::closebigbox();
 	&Header::closepage();
 }
 
@@ -717,24 +459,24 @@ sub BuildConfiguration() {
 
 	my $torrc = "${General::swroot}/tor/torrc";
 
-	open(FILE, ">$torrc");
+	my @torrc = ();
 
 	# Global settings.
-	print FILE "Sandbox 1\n";
-	print FILE "HardwareAccel 1\n";
-	print FILE "ClientUseIPv6 0\n";
-	print FILE "ControlPort $TOR_CONTROL_PORT\n";
+	push(@torrc, "Sandbox 1\n");
+	push(@torrc, "HardwareAccel 1\n");
+	push(@torrc, "ClientUseIPv6 0\n");
+	push(@torrc, "ControlPort $TOR_CONTROL_PORT\n");
 
 	if ($settings{'TOR_ENABLED'} eq 'on') {
 		my $strict_nodes = 0;
 
-		print FILE "SocksPort 0.0.0.0:$settings{'TOR_SOCKS_PORT'}\n";
+		push(@torrc, "SocksPort 0.0.0.0:$settings{'TOR_SOCKS_PORT'}\n");
 
 		my @subnets = split(",", $settings{'TOR_ALLOWED_SUBNETS'});
 		foreach (@subnets) {
-			print FILE "SocksPolicy accept $_\n" if (&Network::check_subnet($_));
+			push(@torrc, "SocksPolicy accept $_\n") if (&Network::check_subnet($_));
 		}
-		print FILE "SocksPolicy reject *\n" if (@subnets);
+		push(@torrc, "SocksPolicy reject *\n") if (@subnets);
 
 		if ($settings{'TOR_GUARD_COUNTRY'} ne '') {
 			$strict_nodes = 1;
@@ -748,7 +490,7 @@ sub BuildConfiguration() {
 				}
 			}
 
-			print FILE "EntryNodes $countrylist\n";
+			push(@torrc, "EntryNodes $countrylist\n");
 		}
 
 		if ($settings{'TOR_USE_GUARD_NODES'} ne '') {
@@ -756,7 +498,7 @@ sub BuildConfiguration() {
 
 			my @nodes = split(",", $settings{'TOR_USE_GUARD_NODES'});
 			foreach (@nodes) {
-				print FILE "EntryNode $_\n";
+				push(@torrc, "EntryNode $_\n");
 			}
 		}
 
@@ -772,7 +514,7 @@ sub BuildConfiguration() {
 				}
 			}
 
-			print FILE "ExitNodes $countrylist\n";
+			push(@torrc, "ExitNodes $countrylist\n");
 		}
 
 		if ($settings{'TOR_USE_EXIT_NODES'} ne '') {
@@ -780,37 +522,37 @@ sub BuildConfiguration() {
 
 			my @nodes = split(",", $settings{'TOR_USE_EXIT_NODES'});
 			foreach (@nodes) {
-				print FILE "ExitNodes $_\n";
+				push(@torrc, "ExitNodes $_\n");
 			}
 		}
 
 		if ($strict_nodes > 0) {
-			print FILE "StrictNodes 1\n";
+			push(@torrc, "StrictNodes 1\n");
 		}
 	 } else {
-		print FILE "SocksPort 0\n";
+		push(@torrc, "SocksPort 0\n");
 	 }
 
 	if ($settings{'TOR_RELAY_ENABLED'} eq 'on') {
 		# Reject access to private networks.
-		print FILE "ExitPolicyRejectPrivate 1\n";
+		push(@torrc, "ExitPolicyRejectPrivate 1\n");
 
-		print FILE "ORPort $settings{'TOR_RELAY_PORT'} IPv4Only\n";
+		push(@torrc, "ORPort $settings{'TOR_RELAY_PORT'} IPv4Only\n");
 
 		if ($settings{'TOR_RELAY_DIRPORT'} ne '0') {
-			print FILE "DirPort $settings{'TOR_RELAY_DIRPORT'} IPv4Only\n";
+			push(@torrc, "DirPort $settings{'TOR_RELAY_DIRPORT'} IPv4Only\n");
 		}
 
 		if ($settings{'TOR_RELAY_ADDRESS'} ne '') {
-			print FILE "Address $settings{'TOR_RELAY_ADDRESS'}\n";
+			push(@torrc, "Address $settings{'TOR_RELAY_ADDRESS'}\n");
 		}
 
 		if ($settings{'TOR_RELAY_NICKNAME'} ne '') {
-			print FILE "Nickname $settings{'TOR_RELAY_NICKNAME'}\n";
+			push(@torrc, "Nickname $settings{'TOR_RELAY_NICKNAME'}\n");
 		}
 
 		if ($settings{'TOR_RELAY_CONTACT_INFO'} ne '') {
-			print FILE "ContactInfo $settings{'TOR_RELAY_CONTACT_INFO'}\n";
+			push(@torrc, "ContactInfo $settings{'TOR_RELAY_CONTACT_INFO'}\n");
 		}
 
 		# Limit to bridge mode.
@@ -823,48 +565,44 @@ sub BuildConfiguration() {
 		} elsif ($settings{'TOR_RELAY_MODE'} eq 'private-bridge') {
 			$is_bridge++;
 
-			print FILE "PublishServerDescriptor 0\n";
+			push(@torrc, "PublishServerDescriptor 0\n");
 
 		# Exit node.
 		} elsif ($settings{'TOR_RELAY_MODE'} eq 'exit') {
-			print FILE "ExitPolicy accept *:*\n";
+			push(@torrc, "ExitPolicy accept *:*\n");
 
 		# Relay only.
 		} elsif ($settings{'TOR_RELAY_MODE'} eq 'relay') {
-			print FILE "ExitPolicy reject *:*\n";
+			push(@torrc, "ExitPolicy reject *:*\n");
 		}
 
 		if ($is_bridge > 0) {
-			print FILE "BridgeRelay 1\n";
-			print FILE "Exitpolicy reject *:*\n";
+			push(@torrc, "BridgeRelay 1\n");
+			push(@torrc, "Exitpolicy reject *:*\n");
 		}
 
 		if ($settings{'TOR_RELAY_BANDWIDTH_RATE'} > 0) {
-			print FILE "RelayBandwidthRate ";
-			print FILE $settings{'TOR_RELAY_BANDWIDTH_RATE'} / 8;
-			print FILE " KB\n";
+			push(@torrc, "RelayBandwidthRate " . ($settings{'TOR_RELAY_BANDWIDTH_RATE'} / 8) . " KB\n");
 
 			if ($settings{'TOR_RELAY_BANDWIDTH_BURST'} > 0) {
-				print FILE "RelayBandwidthBurst ";
-				print FILE $settings{'TOR_RELAY_BANDWIDTH_BURST'} / 8;
-				print FILE " KB\n";
+				push(@torrc, "RelayBandwidthBurst " . ($settings{'TOR_RELAY_BANDWIDTH_BURST'} / 8) . " KB\n");
 			}
 		}
 
 		if ($settings{'TOR_RELAY_ACCOUNTING_LIMIT'} > 0) {
-			print FILE "AccountingMax ".$settings{'TOR_RELAY_ACCOUNTING_LIMIT'}." MB\n";
+			push(@torrc, "AccountingMax ".$settings{'TOR_RELAY_ACCOUNTING_LIMIT'}." MB\n");
 
 			if ($settings{'TOR_RELAY_ACCOUNTING_PERIOD'} eq 'daily') {
-				print FILE "AccountingStart day 00:00\n";
+				push(@torrc, "AccountingStart day 00:00\n");
 			} elsif ($settings{'TOR_RELAY_ACCOUNTING_PERIOD'} eq 'weekly') {
-				print FILE "AccountingStart week 1 00:00\n";
+				push(@torrc, "AccountingStart week 1 00:00\n");
 			} elsif ($settings{'TOR_RELAY_ACCOUNTING_PERIOD'} eq 'monthly') {
-				print FILE "AccountingStart month 1 00:00\n";
+				push(@torrc, "AccountingStart month 1 00:00\n");
 			}
 		}
 	}
 
-	close(FILE);
+	&General::write_file($torrc, @torrc);
 
 	# Restart the service.
 	if (($settings{'TOR_ENABLED'} eq 'on') || ($settings{'TOR_RELAY_ENABLED'} eq 'on')) {
@@ -872,8 +610,6 @@ sub BuildConfiguration() {
 	} else {
 		&General::system("/usr/local/bin/torctrl", "stop");
 	}
-	# Update pid and memory
-	daemonstats();
 }
 
 sub TorConnect() {

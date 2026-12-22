@@ -288,19 +288,11 @@ print_build_summary() {
 	print_status DONE
 }
 
-cleanrd() {
-	if mountpoint "${BUILD_DIR}/usr/src" > /dev/null ; then
-		umount "${BUILD_DIR}/usr/src/cache"
-		umount "${BUILD_DIR}/usr/src/ccache"
-		umount "${BUILD_DIR}/usr/src/config"
-		umount "${BUILD_DIR}/usr/src/doc"
-		umount "${BUILD_DIR}/usr/src/html"
-		umount "${BUILD_DIR}/usr/src/images"
-		umount "${BUILD_DIR}/usr/src/log"
-		umount "${BUILD_DIR}/usr/src/lfs"
-		umount "${BUILD_DIR}/usr/src/po"
-		umount "${BUILD_DIR}/usr/src/src"
-		umount "${BUILD_DIR}/usr/src"
+# Removes the cgroup that we have created to measure what the packages are using
+cleanup_cgroup() {
+	if [ -n "${CGROUP}" ]; then
+		rmdir "${CGROUP}" 2>/dev/null
+		CGROUP=""
 	fi
 }
 
@@ -316,14 +308,16 @@ interrupted() {
 		# first process in a PID namespace does not receive any signals it
 		# does not handle. So there is no way to ask nicely, but if we kill
 		# unshare, the kernel will kill everything in the namespace for us.
-		if [ -n "${IN_NAMESPACE}" ]; then
-			kill -KILL "${pid}" 2>/dev/null
-		else
-			kill -TERM "${pid}" 2>/dev/null
-		fi
+		kill -KILL "${pid}" 2>/dev/null
 
 		# Wait until it is gone
 		wait "${pid}" 2>/dev/null
+	fi
+
+	# Remove the cgroup of the command
+	if [ -n "${EXECUTE_CGROUP}" ]; then
+		rmdir "${EXECUTE_CGROUP}" 2>/dev/null
+		EXECUTE_CGROUP=
 	fi
 
 	exiterror "Build process interrupted"
@@ -348,8 +342,6 @@ exiterror() {
 		print_status FAIL
 	done
 
-	cleanrd
-
 	exit 1
 }
 
@@ -368,9 +360,26 @@ prepareenv() {
 	# Trap on emergency exit
 	trap "interrupted" SIGINT SIGTERM SIGQUIT
 
-	# Checking if running as root user
+	# Remove the cgroup when we are leaving
+	trap "cleanup_cgroup" EXIT
+
+	# We do not need root privileges, but we need a range of subordinate
+	# user and group IDs so that we can map all users of the build
+	# environment into a user namespace.
 	if [ "${UID}" -ne 0 ]; then
-		exiterror "root privileges required for building"
+		local user="$(id -un)"
+
+		if ! grep -q "^${user}:" /etc/subuid 2>/dev/null || \
+				! grep -q "^${user}:" /etc/subgid 2>/dev/null; then
+			exiterror "${user} needs entries in /etc/subuid and /etc/subgid"
+		fi
+
+		if ! command -v newuidmap &>/dev/null; then
+			exiterror "newuidmap is required (usually in the uidmap package)"
+		fi
+	else
+		print_line "Building as root is not necessary and not recommended"
+		print_status WARN
 	fi
 
 	local required_space
@@ -422,126 +431,13 @@ prepareenv() {
 	umask 022
 
 	# Make some extra directories
+	#
+	# All other mountpoints are created when we are setting up the namespace.
 	mkdir -p "${CCACHE_DIR}"
 	mkdir -p "${IMAGES_DIR}"
 	mkdir -p "${PACKAGES_DIR}"
 	mkdir -p "${BUILD_DIR}/${TOOLS_DIR}"
-	mkdir -p "${BUILD_DIR}/cache"
-	mkdir -p "${BUILD_DIR}/dev"
-	mkdir -p "${BUILD_DIR}/etc"
 	mkdir -p "${BUILD_DIR}/proc"
-	mkdir -p "${BUILD_DIR}/root"
-	mkdir -p "${BUILD_DIR}/sys"
-	mkdir -p "${BUILD_DIR}/tmp"
-	mkdir -p "${BUILD_DIR}/usr/src"
-
-	# Make BUILD_DIR a mountpoint
-	mount -o bind "${BUILD_DIR}" "${BUILD_DIR}"
-
-	# Create a new, minimal /dev
-	#
-	# We are not using devtmpfs here, because there is only one instance of it
-	# which would give the build environment access to all devices of the host.
-	# Instead we only create what is required, so that nothing will be able to
-	# find any block devices, set up a loop device, etc.
-	mount build_dev "${BUILD_DIR}/dev" \
-		-t tmpfs -o "nosuid,noexec,mode=0755,size=4m,nr_inodes=64k"
-
-	local name type major minor mode
-	while read -r name type major minor mode; do
-		mknod --mode="${mode}" "${BUILD_DIR}/dev/${name}" "${type}" "${major}" "${minor}"
-	done <<-EOF
-		console	c	5	1	0600
-		full	c	1	7	0666
-		null	c	1	3	0666
-		random	c	1	8	0666
-		tty	c	5	0	0666
-		urandom	c	1	9	0666
-		zero	c	1	5	0666
-	EOF
-
-	# Create the usual symlinks
-	ln -s "/proc/self/fd"		"${BUILD_DIR}/dev/fd"
-	ln -s "/proc/self/fd/0"		"${BUILD_DIR}/dev/stdin"
-	ln -s "/proc/self/fd/1"		"${BUILD_DIR}/dev/stdout"
-	ln -s "/proc/self/fd/2"		"${BUILD_DIR}/dev/stderr"
-	ln -s "pts/ptmx"		"${BUILD_DIR}/dev/ptmx"
-
-	# Create mountpoints
-	mkdir -p "${BUILD_DIR}/dev/pts" "${BUILD_DIR}/dev/shm"
-
-	# Mount a new /dev/pts
-	mount build_dev_pts "${BUILD_DIR}/dev/pts" \
-		-t devpts -o "nosuid,noexec,newinstance,ptmxmode=0666,mode=620"
-
-	# Mount a new /dev/shm
-	mount build_dev_shm "${BUILD_DIR}/dev/shm" \
-		-t tmpfs -o "nosuid,nodev,strictatime,mode=1777,size=1024m"
-
-	# Mount a new /tmp
-	mount build_tmp "${BUILD_DIR}/tmp" \
-		-t tmpfs -o "nosuid,nodev,strictatime,size=4G,nr_inodes=1M,mode=1777"
-
-	# Create an empty /proc directory and make it a mountpoint
-	mkdir -p "${BUILD_DIR}/proc"
-	mount --bind "${BUILD_DIR}/proc" "${BUILD_DIR}/proc"
-
-	# Optionally make /usr/src a ramdisk for less disk I/O
-	if [ "${ENABLE_RAMDISK}" = "on" ]; then
-		mount build_usr_src "${BUILD_DIR}/usr/src" \
-			-t tmpfs -o size=${USR_SRC_RAMDISK_SIZE},nr_inodes=1M,mode=1777
-	fi
-
-	# Create directories in /usr/src
-	mkdir -p "${BUILD_DIR}/usr/src/cache"
-	mkdir -p "${BUILD_DIR}/usr/src/ccache"
-	mkdir -p "${BUILD_DIR}/usr/src/config"
-	mkdir -p "${BUILD_DIR}/usr/src/doc"
-	mkdir -p "${BUILD_DIR}/usr/src/html"
-	mkdir -p "${BUILD_DIR}/usr/src/images"
-	mkdir -p "${BUILD_DIR}/usr/src/lfs"
-	mkdir -p "${BUILD_DIR}/usr/src/log"
-	mkdir -p "${BUILD_DIR}/usr/src/po"
-	mkdir -p "${BUILD_DIR}/usr/src/src"
-
-	# Make all sources and proc available under lfs build
-	mount --bind -o ro	/sys				"${BUILD_DIR}/sys"
-	mount --bind -o ro	"${BASEDIR}/cache"		"${BUILD_DIR}/usr/src/cache"
-	mount --bind -o ro	"${BASEDIR}/config"		"${BUILD_DIR}/usr/src/config"
-	mount --bind -o ro	"${BASEDIR}/doc"		"${BUILD_DIR}/usr/src/doc"
-	mount --bind -o ro	"${BASEDIR}/html"		"${BUILD_DIR}/usr/src/html"
-	mount --bind -o ro	"${BASEDIR}/lfs"		"${BUILD_DIR}/usr/src/lfs"
-	mount --bind -o ro	"${BASEDIR}/po"			"${BUILD_DIR}/usr/src/po"
-	mount --bind -o ro	"${BASEDIR}/src"		"${BUILD_DIR}/usr/src/src"
-
-	# Mount the log directory
-	mount --bind "${LOG_DIR}"			"${BUILD_DIR}/usr/src/log"
-
-	# Mount the ccache
-	mount --bind "${CCACHE_DIR}"		"${BUILD_DIR}/usr/src/ccache"
-
-	# Mount the images directory
-	mount --bind "${IMAGES_DIR}"		"${BUILD_DIR}/usr/src/images"
-
-	# Bind-mount files requires for networking if requested
-	if [ "${network}" = "true" ]; then
-		local file
-
-		for file in /etc/resolv.conf /etc/hosts; do
-			# Skip if the source files does not exist
-			if [ ! -e "${file}" ]; then
-				continue
-			fi
-
-			# Create the destination if it does not exist
-			if [ ! -e "${BUILD_DIR}/${file}" ]; then
-				touch "${BUILD_DIR}/${file}"
-			fi
-
-			# Mount the file read-only
-			mount --bind -o ro "${file}" "${BUILD_DIR}/${file}"
-		done
-	fi
 
 	# Configure the ccache
 	export CCACHE_TEMPDIR="/tmp"
@@ -551,7 +447,7 @@ prepareenv() {
 	qemu_install_helper
 
 	# Remove pre-install list of installed files in case user erase some files before rebuild
-	rm -f "${BUILD_DIR}/usr/src/lsalr"
+	rm -f "${LOG_DIR}/lsalr"
 
 	# Prepare string for /etc/system-release.
 	local system_release="${NAME} ${VERSION} (${BUILD_ARCH})"
@@ -621,7 +517,132 @@ lfsmakecommoncheck() {
 
 	echo -ne "`date -u '+%b %e %T'`: Building $* " >> $LOGFILE
 
+	# Remember the name for the timing log
+	PACKAGE_NAME="$*"
+
 	return 0	# pass all!
+}
+
+# Checks if we can use cgroups v2 to measure what the packages are using. If
+# so, CGROUP is set to a group in which we can create a group for each package.
+#
+# This is a sibling of our own group if possible because controllers (which we
+# need for the memory usage) can only be enabled in groups without processes.
+setup_cgroups() {
+	local path parent
+
+	CGROUP=""
+
+	[ "$(stat --file-system --format=%T /sys/fs/cgroup 2>/dev/null)" = "cgroup2fs" ] || return 1
+
+	path="/sys/fs/cgroup$(sed -n "s/^0:://p" /proc/self/cgroup)"
+
+	for parent in "${path%/*}" "${path}"; do
+		if mkdir "${parent}/ipfire.$$" 2>/dev/null; then
+			CGROUP="${parent}/ipfire.$$"
+			break
+		fi
+	done
+
+	[ -n "${CGROUP}" ] || return 1
+
+	# Try to enable the memory controller. This is optional.
+	echo "+memory" > "${CGROUP}/cgroup.subtree_control" 2>/dev/null
+
+	# We need to be able to read the CPU usage of a group
+	if ! mkdir "${CGROUP}/probe" 2>/dev/null || [ ! -r "${CGROUP}/probe/cpu.stat" ]; then
+		rmdir "${CGROUP}/probe" "${CGROUP}" 2>/dev/null
+		CGROUP=""
+		return 1
+	fi
+
+	rmdir "${CGROUP}/probe"
+}
+
+# Logs the wall clock time (in ms) and what a package has used right after its
+# output in the build log so that we can see which of them do not make use of
+# all processors, or need a lot of memory. This also removes the cgroup.
+log_timing() {
+	local name="${1}"
+	local wall="${2}"
+	local cgroup="${3}"
+
+	local key value cpu=0 peak io memory
+	local extra=""
+
+	while read -r key value; do
+		[ "${key}" = "usage_usec" ] && cpu="$(( value / 1000 ))"
+	done < "${cgroup}/cpu.stat"
+
+	# These are only available with the memory controller and pressure stall information
+	read -r peak < "${cgroup}/memory.peak" 2>/dev/null
+	read -r _ _ _ _ io < "${cgroup}/io.pressure" 2>/dev/null
+	read -r _ _ _ _ memory < "${cgroup}/memory.pressure" 2>/dev/null
+
+	rmdir "${cgroup}" 2>/dev/null
+
+	# Avoid dividing by zero
+	[ "${wall}" -gt 0 ] || wall=1
+
+	local util=$(( cpu * 100 / wall ))
+
+	if [[ "${peak}" =~ ^[0-9]+$ ]]; then
+		extra+=", peak $(( peak / 1048576 )) MiB"
+	fi
+
+	# Time that processes had to wait for IO and memory in ms
+	io="${io#total=}"
+	memory="${memory#total=}"
+	if [[ "${io}" =~ ^[0-9]+$ && "${memory}" =~ ^[0-9]+$ ]]; then
+		extra+=", stalled $(( io / 1000 )) ms on IO and $(( memory / 1000 )) ms on memory"
+	fi
+
+	printf "%s: Finished %s in %d.%03ds (CPU %d.%03ds, %d.%02d cores%s)\n" \
+		"$(date -u '+%b %e %T')" "${name}" \
+		"$(( wall / 1000 ))" "$(( wall % 1000 ))" \
+		"$(( cpu / 1000 ))" "$(( cpu % 1000 ))" \
+		"$(( util / 100 ))" "$(( util % 100 ))" \
+		"${extra}" >> "${LOGFILE}"
+}
+
+# The namespaces that we run every command in
+setup_namespaces() {
+	UNSHARE_ARGS=(
+		# Create a new cgroup namespace
+		"--cgroup"
+
+		# Create a new mount namespace
+		"--mount"
+		"--propagation=slave"
+
+		# Create a new PID namespace and fork
+		"--pid"
+		"--fork"
+
+		# Create a new UTS namespace
+		"--uts"
+
+		# Create a new IPC namespace
+		"--ipc"
+
+		# If unshare is asked to terminate, terminate all child processes
+		"--kill-child"
+	)
+
+	# Unless we are root, we run in a user namespace which maps us to root
+	# and the range of our subordinate IDs to everything else
+	if [ "${UID}" -ne 0 ]; then
+		UNSHARE_ARGS+=(
+			"--user"
+			"--map-root-user"
+			"--map-auto"
+		)
+	fi
+
+	# Optionally set up a new time namespace
+	if [ "${HAS_TIME_NAMESPACE}" = "true" ]; then
+		UNSHARE_ARGS+=( "--time" )
+	fi
 }
 
 execute() {
@@ -655,7 +676,14 @@ execute() {
 		# Compiler flags
 		[CFLAGS]="${CFLAGS[@]}"
 		[CXXFLAGS]="${CFLAGS[@]}"
+		[LDFLAGS]="${LDFLAGS[@]}"
 		[RUSTFLAGS]="${RUSTFLAGS[@]}"
+		[GOFLAGS]="${GOFLAGS[@]}"
+
+		# Go uses these when it needs to call the C compiler and linker
+		[CGO_CFLAGS]="${CFLAGS[@]}"
+		[CGO_CXXFLAGS]="${CFLAGS[@]}"
+		[CGO_LDFLAGS]="${LDFLAGS[@]}"
 
 		# Don't generate any debugging information in Rust (some crates enable it)
 		[CARGO_PROFILE_RELEASE_DEBUG]="false"
@@ -693,46 +721,26 @@ execute() {
 		[TOOLS_DIR]="${TOOLS_DIR}"
 	)
 
-	local unshare=()
+	# Arguments for the setup script (tools/execute.sh)
+	local setup=(
+		"--basedir=${BASEDIR}"
+		"--build-dir=${BUILD_DIR}"
+		"--tools-dir=${TOOLS_DIR}"
+		"--ccache-dir=${CCACHE_DIR}"
+		"--images-dir=${IMAGES_DIR}"
+		"--log-dir=${LOG_DIR}"
+	)
 
-	# Configure a new namespace
-	if [ -n "${IN_NAMESPACE}" ]; then
-		unshare+=(
-			# Create a new cgroup namespace
-			"--cgroup"
-
-			# Create a new mount namespace
-			"--mount"
-			"--propagation=slave"
-
-			# Create a new PID namespace and fork
-			"--pid"
-			"--fork"
-
-			# Create a new UTS namespace
-			"--uts"
-
-			# Create a new IPC namespace
-			"--ipc"
-
-			# Mount /proc so that the build environment does not see
-			# any foreign processes.
-			"--mount-proc=${BUILD_DIR}/proc"
-
-			# If unshare is asked to terminate, terminate all child processes
-			"--kill-child"
-		)
-
-		# Optionally set up a new time namespace
-		if [ "${HAS_TIME_NAMESPACE}" = "true" ]; then
-			unshare+=( "--time" )
-		fi
+	# Optionally put /usr/src into memory
+	if [ "${ENABLE_RAMDISK}" = "on" ]; then
+		setup+=( "--ramdisk" )
 	fi
 
 	while [ $# -gt 0 ]; do
 		case "${1}" in
 			--chroot)
 				chroot="true"
+				setup+=( "--chroot" )
 
 				# Update some variables
 				environ+=(
@@ -766,6 +774,10 @@ execute() {
 				;;
 
 			# Make the toolchain available in PATH
+			--config-rw)
+				setup+=( "--config-rw" )
+				;;
+
 			--enable-toolchain)
 				environ+=(
 					[PATH]="${environ[PATH]}:${TOOLS_DIR}/sbin:${TOOLS_DIR}/bin"
@@ -783,6 +795,7 @@ execute() {
 
 			--network)
 				network="true"
+				setup+=( "--network" )
 
 				# Export the proxy configuration
 				environ+=(
@@ -856,39 +869,27 @@ execute() {
 	fi
 
 	# Network
+	local unshare=( "${UNSHARE_ARGS[@]}" )
 	if [ "${network}" = "false" ]; then
 		unshare+=( "--net" )
 	fi
 
-	local execute=()
-	local env
+	# QEMU
+	if [ -n "${QEMU_TARGET_HELPER}" ]; then
+		setup+=( "--qemu-helper=${QEMU_TARGET_HELPER}" )
+	fi
 
 	# Create new namespaces
-	if [ "${#unshare[@]}" -gt 0 ]; then
-		execute+=(
-			"unshare" "${unshare[@]}"
-		)
-	fi
+	local execute=(
+		"unshare" "${unshare[@]}"
+	)
 
-	# Call a setup script in the new namespaces to perform
-	# further set up, but before we change root.
-	execute+=( "${BASEDIR}/tools/execute.sh" )
+	# Call a setup script in the new namespaces. It creates the filesystem of
+	# the build environment and changes into it (for chroot), or makes the
+	# toolchain available, and then runs the command.
+	execute+=( "${BASEDIR}/tools/execute.sh" "${setup[@]}" )
 
-	if [ -n "${IN_NAMESPACE}" ]; then
-		# Don't allow the build to change any settings of the host
-		execute+=( "--proc=${BUILD_DIR}/proc" )
-	fi
-
-	# Run in chroot?
-	if [ "${chroot}" = "true" ]; then
-		# If we have our own mount namespace, we change the root in a way
-		# that removes the filesystem of the host from it
-		if [ -n "${IN_NAMESPACE}" ]; then
-			execute+=( "--root=${BUILD_DIR}" )
-		else
-			execute+=( "chroot" "${BUILD_DIR}" )
-		fi
-	fi
+	local env
 
 	# Set PATH so that we can find the env binary
 	local PATH="${environ[PATH]}:${PATH}"
@@ -899,9 +900,6 @@ execute() {
 
 		# Clear the previous environment
 		"--ignore-environment"
-
-		# Change to the home directory
-		--chdir="${environ[HOME]}"
 	)
 
 	# Export the environment
@@ -919,6 +917,17 @@ execute() {
 
 	# Store the start time
 	local t="${SECONDS}"
+	local t_ms="${EPOCHREALTIME/./}"
+
+	# Run the command in its own cgroup so that we can measure its CPU time
+	if [ "${timer}" = "true" ] && [ -n "${CGROUP}" ] \
+			&& mkdir "${CGROUP}/package" 2>/dev/null; then
+		EXECUTE_CGROUP="${CGROUP}/package"
+
+		# Move the command into the group before it starts any processes
+		execute=( bash -c 'echo $$ > "$0/cgroup.procs"; exec "$@"' \
+			"${EXECUTE_CGROUP}" "${execute[@]}" )
+	fi
 
 	# Run the command in the background and pipe all output to the logfile
 	case "${interactive}" in
@@ -956,6 +965,13 @@ execute() {
 			# Print the total runtime
 			if [ "${timer}" = "true" ]; then
 				print_runtime "$(( SECONDS - t ))"
+
+				if [ -n "${EXECUTE_CGROUP}" ]; then
+					log_timing "${PACKAGE_NAME}" \
+						"$(( (${EPOCHREALTIME/./} - t_ms) / 1000 ))" \
+						"${EXECUTE_CGROUP}"
+					EXECUTE_CGROUP=
+				fi
 			fi
 	esac
 
@@ -992,7 +1008,10 @@ make_pkg() {
 	done
 
 	# Execute the make command in the environment
-	execute "${args[@]}" make --directory="${basedir}/lfs" --file="${pkg}" "$@"
+	#
+	# Upstream tarballs contain arbitrary owners that we cannot map, so we
+	# do not try to restore them when extracting sources.
+	execute "${args[@]}" TAR_OPTIONS="--no-same-owner" make --directory="${basedir}/lfs" --file="${pkg}" "$@"
 }
 
 lfsmake1() {
@@ -1077,6 +1096,40 @@ ipfiredist() {
 	print_status DONE
 }
 
+configure() {
+	local pkg="${1}"
+	shift
+
+	# Don't log anything
+	local LOGFILE="/dev/null"
+
+	case "${pkg}" in
+		linux)
+			# Fallthrough
+			;;
+
+		"")
+			exiterror "This command requires a package name"
+			;;
+
+		*)
+			exiterror "This command does not support package '${pkg}'"
+			;;
+	esac
+
+	# Prepare the environment
+	prepareenv
+
+	# Run configure on the package (with a writable configuration)
+	if ! make_pkg --chroot --config-rw --interactive "${pkg}" configure CONFIGURE_ARGS="$*"; then
+		print_status FAIL
+
+		exiterror "Configure ${pkg}"
+	fi
+
+	print_status DONE
+}
+
 qemu_is_required() {
 	local build_arch="${1}"
 
@@ -1120,18 +1173,7 @@ qemu_install_helper() {
 		# Must be static.
 		file_is_static "${file}" || continue
 
-		local dirname="${BUILD_DIR}$(dirname "${file}")"
-		mkdir -p "${dirname}"
-
-		# Create the mountpoint
-		touch "${BUILD_DIR}${file}"
-
-		# Mount the helper
-		if ! mount --bind -o ro "${file}" "${BUILD_DIR}${file}"; then
-			exiterror "Could not mount ${file}"
-		fi
-
-		# Set
+		# The helper is mounted into the build environment by the setup script
 		QEMU_TARGET_HELPER="${file}"
 
 		return 0
@@ -1208,6 +1250,7 @@ update_pot_file() {
 
 	# Extract all strings that are listed in POTFILES.in
 	if ! (cd "${path}/.." && xgettext --from-code=UTF-8 --keyword=_ --keyword=N_ \
+			--no-location \
 			--package-name="${name}" \
 			--copyright-holder="The IPFire Project (www.ipfire.org)" \
 			--files-from=po/POTFILES.in --output="${pot}"); then
@@ -1366,8 +1409,8 @@ extract_toolchain() {
 		"--transform" "s@^log/@${log_dir}/@"
 	)
 
-	# Extract the toolchain
-	tar "${args[@]}" || return $?
+	# Extract the toolchain in a user namespace so that ownership is preserved
+	execute tar "${args[@]}" || return $?
 }
 
 # Compresses the toolchain
@@ -1411,7 +1454,7 @@ compress_toolchain() {
 	)
 
 	# Create the archive
-	if ! tar "${args[@]}"; then
+	if ! execute tar "${args[@]}"; then
 		# Cleanup
 		rm -rf "${tmp}"
 
@@ -1453,19 +1496,6 @@ build_toolchain() {
 		exiterror "Could not find GCC. You will need a working build enviroment in order to build the toolchain."
 	fi
 
-	# Check ${TOOLS_DIR} symlink
-	if [ -h "${TOOLS_DIR}" ]; then
-		rm -f "${TOOLS_DIR}"
-	fi
-
-	if [ ! -e "${TOOLS_DIR}" ]; then
-		ln -s "${BUILD_DIR}${TOOLS_DIR}" "${TOOLS_DIR}"
-	fi
-
-	if [ ! -h "${TOOLS_DIR}" ]; then
-		exiterror "Could not create ${TOOLS_DIR} symbolic link"
-	fi
-
 	local LOGFILE="${LOG_DIR}/_build.toolchain.log"
 
 	lfsmake1 stage1
@@ -1484,9 +1514,6 @@ build_toolchain() {
 	lfsmake1 fmt
 	lfsmake1 libxxhash
 	lfsmake1 ccache
-	lfsmake1 tcl
-	lfsmake1 expect
-	lfsmake1 dejagnu
 	lfsmake1 pkg-config
 	lfsmake1 ncurses
 	lfsmake1 bash
@@ -1603,23 +1630,38 @@ build_system() {
 	lfsmake2 gdbm
 	lfsmake2 sqlite
 	lfsmake2 python3
-	lfsmake2 python3-wheel
-	lfsmake2 python3-toml
-	lfsmake2 python3-setuptools
-	lfsmake2 python3-pyproject2setuppy
+	lfsmake2 python3-flit
+	lfsmake2 python3-installer
 	lfsmake2 python3-packaging
-	lfsmake2 python3-pep517
+	lfsmake2 python3-pyproject-hooks
 	lfsmake2 python3-build
-	lfsmake2 python3-install
+	lfsmake2 python3-setuptools
+	lfsmake2 python3-markupsafe
+	lfsmake2 python3-jinja2
+	lfsmake2 python3-inotify
+	lfsmake2 python3-docutils
+	lfsmake2 python3-semver
+	lfsmake2 python3-changelog_chug
+	lfsmake2 python3-wheel
+	lfsmake2 python3-daemon
+	lfsmake2 python3-pathspec
+	lfsmake2 python3-vcs_versioning
+	lfsmake2 python3-setuptools-scm
+	lfsmake2 python3-pluggy
+	lfsmake2 python3-calver
+	lfsmake2 python3-trove-classifiers
+	lfsmake2 python3-poetry-core
+	lfsmake2 python3-tomlkit
+	lfsmake2 python3-hatchling
+	lfsmake2 python3-hatch-vcs
 	lfsmake2 python3-urllib3
 	lfsmake2 python3-charset-normalizer
 	lfsmake2 python3-idna
 	lfsmake2 python3-certifi
 	lfsmake2 python3-requests
-	lfsmake2 python3-docutils
-	lfsmake2 python3-flit
 	lfsmake2 python3-more_itertools
-	lfsmake2 python3-poetry-core
+	lfsmake2 python3-pyparsing
+	lfsmake2 python3-pyelftools
 	lfsmake2 cython
 	lfsmake2 ninja
 	lfsmake2 meson
@@ -1652,8 +1694,6 @@ build_system() {
 	lfsmake2 json-c
 	lfsmake2 tcl
 	lfsmake2 expect
-	lfsmake2 python3-MarkupSafe
-	lfsmake2 python3-Jinja2
 	lfsmake2 kmod
 	lfsmake2 systemd
 	lfsmake2 libusb
@@ -1688,125 +1728,36 @@ build_system() {
 	lfsmake2 rust-libc
 	lfsmake2 rust-windows-link
 	lfsmake2 rust-windows-sys
-	lfsmake2 rust-errno
 	lfsmake2 rust-anyhow
 	lfsmake2 rust-unicode-xid
 	lfsmake2 rust-unicode-ident
 	lfsmake2 rust-proc-macro2
 	lfsmake2 rust-quote
-	lfsmake2 rust-syn
+	lfsmake2 rust-syn-2.0.119
 	lfsmake2 rust-prettyplease
 	lfsmake2 rust-id-arena
-	lfsmake2 rust-log
-	lfsmake2 rust-semver
-	lfsmake2 rust-bitflags
-	lfsmake2 rust-allocator-api2
 	lfsmake2 rust-foldhash
 	lfsmake2 rust-equivalent
-	lfsmake2 rust-hashbrown
-	lfsmake2 rust-indexmap
-	lfsmake2 rust-serde_derive
-	lfsmake2 rust-serde_core
-	lfsmake2 rust-serde
-	lfsmake2 rust-memchr
 	lfsmake2 rust-itoa
 	lfsmake2 rust-ryu
-	lfsmake2 rust-serde_json
 	lfsmake2 rust-heck
 	lfsmake2 rust-topological-sort
-	lfsmake2 rust-auditable-serde
 	lfsmake2 rust-crc32fast
 	lfsmake2 rust-adler2
 	lfsmake2 rust-simd-adler32
-	lfsmake2 rust-miniz_oxide
-	lfsmake2 rust-flate2
-	lfsmake2 rust-smallvec
-	lfsmake2 rust-spdx
 	lfsmake2 rust-percent-encoding
 	lfsmake2 rust-form_urlencoded
-	lfsmake2 rust-displaydoc
-	lfsmake2 rust-writeable
-	lfsmake2 rust-synstructure
-	lfsmake2 rust-zerofrom-derive
-	lfsmake2 rust-zerofrom
-	lfsmake2 rust-zerovec-derive
-	lfsmake2 rust-zerovec
-	lfsmake2 rust-zerotrie
-	lfsmake2 rust-potential_utf
+	lfsmake2 rust-synstructure-0.13.2
 	lfsmake2 rust-stable_deref_trait
-	lfsmake2 rust-yoke-derive
-	lfsmake2 rust-yoke
-	lfsmake2 rust-icu_collections
 	lfsmake2 rust-icu_normalizer_data
-	lfsmake2 rust-litemap
-	lfsmake2 rust-tinystr
-	lfsmake2 rust-utf8_iter
-	lfsmake2 rust-utf16_iter
-	lfsmake2 rust-write16
-	lfsmake2 rust-icu_locale_core
-	lfsmake2 rust-icu_provider
 	lfsmake2 rust-icu_properties_data
-	lfsmake2 rust-icu_properties
-	lfsmake2 rust-icu_normalizer
-	lfsmake2 rust-idna_adapter
-	lfsmake2 rust-idna
-	lfsmake2 rust-url
 	lfsmake2 rust-leb128fmt
-	lfsmake2 rust-wasmparser
-	lfsmake2 rust-wasm-encoder
-	lfsmake2 rust-wasm-metadata
-	lfsmake2 rust-wit-parser
-	lfsmake2 rust-wit-component
-	lfsmake2 rust-wit-bindgen-core
-	lfsmake2 rust-wit-bindgen-rust
-	lfsmake2 rust-wit-bindgen-rust-macro
-	lfsmake2 rust-wit-bindgen
-	lfsmake2 rust-wasip2
-	lfsmake2 rust-r-efi
-	lfsmake2 rust-getrandom
-	lfsmake2 rust-version-check
+	lfsmake2 rust-r-efi-5.3.0
 	lfsmake2 rust-syn-1.0.109
 	lfsmake2 rust-lazy-static
-	lfsmake2 rust-aho-corasick
-	lfsmake2 rust-regex-syntax
-	lfsmake2 rust-regex
+	lfsmake2 rust-regex-syntax-0.6.29
 	lfsmake2 rust-autocfg
-	lfsmake2 rust-scopeguard
-	lfsmake2 rust-once_cell
-	lfsmake2 rust-serde_spanned
-	lfsmake2 rust-toml_datetime
-	lfsmake2 rust-winnow
-	lfsmake2 rust-toml_edit
-	lfsmake2 rust-toml
 	lfsmake2 rust-unindent
-	lfsmake2 rust-proc-macro-hack
-	lfsmake2 rust-indoc-impl-0.3.6
-	lfsmake2 rust-indoc-0.3.6
-	lfsmake2 rust-instant
-	lfsmake2 rust-lock_api
-	lfsmake2 rust-parking_lot_core
-	lfsmake2 rust-parking_lot
-	lfsmake2 rust-paste-impl
-	lfsmake2 rust-paste-0.1.18
-	lfsmake2 rust-pyo3-build-config
-	lfsmake2 rust-pyo3-macros-backend
-	lfsmake2 rust-pyo3-macros
-	lfsmake2 rust-pyo3
-	lfsmake2 rust-num-traits
-	lfsmake2 rust-num-integer
-	lfsmake2 rust-time
-	lfsmake2 rust-iana-time-zone
-	lfsmake2 rust-chrono
-	lfsmake2 rust-asn1_derive
-	lfsmake2 rust-asn1
-	lfsmake2 rust-proc-macro-error-attr
-	lfsmake2 rust-proc-macro-error
-	lfsmake2 rust-Inflector
-	lfsmake2 rust-ouroboros_macro
-	lfsmake2 rust-aliasable
-	lfsmake2 rust-ouroboros
-	lfsmake2 rust-base64
-	lfsmake2 rust-pem
 	lfsmake2 rust-humantime
 	lfsmake2 rust-utf8parse
 	lfsmake2 rust-colorchoice
@@ -1814,17 +1765,301 @@ build_system() {
 	lfsmake2 rust-once_cell_polyfill
 	lfsmake2 rust-strsim
 	lfsmake2 rust-anstyle
+	lfsmake2 rust-anstyle-parse-0.2.7
+	lfsmake2 rust-clap_lex-0.7.7
+	lfsmake2 rust-linux-raw-sys-0.11.0
 	lfsmake2 rust-anstyle-parse
+	lfsmake2 rust-base64
+	lfsmake2 rust-base64-0.22.1
+	lfsmake2 rust-boxcar
+	lfsmake2 rust-cfg_aliases
+	lfsmake2 rust-clap_lex
+	lfsmake2 rust-const-oid
+	lfsmake2 rust-cpufeatures
+	lfsmake2 rust-crossbeam-utils
+	lfsmake2 rust-crossbeam-epoch
+	lfsmake2 rust-crossbeam-deque
+	lfsmake2 rust-data-encoding
+	lfsmake2 rust-dunce
+	lfsmake2 rust-find-msvc-tools
+	lfsmake2 rust-foreign-types-shared
+	lfsmake2 rust-foreign-types
+	lfsmake2 rust-fs-err
+	lfsmake2 rust-glob
+	lfsmake2 rust-libbz2-rs-sys
+	lfsmake2 rust-bzip2
+	lfsmake2 rust-linux-raw-sys
+	lfsmake2 rust-memmap2
+	lfsmake2 rust-num-conv
+	lfsmake2 rust-openssl-macros
+	lfsmake2 rust-path-slash
+	lfsmake2 rust-pin-project-lite
+	lfsmake2 rust-pkg-config
+	lfsmake2 rust-plain
+	lfsmake2 rust-powerfmt
+	lfsmake2 rust-pyo3-macros-backend
+	lfsmake2 rust-pyo3-macros
+	lfsmake2 rust-quoted_printable
+	lfsmake2 rust-r-efi
+	lfsmake2 rust-filetime
+	lfsmake2 rust-regex-syntax
+	lfsmake2 rust-regex-syntax-0.7.5
+	lfsmake2 rust-rustc-hash
+	lfsmake2 rust-rustflags
+	lfsmake2 rust-rustversion
+	lfsmake2 rust-self_cell
+	lfsmake2 rust-sharded-slab
+	lfsmake2 rust-shlex
+	lfsmake2 rust-shlex-1.3.0
+	lfsmake2 rust-smawk
+	lfsmake2 rust-thiserror-impl-1.0.69
+	lfsmake2 rust-thiserror-1.0.69
+	lfsmake2 rust-thread_local
+	lfsmake2 rust-time-core
+	lfsmake2 rust-time-macros
+	lfsmake2 rust-toml_writer
+	lfsmake2 rust-tracing-attributes
+	lfsmake2 rust-typenum
+	lfsmake2 rust-unicode-linebreak
+	lfsmake2 rust-unicode-segmentation
+	lfsmake2 rust-unicode-width
+	lfsmake2 rust-unscanny
+	lfsmake2 rust-urlencoding
+	lfsmake2 rust-valuable
+	lfsmake2 rust-vcpkg
+	lfsmake2 rust-wasm-bindgen-shared
+	lfsmake2 rust-windows-implement
+	lfsmake2 rust-windows-interface
+	lfsmake2 rust-windows-result
+	lfsmake2 rust-windows-strings
+	lfsmake2 rust-windows-core
+	lfsmake2 rust-windows-collections
+	lfsmake2 rust-windows-numerics
+	lfsmake2 rust-windows-threading
+	lfsmake2 rust-windows-future
+	lfsmake2 rust-windows
+	lfsmake2 rust-windows_aarch64_gnullvm
+	lfsmake2 rust-windows_aarch64_msvc
+	lfsmake2 rust-windows_i686_gnu
+	lfsmake2 rust-windows_i686_gnullvm
+	lfsmake2 rust-windows_i686_msvc
+	lfsmake2 rust-windows_x86_64_gnu
+	lfsmake2 rust-windows_x86_64_gnullvm
+	lfsmake2 rust-windows_x86_64_msvc
+	lfsmake2 rust-windows-targets
+	lfsmake2 rust-windows-sys-0.59.0
+	lfsmake2 rust-errno
 	lfsmake2 rust-anstyle-query
 	lfsmake2 rust-anstyle-wincon
+	lfsmake2 rust-anstream-0.6.21
 	lfsmake2 rust-anstream
-	lfsmake2 rust-clap_lex
+	lfsmake2 rust-platform-info
+	lfsmake2 rust-winapi-util
+	lfsmake2 rust-same-file
+	lfsmake2 rust-walkdir
+	lfsmake2 rust-zlib-rs
+	lfsmake2 rust-zmij
+	lfsmake2 rust-aliasable
+	lfsmake2 rust-android_system_properties
+	lfsmake2 rust-constant_time_eq
+	lfsmake2 rust-core-foundation-sys
+	lfsmake2 rust-core_detect
+	lfsmake2 rust-futures-task
+	lfsmake2 rust-icu_locale_fallback_data
+	lfsmake2 rust-icu_segmenter_data
+	lfsmake2 rust-multiversion_no_op
+	lfsmake2 rust-scopeguard
+	lfsmake2 rust-simdutf8
+	lfsmake2 rust-syn
+	lfsmake2 rust-serde_derive
+	lfsmake2 rust-serde_core
+	lfsmake2 rust-log
+	lfsmake2 rust-bitflags
+	lfsmake2 rust-serde
+	lfsmake2 rust-semver
+	lfsmake2 rust-allocator-api2
+	lfsmake2 rust-hashbrown-0.15.5
+	lfsmake2 rust-memchr
+	lfsmake2 rust-miniz_oxide-0.8.9
+	lfsmake2 rust-smallvec
+	lfsmake2 rust-spdx
+	lfsmake2 rust-displaydoc
+	lfsmake2 rust-zerovec-derive
+	lfsmake2 rust-write16
+	lfsmake2 rust-aho-corasick-0.7.20
+	lfsmake2 rust-serde_spanned-0.6.9
+	lfsmake2 rust-toml_datetime-0.6.11
+	lfsmake2 rust-lock_api
+	lfsmake2 rust-aho-corasick
+	lfsmake2 rust-asn1_derive
+	lfsmake2 rust-asn1
+	lfsmake2 rust-bumpalo
+	lfsmake2 rust-camino
+	lfsmake2 rust-cargo-platform
+	lfsmake2 rust-clap_derive
+	lfsmake2 rust-either
+	lfsmake2 rust-writeable
+	lfsmake2 rust-encoding_rs
+	lfsmake2 rust-charset
+	lfsmake2 rust-hashbrown
+	lfsmake2 rust-indexmap
+	lfsmake2 rust-wasmparser
+	lfsmake2 rust-wasm-encoder
+	lfsmake2 rust-itertools
+	lfsmake2 rust-itertools-0.13.0
+	lfsmake2 rust-nix
+	lfsmake2 rust-normpath
+	lfsmake2 rust-pem
+	lfsmake2 rust-portable-atomic
+	lfsmake2 rust-once_cell
+	lfsmake2 rust-deranged
+	lfsmake2 rust-mailparse
+	lfsmake2 rust-redox_syscall
+	lfsmake2 rust-libredox
+	lfsmake2 rust-regex-automata
+	lfsmake2 rust-regex
+	lfsmake2 rust-bstr
+	lfsmake2 rust-globset
+	lfsmake2 rust-matchers
+	lfsmake2 rust-regex-automata-0.3.9
+	lfsmake2 rust-rustc_version
+	lfsmake2 rust-scroll_derive
+	lfsmake2 rust-scroll
+	lfsmake2 rust-goblin
+	lfsmake2 rust-fat-macho
+	lfsmake2 rust-lddtree
+	lfsmake2 rust-serde_spanned
+	lfsmake2 rust-target-lexicon
+	lfsmake2 rust-pyo3-build-config
+	lfsmake2 rust-pyo3-ffi
+	lfsmake2 rust-thiserror-impl
+	lfsmake2 rust-thiserror
+	lfsmake2 rust-toml_datetime
+	lfsmake2 rust-toml_datetime-0.7.5+spec-1.1.0
+	lfsmake2 rust-typed-path
+	lfsmake2 rust-tracing-core
+	lfsmake2 rust-tracing
+	lfsmake2 rust-tracing-log
+	lfsmake2 rust-version-ranges
+	lfsmake2 rust-pep440_rs
+	lfsmake2 rust-wasm-bindgen-macro-support
+	lfsmake2 rust-wasm-bindgen-macro
+	lfsmake2 rust-rustix
+	lfsmake2 rust-nu-ansi-term
+	lfsmake2 rust-reflink-copy
+	lfsmake2 rust-terminal_size
+	lfsmake2 rust-winnow-0.6.26
 	lfsmake2 rust-clap_builder
 	lfsmake2 rust-clap
+	lfsmake2 rust-cargo-options
+	lfsmake2 rust-ignore
+	lfsmake2 rust-winnow
+	lfsmake2 rust-toml_parser
+	lfsmake2 rust-toml
+	lfsmake2 rust-cargo-config2
+	lfsmake2 rust-toml_edit
+	lfsmake2 rust-winnow-0.7.15
+	lfsmake2 rust-toml-0.9.12+spec-1.1.0
+	lfsmake2 rust-xattr
+	lfsmake2 rust-tar
+	lfsmake2 rust-serde_json
+	lfsmake2 rust-auditable-serde
+	lfsmake2 rust-wit-parser
+	lfsmake2 rust-wit-bindgen-core
+	lfsmake2 rust-cargo_metadata
+	lfsmake2 rust-pyo3-introspection
+	lfsmake2 rust-wasm-bindgen
+	lfsmake2 rust-zopfli
+	lfsmake2 rust-Inflector
+	lfsmake2 rust-futures-core
+	lfsmake2 rust-miniz_oxide
+	lfsmake2 rust-flate2
+	lfsmake2 rust-object-0.37.3
+	lfsmake2 rust-object
+	lfsmake2 rust-ar_archive_writer
+	lfsmake2 rust-slab
+	lfsmake2 rust-futures-util
+	lfsmake2 rust-js-sys
+	lfsmake2 rust-time
+	lfsmake2 rust-tracing-subscriber
+	lfsmake2 rust-getrandom
 	lfsmake2 rust-fastrand
-	lfsmake2 rust-linux-raw-sys
-	lfsmake2 rust-rustix
+	lfsmake2 rust-jobserver
+	lfsmake2 rust-cc
+	lfsmake2 rust-openssl-sys
+	lfsmake2 rust-openssl
+	lfsmake2 rust-psm
+	lfsmake2 rust-stacker
+	lfsmake2 rust-chumsky-0.12.0
+	lfsmake2 rust-zstd-sys
+	lfsmake2 rust-zstd-safe
+	lfsmake2 rust-zstd
+	lfsmake2 rust-chumsky
+	lfsmake2 rust-rfc2047-decoder
+	lfsmake2 rust-iana-time-zone-haiku
+	lfsmake2 rust-iana-time-zone
+	lfsmake2 rust-pyo3
+	lfsmake2 rust-synstructure
+	lfsmake2 rust-zerofrom-derive
+	lfsmake2 rust-zerofrom
+	lfsmake2 rust-yoke-derive
+	lfsmake2 rust-yoke
+	lfsmake2 rust-zerovec
+	lfsmake2 rust-litemap
+	lfsmake2 rust-zerotrie
+	lfsmake2 rust-tinystr
+	lfsmake2 rust-potential_utf
+	lfsmake2 rust-icu_locale_core
+	lfsmake2 rust-icu_provider
+	lfsmake2 rust-icu_locale_fallback
+	lfsmake2 rust-toml_write
+	lfsmake2 rust-toml_edit-0.22.27
+	lfsmake2 rust-toml-0.8.23
+	lfsmake2 rust-utf_types
+	lfsmake2 rust-utf8_iter
+	lfsmake2 rust-utf16_iter
+	lfsmake2 rust-icu_collections
+	lfsmake2 rust-icu_properties
+	lfsmake2 rust-icu_normalizer
+	lfsmake2 rust-idna_adapter
+	lfsmake2 rust-idna
+	lfsmake2 rust-url
+	lfsmake2 rust-wasm-metadata
+	lfsmake2 rust-wit-component
+	lfsmake2 rust-wit-bindgen-rust
+	lfsmake2 rust-wit-bindgen-rust-macro
+	lfsmake2 rust-wit-bindgen-0.51.0
+	lfsmake2 rust-pep508_rs
+	lfsmake2 rust-pyproject-toml
+	lfsmake2 rust-wasip3
+	lfsmake2 rust-wit-bindgen
+	lfsmake2 rust-wasip2
+	lfsmake2 rust-getrandom-0.3.4
 	lfsmake2 rust-tempfile
+	lfsmake2 rust-cbindgen
+	lfsmake2 rust-icu_segmenter
+	lfsmake2 rust-textwrap
+	lfsmake2 rust-version_check
+	lfsmake2 rust-proc-macro-error-attr
+	lfsmake2 rust-proc-macro-error
+	lfsmake2 rust-ouroboros_macro
+	lfsmake2 rust-ouroboros
+	lfsmake2 rust-wasi
+	lfsmake2 rust-winapi-i686-pc-windows-gnu
+	lfsmake2 rust-winapi-x86_64-pc-windows-gnu
+	lfsmake2 rust-winapi
+	lfsmake2 rust-time-0.1.45
+	lfsmake2 rust-zeroize_derive
+	lfsmake2 rust-zeroize
+	lfsmake2 rust-hybrid-array
+	lfsmake2 rust-block-buffer
+	lfsmake2 rust-crypto-common
+	lfsmake2 rust-digest
+	lfsmake2 rust-sha2
+	lfsmake2 rust-lzma-rust2-0.23.0
+	lfsmake2 rust-lzma-rust2
+	lfsmake2 rust-zip
+	lfsmake2 rust-python-pkginfo
 	lfsmake2 cbindgen
 	lfsmake2 gdb
 	lfsmake2 grub
@@ -1858,6 +2093,7 @@ build_system() {
 	lfsmake2 web-user-interface
 	lfsmake2 flag-icons
 	lfsmake2 jquery
+	lfsmake2 lucide
 	lfsmake2 bootstrap
 	lfsmake2 arping
 	lfsmake2 beep
@@ -1920,7 +2156,6 @@ build_system() {
 	lfsmake2 perl-Convert-TNEF
 	lfsmake2 perl-Convert-UUlib
 	lfsmake2 perl-Archive-Zip
-	lfsmake2 perl-Text-Tabs+Wrap
 	lfsmake2 perl-XML-Parser
 	lfsmake2 perl-Crypt-PasswdMD5
 	lfsmake2 perl-Net-Telnet
@@ -1929,14 +2164,13 @@ build_system() {
 	lfsmake2 perl-File-LibMagic
 	lfsmake2 perl-Object-Tiny
 	lfsmake2 perl-Archive-Peek-Libarchive
-	lfsmake2 python3-inotify
-	lfsmake2 python3-daemon
 	lfsmake2 ntp
 	lfsmake2 openssh
 	lfsmake2 fontconfig
 	lfsmake2 prompt
 	lfsmake2 dejavu-fonts-ttf
 	lfsmake2 ubuntu-font-family
+	lfsmake2 source-code-pro
 	lfsmake2 freefont
 	lfsmake2 pixman
 	lfsmake2 cairo
@@ -1962,7 +2196,6 @@ build_system() {
 	lfsmake2 lz4
 	lfsmake2 lzo
 	lfsmake2 openvpn
-	lfsmake2 mpage
 	lfsmake2 dbus
 	lfsmake2 intltool
 	lfsmake2 libdaemon
@@ -2027,7 +2260,6 @@ build_system() {
 	lfsmake2 elinks
 	lfsmake2 igmpproxy
 	lfsmake2 opus
-	lfsmake2 python3-pyparsing
 	lfsmake2 spice-protocol
 	lfsmake2 spice
 	lfsmake2 sdl2
@@ -2035,7 +2267,6 @@ build_system() {
 	lfsmake2 libseccomp
 	lfsmake2 libslirp
 	lfsmake2 dtc
-	lfsmake2 python3-tomli
 	lfsmake2 qemu
 	lfsmake2 nagios_nrpe
 	lfsmake2 nagios-plugins
@@ -2090,14 +2321,12 @@ build_system() {
 	lfsmake2 ddrescue
 	lfsmake2 parted
 	lfsmake2 swig
-	lfsmake2 python3-pyelftools
 	lfsmake2 u-boot
 	lfsmake2 wireless-regdb
 	lfsmake2 ddns
 	lfsmake2 python3-pycparser
 	lfsmake2 python3-typing-extensions
 	lfsmake2 python3-semantic-version
-	lfsmake2 python3-setuptools-scm
 	lfsmake2 python3-setuptools-rust
 	lfsmake2 python3-six
 	lfsmake2 python3-dateutil
@@ -2109,6 +2338,7 @@ build_system() {
 	lfsmake2 python3-pyasn1
 	lfsmake2 python3-botocore
 	lfsmake2 python3-cffi
+	lfsmake2 maturin
 	lfsmake2 python3-cryptography
 	lfsmake2 python3-circuitbreaker
 	lfsmake2 python3-pytz
@@ -2118,20 +2348,11 @@ build_system() {
 	lfsmake2 python3-pkgconfig
 	lfsmake2 python3-msgpack
 	lfsmake2 python3-editables
-	lfsmake2 python3-pathspec
-	lfsmake2 python3-pluggy
-	lfsmake2 python3-calver
-	lfsmake2 python3-trove-classifiers
-	lfsmake2 python3-hatchling
-	lfsmake2 python3-hatch-vcs
 	lfsmake2 python3-hatch-fancy-pypi-readme
 	lfsmake2 python3-attrs
 	lfsmake2 python3-sniffio
 	lfsmake2 python3-sortedcontainers
 	lfsmake2 python3-outcome
-	lfsmake2 python3-async_generator
-	lfsmake2 python3-flit_scm
-	lfsmake2 python3-exceptiongroup
 	lfsmake2 python3-trio
 	lfsmake2 python3-pyfuse3
 	lfsmake2 python3-pillow
@@ -2139,6 +2360,11 @@ build_system() {
 	lfsmake2 python3-wcwidth
 	lfsmake2 python3-prompt-toolkit
 	lfsmake2 aws-cli
+	lfsmake2 python3-asn1crypto
+	lfsmake2 python3-pkcs11
+	lfsmake2 python3-pyjwt
+	lfsmake2 python3-crc32c
+	lfsmake2 python3-pyopenssl
 	lfsmake2 oci-python-sdk
 	lfsmake2 oci-cli
 	lfsmake2 transmission
@@ -2162,6 +2388,7 @@ build_system() {
 	lfsmake2 perl-Date-Manip
 	lfsmake2 perl-File-Tail
 	lfsmake2 perl-TimeDate
+	lfsmake2 perl-Filesys-Df
 	lfsmake2 swatch
 	lfsmake2 tor
 	lfsmake2 wavemon
@@ -2215,7 +2442,6 @@ build_system() {
 	lfsmake2 python3-expandvars
 	lfsmake2 python3-propcache
 	lfsmake2 python3-yarl
-	lfsmake2 python3-async-timeout
 	lfsmake2 python3-aiohappyeyeballs
 	lfsmake2 python3-aiosignal
 	lfsmake2 python3-frozenlist
@@ -2226,8 +2452,6 @@ build_system() {
 	lfsmake2 zabbix_agentd
 	lfsmake2 flashrom
 	lfsmake2 firmware-update
-	lfsmake2 ruby
-	lfsmake2 asciidoctor
 	lfsmake2 speexdsp
 	lfsmake2 tshark
 	lfsmake2 speedtest-cli
@@ -2251,14 +2475,18 @@ build_system() {
 	lfsmake2 perl-Imager-QRCode
 	lfsmake2 perl-MIME-Base32
 	lfsmake2 perl-URI-Encode
+	lfsmake2 perl-Net-DBus
+	lfsmake2 perl-XML-Twig
 	lfsmake2 perl-Net-Netmask
 	lfsmake2 perl-Net-ISP-Balance
 	lfsmake2 rsnapshot
 	lfsmake2 mympd
 	lfsmake2 wsdd
 	lfsmake2 btrfs-progs
+	lfsmake2 btrfs-default-subvolume
 	lfsmake2 inotify-tools
 	lfsmake2 grub-btrfs
+	lfsmake2 snapper
 	lfsmake2 libmicrohttpd
 	lfsmake2 fort-validator
 	lfsmake2 pahole
@@ -2325,25 +2553,6 @@ build_packages() {
 	for pkg in ${!pkgs[@]}; do
 		ipfiredist "${pkg}"
 	done
-}
-
-# This function will re-execute a command in a new namespace
-exec_in_namespace() {
-	# Nothing to do if we are already in a new namespace
-	if [ -n "${IN_NAMESPACE}" ]; then
-		return 0
-	fi
-
-	# Forward any configuration
-	local args=(
-		"--target=${BUILD_ARCH}"
-	)
-
-	IN_NAMESPACE=1 \
-	exec unshare \
-		--mount \
-		--propagation=private \
-		"${0}" "${args[@]}" "$@"
 }
 
 check_for_missing_rootfiles() {
@@ -2492,6 +2701,30 @@ check_changed_rootfiles() {
 	return 0
 }
 
+check_hardening() {
+	local output
+
+	print_headline "Checking for hardening..."
+
+	# This needs elfutils which is only available in the chroot
+	output="$(execute --chroot --interactive /usr/src/src/check-hardening \
+		--exceptions /usr/src/src/check-hardening.exceptions /)"
+
+	# Nothing to do if everything is fine
+	[ -n "${output}" ] || return 0
+
+	print_line "Files do not satisfy our hardening requirements"
+	print_status WARN
+
+	local line
+	while read -r line; do
+		print_line "  ${line}"
+		print_status WARN
+	done <<< "${output}"
+
+	return 0
+}
+
 # Set BASEDIR
 readonly BASEDIR="$(find_base)"
 
@@ -2636,12 +2869,33 @@ case "${BUILD_ARCH}" in
 		;;
 esac
 
+# Configure the linker
+LDFLAGS=(
+	# Resolve all symbols at startup and make the GOT read-only
+	"-Wl,-z,relro,-z,now"
+
+	# Never make the stack executable
+	"-Wl,-z,noexecstack"
+)
+
 # Configure the Rust compiler
 RUSTFLAGS=(
 	"-Copt-level=3"
 	"-Clink-arg=-Wl,-z,relro,-z,now"
 	"-Ccodegen-units=1"
 	"--cap-lints=warn"
+)
+
+# Configure the Go compiler
+GOFLAGS=(
+	# Build position independent executables
+	"-buildmode=pie"
+
+	# Do not leak any paths of the build system
+	"-trimpath"
+
+	# Resolve all symbols at startup (Go ignores -Wl,-z,now when it links itself)
+	"-ldflags=-bindnow"
 )
 
 # Configure the compiler tuple
@@ -2703,13 +2957,19 @@ mkdir -p "${CACHE_DIR}" "${LOG_DIR}"
 # Toolchain Archive
 readonly TOOLCHAIN="toolchain-${TOOLCHAINVER}-${BUILD_ARCH}.tar.zst"
 
+# Set up the namespaces that every command is run in
+setup_namespaces
+
 # See what we're supposed to do
 case "$1" in
 build)
 	START_TIME="${SECONDS}"
 
-	# Launch in a new namespace
-	exec_in_namespace "$@"
+	# Check if we can measure what the packages are using
+	if ! setup_cgroups; then
+		print_line "cgroups v2 are not available, resource usage will not be logged"
+		print_status WARN
+	fi
 
 	# Prepare the environment
 	prepareenv --required-space=8192
@@ -2748,9 +3008,10 @@ build)
 
 	check_changed_rootfiles
 
+	check_hardening
+
 	print_build_summary $(( SECONDS - START_TIME ))
 
-	cleanrd
 
 	;;
 build_package)
@@ -2773,14 +3034,10 @@ tail)
 		"${LOG_DIR}/_build.packages.log" 2>/dev/null
 	;;
 shell)
-	# Launch in a new namespace
-	exec_in_namespace "$@"
-
 	# enter a shell inside LFS chroot
 	# may be used to changed kernel settings
 	prepareenv --network
 	entershell
-	cleanrd
 	;;
 check)
 	# Check for rootfile consistency
@@ -2794,14 +3051,14 @@ clean)
 	print_line "Cleaning build directory..."
 
 	# Cleanup build files
-	rm -rf \
-		"${BUILD_DIR}" \
-		"${IMAGES_DIR}" \
-		"${LOG_DIR}"
-
-	# Remove the /tools symlink
-	if [ -h "${TOOLS_DIR}" ]; then
-		rm -f "${TOOLS_DIR}"
+	#
+	# These might contain files that belong to our subordinate IDs which
+	# we can only remove from within a user namespace.
+	if [ "${UID}" -ne 0 ]; then
+		unshare --user --map-root-user --map-auto -- \
+			rm -rf "${BUILD_DIR}" "${IMAGES_DIR}" "${LOG_DIR}"
+	else
+		rm -rf "${BUILD_DIR}" "${IMAGES_DIR}" "${LOG_DIR}"
 	fi
 
 	print_status DONE
@@ -2814,9 +3071,6 @@ downloadsrc)
 	download_sources
 	;;
 toolchain)
-	# Launch in a new namespace
-	exec_in_namespace "$@"
-
 	# Prepare the environment
 	prepareenv
 
@@ -2832,7 +3086,6 @@ toolchain)
 	if ! compress_toolchain "${TOOLCHAIN}"; then
 		exiterror "Could not compress toolchain"
 	fi
-	cleanrd
 	;;
 
 gettoolchain)
@@ -2884,7 +3137,29 @@ update-contributors)
 	;;
 find-dependencies)
 	shift
+
+	# The build directory contains files that belong to our subordinate IDs
+	# which we can only access from within a user namespace.
+	if [ "${UID}" -ne 0 ]; then
+		exec unshare --user --map-root-user --map-auto -- \
+			"${BASEDIR}/tools/find-dependencies" "${BUILD_DIR}" "$@"
+	fi
+
 	exec "${BASEDIR}/tools/find-dependencies" "${BUILD_DIR}" "$@"
+	;;
+check-web-ui)
+	shift
+
+	# Render all pages of the web user interface in the build environment
+	# and check them for broken HTML and inline scripts and styles
+	prepareenv
+
+	# The tools are not available in the build environment
+	install -m 755 "${BASEDIR}/tools/check-web-ui" "${BUILD_DIR}/root/check-web-ui"
+
+	if ! execute --chroot python3 /root/check-web-ui --local "$@"; then
+		exiterror "The web user interface has issues"
+	fi
 	;;
 check-manualpages)
 	echo "Checking the manual pages for broken links..."
@@ -2896,8 +3171,12 @@ check-manualpages)
 		print_status FAIL
 	fi
 	;;
+configure)
+	# Run configure
+	configure "${@:2}" || exit $?
+	;;
 *)
-	echo "Usage: $0 [OPTIONS] {build|check-manualpages|clean|downloadsrc|find-dependencies|gettoolchain|lang|shell|tail|toolchain|update-contributors|uploadsrc}"
+	echo "Usage: $0 [OPTIONS] {build|check-manualpages|check-web-ui|clean|downloadsrc|find-dependencies|gettoolchain|lang|shell|tail|toolchain|update-contributors|uploadsrc}"
 	cat doc/make.sh-usage
 	;;
 esac

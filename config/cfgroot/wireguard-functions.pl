@@ -120,15 +120,9 @@ sub generate_private_key() {
 # Takes a private key and derives the public key
 sub derive_public_key($) {
 	my $private_key = shift;
-	my @output = ();
 
 	# Derive the public key
-	if (open(STDIN, "-|")) {
-		@output = &General::system_output("wg", "pubkey");
-	} else {
-		print $private_key . "\n";
-		exit (0);
-	}
+	my @output = &General::system_output({ input => $private_key . "\n", stderr => 0 }, "wg", "pubkey");
 
 	# Return the first line
 	foreach (@output) {
@@ -252,6 +246,11 @@ sub name_is_free($) {
 sub key_is_valid($) {
 	my $key = shift;
 
+	# Keys are 32 bytes which are 44 characters in Base64. decode_base64() silently
+	# skips everything it does not know and stops at the padding, so we must make
+	# sure that there is nothing else (like commas or markup) in the string.
+	return 0 unless ($key =~ m/^[A-Za-z0-9+\/]{43}=\z/);
+
 	# Try to decode the key
 	$key = &MIME::Base64::decode_base64($key);
 
@@ -269,14 +268,8 @@ sub telemetry_object($) {
 sub keepalive_is_valid($) {
 	my $keepalive = shift;
 
-	# Must be a number
-	return 0 unless ($keepalive =~ m/^[0-9]+$/);
-
-	# Must be between 0 and 65535 (inclusive)
-	return 0 if ($keepalive lt 0);
-	return 0 if ($keepalive gt 65535);
-
-	return 1;
+	# Must be a number between 0 and 65535 (inclusive)
+	return &General::is_number($keepalive, 0, 65535);
 }
 
 sub encode_remarks($) {
@@ -579,19 +572,22 @@ sub parse_configuration($$) {
 
 			# AllowedIPs
 			} elsif ($key eq "AllowedIPs") {
-				my @networks = split(/\s*,\s*/, $val);
+				my @networks = ();
 
 				# Check if all networks are valid
-				foreach my $network (@networks) {
+				foreach my $network (split(/\s*,\s*/, $val)) {
 					# Skip any IPv6 networks
 					next if ($network =~ m/:/);
 
 					unless (&Network::check_subnet($network)) {
-						push(@errormessages, _('Invalid Network') . " $network");
+						push(@errormessages, _('Invalid Network') . " " . &Header::escape($network));
 					}
+
+					push(@networks, $network);
 				}
 
-				$peer{'REMOTE_SUBNETS'} = \@networks;
+				# Only store if we have found any (IPv4) networks
+				$peer{'REMOTE_SUBNETS'} = \@networks if (@networks);
 			# Endpoint
 			} elsif ($key eq "Endpoint") {
 				my $address = $val;
@@ -617,15 +613,21 @@ sub parse_configuration($$) {
 					next;
 				}
 
+				# Check the port
+				unless (&Network::check_port($port)) {
+					push(@errormessages, _('Invalid Endpoint Port'));
+					next;
+				}
+
 				# Store the values
 				$peer{'ENDPOINT_ADDRESS'} = $address;
 				$peer{'ENDPOINT_PORT'}    = $port;
 
 			# PersistentKeepalive
 			} elsif ($key eq "PersistentKeepalive") {
-				# Must be an integer
-				if ($val =~ m/^(\d+)$/) {
-					$peer{'KEEPALIVE'} = $1;
+				# Must be an integer between 0 and 65535
+				if (&keepalive_is_valid($val)) {
+					$peer{'KEEPALIVE'} = $val;
 				} else {
 					push(@errormessages, _('Invalid Keepalive Interval'));
 				}

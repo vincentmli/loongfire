@@ -1,0 +1,40 @@
+--- grub-btrfs-4.14/41_snapshots-btrfs	2026-11-28 12:44:20.201277431 +0000
++++ grub-btrfs-4.14/41_snapshots-btrfs	2026-11-28 12:46:47.534367047 +0000
+@@ -252,6 +252,7 @@
+         set btrfs_subvolid=5"
+         fi
+         entry "\
++        echo 'EMERGENCY MODE: This snapshot is read-only. All changes are lost when the system is rebooted.'
+         echo 'Loading Snapshot: "${snap_date_trim}" "${snap_dir_name_trim}"'
+         echo 'Loading Kernel: "${k}" ...'
+         linux \"${boot_dir_root_grub}/"${k}"\" root="${LINUX_ROOT_DEVICE}" ${kernel_parameters} ${rootflags}subvol=\""${snap_dir_name_trim}"\""
+@@ -292,6 +293,7 @@
+         set btrfs_subvolid=5"
+         fi
+         entry "\
++        echo 'EMERGENCY MODE: This snapshot is read-only. All changes are lost when the system is rebooted.'
+         echo 'Loading Snapshot: "${snap_date_trim}" "${snap_dir_name_trim}"'
+         echo 'Loading Kernel: "${k}" ...'
+         linux \"${boot_dir_root_grub}/"${k}"\" root="${LINUX_ROOT_DEVICE}" ${kernel_parameters} ${rootflags}subvol=\""${snap_dir_name_trim}"\""
+@@ -347,6 +349,10 @@
+         fi
+         [ ! -d "$grub_btrfs_mount_point/$path_snapshot/boot" ] && continue; # Discard snapshots without /boot folder
+ 
++        # Only read-only snapshots are listed. They are points in history that must not
++        # be changed. Writable ones are selected with the rollback in the web user interface.
++        [[ "$(btrfs property get -ts "$grub_btrfs_mount_point/$path_snapshot" ro 2>/dev/null)" == "ro=true" ]] || continue
++
+         # Parse Snapper & timeshift & yabsnap information
+         local type_snapshot="N/A"
+         local description_snapshot="N/A"
+@@ -431,7 +437,9 @@
+ 
+     snap_dir_name="$(echo "$item" | cut -d'|' -f2)" # column_2
+     snap_dir_name_trim="$(trim "$snap_dir_name")"
+-    snap_snapshot="$snap_dir_name" # Used by "title_format" function
++    # Used by "title_format" function. Only the number is shown for snapper snapshots.
++    snap_snapshot="$snap_dir_name_trim"
++    [[ "$snap_snapshot" =~ ([0-9]+)/snapshot$ ]] && snap_snapshot="${BASH_REMATCH[1]}"
+ 
+     snap_type="$(echo "$item" | cut -d'|' -f3)" # column_3
+ 

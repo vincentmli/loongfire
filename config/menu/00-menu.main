@@ -1,3 +1,8 @@
+    $menu->{'00.home'} = {'caption' => _('Home'),
+			   	'uri' => '/cgi-bin/index.cgi',
+			   	'title' => _('Home'),
+			   	'enabled' => 1
+			   	};
     $menu->{'01.system'} = {'caption' => _('System', 'menu'),
 			    	'enabled' => 1,
 			    	'subMenu' => $subsystem

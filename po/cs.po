@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IPFire\n"
 "Report-Msgid-Bugs-To: https://bugzilla.ipfire.org/\n"
-"POT-Creation-Date: 2026-12-08 03:30-0800\n"
-"PO-Revision-Date: 2026-11-12 20:09+0000\n"
+"POT-Creation-Date: 2026-11-17 11:42+0000\n"
+"PO-Revision-Date: 2026-12-12 22:43+0000\n"
 "Last-Translator: Pavel Borecki <pavel@borecki.cz>\n"
 "Language-Team: Czech <https://translate.ipfire.org/projects/ipfire-2/ipfire-"
 "web-user-interface/cs/>\n"
@@ -17,7 +17,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;\n"
-"X-Generator: Weblate 2026.10.1\n"
+"X-Generator: Weblate 2026.12\n"
 
 #: config/cfgroot/connscheduler-lib.pl html/cgi-bin/connscheduler.cgi
 msgid "Friday"
@@ -87,8 +87,7 @@ msgstr "ČERVENÁ"
 
 #: config/cfgroot/general-functions.pl
 msgid "Source port must be a valid port number or port range."
-msgstr ""
-"Je třeba, aby zdrojový port bylo platné číslo portu nebo jejich rozsah."
+msgstr "Je třeba, aby zdrojový port bylo platné číslo portu nebo jejich rozsah."
 
 #: config/cfgroot/general-functions.pl
 msgid "Subnet address already in use."
@@ -168,8 +167,6 @@ msgid "Current"
 msgstr "Stávající"
 
 #: config/cfgroot/graphs.pl config/wio/wio-graphs.pl
-#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat
 msgid "Day"
 msgstr "Den"
 
@@ -178,8 +175,7 @@ msgstr "Den"
 msgid "Download"
 msgstr "Stahování"
 
-#: config/cfgroot/graphs.pl html/cgi-bin/graph.cgi html/cgi-bin/memory.cgi
-#: html/cgi-bin/qos.cgi
+#: config/cfgroot/graphs.pl html/cgi-bin/graph.cgi html/cgi-bin/qos.cgi
 msgid "Graph"
 msgstr "Graf"
 
@@ -196,8 +192,7 @@ msgid "Minimal"
 msgstr "Minimální"
 
 #: config/cfgroot/graphs.pl config/wio/wio-graphs.pl
-#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat src/squid-accounting/accounting.cgi
+#: src/squid-accounting/accounting.cgi
 msgid "Month"
 msgstr "Měsíc"
 
@@ -229,7 +224,7 @@ msgstr "Připojování…"
 
 #: config/cfgroot/header.pl html/cgi-bin/pakfire.cgi
 msgid "Core-Update"
-msgstr "Aktualizace-základu"
+msgstr "hlavní aktualizace"
 
 #: config/cfgroot/header.pl
 msgid "Idle"
@@ -239,7 +234,7 @@ msgstr "Nečinné"
 msgid "In"
 msgstr "Do"
 
-#: config/cfgroot/header.pl html/cgi-bin/memory.cgi html/cgi-bin/services.cgi
+#: config/cfgroot/header.pl html/cgi-bin/services.cgi
 msgid "Memory"
 msgstr "Operační paměť"
 
@@ -268,7 +263,6 @@ msgid "RSS"
 msgstr "RSS"
 
 #: config/cfgroot/header.pl html/cgi-bin/qos.cgi html/cgi-bin/services.cgi
-#: html/cgi-bin/xdpdns.cgi html/cgi-bin/xdpsni.cgi
 #: src/squid-accounting/accounting.cgi src/squid-accounting/acct.pl
 msgid "RUNNING"
 msgstr "SPUŠTĚNÉ"
@@ -278,29 +272,26 @@ msgid "Resident Set Size"
 msgstr "Velikost rezidentní sady"
 
 #: config/cfgroot/header.pl html/cgi-bin/qos.cgi html/cgi-bin/services.cgi
-#: html/cgi-bin/xdpdns.cgi html/cgi-bin/xdpsni.cgi
 #: src/squid-accounting/accounting.cgi src/squid-accounting/acct.pl
 msgid "STOPPED"
 msgstr "ZASTAVENO"
 
 #: config/cfgroot/header.pl html/cgi-bin/ddns.cgi html/cgi-bin/services.cgi
-#: html/cgi-bin/tcp-ddos.cgi src/squid-accounting/accounting.cgi
+#: src/squid-accounting/accounting.cgi
 msgid "Service"
 msgstr "Služba"
 
 #: config/cfgroot/header.pl config/menu/00-menu.main
 #: html/cgi-bin/connections.cgi html/cgi-bin/dns.cgi html/cgi-bin/index.cgi
-#: html/cgi-bin/logs.cgi/xdpdnslog.dat html/cgi-bin/ovpnmain.cgi
-#: html/cgi-bin/qos.cgi html/cgi-bin/samba.cgi html/cgi-bin/services.cgi
-#: html/cgi-bin/vpnmain.cgi html/cgi-bin/vulnerabilities.cgi
-#: html/cgi-bin/wireguard.cgi html/cgi-bin/wirelessclient.cgi
-#: html/cgi-bin/xdpdns.cgi src/squid-accounting/accounting.cgi
+#: html/cgi-bin/ovpnmain.cgi html/cgi-bin/qos.cgi html/cgi-bin/samba.cgi
+#: html/cgi-bin/services.cgi html/cgi-bin/vpnmain.cgi
+#: html/cgi-bin/vulnerabilities.cgi html/cgi-bin/wireguard.cgi
+#: html/cgi-bin/wirelessclient.cgi src/squid-accounting/accounting.cgi
 msgid "Status"
 msgstr "Stav"
 
 #: config/cfgroot/header.pl
-#, fuzzy
-msgid "Support the LoongFire project with your donation"
+msgid "Support the IPFire project with your donation"
 msgstr "Podpořte projekt IPFire darováním"
 
 #: config/cfgroot/header.pl
@@ -339,8 +330,7 @@ msgstr "Neplatná síť"
 
 #: config/cfgroot/wireguard-functions.pl html/cgi-bin/wireguard.cgi
 msgid "Invalid name (Only letters, numbers, space and hyphen are allowed)"
-msgstr ""
-"Neplatný název (dovoleny jsou pouze znaky, číslice, mezera a spojovník)"
+msgstr "Neplatný název (dovoleny jsou pouze znaky, číslice, mezera a spojovník)"
 
 #: config/cfgroot/wireguard-functions.pl
 msgid "Malformed Pre-Shared Key"
@@ -413,7 +403,7 @@ msgstr "Záloha"
 
 #: config/menu/10-system.menu html/cgi-bin/credits.cgi
 msgid "Credits"
-msgstr "Kredity"
+msgstr "Zásluhy"
 
 #: config/menu/10-system.menu
 msgid "Dialup"
@@ -453,7 +443,7 @@ msgstr "Bezdrátový klient"
 
 #: config/menu/20-status.menu html/cgi-bin/connections.cgi
 msgid "Connections"
-msgstr "Připojení"
+msgstr "Spojení"
 
 #: config/menu/20-status.menu config/menu/30-network.menu html/cgi-bin/dns.cgi
 #: html/cgi-bin/dnsstatus.cgi html/cgi-bin/logs.cgi/log.dat
@@ -632,14 +622,6 @@ msgstr "iptables"
 msgid "Help"
 msgstr "Nápověda"
 
-#: config/menu/60-ipfire.menu
-msgid "XDPDNS"
-msgstr ""
-
-#: config/menu/60-ipfire.menu
-msgid "XDPSNI"
-msgstr ""
-
 #: config/menu/70-log.menu
 msgid "Firewall Log Graphs (Country)"
 msgstr "Grafy záznamu událostí z brány firewall (země)"
@@ -708,18 +690,6 @@ msgstr "Záznam událostí ohledně uživatelů"
 #: config/menu/70-log.menu
 msgid "User Proxy Log"
 msgstr "Záznamy událostí z proxy podle uživatele"
-
-#: config/menu/70-log.menu
-msgid "wg log"
-msgstr ""
-
-#: config/menu/70-log.menu
-msgid "xdpdns log"
-msgstr ""
-
-#: config/menu/70-log.menu
-msgid "xdpsni log"
-msgstr ""
 
 #: config/menu/EX-apcupsd.menu
 msgid "APC-UPS Status"
@@ -820,8 +790,7 @@ msgstr "- Výchozí rozhraní -"
 #: html/cgi-bin/ids.cgi html/cgi-bin/ovpnmain.cgi html/cgi-bin/qos.cgi
 #: html/cgi-bin/routing.cgi html/cgi-bin/services.cgi html/cgi-bin/vpnmain.cgi
 #: html/cgi-bin/wakeonlan.cgi html/cgi-bin/wio.cgi html/cgi-bin/wireguard.cgi
-#: html/cgi-bin/wireless.cgi html/cgi-bin/xdpdns.cgi html/cgi-bin/xdpsni.cgi
-#: src/squid-accounting/accounting.cgi
+#: html/cgi-bin/wireless.cgi src/squid-accounting/accounting.cgi
 msgid "Action"
 msgstr "Akce"
 
@@ -833,8 +802,7 @@ msgstr "Akce"
 #: html/cgi-bin/proxy.cgi html/cgi-bin/routing.cgi html/cgi-bin/urlfilter.cgi
 #: html/cgi-bin/vpnmain.cgi html/cgi-bin/wakeonlan.cgi
 #: html/cgi-bin/wireguard.cgi html/cgi-bin/wireless.cgi
-#: html/cgi-bin/wirelessclient.cgi html/cgi-bin/xdpdns.cgi
-#: html/cgi-bin/xdpsni.cgi
+#: html/cgi-bin/wirelessclient.cgi
 msgid "Add"
 msgstr "Přidat"
 
@@ -864,7 +832,6 @@ msgstr "Stávající alternativní názvy"
 #: html/cgi-bin/hosts.cgi html/cgi-bin/ids.cgi html/cgi-bin/routing.cgi
 #: html/cgi-bin/urlfilter.cgi html/cgi-bin/vpnmain.cgi
 #: html/cgi-bin/wireless.cgi html/cgi-bin/wirelessclient.cgi
-#: html/cgi-bin/xdpsni.cgi
 msgid "Disabled (click to enable)"
 msgstr "Zakázáno (kliknutím povolíte)"
 
@@ -908,7 +875,6 @@ msgstr "Povolit nebo zakázat"
 #: html/cgi-bin/guardian.cgi html/cgi-bin/hosts.cgi html/cgi-bin/ids.cgi
 #: html/cgi-bin/routing.cgi html/cgi-bin/urlfilter.cgi html/cgi-bin/vpnmain.cgi
 #: html/cgi-bin/wireless.cgi html/cgi-bin/wirelessclient.cgi
-#: html/cgi-bin/xdpsni.cgi
 msgid "Enabled (click to disable)"
 msgstr "Povoleno (kliknutím zakážete)"
 
@@ -927,8 +893,8 @@ msgstr "Povoleno:"
 #: html/cgi-bin/fireinfo.cgi html/cgi-bin/firewall.cgi html/cgi-bin/fwhosts.cgi
 #: html/cgi-bin/guardian.cgi html/cgi-bin/gui.cgi html/cgi-bin/hosts.cgi
 #: html/cgi-bin/ids.cgi html/cgi-bin/ipblocklist.cgi
-#: html/cgi-bin/location-block.cgi html/cgi-bin/logs.cgi/calamaris.dat
-#: html/cgi-bin/logs.cgi/config.dat html/cgi-bin/logs.cgi/firewalllog.dat
+#: html/cgi-bin/logs.cgi/calamaris.dat html/cgi-bin/logs.cgi/config.dat
+#: html/cgi-bin/logs.cgi/firewalllog.dat
 #: html/cgi-bin/logs.cgi/firewalllogcountry.dat
 #: html/cgi-bin/logs.cgi/firewalllogip.dat
 #: html/cgi-bin/logs.cgi/firewalllogport.dat html/cgi-bin/logs.cgi/ids.dat
@@ -1007,8 +973,7 @@ msgstr "Název:"
 #: html/cgi-bin/proxy.cgi html/cgi-bin/routing.cgi html/cgi-bin/urlfilter.cgi
 #: html/cgi-bin/vpnmain.cgi html/cgi-bin/wakeonlan.cgi
 #: html/cgi-bin/wireguard.cgi html/cgi-bin/wireless.cgi
-#: html/cgi-bin/wirelessclient.cgi html/cgi-bin/xdpdns.cgi
-#: html/cgi-bin/xdpsni.cgi
+#: html/cgi-bin/wirelessclient.cgi
 msgid "Remove"
 msgstr "Odebrat"
 
@@ -1024,13 +989,11 @@ msgstr "Odebrat"
 #: html/cgi-bin/mail.cgi html/cgi-bin/modem.cgi html/cgi-bin/optionsfw.cgi
 #: html/cgi-bin/ovpnmain.cgi html/cgi-bin/pakfire.cgi html/cgi-bin/pppsetup.cgi
 #: html/cgi-bin/proxy.cgi html/cgi-bin/qos.cgi html/cgi-bin/remote.cgi
-#: html/cgi-bin/samba.cgi html/cgi-bin/tcp-ddos.cgi html/cgi-bin/time.cgi
-#: html/cgi-bin/tor.cgi html/cgi-bin/updatexlrator.cgi
-#: html/cgi-bin/urlfilter.cgi html/cgi-bin/vpnmain.cgi
-#: html/cgi-bin/vulnerabilities.cgi html/cgi-bin/wio.cgi
-#: html/cgi-bin/wireguard.cgi html/cgi-bin/wlanap.cgi html/cgi-bin/xdpdns.cgi
-#: html/cgi-bin/xdpsni.cgi html/cgi-bin/zoneconf.cgi
-#: src/squid-accounting/accounting.cgi
+#: html/cgi-bin/samba.cgi html/cgi-bin/time.cgi html/cgi-bin/tor.cgi
+#: html/cgi-bin/updatexlrator.cgi html/cgi-bin/urlfilter.cgi
+#: html/cgi-bin/vpnmain.cgi html/cgi-bin/vulnerabilities.cgi
+#: html/cgi-bin/wio.cgi html/cgi-bin/wireguard.cgi html/cgi-bin/wlanap.cgi
+#: html/cgi-bin/zoneconf.cgi src/squid-accounting/accounting.cgi
 msgid "Save"
 msgstr "Uložit"
 
@@ -1054,12 +1017,9 @@ msgstr "Takový název už je používán – zvolte jiný."
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
 #: html/cgi-bin/logs.cgi/showrequestfromport.dat
 #: html/cgi-bin/logs.cgi/summary.dat html/cgi-bin/logs.cgi/urlfilter.dat
-#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat html/cgi-bin/routing.cgi
-#: html/cgi-bin/urlfilter.cgi html/cgi-bin/wakeonlan.cgi html/cgi-bin/wio.cgi
-#: html/cgi-bin/wireless.cgi html/cgi-bin/wirelessclient.cgi
-#: html/cgi-bin/xdpdns.cgi html/cgi-bin/xdpsni.cgi
-#: src/squid-accounting/accounting.cgi
+#: html/cgi-bin/routing.cgi html/cgi-bin/urlfilter.cgi
+#: html/cgi-bin/wakeonlan.cgi html/cgi-bin/wio.cgi html/cgi-bin/wireless.cgi
+#: html/cgi-bin/wirelessclient.cgi src/squid-accounting/accounting.cgi
 msgid "Update"
 msgstr "Aktualizovat"
 
@@ -1123,14 +1083,14 @@ msgid ""
 "be restored, not the installed add-ons!<br />Also make sure that the backups "
 "keep their original file names."
 msgstr ""
-"Nejprve proveďte import zálohy hlavního a poté záloh nastavení doplňků.<br /"
-">Obnoveny budou pouze soubory s nastaveními doplňků, ne nainstalovaných "
+"Nejprve proveďte import zálohy hlavního a poté záloh nastavení doplňků.<br />"
+"Obnoveny budou pouze soubory s nastaveními doplňků, ne nainstalovaných "
 "doplňků jako takových!<br />Také se ujistěte, že názvy souborů se zálohami "
 "mezitím nebyly změněny."
 
 #: html/cgi-bin/backup.cgi
 msgid "Include Log Files"
-msgstr "Zahrnout soubory se záznamy událostí"
+msgstr "Zahrnout soubory se záznamem událostí"
 
 #: html/cgi-bin/backup.cgi html/cgi-bin/pakfire.cgi
 msgid "Page is beeing refreshed, please wait."
@@ -1273,9 +1233,7 @@ msgstr "Čas skončení platnosti relace"
 #: html/cgi-bin/logs.cgi/firewalllogcountry.dat
 #: html/cgi-bin/logs.cgi/firewalllogip.dat
 #: html/cgi-bin/logs.cgi/firewalllogport.dat
-#: html/cgi-bin/logs.cgi/ipblocklists.dat
-#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat html/cgi-bin/pakfire.cgi
+#: html/cgi-bin/logs.cgi/ipblocklists.dat html/cgi-bin/pakfire.cgi
 #: html/cgi-bin/vulnerabilities.cgi
 msgid "Settings"
 msgstr "Nastavení"
@@ -1411,7 +1369,7 @@ msgstr "Uživatelské jméno:"
 
 #: html/cgi-bin/connections.cgi html/cgi-bin/pppsetup.cgi
 msgid "Connection"
-msgstr "Připojení"
+msgstr "Spojení/připojení"
 
 #: html/cgi-bin/connections.cgi html/cgi-bin/index.cgi
 msgid "DMZ"
@@ -1441,7 +1399,7 @@ msgstr "INTERNET"
 msgid "LAN"
 msgstr "LAN"
 
-#: html/cgi-bin/connections.cgi html/cgi-bin/xdpdns.cgi html/cgi-bin/xdpsni.cgi
+#: html/cgi-bin/connections.cgi
 msgid "Legend"
 msgstr "Vysvětlivky"
 
@@ -1553,8 +1511,7 @@ msgstr "Tuto kolonku je možné ponechat nevyplněnou"
 #: html/cgi-bin/logs.cgi/showrequestfromcountry.dat
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
 #: html/cgi-bin/logs.cgi/showrequestfromport.dat
-#: html/cgi-bin/logs.cgi/urlfilter.dat html/cgi-bin/logs.cgi/wireguardlog.dat
-#: html/cgi-bin/logs.cgi/xdpdnslog.dat html/cgi-bin/logs.cgi/xdpsnilog.dat
+#: html/cgi-bin/logs.cgi/urlfilter.dat
 msgid "Time"
 msgstr "Čas"
 
@@ -1789,7 +1746,7 @@ msgstr "Aktualizace DNS"
 
 #: html/cgi-bin/dhcp.cgi
 msgid "Default Lease Time (mins):"
-msgstr "Výchozí výpůjční doba (minuty):"
+msgstr "Výchozí zápůjční doba (minuty):"
 
 #: html/cgi-bin/dhcp.cgi html/cgi-bin/urlfilter.cgi
 msgid "Definition"
@@ -1797,12 +1754,11 @@ msgstr "Definice"
 
 #: html/cgi-bin/dhcp.cgi
 msgid "Definition option already exists. You can only edit or remove it."
-msgstr ""
-"Předvolba definice už existuje. Je možné ji pouze upravit nebo odebrat."
+msgstr "Předvolba definice už existuje. Je možné ji pouze upravit nebo odebrat."
 
 #: html/cgi-bin/dhcp.cgi
 msgid "Deny Known Clients:"
-msgstr "Odepřít známé klienty:"
+msgstr "Odmítat už známé klienty:"
 
 #: html/cgi-bin/dhcp.cgi
 msgid "Domain Name Suffix:"
@@ -1830,7 +1786,7 @@ msgstr "Koncová adresa:"
 
 #: html/cgi-bin/dhcp.cgi
 msgid "Enter optional bootp pxe data for this fixed lease"
-msgstr "Zadejte volitelná bootp pxe data pro tuto pevnou zápůjčku"
+msgstr "Zadejte volitelné bootp pxe údaje pro tuto pevnou zápůjčku"
 
 #: html/cgi-bin/dhcp.cgi
 msgid "Fixed IP Address in Dynamic Range"
@@ -1891,7 +1847,7 @@ msgstr "Neplatná adresa WINS serveru."
 
 #: html/cgi-bin/dhcp.cgi
 msgid "Invalid default lease time."
-msgstr "Neplatný výchozí zápůjční doba."
+msgstr "Neplatná výchozí zápůjční doba."
 
 #: html/cgi-bin/dhcp.cgi
 msgid "Invalid end address."
@@ -1923,7 +1879,7 @@ msgstr "Platnost zápůjčky skončí"
 
 #: html/cgi-bin/dhcp.cgi
 msgid "List Options"
-msgstr "Předvolby seznamu"
+msgstr "Vypsat předvolby"
 
 #: html/cgi-bin/dhcp.cgi
 msgid "Local NTP server specified but not enabled"
@@ -1939,7 +1895,7 @@ msgstr "MAC adresa už je používána"
 
 #: html/cgi-bin/dhcp.cgi
 msgid "Max Lease Time (mins):"
-msgstr "Nejdelší doba zápůjčky (minuty):"
+msgstr "Nejdelší umožněná doba výpůjčky (minuty):"
 
 #: html/cgi-bin/dhcp.cgi html/cgi-bin/fwhosts.cgi
 msgid "Netmask:"
@@ -1959,11 +1915,11 @@ msgstr "Název předvolby:"
 
 #: html/cgi-bin/dhcp.cgi
 msgid "Option Scope"
-msgstr "Rozsah předvolby"
+msgstr "Oblasti působnosti předvolby"
 
 #: html/cgi-bin/dhcp.cgi
 msgid "Option Scope:"
-msgstr "Rozsah předvolby:"
+msgstr "Oblasti působnosti předvolby:"
 
 #: html/cgi-bin/dhcp.cgi
 msgid "Option Value"
@@ -1991,7 +1947,7 @@ msgstr "Hledat"
 
 #: html/cgi-bin/dhcp.cgi html/cgi-bin/network.cgi
 msgid "Secondary DNS:"
-msgstr "Pomocná DNS:"
+msgstr "Záložní DNS:"
 
 #: html/cgi-bin/dhcp.cgi html/cgi-bin/time.cgi
 msgid "Secondary NTP Server:"
@@ -2012,7 +1968,7 @@ msgstr "Počáteční adresa:"
 #: html/cgi-bin/dhcp.cgi
 msgid "Valid range required when \"Deny known clients:\" is checked"
 msgstr ""
-"Pokud je zaškrtnuto „Odepřít známé klienty:“, je zapotřebí platný rozsah"
+"Pokud je zaškrtnuto „Odmítat už známé klienty:“, je zapotřebí platný rozsah"
 
 #: html/cgi-bin/dhcp.cgi
 msgid "Your custom option definition"
@@ -2177,16 +2133,6 @@ msgstr "Uživatelsky určený seznam blokovaného a umožňovaného"
 msgid "Custom Source"
 msgstr "Uživatelsky určený zdroj"
 
-#: html/cgi-bin/dnsbl.cgi
-#, fuzzy
-msgid "Enable XDP Acceleration"
-msgstr "Mezipaměť aktualizací"
-
-#: html/cgi-bin/dnsbl.cgi
-#, fuzzy
-msgid "Information"
-msgstr "Informace o IP"
-
 #: html/cgi-bin/dnsbl.cgi html/cgi-bin/guardian.cgi html/cgi-bin/ids.cgi
 msgid "Invalid host address or subnet."
 msgstr "Neplatná adresa hostitele nebo podsíť."
@@ -2200,40 +2146,12 @@ msgid "Network Zone"
 msgstr "Zóna sítě"
 
 #: html/cgi-bin/dnsbl.cgi
-msgid "RPZ filtering is disabled in knot-resolver (XDP active)"
-msgstr ""
-
-#: html/cgi-bin/dnsbl.cgi
 msgid "The domain cannot be allowed and blocked at the same time."
 msgstr "Doménu není možné povolit a blokovat naráz."
 
 #: html/cgi-bin/dnsbl.cgi
 msgid "Unknown Network Zone"
 msgstr "Neznámá zóna sítě"
-
-#: html/cgi-bin/dnsbl.cgi
-msgid ""
-"XDP (eXpress Data Path) accelerates DNS filtering by processing packets "
-"directly in the network driver. This can significantly improve performance "
-"for high-traffic environments. Requires kernel support for XDP"
-msgstr ""
-
-#: html/cgi-bin/dnsbl.cgi
-msgid "XDP is active (RPZs disabled in knot-resolver)"
-msgstr ""
-
-#: html/cgi-bin/dnsbl.cgi
-msgid "XDP is inactive (RPZs enabled in knot-resolver)"
-msgstr ""
-
-#: html/cgi-bin/dnsbl.cgi
-#, fuzzy
-msgid "dnsbl xdp disabled"
-msgstr "Povolit nebo zakázat"
-
-#: html/cgi-bin/dnsbl.cgi
-msgid "dnsbl xdp enabled"
-msgstr ""
 
 #: html/cgi-bin/dnsforward.cgi
 msgid "(DNSSEC disabled)"
@@ -2333,7 +2251,7 @@ msgstr "Nenastaveno"
 msgid "Not mounted"
 msgstr "Nepřipojeno"
 
-#: html/cgi-bin/extrahd.cgi html/cgi-bin/media.cgi html/cgi-bin/memory.cgi
+#: html/cgi-bin/extrahd.cgi html/cgi-bin/media.cgi
 #: html/cgi-bin/updatexlrator.cgi html/cgi-bin/urlfilter.cgi
 msgid "Size"
 msgstr "Velikost"
@@ -2439,8 +2357,7 @@ msgstr "Dodatečná nastavení"
 
 #: html/cgi-bin/firewall.cgi html/cgi-bin/logs.cgi/firewalllog.dat
 #: html/cgi-bin/logs.cgi/log.dat html/cgi-bin/logs.cgi/ovpnclients.dat
-#: html/cgi-bin/logs.cgi/proxylog.dat html/cgi-bin/logs.cgi/wireguardlog.dat
-#: html/cgi-bin/logs.cgi/xdpdnslog.dat html/cgi-bin/logs.cgi/xdpsnilog.dat
+#: html/cgi-bin/logs.cgi/proxylog.dat
 msgid "All"
 msgstr "Vše"
 
@@ -2599,8 +2516,7 @@ msgstr "Umístění:"
 #: html/cgi-bin/firewall.cgi html/cgi-bin/logs.cgi/firewalllog.dat
 #: html/cgi-bin/logs.cgi/ids.dat html/cgi-bin/logs.cgi/log.dat
 #: html/cgi-bin/logs.cgi/ovpnclients.dat html/cgi-bin/logs.cgi/proxylog.dat
-#: html/cgi-bin/logs.cgi/urlfilter.dat html/cgi-bin/logs.cgi/wireguardlog.dat
-#: html/cgi-bin/logs.cgi/xdpdnslog.dat html/cgi-bin/logs.cgi/xdpsnilog.dat
+#: html/cgi-bin/logs.cgi/urlfilter.dat
 msgid "Log"
 msgstr "Záznam událostí"
 
@@ -2727,7 +2643,7 @@ msgstr "Sekunda"
 
 #: html/cgi-bin/firewall.cgi html/cgi-bin/fwhosts.cgi
 msgid "Service Groups"
-msgstr "Skupiny služby"
+msgstr "Skupiny služeb"
 
 #: html/cgi-bin/firewall.cgi html/cgi-bin/fwhosts.cgi
 msgctxt "firewall"
@@ -2738,10 +2654,8 @@ msgstr "Služby"
 #: html/cgi-bin/logs.cgi/showrequestfromblocklist.dat
 #: html/cgi-bin/logs.cgi/showrequestfromcountry.dat
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
-#: html/cgi-bin/logs.cgi/showrequestfromport.dat
-#: html/cgi-bin/logs.cgi/xdpdnslog.dat html/cgi-bin/logs.cgi/xdpsnilog.dat
-#: html/cgi-bin/updatexlrator.cgi html/cgi-bin/urlfilter.cgi
-#: html/cgi-bin/wireless.cgi
+#: html/cgi-bin/logs.cgi/showrequestfromport.dat html/cgi-bin/updatexlrator.cgi
+#: html/cgi-bin/urlfilter.cgi html/cgi-bin/wireless.cgi
 msgid "Source"
 msgstr "Zdroj"
 
@@ -2767,8 +2681,7 @@ msgstr "Zdroj a cíl jsou stejné."
 
 #: html/cgi-bin/firewall.cgi
 msgid "Source- or target port are not allowed with selected protocol"
-msgstr ""
-"Zdrojový nebo cílový port nejsou v případě vybraného protokolu dovoleny"
+msgstr "Zdrojový nebo cílový port nejsou v případě vybraného protokolu dovoleny"
 
 #: html/cgi-bin/firewall.cgi html/cgi-bin/fwhosts.cgi
 msgid "Standard Networks:"
@@ -2818,10 +2731,6 @@ msgstr "út"
 #: html/cgi-bin/firewall.cgi
 msgid "Use Network Address Translation (NAT)"
 msgstr "Použít překlad síťových adres (NAT)"
-
-#: html/cgi-bin/firewall.cgi
-msgid "Use SYNPROXY"
-msgstr ""
 
 #: html/cgi-bin/firewall.cgi
 msgid "Use Time Constraints"
@@ -3028,8 +2937,7 @@ msgid "Please provide only an IP address (without subnet mask)"
 msgstr "Zadejte pouze IP adresu (bez masky podsítě)"
 
 #: html/cgi-bin/fwhosts.cgi html/cgi-bin/lldp.cgi
-#: html/cgi-bin/logs.cgi/firewalllogport.dat html/cgi-bin/tcp-ddos.cgi
-#: html/cgi-bin/wireguard.cgi
+#: html/cgi-bin/logs.cgi/firewalllogport.dat html/cgi-bin/wireguard.cgi
 msgid "Port"
 msgstr "Port"
 
@@ -3120,7 +3028,7 @@ msgstr "Tato služba už ve skupině existuje"
 msgid "Type"
 msgstr "Typ"
 
-#: html/cgi-bin/fwhosts.cgi html/cgi-bin/media.cgi html/cgi-bin/memory.cgi
+#: html/cgi-bin/fwhosts.cgi html/cgi-bin/media.cgi
 #: html/cgi-bin/updatexlrator.cgi
 msgid "Used"
 msgstr "Využito"
@@ -3270,7 +3178,7 @@ msgstr "Zobrazení"
 
 #: html/cgi-bin/gui.cgi
 msgid "Display Hostname in Window Title"
-msgstr "V nadpisu okna zobrazovat název hostitel"
+msgstr "V nadpisu okna zobrazovat název hostitele"
 
 #: html/cgi-bin/gui.cgi
 msgid "Refresh index.cgi Page While Connected"
@@ -3313,7 +3221,7 @@ msgstr "Teplota systému"
 msgid "Voltages"
 msgstr "Napětí"
 
-#: html/cgi-bin/hosts.cgi html/cgi-bin/xdpdns.cgi
+#: html/cgi-bin/hosts.cgi
 msgid "Domain Name"
 msgstr "Doménový název"
 
@@ -3550,8 +3458,8 @@ msgid ""
 "Ruleset update in progress. Please wait until all operations have completed "
 "successfully..."
 msgstr ""
-"Probíhá aktualizace sady pravidel. Vyčkejte úspěšného dokončení všech "
-"operací…"
+"Probíhá aktualizace sady pravidel. Vyčkejte úspěšného dokončení všech operací"
+"…"
 
 #: html/cgi-bin/ids.cgi
 msgid "Rulesets"
@@ -3717,13 +3625,6 @@ msgid "Proxy On"
 msgstr "Proxy zapnuta"
 
 #: html/cgi-bin/index.cgi
-#, perl-format
-msgid ""
-"Support for IKEv1 will be removed from strongSwan in a future release. "
-"Please migrate the following IPsec connections to IKEv2: %s"
-msgstr ""
-
-#: html/cgi-bin/index.cgi
 msgid "Uplink Bit Rate:"
 msgstr "Bitová rychlost odesílání:"
 
@@ -3789,11 +3690,12 @@ msgstr "Zaznamenávat zahozené pakety"
 msgid "Malware C&amp;C"
 msgstr "Řídící střediska malwaru"
 
-#: html/cgi-bin/ipblocklist.cgi html/cgi-bin/vulnerabilities.cgi
+#: html/cgi-bin/ipblocklist.cgi html/cgi-bin/location-block.cgi
+#: html/cgi-bin/vulnerabilities.cgi
 msgid "Notice"
 msgstr "Oznámení"
 
-#: html/cgi-bin/ipblocklist.cgi
+#: html/cgi-bin/ipblocklist.cgi html/cgi-bin/location-block.cgi
 msgid "Please reload the firewall ruleset in order to apply your changes."
 msgstr ""
 "Aby se vámi provedené změny projevily, proveďte znovunačtení sady pravidel "
@@ -3806,36 +3708,6 @@ msgstr "Pověst"
 #: html/cgi-bin/ipblocklist.cgi html/cgi-bin/logs.cgi/ipblocklists.dat
 msgid "Scanner"
 msgstr "Skener"
-
-#: html/cgi-bin/ipblocklist.cgi
-msgid "XDP acceleration"
-msgstr ""
-
-#: html/cgi-bin/ipblocklist.cgi
-msgid "ipblocklist iptables active"
-msgstr ""
-
-#: html/cgi-bin/ipblocklist.cgi
-msgid "ipblocklist iptables blocking"
-msgstr ""
-
-#: html/cgi-bin/ipblocklist.cgi
-#, fuzzy
-msgid "ipblocklist log option"
-msgstr "Nastavení seznamu blokovaných"
-
-#: html/cgi-bin/ipblocklist.cgi
-#, fuzzy
-msgid "ipblocklist xdp active"
-msgstr "Aktualizace seznamu blokovaných"
-
-#: html/cgi-bin/ipblocklist.cgi
-msgid "ipblocklist xdp blocking"
-msgstr ""
-
-#: html/cgi-bin/ipblocklist.cgi
-msgid "ipblocklist xdp notice"
-msgstr ""
 
 #: html/cgi-bin/ipinfo.cgi
 msgid "AS Lookup Failed"
@@ -3992,8 +3864,6 @@ msgstr "Zrušit výběr všeho"
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
 #: html/cgi-bin/logs.cgi/showrequestfromport.dat
 #: html/cgi-bin/logs.cgi/summary.dat html/cgi-bin/logs.cgi/urlfilter.dat
-#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat
 msgid "April"
 msgstr "duben"
 
@@ -4008,8 +3878,6 @@ msgstr "duben"
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
 #: html/cgi-bin/logs.cgi/showrequestfromport.dat
 #: html/cgi-bin/logs.cgi/summary.dat html/cgi-bin/logs.cgi/urlfilter.dat
-#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat
 msgid "August"
 msgstr "srpen"
 
@@ -4040,8 +3908,6 @@ msgstr "Denní výkazy"
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
 #: html/cgi-bin/logs.cgi/showrequestfromport.dat
 #: html/cgi-bin/logs.cgi/summary.dat html/cgi-bin/logs.cgi/urlfilter.dat
-#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat
 msgid "December"
 msgstr "prosinec"
 
@@ -4072,8 +3938,7 @@ msgstr "Zapnout podrobnější vykazování:"
 #: html/cgi-bin/logs.cgi/calamaris.dat html/cgi-bin/logs.cgi/firewalllog.dat
 #: html/cgi-bin/logs.cgi/ids.dat html/cgi-bin/logs.cgi/log.dat
 #: html/cgi-bin/logs.cgi/proxylog.dat html/cgi-bin/logs.cgi/summary.dat
-#: html/cgi-bin/logs.cgi/urlfilter.dat html/cgi-bin/logs.cgi/wireguardlog.dat
-#: html/cgi-bin/logs.cgi/xdpdnslog.dat html/cgi-bin/logs.cgi/xdpsnilog.dat
+#: html/cgi-bin/logs.cgi/urlfilter.dat
 msgid "Export"
 msgstr "Export"
 
@@ -4088,8 +3953,6 @@ msgstr "Export"
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
 #: html/cgi-bin/logs.cgi/showrequestfromport.dat
 #: html/cgi-bin/logs.cgi/summary.dat html/cgi-bin/logs.cgi/urlfilter.dat
-#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat
 msgid "February"
 msgstr "únor"
 
@@ -4116,8 +3979,6 @@ msgstr "Rozlišení histogramu:"
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
 #: html/cgi-bin/logs.cgi/showrequestfromport.dat
 #: html/cgi-bin/logs.cgi/summary.dat html/cgi-bin/logs.cgi/urlfilter.dat
-#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat
 msgid "January"
 msgstr "leden"
 
@@ -4132,8 +3993,6 @@ msgstr "leden"
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
 #: html/cgi-bin/logs.cgi/showrequestfromport.dat
 #: html/cgi-bin/logs.cgi/summary.dat html/cgi-bin/logs.cgi/urlfilter.dat
-#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat
 msgid "July"
 msgstr "červenec"
 
@@ -4148,8 +4007,6 @@ msgstr "červenec"
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
 #: html/cgi-bin/logs.cgi/showrequestfromport.dat
 #: html/cgi-bin/logs.cgi/summary.dat html/cgi-bin/logs.cgi/urlfilter.dat
-#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat
 msgid "June"
 msgstr "červen"
 
@@ -4168,8 +4025,6 @@ msgstr "Nízké"
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
 #: html/cgi-bin/logs.cgi/showrequestfromport.dat
 #: html/cgi-bin/logs.cgi/summary.dat html/cgi-bin/logs.cgi/urlfilter.dat
-#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat
 msgid "March"
 msgstr "březen"
 
@@ -4184,8 +4039,6 @@ msgstr "březen"
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
 #: html/cgi-bin/logs.cgi/showrequestfromport.dat
 #: html/cgi-bin/logs.cgi/summary.dat html/cgi-bin/logs.cgi/urlfilter.dat
-#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat
 msgid "May"
 msgstr "květen"
 
@@ -4218,8 +4071,6 @@ msgstr "Žádné"
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
 #: html/cgi-bin/logs.cgi/showrequestfromport.dat
 #: html/cgi-bin/logs.cgi/summary.dat html/cgi-bin/logs.cgi/urlfilter.dat
-#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat
 msgid "November"
 msgstr "listopad"
 
@@ -4250,8 +4101,6 @@ msgstr "Počet požadujících hostitelů:"
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
 #: html/cgi-bin/logs.cgi/showrequestfromport.dat
 #: html/cgi-bin/logs.cgi/summary.dat html/cgi-bin/logs.cgi/urlfilter.dat
-#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat
 msgid "October"
 msgstr "říjen"
 
@@ -4294,8 +4143,6 @@ msgstr "Spustit jako úlohu na pozadí:"
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
 #: html/cgi-bin/logs.cgi/showrequestfromport.dat
 #: html/cgi-bin/logs.cgi/summary.dat html/cgi-bin/logs.cgi/urlfilter.dat
-#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat
 msgid "September"
 msgstr "září"
 
@@ -4456,8 +4303,7 @@ msgstr "Cíl port"
 msgid "Firewall Log"
 msgstr "Záznam událostí z brány firewall"
 
-#: html/cgi-bin/logs.cgi/firewalllog.dat html/cgi-bin/logs.cgi/wireguardlog.dat
-#: html/cgi-bin/logs.cgi/xdpdnslog.dat html/cgi-bin/logs.cgi/xdpsnilog.dat
+#: html/cgi-bin/logs.cgi/firewalllog.dat
 msgid "First"
 msgstr "První"
 
@@ -4469,8 +4315,7 @@ msgstr "První"
 msgid "Iface"
 msgstr "rozhr"
 
-#: html/cgi-bin/logs.cgi/firewalllog.dat html/cgi-bin/logs.cgi/wireguardlog.dat
-#: html/cgi-bin/logs.cgi/xdpdnslog.dat html/cgi-bin/logs.cgi/xdpsnilog.dat
+#: html/cgi-bin/logs.cgi/firewalllog.dat
 msgid "Last"
 msgstr "Poslední"
 
@@ -4494,8 +4339,7 @@ msgstr "Měsíc:"
 #: html/cgi-bin/logs.cgi/showrequestfromcountry.dat
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
 #: html/cgi-bin/logs.cgi/showrequestfromport.dat
-#: html/cgi-bin/logs.cgi/urlfilter.dat html/cgi-bin/logs.cgi/wireguardlog.dat
-#: html/cgi-bin/logs.cgi/xdpdnslog.dat html/cgi-bin/logs.cgi/xdpsnilog.dat
+#: html/cgi-bin/logs.cgi/urlfilter.dat
 msgid "Newer"
 msgstr "Novější"
 
@@ -4523,8 +4367,7 @@ msgstr ""
 #: html/cgi-bin/logs.cgi/showrequestfromcountry.dat
 #: html/cgi-bin/logs.cgi/showrequestfromip.dat
 #: html/cgi-bin/logs.cgi/showrequestfromport.dat
-#: html/cgi-bin/logs.cgi/urlfilter.dat html/cgi-bin/logs.cgi/wireguardlog.dat
-#: html/cgi-bin/logs.cgi/xdpdnslog.dat html/cgi-bin/logs.cgi/xdpsnilog.dat
+#: html/cgi-bin/logs.cgi/urlfilter.dat
 msgid "Older"
 msgstr "Starší"
 
@@ -4584,7 +4427,7 @@ msgstr "Ostatní země"
 #: html/cgi-bin/logs.cgi/firewalllogip.dat
 #: html/cgi-bin/logs.cgi/firewalllogport.dat
 #: html/cgi-bin/logs.cgi/ipblocklists.dat html/cgi-bin/media.cgi
-#: html/cgi-bin/memory.cgi html/cgi-bin/updatexlrator.cgi
+#: html/cgi-bin/updatexlrator.cgi
 msgid "Percentage"
 msgstr "Procento"
 
@@ -4847,74 +4690,6 @@ msgstr "Celkový počet shod filtru URL pro %s: %s"
 msgid "URL Filter Log Viewer"
 msgstr "Prohlížeč záznamu událostí filtru URL"
 
-#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat html/cgi-bin/updatexlrator.cgi
-#: src/squid-accounting/accounting.cgi src/squid-accounting/acct-lib.pl
-msgid "Date"
-msgstr "Datum"
-
-#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat
-#, fuzzy
-msgid "Day after"
-msgstr "Den poté"
-
-#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat
-#, fuzzy
-msgid "Day before"
-msgstr "Den před"
-
-#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat html/cgi-bin/tcp-ddos.cgi
-#: html/cgi-bin/xdpdns.cgi html/cgi-bin/xdpsni.cgi
-#, fuzzy
-msgid "Error messages"
-msgstr "Chybové zprávy"
-
-#: html/cgi-bin/logs.cgi/wireguardlog.dat
-msgid "WG hits"
-msgstr ""
-
-#: html/cgi-bin/logs.cgi/wireguardlog.dat
-msgid "WG peer"
-msgstr ""
-
-#: html/cgi-bin/logs.cgi/wireguardlog.dat
-#, fuzzy
-msgid "WireGuard Log"
-msgstr "WireGuard"
-
-#: html/cgi-bin/logs.cgi/xdpdnslog.dat
-msgid "DNS Query Log from XDP"
-msgstr ""
-
-#: html/cgi-bin/logs.cgi/xdpdnslog.dat
-msgid "Date not in logs"
-msgstr ""
-
-#: html/cgi-bin/logs.cgi/xdpdnslog.dat html/cgi-bin/logs.cgi/xdpsnilog.dat
-#, fuzzy
-msgid "Domain name"
-msgstr "Doménový název"
-
-#: html/cgi-bin/logs.cgi/xdpdnslog.dat
-#, fuzzy
-msgid "Total number of DNS query log from XDP"
-msgstr "Celkový počet shod filtru URL pro %s: %s"
-
-#: html/cgi-bin/logs.cgi/xdpdnslog.dat
-msgid "could not be opened"
-msgstr ""
-
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat
-msgid "XDPSNI hits"
-msgstr ""
-
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat
-msgid "XDPSNI log"
-msgstr ""
-
 #: html/cgi-bin/mac.cgi
 msgid ""
 "Here you are able to change the MAC address on red0. The address must be "
@@ -4954,8 +4729,8 @@ msgid ""
 "The MAC address has been successfully deleted, but changes will only take "
 "effect after <strong>reboot</strong>."
 msgstr ""
-"MAC adresa byla úspěšně smazána, ale změny se projeví až po "
-"<strong>restartu</strong>."
+"MAC adresa byla úspěšně smazána, ale změny se projeví až po <strong>"
+"restartu</strong>."
 
 #: html/cgi-bin/mac.cgi
 msgid ""
@@ -5070,8 +4845,7 @@ msgstr "Využití disku"
 msgid "Filesystems"
 msgstr "Souborové systémy"
 
-#: html/cgi-bin/media.cgi html/cgi-bin/memory.cgi
-#: html/cgi-bin/updatexlrator.cgi
+#: html/cgi-bin/media.cgi html/cgi-bin/updatexlrator.cgi
 msgid "Free"
 msgstr "Volné"
 
@@ -5088,38 +4862,6 @@ msgstr "Připojeno pod"
 #, perl-format
 msgid "Usage of %s"
 msgstr "Využití %s"
-
-#: html/cgi-bin/memory.cgi
-#, fuzzy
-msgid "Available"
-msgstr "Nejsou k dispozici žádná data"
-
-#: html/cgi-bin/memory.cgi
-msgid "Buffers"
-msgstr ""
-
-#: html/cgi-bin/memory.cgi
-#, fuzzy
-msgid "Cached"
-msgstr "Velikost mezipaměti"
-
-#: html/cgi-bin/memory.cgi
-#, fuzzy
-msgid "Memory Information"
-msgstr "Informace o modemu"
-
-#: html/cgi-bin/memory.cgi
-msgid "RAM"
-msgstr ""
-
-#: html/cgi-bin/memory.cgi
-#, fuzzy
-msgid "Shared"
-msgstr "Sdílení"
-
-#: html/cgi-bin/memory.cgi
-msgid "Swap"
-msgstr ""
 
 #: html/cgi-bin/modem-status.cgi
 msgid "Bit Error Rate"
@@ -5324,58 +5066,17 @@ msgstr "Zahodit všechny pakety neurčené pro proxy"
 
 #: html/cgi-bin/optionsfw.cgi
 msgid ""
-"Drop packets from and to hostile networks (listed at <a href=\"https://www."
-"spamhaus.org/blocklists/do-not-route-or-peer/\" target=\"_blank\">Spamhaus "
-"DROP</a>, etc.)"
+"Drop packets from and to hostile networks (listed at <a href=\"https://"
+"www.spamhaus.org/blocklists/do-not-route-or-peer/\" "
+"target=\"_blank\">Spamhaus DROP</a>, etc.)"
 msgstr ""
-"Zahazovat pakty z a do nepřátelských sítí (uvedené v <a href=\"https://www."
-"spamhaus.org/blocklists/do-not-route-or-peer/\" target=\"_blank\">Spamhaus "
-"DROP</a>, atd.)"
-
-#: html/cgi-bin/optionsfw.cgi
-#, fuzzy
-msgid "Firewall Bridge IP"
-msgstr "Záznam událostí z brány firewall (IP)"
-
-#: html/cgi-bin/optionsfw.cgi
-#, fuzzy
-msgid "Firewall Bridge Mask"
-msgstr "Záznamy událostí na bráně firewall"
-
-#: html/cgi-bin/optionsfw.cgi
-#, fuzzy
-msgid "Firewall Bridge Mode"
-msgstr "Skupiny brány firewall"
-
-#: html/cgi-bin/optionsfw.cgi
-#, fuzzy
-msgid "Firewall Bridge Mode Disabled"
-msgstr "Fireinfo je zakázané"
-
-#: html/cgi-bin/optionsfw.cgi
-msgid "Firewall Bridge Mode Enabled"
-msgstr ""
-
-#: html/cgi-bin/optionsfw.cgi
-msgid "Firewall Bridge Netfilter"
-msgstr ""
-
-#: html/cgi-bin/optionsfw.cgi
-msgid "Firewall Bridge Netfilter Disabled"
-msgstr ""
-
-#: html/cgi-bin/optionsfw.cgi
-msgid "Firewall Bridge Netfilter Enabled"
-msgstr ""
+"Zahazovat pakty z a do nepřátelských sítí (uvedené v <a href=\"https://"
+"www.spamhaus.org/blocklists/do-not-route-or-peer/\" target=\"_blank\">"
+"Spamhaus DROP</a>, atd.)"
 
 #: html/cgi-bin/optionsfw.cgi
 msgid "Firewall Logging"
 msgstr "Zaznamenávání událostí na bráně firewall"
-
-#: html/cgi-bin/optionsfw.cgi
-#, fuzzy
-msgid "Firewall Mode"
-msgstr "Záznam událostí z brány firewall"
 
 #: html/cgi-bin/optionsfw.cgi
 msgid "Firewall Options for BLUE Interface"
@@ -5407,11 +5108,11 @@ msgstr "Zaznamenávat zahozené odchozí pakety"
 
 #: html/cgi-bin/optionsfw.cgi
 msgid "Log Dropped Packets FROM Hostile Networks"
-msgstr "Zaznamenat zahozené pakety POCHÁZEJÍCÍ z nepřátelských sítí"
+msgstr "Zaznamenávat zahozené pakety POCHÁZEJÍCÍ z nepřátelských sítí"
 
 #: html/cgi-bin/optionsfw.cgi
 msgid "Log Dropped Packets TO Hostile Networks"
-msgstr "Zaznamenat zahozené pakety DO nepřátelských sítí"
+msgstr "Zaznamenávat zahozené pakety DO nepřátelských sítí"
 
 #: html/cgi-bin/optionsfw.cgi
 msgid "Log Dropped Portscan Packets"
@@ -5419,7 +5120,7 @@ msgstr "Zaznamenávat zahozené pakety skenování portů"
 
 #: html/cgi-bin/optionsfw.cgi
 msgid "Log Dropped Spoofed Packets and Martians"
-msgstr "Zaznamenat zahozené podvržené pakety a martiánské"
+msgstr "Zaznamenávat zahozené podvržené a „marťanské“ pakety"
 
 #: html/cgi-bin/optionsfw.cgi
 msgid "Log Dropped Wireless Forward Packets"
@@ -5431,7 +5132,7 @@ msgstr "Zaznamenávat zahozené pakety bezdrátového vstupu"
 
 #: html/cgi-bin/optionsfw.cgi
 msgid "Log dropped new not SYN packets"
-msgstr "Zaznamenat zahozené nové ne-SYN pakety"
+msgstr "Zaznamenávat zahozené nové ne-SYN pakety"
 
 #: html/cgi-bin/optionsfw.cgi
 msgid "Log dropped packets classified as INVALID by connection tracking"
@@ -5828,8 +5529,7 @@ msgstr "Certifikát hostitele:"
 #: html/cgi-bin/ovpnmain.cgi html/cgi-bin/vpnmain.cgi
 #: html/cgi-bin/wireguard.cgi
 msgid "Host-to-Net Virtual Private Network (RoadWarrior)"
-msgstr ""
-"Privátní virtuální síť typu hostitel-síť (účastník vzdáleného přístupu)"
+msgstr "Privátní virtuální síť typu hostitel-síť (účastník vzdáleného přístupu)"
 
 #: html/cgi-bin/ovpnmain.cgi html/cgi-bin/vpnmain.cgi
 msgid "Hostname cannot be empty."
@@ -6508,7 +6208,7 @@ msgstr "Vrátit se na Pakfire"
 
 #: html/cgi-bin/pakfire.cgi
 msgid "Since"
-msgstr "Od"
+msgstr "Uběhlo už"
 
 #: html/cgi-bin/pakfire.cgi
 msgid "Stable"
@@ -6705,8 +6405,7 @@ msgstr "Číslo:"
 
 #: html/cgi-bin/pppsetup.cgi
 msgid "Only Digits Allowed in Holdoff Field"
-msgstr ""
-"V kolonce „Čekat před opakovaným pokusem“ je možné použít pouze číslice"
+msgstr "V kolonce „Čekat před opakovaným pokusem“ je možné použít pouze číslice"
 
 #: html/cgi-bin/pppsetup.cgi
 msgid "Only digits allowed in max retries field."
@@ -7537,8 +7236,8 @@ msgstr "např. 192.168.2.0/255.255.255.0"
 #: html/cgi-bin/qos.cgi
 msgid "Activate or deactivate TOS-bits <br /> and then press <i>Save</i>."
 msgstr ""
-"Aktivujte nebo deaktivujte bity typu služby <br /> a poté klikněte na "
-"<i>Uložit</i>."
+"Aktivujte nebo deaktivujte bity typu služby <br /> a poté klikněte na <i>"
+"Uložit</i>."
 
 #: html/cgi-bin/qos.cgi
 msgid "Add Level7 Rule"
@@ -7755,7 +7454,7 @@ msgstr "Resetovat"
 #: html/cgi-bin/qos.cgi html/cgi-bin/samba.cgi html/cgi-bin/services.cgi
 #: html/cgi-bin/vpnmain.cgi
 msgid "Restart"
-msgstr "Restartovat"
+msgstr "Restart"
 
 #: html/cgi-bin/qos.cgi
 msgid "Standard Classes"
@@ -7872,7 +7571,7 @@ msgstr "Klíč"
 
 #: html/cgi-bin/remote.cgi
 msgid "Logged in Since"
-msgstr "Přihlášeni už od"
+msgstr "Přihlášen už od"
 
 #: html/cgi-bin/remote.cgi
 msgid "No Active Logins"
@@ -8174,24 +7873,6 @@ msgstr "Procesory"
 msgid "Software Interrupts"
 msgstr "Softwarová přerušení"
 
-#: html/cgi-bin/tcp-ddos.cgi
-msgid "Enable XDP TCP DDoS Protection"
-msgstr ""
-
-#: html/cgi-bin/tcp-ddos.cgi
-#, fuzzy
-msgid "TCP Port"
-msgstr "Port"
-
-#: html/cgi-bin/tcp-ddos.cgi
-msgid "XDP TCP DDoS"
-msgstr ""
-
-#: html/cgi-bin/tcp-ddos.cgi
-#, fuzzy
-msgid "XDP TCP DDoS Configuration"
-msgstr "Nastavení DHCP"
-
 #: html/cgi-bin/time.cgi
 msgid "%Y-%M-%D at %H:%M:%S %Z"
 msgstr "%Y-%M-%D v %H:%M:%S %Z"
@@ -8376,7 +8057,7 @@ msgstr "Neplatná IP podsíť:"
 
 #: html/cgi-bin/tor.cgi
 msgid "Invalid Relay Address:"
-msgstr "Neplatná adresa relé:"
+msgstr "Neplatná adresa předávajícího uzlu:"
 
 #: html/cgi-bin/tor.cgi
 msgid "Invalid Relay Nickname:"
@@ -8384,7 +8065,7 @@ msgstr "Neplatná přezdívka pro předávání:"
 
 #: html/cgi-bin/tor.cgi
 msgid "Invalid Relay Port:"
-msgstr "Neplatný port předávání:"
+msgstr "Neplatný port předávajícího uzlu:"
 
 #: html/cgi-bin/tor.cgi
 msgid "Invalid SOCKS Port:"
@@ -8400,7 +8081,7 @@ msgstr "Max. dávka:"
 
 #: html/cgi-bin/tor.cgi
 msgid "Max. Rate:"
-msgstr "Max. četnost:"
+msgstr "Max. rychlost:"
 
 #: html/cgi-bin/tor.cgi html/cgi-bin/updatexlrator.cgi
 #: html/cgi-bin/urlfilter.cgi
@@ -8453,7 +8134,7 @@ msgstr "Nastavení pro Tor"
 
 #: html/cgi-bin/tor.cgi
 msgid "Tor Relay Configuration"
-msgstr "Nastavení Tor předávání (relay)"
+msgstr "Nastavení Tor předávajícího uzlu"
 
 #: html/cgi-bin/tor.cgi
 msgid "Tor Service"
@@ -8478,8 +8159,7 @@ msgstr "Bylo dosaženo limitu provozu."
 
 #: html/cgi-bin/tor.cgi
 msgid "Use only these exit nodes (one fingerprint per line):"
-msgstr ""
-"Používat pouze tyto výstupní (exit) uzly (každý otisk na zvlášť řádek):"
+msgstr "Používat pouze tyto výstupní (exit) uzly (každý otisk na zvlášť řádek):"
 
 #: html/cgi-bin/tor.cgi
 msgid "Use only these guard nodes (one fingerprint per line):"
@@ -8530,6 +8210,11 @@ msgstr "Stávající soubory v lokální mezipaměti"
 #: html/cgi-bin/updatexlrator.cgi
 msgid "Data From Cache"
 msgstr "Data z mezipaměti"
+
+#: html/cgi-bin/updatexlrator.cgi src/squid-accounting/accounting.cgi
+#: src/squid-accounting/acct-lib.pl
+msgid "Date"
+msgstr "Datum"
 
 #: html/cgi-bin/updatexlrator.cgi
 msgid "Delivery Only/No Download Mode:"
@@ -9588,17 +9273,17 @@ msgid ""
 "field from the cert to be used.<br />DNS:a valid domain name.<br />URI:any "
 "valid uri.<br />RID:registered object identifier.<br />IP:an IP address.<br /"
 ">Note:charset is limited and case is significant.<br />Example:<br /"
-"><b>email:</b>ipfire@foo.org<b>,email:</b>copy<b>,DNS:</b>www.ipfire.org<b>,"
-"IP:</b>127.0.0.1<b>,URI:</b>http://url/to/something"
+"><b>email:</b>ipfire@foo.org<b>,email:</b>copy<b>,DNS:</"
+"b>www.ipfire.org<b>,IP:</b>127.0.0.1<b>,URI:</b>http://url/to/something"
 msgstr ""
 "SubjectAltName je čárkou oddělovaný seznam e-mailových, dns, uri, rid a ip "
 "objektů.<br />email:e-mailová adresa. Syntaxe email:copy vezme kolonku email "
-"z certifikátu, který použít.<br />DNS:platný doménový název.<br />URI:"
-"jakékoli platné uri.<br />RID:identifikátor zaregistrovaného objektu.<br /"
-">IP:IP adresa.<br />Pozn.:znaková sada je omezená a jsou rozlišována VELKÁ/"
-"malá písmena.<br />Příklad:<br /><b>email:</b>ipfire@foo.org<b>,email:</"
-"b>copy<b>,DNS:</b>www.ipfire.org<b>,IP:</b>127.0.0.1<b>,URI:</b>http://url/"
-"na/neco"
+"z certifikátu, který použít.<br />DNS:platný doménový název.<br />"
+"URI:jakékoli platné uri.<br />RID:identifikátor zaregistrovaného "
+"objektu.<br />IP:IP adresa.<br />Pozn.:znaková sada je omezená a jsou "
+"rozlišována VELKÁ/malá písmena.<br />Příklad:<br /><b>email:</b>"
+"ipfire@foo.org<b>,email:</b>copy<b>,DNS:</b>www.ipfire.org<b>,IP:</b>"
+"127.0.0.1<b>,URI:</b>http://url/na/neco"
 
 #: html/cgi-bin/vpnmain.cgi
 msgid "SubjectAlternativeName"
@@ -10106,8 +9791,8 @@ msgid ""
 "other data records (with the double IP addresses or Hostnames) will not be "
 "considered!"
 msgstr ""
-"POZN: Pro import jsou brány v úvahu pouze datové záznamy označené "
-"„Naimportovat tato nastavení?“! V případě výskytu vícero datových záznamů se "
+"POZN: Pro import jsou brány v úvahu pouze datové záznamy označené „"
+"Naimportovat tato nastavení?“! V případě výskytu vícero datových záznamů se "
 "shodnými IP adresami nebo názvy hostitelů bude naimportován pouze první "
 "záznam v pořadí a ostatní (s duplicitními IP adresami nebo názvy hostitelů) "
 "už nebudou brány v potaz!"
@@ -10305,11 +9990,6 @@ msgid "Diagram for %s"
 msgstr "Diagram pro %s"
 
 #: html/cgi-bin/wireguard.cgi
-#, fuzzy
-msgid "Address"
-msgstr "IP adresa"
-
-#: html/cgi-bin/wireguard.cgi
 msgid "Allowed Subnets"
 msgstr "Umožněné podsítě"
 
@@ -10412,9 +10092,8 @@ msgid "Invalid Local Subnet:"
 msgstr "Neplatná lokální podsíť:"
 
 #: html/cgi-bin/wireguard.cgi
-#, fuzzy
 msgid "Invalid Port"
-msgstr "Neplatný port proxy"
+msgstr "Neplatný port"
 
 #: html/cgi-bin/wireguard.cgi
 msgid "Invalid Pre-Shared Key"
@@ -10427,11 +10106,6 @@ msgstr "Neplatný veřejný klíč"
 #: html/cgi-bin/wireguard.cgi
 msgid "Invalid Remote Subnet:"
 msgstr "Neplatná vzdálená podsíť:"
-
-#: html/cgi-bin/wireguard.cgi
-#, fuzzy
-msgid "Invalid wg0 address"
-msgstr "Neplatná IP adresa."
 
 #: html/cgi-bin/wireguard.cgi
 msgid "Keepalive Interval"
@@ -11002,131 +10676,6 @@ msgstr "Bezdrátový klient %s"
 msgid "Wireless Mode"
 msgstr "Bezdrátový režim"
 
-#: html/cgi-bin/xdpdns.cgi
-#, fuzzy
-msgid "Add Domain"
-msgstr "Doména"
-
-#: html/cgi-bin/xdpdns.cgi
-#, fuzzy
-msgid "Allowlist"
-msgstr "Umožnit"
-
-#: html/cgi-bin/xdpdns.cgi html/cgi-bin/xdpsni.cgi
-msgid "CCD error: XDP DNS list entry already exists"
-msgstr ""
-
-#: html/cgi-bin/xdpdns.cgi
-#, fuzzy
-msgid "Denylist"
-msgstr "Odepřít"
-
-#: html/cgi-bin/xdpdns.cgi
-#, fuzzy
-msgid "Domain Blocklist Entries"
-msgstr "IPFire DBL seznamy blokovaných domény"
-
-#: html/cgi-bin/xdpdns.cgi
-#, fuzzy
-msgid "Edit Domain"
-msgstr "Přidat do domény"
-
-#: html/cgi-bin/xdpdns.cgi
-msgid "Enable XDP DNS Deny"
-msgstr ""
-
-#: html/cgi-bin/xdpdns.cgi html/cgi-bin/xdpsni.cgi
-#, fuzzy
-msgid "Enable or disable"
-msgstr "Povolit nebo zakázat"
-
-#: html/cgi-bin/xdpdns.cgi
-#, fuzzy
-msgid "List Selection"
-msgstr "Předvolby seznamu"
-
-#: html/cgi-bin/xdpdns.cgi
-#, fuzzy
-msgid "Reload"
-msgstr "Nahrávání:"
-
-#: html/cgi-bin/xdpdns.cgi
-#, fuzzy
-msgid "Select List"
-msgstr "Vybrat"
-
-#: html/cgi-bin/xdpdns.cgi
-#, fuzzy
-msgid "Success messages"
-msgstr "Úspěšně uloženo!"
-
-#: html/cgi-bin/xdpdns.cgi
-#, fuzzy
-msgid "XDP DNS Blocklist"
-msgstr "Seznam blokovaných"
-
-#: html/cgi-bin/xdpdns.cgi
-msgid "XDP DNS domain lists reloaded successfully"
-msgstr ""
-
-#: html/cgi-bin/xdpdns.cgi
-#, fuzzy
-msgid "XDPDNS domain added"
-msgstr "Doménový název"
-
-#: html/cgi-bin/xdpdns.cgi
-msgid "XDPDNS domain changed"
-msgstr ""
-
-#: html/cgi-bin/xdpdns.cgi
-msgid "XDPDNS started"
-msgstr ""
-
-#: html/cgi-bin/xdpdns.cgi
-msgid "XDPDNS stopped"
-msgstr ""
-
-#: html/cgi-bin/xdpsni.cgi
-#, fuzzy
-msgid "XDP SNI Blocklist"
-msgstr "Seznam blokovaných"
-
-#: html/cgi-bin/xdpsni.cgi
-msgid "XDPSNI domain add"
-msgstr ""
-
-#: html/cgi-bin/xdpsni.cgi
-#, fuzzy
-msgid "XDPSNI domain added"
-msgstr "Doménový název"
-
-#: html/cgi-bin/xdpsni.cgi
-msgid "XDPSNI domain changed"
-msgstr ""
-
-#: html/cgi-bin/xdpsni.cgi
-msgid "XDPSNI domain edit"
-msgstr ""
-
-#: html/cgi-bin/xdpsni.cgi
-msgid "XDPSNI domain entries"
-msgstr ""
-
-#: html/cgi-bin/xdpsni.cgi
-#, fuzzy
-msgid "XDPSNI domain name"
-msgstr "Doménový název"
-
-#: html/cgi-bin/xdpsni.cgi
-#, fuzzy
-msgid "XDPSNI enable"
-msgstr "Povolit STP"
-
-#: html/cgi-bin/xdpsni.cgi
-#, fuzzy
-msgid "XDPSNI status"
-msgstr "Stav"
-
 #: html/cgi-bin/zoneconf.cgi
 msgid "A NIC cannot be accessed natively by more than one zone."
 msgstr ""
@@ -11628,3 +11177,381 @@ msgstr "Celkem"
 #: src/squid-accounting/acct-lib.pl
 msgid "VAT"
 msgstr "DPH"
+
+#: config/cfgroot/header.pl
+#, fuzzy
+msgid "Support the LoongFire project with your donation"
+msgstr "Podpořte projekt IPFire darováním"
+
+#: config/menu/60-ipfire.menu
+msgid "XDPDNS"
+msgstr ""
+
+#: config/menu/60-ipfire.menu
+msgid "XDPSNI"
+msgstr ""
+
+#: config/menu/70-log.menu
+msgid "wg log"
+msgstr ""
+
+#: config/menu/70-log.menu
+msgid "xdpdns log"
+msgstr ""
+
+#: config/menu/70-log.menu
+msgid "xdpsni log"
+msgstr ""
+
+#: html/cgi-bin/dnsbl.cgi
+#, fuzzy
+msgid "Enable XDP Acceleration"
+msgstr "Mezipaměť aktualizací"
+
+#: html/cgi-bin/dnsbl.cgi
+#, fuzzy
+msgid "Information"
+msgstr "Informace o IP"
+
+#: html/cgi-bin/dnsbl.cgi
+msgid "RPZ filtering is disabled in knot-resolver (XDP active)"
+msgstr ""
+
+#: html/cgi-bin/dnsbl.cgi
+msgid "XDP is active (RPZs disabled in knot-resolver)"
+msgstr ""
+
+#: html/cgi-bin/dnsbl.cgi
+msgid "XDP is inactive (RPZs enabled in knot-resolver)"
+msgstr ""
+
+#: html/cgi-bin/dnsbl.cgi
+#, fuzzy
+msgid "dnsbl xdp disabled"
+msgstr "Povolit nebo zakázat"
+
+#: html/cgi-bin/dnsbl.cgi
+msgid "dnsbl xdp enabled"
+msgstr ""
+
+#: html/cgi-bin/firewall.cgi
+msgid "Use SYNPROXY"
+msgstr ""
+
+#: html/cgi-bin/ipblocklist.cgi
+msgid "XDP acceleration"
+msgstr ""
+
+#: html/cgi-bin/ipblocklist.cgi
+msgid "ipblocklist iptables active"
+msgstr ""
+
+#: html/cgi-bin/ipblocklist.cgi
+msgid "ipblocklist iptables blocking"
+msgstr ""
+
+#: html/cgi-bin/ipblocklist.cgi
+#, fuzzy
+msgid "ipblocklist log option"
+msgstr "Nastavení seznamu blokovaných"
+
+#: html/cgi-bin/ipblocklist.cgi
+#, fuzzy
+msgid "ipblocklist xdp active"
+msgstr "Aktualizace seznamu blokovaných"
+
+#: html/cgi-bin/ipblocklist.cgi
+msgid "ipblocklist xdp blocking"
+msgstr ""
+
+#: html/cgi-bin/ipblocklist.cgi
+msgid "ipblocklist xdp notice"
+msgstr ""
+
+#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
+#: html/cgi-bin/logs.cgi/xdpsnilog.dat
+#, fuzzy
+msgid "Day after"
+msgstr "Den poté"
+
+#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
+#: html/cgi-bin/logs.cgi/xdpsnilog.dat
+#, fuzzy
+msgid "Day before"
+msgstr "Den před"
+
+#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
+#: html/cgi-bin/logs.cgi/xdpsnilog.dat html/cgi-bin/tcp-ddos.cgi
+#: html/cgi-bin/xdpdns.cgi html/cgi-bin/xdpsni.cgi
+#, fuzzy
+msgid "Error messages"
+msgstr "Chybové zprávy"
+
+#: html/cgi-bin/logs.cgi/wireguardlog.dat
+msgid "WG hits"
+msgstr ""
+
+#: html/cgi-bin/logs.cgi/wireguardlog.dat
+msgid "WG peer"
+msgstr ""
+
+#: html/cgi-bin/logs.cgi/wireguardlog.dat
+#, fuzzy
+msgid "WireGuard Log"
+msgstr "WireGuard"
+
+#: html/cgi-bin/logs.cgi/xdpdnslog.dat
+msgid "DNS Query Log from XDP"
+msgstr ""
+
+#: html/cgi-bin/logs.cgi/xdpdnslog.dat
+msgid "Date not in logs"
+msgstr ""
+
+#: html/cgi-bin/logs.cgi/xdpdnslog.dat html/cgi-bin/logs.cgi/xdpsnilog.dat
+#, fuzzy
+msgid "Domain name"
+msgstr "Doménový název"
+
+#: html/cgi-bin/logs.cgi/xdpdnslog.dat
+#, fuzzy
+msgid "Total number of DNS query log from XDP"
+msgstr "Celkový počet shod filtru URL pro %s: %s"
+
+#: html/cgi-bin/logs.cgi/xdpdnslog.dat
+msgid "could not be opened"
+msgstr ""
+
+#: html/cgi-bin/logs.cgi/xdpsnilog.dat
+msgid "XDPSNI hits"
+msgstr ""
+
+#: html/cgi-bin/logs.cgi/xdpsnilog.dat
+msgid "XDPSNI log"
+msgstr ""
+
+#: html/cgi-bin/memory.cgi
+#, fuzzy
+msgid "Available"
+msgstr "Nejsou k dispozici žádná data"
+
+#: html/cgi-bin/memory.cgi
+msgid "Buffers"
+msgstr ""
+
+#: html/cgi-bin/memory.cgi
+#, fuzzy
+msgid "Cached"
+msgstr "Velikost mezipaměti"
+
+#: html/cgi-bin/memory.cgi
+#, fuzzy
+msgid "Memory Information"
+msgstr "Informace o modemu"
+
+#: html/cgi-bin/memory.cgi
+msgid "RAM"
+msgstr ""
+
+#: html/cgi-bin/memory.cgi
+#, fuzzy
+msgid "Shared"
+msgstr "Sdílení"
+
+#: html/cgi-bin/memory.cgi
+msgid "Swap"
+msgstr ""
+
+#: html/cgi-bin/optionsfw.cgi
+#, fuzzy
+msgid "Firewall Bridge IP"
+msgstr "Záznam událostí z brány firewall (IP)"
+
+#: html/cgi-bin/optionsfw.cgi
+#, fuzzy
+msgid "Firewall Bridge Mask"
+msgstr "Záznamy událostí na bráně firewall"
+
+#: html/cgi-bin/optionsfw.cgi
+#, fuzzy
+msgid "Firewall Bridge Mode"
+msgstr "Skupiny brány firewall"
+
+#: html/cgi-bin/optionsfw.cgi
+#, fuzzy
+msgid "Firewall Bridge Mode Disabled"
+msgstr "Fireinfo je zakázané"
+
+#: html/cgi-bin/optionsfw.cgi
+msgid "Firewall Bridge Mode Enabled"
+msgstr ""
+
+#: html/cgi-bin/optionsfw.cgi
+msgid "Firewall Bridge Netfilter"
+msgstr ""
+
+#: html/cgi-bin/optionsfw.cgi
+msgid "Firewall Bridge Netfilter Disabled"
+msgstr ""
+
+#: html/cgi-bin/optionsfw.cgi
+msgid "Firewall Bridge Netfilter Enabled"
+msgstr ""
+
+#: html/cgi-bin/optionsfw.cgi
+#, fuzzy
+msgid "Firewall Mode"
+msgstr "Záznam událostí z brány firewall"
+
+#: html/cgi-bin/tcp-ddos.cgi
+msgid "Enable XDP TCP DDoS Protection"
+msgstr ""
+
+#: html/cgi-bin/tcp-ddos.cgi
+#, fuzzy
+msgid "TCP Port"
+msgstr "Port"
+
+#: html/cgi-bin/tcp-ddos.cgi
+msgid "XDP TCP DDoS"
+msgstr ""
+
+#: html/cgi-bin/tcp-ddos.cgi
+#, fuzzy
+msgid "XDP TCP DDoS Configuration"
+msgstr "Nastavení DHCP"
+
+#: html/cgi-bin/wireguard.cgi
+#, fuzzy
+msgid "Address"
+msgstr "IP adresa"
+
+#: html/cgi-bin/wireguard.cgi
+#, fuzzy
+msgid "Invalid wg0 address"
+msgstr "Neplatná IP adresa."
+
+#: html/cgi-bin/xdpdns.cgi
+#, fuzzy
+msgid "Add Domain"
+msgstr "Doména"
+
+#: html/cgi-bin/xdpdns.cgi
+#, fuzzy
+msgid "Allowlist"
+msgstr "Umožnit"
+
+#: html/cgi-bin/xdpdns.cgi html/cgi-bin/xdpsni.cgi
+msgid "CCD error: XDP DNS list entry already exists"
+msgstr ""
+
+#: html/cgi-bin/xdpdns.cgi
+#, fuzzy
+msgid "Denylist"
+msgstr "Odepřít"
+
+#: html/cgi-bin/xdpdns.cgi
+#, fuzzy
+msgid "Domain Blocklist Entries"
+msgstr "IPFire DBL seznamy blokovaných domény"
+
+#: html/cgi-bin/xdpdns.cgi
+#, fuzzy
+msgid "Edit Domain"
+msgstr "Přidat do domény"
+
+#: html/cgi-bin/xdpdns.cgi
+msgid "Enable XDP DNS Deny"
+msgstr ""
+
+#: html/cgi-bin/xdpdns.cgi html/cgi-bin/xdpsni.cgi
+#, fuzzy
+msgid "Enable or disable"
+msgstr "Povolit nebo zakázat"
+
+#: html/cgi-bin/xdpdns.cgi
+#, fuzzy
+msgid "List Selection"
+msgstr "Předvolby seznamu"
+
+#: html/cgi-bin/xdpdns.cgi
+#, fuzzy
+msgid "Reload"
+msgstr "Nahrávání:"
+
+#: html/cgi-bin/xdpdns.cgi
+#, fuzzy
+msgid "Select List"
+msgstr "Vybrat"
+
+#: html/cgi-bin/xdpdns.cgi
+#, fuzzy
+msgid "Success messages"
+msgstr "Úspěšně uloženo!"
+
+#: html/cgi-bin/xdpdns.cgi
+#, fuzzy
+msgid "XDP DNS Blocklist"
+msgstr "Seznam blokovaných"
+
+#: html/cgi-bin/xdpdns.cgi
+msgid "XDP DNS domain lists reloaded successfully"
+msgstr ""
+
+#: html/cgi-bin/xdpdns.cgi
+#, fuzzy
+msgid "XDPDNS domain added"
+msgstr "Doménový název"
+
+#: html/cgi-bin/xdpdns.cgi
+msgid "XDPDNS domain changed"
+msgstr ""
+
+#: html/cgi-bin/xdpdns.cgi
+msgid "XDPDNS started"
+msgstr ""
+
+#: html/cgi-bin/xdpdns.cgi
+msgid "XDPDNS stopped"
+msgstr ""
+
+#: html/cgi-bin/xdpsni.cgi
+#, fuzzy
+msgid "XDP SNI Blocklist"
+msgstr "Seznam blokovaných"
+
+#: html/cgi-bin/xdpsni.cgi
+msgid "XDPSNI domain add"
+msgstr ""
+
+#: html/cgi-bin/xdpsni.cgi
+#, fuzzy
+msgid "XDPSNI domain added"
+msgstr "Doménový název"
+
+#: html/cgi-bin/xdpsni.cgi
+msgid "XDPSNI domain changed"
+msgstr ""
+
+#: html/cgi-bin/xdpsni.cgi
+msgid "XDPSNI domain edit"
+msgstr ""
+
+#: html/cgi-bin/xdpsni.cgi
+msgid "XDPSNI domain entries"
+msgstr ""
+
+#: html/cgi-bin/xdpsni.cgi
+#, fuzzy
+msgid "XDPSNI domain name"
+msgstr "Doménový název"
+
+#: html/cgi-bin/xdpsni.cgi
+#, fuzzy
+msgid "XDPSNI enable"
+msgstr "Povolit STP"
+
+#: html/cgi-bin/xdpsni.cgi
+#, fuzzy
+msgid "XDPSNI status"
+msgstr "Stav"

@@ -1,10 +1,10 @@
-boot/boot.cmd
-boot/boot.mk
-boot/boot.scr
-boot/u-boot-rpi3.bin
-boot/u-boot-rpi4.bin
-boot/uEnv.txt
-boot/uboot.env
+boot/efi/boot.cmd
+boot/efi/boot.mk
+boot/efi/boot.scr
+boot/efi/u-boot-rpi3.bin
+boot/efi/u-boot-rpi4.bin
+boot/efi/uEnv.txt
+boot/efi/uboot.env
 usr/bin/mkimage
 #usr/share/u-boot
 #usr/share/u-boot/nanopi_r2c
@@ -13,6 +13,8 @@ usr/share/u-boot/nanopi_r2c/u-boot-rockchip.bin
 usr/share/u-boot/nanopi_r2s/u-boot-rockchip.bin
 #usr/share/u-boot/nanopi_r4s
 usr/share/u-boot/nanopi_r4s/u-boot-rockchip.bin
+#usr/share/u-boot/orangepi_pc2
+usr/share/u-boot/orangepi_pc2/u-boot-sunxi-with-spl.bin
 #usr/share/u-boot/orangepi_r1_plus_lts
 usr/share/u-boot/orangepi_r1_plus_lts/u-boot-rockchip.bin
 #usr/share/u-boot/orangepi_zero_plus

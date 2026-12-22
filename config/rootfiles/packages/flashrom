@@ -1,2 +1,8 @@
+#usr/include/libflashrom.h
+#usr/lib/libflashrom.a
+#usr/lib/libflashrom.so
+usr/lib/libflashrom.so.1
+usr/lib/libflashrom.so.1.0.0
+#usr/lib/pkgconfig/flashrom.pc
 usr/sbin/flashrom
-#usr/share/man/man8/flashrom.8
+#usr/share/bash-completion/completions/flashrom.bash

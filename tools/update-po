@@ -52,6 +52,7 @@ my $domain = "ipfire";
 my @searchpaths = (
 	"config/cfgroot",
 	"config/menu",
+	"config/perl",
 	"config/wio",
 	"html/cgi-bin",
 	"src/squid-accounting",
@@ -88,7 +89,7 @@ system("xgettext",
 	"--keyword",
 	"--keyword=_:1",
 	"--keyword=_:1,2c",
-	"--add-location=file",
+	"--no-location",
 	"--sort-by-file",
 	"--package-name=IPFire",
 	"--msgid-bugs-address=https://bugzilla.ipfire.org/",
@@ -132,7 +133,20 @@ sub extract {
 	# A string literal
 	my $string = qr/'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"/;
 
+	# Whether we are in the documentation (POD) of a module
+	my $pod = 0;
+
 	while (my $line = <FILE>) {
+		# Skip the documentation which contains examples
+		if ($line =~ m/^=(\w+)/) {
+			$pod = ($1 ne "cut");
+		}
+
+		if ($pod) {
+			$output .= "\n";
+			next;
+		}
+
 		while ($line =~ m/(?<![\w\$\@%&])(?<!::)(?<!->)_\(\s*($string)\s*(?:,\s*($string)\s*)?\)/g) {
 			if (defined $2) {
 				$output .= "_(" . &literal($1) . ", " . &literal($2) . ");";

@@ -24,7 +24,7 @@
 
 include Config
 
-VER        = 10.49
+VER        = 10.50
 
 THISAPP    = pcre2-$(VER)
 DL_FILE    = $(THISAPP).tar.bz2
@@ -54,7 +54,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = 9286396718d4e26c7a504134f774ffa3bde6a1e07ea6fef05afbea9a0a2f35d79c2391fea0ee58e76c3ea59a684b66c171872e88bb13f3403edaa34e02624d84
+$(DL_FILE)_BLAKE2 = d2ca6e2b104200ea150e6daf4b56c094fb8ff197c41a2b12021643f74459540027a7f80edd45eef616f4b6eb0aaed1bd8d96130c3f99466d3e5a2c5be9a11fdf
 
 install : $(TARGET)
 

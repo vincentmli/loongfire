@@ -1,0 +1,2 @@
+# Increase the number of queues to the number of physical CPU cores
+ACTION=="add", SUBSYSTEM=="net", RUN+="/usr/lib/udev/network-queues"

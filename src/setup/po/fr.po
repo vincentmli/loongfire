@@ -15,8 +15,8 @@ msgstr ""
 "Project-Id-Version: IPFire Project\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-10-06 16:28+0000\n"
-"PO-Revision-Date: 2026-10-07 08:58+0000\n"
-"Last-Translator: Anonymous <noreply@weblate.org>\n"
+"PO-Revision-Date: 2026-12-02 15:17+0000\n"
+"Last-Translator: fang xn <fxneng@gmail.com>\n"
 "Language-Team: French <https://translate.ipfire.org/projects/ipfire-2/setup/"
 "fr/>\n"
 "Language: fr\n"
@@ -24,7 +24,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n > 1;\n"
-"X-Generator: Weblate 2026.9.1\n"
+"X-Generator: Weblate 2026.12\n"
 
 #: dhcp.c:50
 msgid "Start address:"
@@ -99,11 +99,11 @@ msgstr ""
 
 #: dhcp.c:159
 msgid "Start address"
-msgstr "Adresse du début :"
+msgstr "Adresse du début"
 
 #: dhcp.c:165
 msgid "End address"
-msgstr "Adresse de fin : "
+msgstr "Adresse de fin"
 
 #: dhcp.c:173
 msgid "Primary DNS"
@@ -127,7 +127,7 @@ msgstr "Nom de domaine"
 
 #: domainname.c:42
 msgid "Enter Domain name"
-msgstr "Saisir le nom de domaine."
+msgstr "Entrer le nom de domaine"
 
 #: domainname.c:48
 msgid "Domain name cannot be empty."
@@ -153,11 +153,11 @@ msgstr "Saisir le nom d'hôte de la machine."
 
 #: hostname.c:53
 msgid "Hostname cannot be empty."
-msgstr "Le nom de domaine ne peut pas être vide."
+msgstr "Le nom de hôte ne peut pas être vide."
 
 #: hostname.c:55
 msgid "Hostname cannot contain spaces."
-msgstr "Le nom de domaine ne doit pas contenir d'espaces."
+msgstr "Le nom de hôte ne doit pas contenir d'espaces."
 
 #: hostname.c:58
 msgid "Hostname may only contain letters, numbers and hyphens."
@@ -178,7 +178,7 @@ msgstr "Fuseau horaire"
 
 #: main.c:75 networking.c:100 networking.c:105
 msgid "Networking"
-msgstr "Réseau"
+msgstr "Réseautage"
 
 #: main.c:76
 msgid "'root' password"
@@ -210,7 +210,7 @@ msgstr "Le paramétrage est terminé."
 
 #: main.c:171 netstuff.c:761 networking.c:533 networking.c:626
 msgid "Warning"
-msgstr "Avertissement"
+msgstr "Attention"
 
 #: main.c:172
 msgid "Initial setup was not entirely complete. You must ensure that Setup is properly finished by running setup again at the shell."
@@ -220,7 +220,7 @@ msgstr ""
 
 #: misc.c:44
 msgid "Unable to set hostname."
-msgstr "Impossible de définir le nom d'hôte"
+msgstr "Impossible de définir le nom d'hôte."
 
 #: netstuff.c:97
 #, c-format
@@ -230,7 +230,7 @@ msgstr "Interface - %s"
 #: netstuff.c:102
 #, c-format
 msgid "Enter the IP address information for the %s interface."
-msgstr "Paramétrage IP pour l'interface %s"
+msgstr "Entrer l’information d’adresse IP pour l'interface %s."
 
 #: netstuff.c:123
 msgid "Static"
@@ -254,7 +254,7 @@ msgstr "Forcer taille MTU pour DHCP :"
 
 #: netstuff.c:137
 msgid "Rapid Commit:"
-msgstr ""
+msgstr "Commit rapide :"
 
 #: netstuff.c:161
 msgid "IP address:"
@@ -266,7 +266,7 @@ msgstr "Masque sous-réseau :"
 
 #: netstuff.c:187
 msgid "Gateway:"
-msgstr ""
+msgstr "Passerelle :"
 
 #: netstuff.c:215
 msgid "The following fields are invalid:"
@@ -282,7 +282,7 @@ msgstr "Masque de réseau"
 
 #: netstuff.c:237
 msgid "Gateway"
-msgstr ""
+msgstr "Passerelle"
 
 #: netstuff.c:247
 msgid "DHCP hostname"
@@ -346,11 +346,11 @@ msgstr "Chargement du module..."
 
 #: netstuff.c:805
 msgid "Unable to load driver module."
-msgstr "Ne peut pas charger le module du pilote"
+msgstr "Ne peut pas charger le module du pilote."
 
 #: netstuff.c:808
 msgid "Module name cannot be blank."
-msgstr "Le nom du module ne doit pas être vide"
+msgstr "Le nom du module ne peut pas être vide."
 
 #: networking.c:100
 msgid "Stopping network..."
@@ -398,7 +398,7 @@ msgstr "Pas d'interface BLEUE assignée."
 
 #: networking.c:206
 msgid "Missing an IP address on BLUE."
-msgstr "Adresse IP manquante pour BLEU"
+msgstr "Adresse IP manquante pour BLEU."
 
 #: networking.c:219 networking.c:285
 msgid "Network configuration type"
@@ -454,8 +454,7 @@ msgid ""
 msgstr ""
 "Pas assez d'adaptateurs réseaux pour votre choix.\n"
 "\n"
-"Attendu: %d - Disponible: %d\n"
-"\n"
+"Attendu : %d - Disponible : %d\n"
 
 #: networking.c:340
 msgid ""
@@ -463,7 +462,8 @@ msgid ""
 "\n"
 msgstr ""
 "La configuration des pilotes réseaux et des interfaces associées aux "
-"adaptateurs réseaux est la suivante :\n"
+"adaptateurs réseaux est la suivante :\n"
+"\n"
 
 #: networking.c:389
 msgid "Do you wish to change these settings?"
@@ -556,7 +556,7 @@ msgstr "Les mots de passe ne correspondent pas."
 
 #: passwords.c:109
 msgid "Password cannot contain spaces."
-msgstr "Le mot de passe ne doit pas contenir d'espaces"
+msgstr "Le mot de passe ne peut pas contenir d'espaces."
 
 #: timezone.c:77
 msgid "Choose the timezone you are in from the list below."

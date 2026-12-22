@@ -73,7 +73,7 @@ my $netsettings		= "${General::swroot}/ethernet/settings";
 &Network::get_aliases(\%aliases);
 
 # Get all available locations.
-my @available_locations = &get_locations();
+my @available_locations = &Location::Functions::get_locations();
 
 sub get_srv_prot
 {
@@ -125,23 +125,60 @@ sub get_srv_port
 		}
 	}
 }
+# The maximum weight of the ports that fit into a single multiport match.
+# Port ranges count twice.
+my $MULTIPORT_MAX_WEIGHT = 15;
+
+# Returns all ports of a service group for the given protocol which are split
+# into as many lists as are required so that each of them can be matched by a
+# single iptables rule.
+sub get_srvgrp_port_chunks
+{
+	my $val=shift;
+	my $prot=shift;
+	my @chunks=();
+	my @ports=();
+	my $weight=0;
+	my $value;
+
+	foreach my $key (sort {$a <=> $b} keys %customservicegrp){
+		next unless ($customservicegrp{$key}[0] eq $val);
+
+		if ($prot ne 'ICMP'){
+			$value=&get_srv_port($customservicegrp{$key}[2],1,$prot);
+		}else{
+			$value=&get_srv_port($customservicegrp{$key}[2],3,$prot);
+		}
+		next if ($value eq '');
+
+		# Start a new chunk when this port does not fit in any more
+		if ($prot ne 'ICMP'){
+			my $w = ($value =~ m/:/) ? 2 : 1;
+
+			if ($weight + $w > $MULTIPORT_MAX_WEIGHT){
+				push(@chunks, [ @ports ]);
+				@ports=();
+				$weight=0;
+			}
+			$weight+=$w;
+		}
+		push(@ports,$value);
+	}
+
+	# There is always at least one chunk (even when it is empty)
+	push(@chunks, [ @ports ]) if (@ports || !@chunks);
+
+	return @chunks;
+}
 sub get_srvgrp_port
 {
 	my $val=shift;
 	my $prot=shift;
+	my $chunk=shift || 0;
 	my $back;
-	my $value;
-	my @ips=();
-	foreach my $key (sort {$a <=> $b} keys %customservicegrp){
-		if($customservicegrp{$key}[0] eq $val){
-			if ($prot ne 'ICMP'){
-				$value=&get_srv_port($customservicegrp{$key}[2],1,$prot);
-			}elsif ($prot eq 'ICMP'){
-				$value=&get_srv_port($customservicegrp{$key}[2],3,$prot);
-			}
-			push (@ips,$value) if ($value ne '') ;
-		}
-	}
+	my @chunks=&get_srvgrp_port_chunks($val,$prot);
+	my @ips=@{ $chunks[$chunk] || [] };
+
 	if($prot ne 'ICMP'){
 		if ($#ips gt 0){$back="-m multiport --dports ";}else{$back="--dport ";}
 	}elsif ($prot eq 'ICMP'){
@@ -322,6 +359,10 @@ sub get_addresses
 	if ($addr_type ~~ ["cust_grp_src", "cust_grp_tgt"]) {
 		foreach my $grp (sort {$a <=> $b} keys %customgrp) {
 			if ($customgrp{$grp}[0] eq $value) {
+				# A group without any members has a placeholder, which must not be
+				# mistaken for "any", because the rule would then match everything.
+				next if ($customgrp{$grp}[2] eq 'none');
+
 				my @address = &get_address($customgrp{$grp}[3], $customgrp{$grp}[2], $type);
 				next if ($address[0][0] eq 'none');
 				if (@address) {
@@ -515,19 +556,11 @@ sub get_address
 }
 sub get_external_interface()
 {
-	open(IFACE, "/var/ipfire/red/iface") or return "";
-	my $iface = <IFACE>;
-	close(IFACE);
-
-	return $iface;
+	return &Network::get_red_interface() // "";
 }
 sub get_external_address()
 {
-	open(ADDR, "/var/ipfire/red/local-ipaddress") or return "";
-	my $address = <ADDR>;
-	close(ADDR);
-
-	return $address;
+	return &Network::grab_address_from_file("/var/ipfire/red/local-ipaddress") // "";
 }
 sub get_alias
 {
@@ -639,10 +672,6 @@ sub get_internal_firewall_ip_address
 	}
 
 	return 0;
-}
-
-sub get_locations() {
-	return &Location::Functions::get_locations();
 }
 
 # Function to check if a database of a given location is

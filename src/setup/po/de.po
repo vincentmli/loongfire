@@ -11,8 +11,8 @@ msgstr ""
 "Project-Id-Version: IPFire Project\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-10-06 16:28+0000\n"
-"PO-Revision-Date: 2026-10-07 08:58+0000\n"
-"Last-Translator: Bernhard Bitsch <bernhard.bitsch@ipfire.org>\n"
+"PO-Revision-Date: 2026-12-10 21:51+0000\n"
+"Last-Translator: Pavel Borecki <pavel@borecki.cz>\n"
 "Language-Team: German <https://translate.ipfire.org/projects/ipfire-2/setup/"
 "de/>\n"
 "Language: de\n"
@@ -20,7 +20,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 2026.9.1\n"
+"X-Generator: Weblate 2026.12\n"
 
 #: dhcp.c:50
 msgid "Start address:"
@@ -47,7 +47,6 @@ msgid "Max lease (mins):"
 msgstr "Maximale Gültigkeitsdauer (min):"
 
 #: dhcp.c:56
-#, fuzzy
 msgid "Domain name suffix:"
 msgstr "Domänenname:"
 
@@ -55,9 +54,8 @@ msgstr "Domänenname:"
 #: misc.c:33 netstuff.c:427 netstuff.c:594 netstuff.c:732 networking.c:123
 #: networking.c:236 networking.c:272 networking.c:327 networking.c:418
 #: networking.c:525 networking.c:576 networking.c:583 timezone.c:63
-#, fuzzy
 msgid "Unable to open settings file"
-msgstr "Einstellungs-Datei konnte nicht geöffnet werden"
+msgstr "Einstellungsdatei konnte nicht geöffnet werden"
 
 #: dhcp.c:111
 msgid "DHCP server configuration"
@@ -264,7 +262,7 @@ msgstr "Netzmaske:"
 
 #: netstuff.c:187
 msgid "Gateway:"
-msgstr ""
+msgstr "Gateway:"
 
 #: netstuff.c:215
 msgid "The following fields are invalid:"
@@ -280,7 +278,7 @@ msgstr "Netzmaske"
 
 #: netstuff.c:237
 msgid "Gateway"
-msgstr ""
+msgstr "Gateway"
 
 #: netstuff.c:247
 msgid "DHCP hostname"
@@ -359,7 +357,7 @@ msgstr "Starte Netzwerk neu..."
 
 #: networking.c:135 networking.c:156 networking.c:176 networking.c:196
 msgid "Error"
-msgstr "Error"
+msgstr "Fehler"
 
 #: networking.c:135 networking.c:156 networking.c:176 networking.c:196
 msgid "Ignore"

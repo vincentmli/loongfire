@@ -34,7 +34,13 @@ case "${1}" in
 
 				if [ "${mountpoint}" = "/" ]; then
 					# Resize filesystem
-					resize2fs -p "${dev}"
+					btrfs filesystem resize max /
+
+					# Compress everything that is being written to the other subvolumes
+					# from now on. They have not been mounted when the root was prepared.
+					for mnt in $(awk '$3 == "btrfs" && $2 != "/" { print $2 }' /proc/mounts); do
+						find "${mnt}" -xdev -type d -print0 | xargs -0 -r setfattr -n btrfs.compression -v zstd
+					done
 
 					# Remove marker
 					rm -f /.resizefs

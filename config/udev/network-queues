@@ -1,0 +1,96 @@
+#!/bin/bash
+############################################################################
+#                                                                          #
+# This file is part of the IPFire Firewall.                                #
+#                                                                          #
+# IPFire is free software; you can redistribute it and/or modify           #
+# it under the terms of the GNU General Public License as published by     #
+# the Free Software Foundation; either version 2 of the License, or        #
+# (at your option) any later version.                                      #
+#                                                                          #
+# IPFire is distributed in the hope that it will be useful,                #
+# but WITHOUT ANY WARRANTY; without even the implied warranty of           #
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the            #
+# GNU General Public License for more details.                             #
+#                                                                          #
+# You should have received a copy of the GNU General Public License        #
+# along with IPFire; if not, write to the Free Software                    #
+# Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307 USA #
+#                                                                          #
+# Copyright (C) 2026 IPFire Team <info@ipfire.org>.                        #
+#                                                                          #
+############################################################################
+
+# Spread the traffic of a physical NIC over all physical CPU cores.
+#
+# Many drivers only create fewer queues than there are CPU cores by default.
+# A firewall usually handles a large number of flows, so we want to use as
+# many cores as possible. Hyperthreads are not counted because they share the
+# execution units of their core and would only add more interrupts.
+
+if [ -z "${INTERFACE}" ]; then
+	echo "INTERFACE variable was not set" >&2
+	exit 1
+fi
+
+# Counts the physical cores (not hyperthreads) of all online CPUs
+count_cores() {
+	local cpu
+	for cpu in /sys/devices/system/cpu/cpu[0-9]*; do
+		# Skip CPUs that are offline
+		if [ -e "${cpu}/online" ] && [ "$(<"${cpu}/online")" = "0" ]; then
+			continue
+		fi
+
+		echo "$(<"${cpu}/topology/physical_package_id"):$(<"${cpu}/topology/core_id")"
+	done 2>/dev/null | sort -u | wc -l
+}
+
+# Prints the maximum and current number of combined channels
+get_channels() {
+	ethtool --show-channels "${INTERFACE}" 2>/dev/null | awk '
+		/^Pre-set maximums:/ { section = "max" }
+		/^Current hardware settings:/ { section = "cur" }
+		/^Combined:/ && $2 ~ /^[0-9]+$/ { value[section] = $2 }
+		END { if (value["max"] != "" && value["cur"] != "") print value["max"], value["cur"] }
+	'
+}
+
+case "${ACTION}" in
+	add|register)
+		# Only configure physical devices
+		if [ ! -e "/sys/class/net/${INTERFACE}/device" ]; then
+			exit 0
+		fi
+
+		# Skip devices that do not have combined channels
+		channels="$(get_channels)"
+		[ -n "${channels}" ] || exit 0
+
+		read -r max current <<< "${channels}"
+
+		cores="$(count_cores)"
+		[ "${cores:-0}" -gt 0 ] || exit 0
+
+		# Never use more channels than the hardware supports
+		wanted="${cores}"
+		if [ "${wanted}" -gt "${max}" ]; then
+			wanted="${max}"
+		fi
+
+		# Never reduce the number of channels
+		if [ "${wanted}" -gt "${current}" ]; then
+			ethtool --set-channels "${INTERFACE}" combined "${wanted}" &>/dev/null
+		fi
+		;;
+
+	remove|unregister)
+		# Nothing to do here.
+		;;
+
+	*)
+		echo "No or unkown ACTION set" >&2
+		exit 1
+esac
+
+exit 0

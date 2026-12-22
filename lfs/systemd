@@ -101,6 +101,7 @@ $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
 		-D link-udev-shared=true \
 		-D logind=false \
 		-D vconsole=false \
+		-D tests=false \
 		..
 
 	# Only build udev and required components
@@ -177,6 +178,12 @@ $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
 		/usr/lib/udev/rules.d
 	install -m 755 $(DIR_SRC)/config/udev/network-offloading \
 		/usr/lib/udev/network-offloading
+
+	# Install queues rules
+	install -v -m 644 $(DIR_SRC)/config/udev/99-queues.rules \
+		/usr/lib/udev/rules.d
+	install -m 755 $(DIR_SRC)/config/udev/network-queues \
+		/usr/lib/udev/network-queues
 
 	@rm -rf $(DIR_APP)
 	@$(POSTBUILD)

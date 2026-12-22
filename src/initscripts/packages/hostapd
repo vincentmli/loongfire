@@ -360,25 +360,34 @@ write_config() {
 	# Use Netlink
 	echo "driver=nl80211"
 
-	# Set the country code
-	echo "country_code=${CONFIG["COUNTRY"]}"
-	echo "country3=0x49"
+	# Set the country code. The world regulatory domain (00) is what the kernel uses by default
+	# and some drivers refuse to have it requested, which stops hostapd. 802.11d and 802.11h
+	# need a country, and so do the things that depend on them.
+	local has_country=0
+	if [ "${CONFIG["COUNTRY"]}" != "00" ]; then
+		has_country=1
 
-	# Enable 802.11d and 802.11h
-	echo "ieee80211d=1"
-	echo "ieee80211h=1"
+		echo "country_code=${CONFIG["COUNTRY"]}"
+		echo "country3=0x49"
+
+		# Enable 802.11d and 802.11h
+		echo "ieee80211d=1"
+		echo "ieee80211h=1"
+	fi
 
 	# Set the channel (if chosen)
 	if [ -n "${CONFIG["CHANNEL"]}" ]; then
 		echo "channel=${CONFIG["CHANNEL"]}"
 	fi
 
-	# Always advertise TPC
-	echo "local_pwr_constraint=3"
-	echo "spectrum_mgmt_required=1"
+	if [ "${has_country}" = "1" ]; then
+		# Always advertise TPC
+		echo "local_pwr_constraint=3"
+		echo "spectrum_mgmt_required=1"
 
-	# Try to perform radar detetection in the background (if supported by the driver)
-	echo "enable_background_radar=1"
+		# Try to perform radar detetection in the background (if supported by the driver)
+		echo "enable_background_radar=1"
+	fi
 
 	# Always enable WMM
 	echo "wmm_enabled=1"

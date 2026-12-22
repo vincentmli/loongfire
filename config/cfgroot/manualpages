@@ -27,7 +27,6 @@ ipsstatus.cgi=configuration/status/ips
 services.cgi=configuration/status/services
 wio.cgi=addons/wio
 connections.cgi=configuration/status/connections
-traffic.cgi=configuration/status/nettraffic
 
 #	Network menu
 zoneconf.cgi=configuration/network/zoneconf

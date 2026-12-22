@@ -1,0 +1,17 @@
+#usr/share/cargo/registry/crossbeam-deque-0.8.8
+#usr/share/cargo/registry/crossbeam-deque-0.8.8/.cargo-checksum.json
+#usr/share/cargo/registry/crossbeam-deque-0.8.8/CHANGELOG.md
+#usr/share/cargo/registry/crossbeam-deque-0.8.8/Cargo.toml
+#usr/share/cargo/registry/crossbeam-deque-0.8.8/Cargo.toml.deps
+#usr/share/cargo/registry/crossbeam-deque-0.8.8/LICENSE-APACHE
+#usr/share/cargo/registry/crossbeam-deque-0.8.8/LICENSE-MIT
+#usr/share/cargo/registry/crossbeam-deque-0.8.8/README.md
+#usr/share/cargo/registry/crossbeam-deque-0.8.8/build.rs
+#usr/share/cargo/registry/crossbeam-deque-0.8.8/src
+#usr/share/cargo/registry/crossbeam-deque-0.8.8/src/deque.rs
+#usr/share/cargo/registry/crossbeam-deque-0.8.8/src/lib.rs
+#usr/share/cargo/registry/crossbeam-deque-0.8.8/tests
+#usr/share/cargo/registry/crossbeam-deque-0.8.8/tests/fifo.rs
+#usr/share/cargo/registry/crossbeam-deque-0.8.8/tests/injector.rs
+#usr/share/cargo/registry/crossbeam-deque-0.8.8/tests/lifo.rs
+#usr/share/cargo/registry/crossbeam-deque-0.8.8/tests/steal.rs

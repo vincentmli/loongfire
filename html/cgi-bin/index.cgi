@@ -29,9 +29,13 @@ use Sort::Naturally;
 require '/var/ipfire/general-functions.pl';
 require "${General::swroot}/lang.pl";
 require "${General::swroot}/header.pl";
+require "${General::swroot}/filesystem-functions.pl";
 require "${General::swroot}/wireguard-functions.pl";
 require "${General::swroot}/ovpn-functions.pl";
 require "/opt/pakfire/lib/functions.pl";
+
+use UI::Form;
+use UI::Table;
 
 my %cgiparams=();
 my %pppsettings=();
@@ -80,11 +84,8 @@ sub ikev1_connections() {
 
 	return @names;
 }
-
-my %color = ();
 my %mainsettings = ();
 &General::readhash("${General::swroot}/main/settings", \%mainsettings);
-&General::readhash("/srv/web/ipfire/html/themes/ipfire/include/colors.txt", \%color);
 
 my $connstate = &Header::connectionstatus();
 
@@ -92,6 +93,13 @@ if ($connstate =~ /@{[ _('Connecting...') ]}/ || /@{[ _('Not connected...') ]}/ 
 	$refresh = "<meta http-equiv='refresh' content='5;'>";
 } elsif ($connstate =~ /@{[ _('Dial on Demand Waiting') ]}/ || -e "${General::swroot}/main/refreshindex") {
 	$refresh = "<meta http-equiv='refresh' content='30;'>";
+}
+
+# Only accept the number of an existing profile
+if ($cgiparams{'ACTION'} eq _('Connect With Profile')
+		&& (!&General::is_number($cgiparams{'PROFILE'}, 1, 5)
+		|| ! -e "${General::swroot}/ppp/settings-$cgiparams{'PROFILE'}")) {
+	$cgiparams{'ACTION'} = '';
 }
 
 if ($cgiparams{'ACTION'} eq _('Connect With Profile'))
@@ -106,8 +114,7 @@ if ($cgiparams{'ACTION'} eq _('Connect With Profile'))
 	unlink("${General::swroot}/ppp/settings");
 	link("${General::swroot}/ppp/settings-$cgiparams{'PROFILE'}",
 		"${General::swroot}/ppp/settings");
-	open (TMP, ">${General::swroot}/ppp/updatesettings");
-	close TMP;
+	&General::touch("${General::swroot}/ppp/updatesettings");
 	# read in the new params "early".
 	%cgiparams = ();
 	&General::readhash("${General::swroot}/ppp/settings", \%cgiparams);
@@ -139,237 +146,280 @@ for ($c = 1; $c <= $maxprofiles; $c++)
 	&General::readhash("${General::swroot}/ppp/settings-$c", \%temppppsettings);
 	$profilenames[$c] = $temppppsettings{'PROFILENAME'};
 }
-my %selected;
-for ($c = 1; $c <= $maxprofiles; $c++) {
-	$selected{'PROFILE'}{$c} = '';
-}
-$selected{'PROFILE'}{$pppsettings{'PROFILE'}} = "selected='selected'";
 my $dialButtonDisabled = "disabled='disabled'";
 
-&Header::openpage(_('Main Page'), 1, $refresh);
-&Header::openbigbox('', 'center');
+&Header::openpage('', 1, $refresh);
+if (my ($address) = &General::read_file("${General::swroot}/red/local-ipaddress")) {
+	$ipaddr = $address;
+}
+
+my @warnings = ();
 
 # Warn about IPsec connections that still use IKEv1 which will be removed from strongSwan
 &General::readhasharray("${General::swroot}/vpn/config", \%vpnconfig);
 my @ikev1 = &ikev1_connections();
 if (@ikev1) {
-	&Header::warningbox(sprintf(
+	push(@warnings, sprintf(
 		_('Support for IKEv1 will be removed from strongSwan in a future release. Please migrate the following IPsec connections to IKEv2: %s'),
 		join(", ", map { &Header::escape($_) } @ikev1)
 	));
 }
 
-if (open(IPADDR,"${General::swroot}/red/local-ipaddress")) {
-	    $ipaddr = <IPADDR>;
-	    close IPADDR;
-	    chomp ($ipaddr);
+# Diskspace usage warning
+my %volumes = &Filesystem::volumes_status(df => "True");
+
+# The most space in bytes that has to be available on any
+# filesystem before a warning is being shown.
+my $diskspace_warning_limit = 2 * 1024 ** 3;
+
+# Snapshots are only supported on a BTRFS with the new layout
+my $has_snapshots = &Filesystem::has_snapshots();
+
+foreach my $device (sort keys %volumes) {
+	# Grab the size of the filesystem and the space that is still available.
+	my $size = $volumes{$device}{'size'};
+	my $avail = $volumes{$device}{'avail'};
+
+	# Only check volumes that are mounted and have a size.
+	if ($size) {
+		# Warn as soon as less than 10% of the filesystem are available.
+		my $threshold = $size / 10;
+
+		# That would be a lot of space on a large disk, where a warning
+		# is only helpful once there is as little left as there would be
+		# on a small one. So never ask for more than 2 GiB to be available.
+		if ($threshold > $diskspace_warning_limit) {
+			$threshold = $diskspace_warning_limit;
+		}
+
+		if ($avail < $threshold) {
+			push(@warnings, sprintf(_('Filesystem Full: %s <strong>Free=%s</strong>'), &Header::escape($device), &General::format_bytes($avail)));
+		}
 	}
 
-&Header::opensection();
-if ( ( $pppsettings{'VALID'} eq 'yes' && $modemsettings{'VALID'} eq 'yes' ) || ( $netsettings{'CONFIG_TYPE'} =~ /^(1|2|3|4)$/ && $netsettings{'RED_TYPE'} =~ /^(DHCP|STATIC)$/ )) {
-	if (open(IPADDR,"${General::swroot}/ddns/ipcache")) {
-   	    $ipaddr = <IPADDR>;
-    	    close IPADDR;
-    	    chomp ($ipaddr);
+	# Check if the root filesystem has got snapshots.
+	if ($has_snapshots && (($volumes{$device}{"mpoint"} // "") eq "/") && (($volumes{$device}{"filesystem"} // "") eq "btrfs")) {
+		# Get the current active subvolume ID.
+		my $id = &Filesystem::btrfs_get_active_subvolume();
+
+		# Check if an ID could be grabbed and if the filesystem is in read-only mode.
+		if ($id && &Filesystem::btrfs_is_subvolume_read_only($id)) {
+			push(@warnings, _('Read-Only Filesystem: Any changes will be lost when the system is rebooted or powered off.'));
+		}
 	}
-	if (open(IPADDR,"${General::swroot}/red/local-ipaddress")) {
-	    $ipaddr = <IPADDR>;
-	    close IPADDR;
-	    chomp ($ipaddr);
-	}
-} elsif ($modemsettings{'VALID'} eq 'no') {
-	print "@{[ _('Modem settings have errors') ]}\n </b></font>\n";
-} else {
-	print "@{[ _('Profile has errors') ]}\n </b></font>\n";
 }
 
-print <<END;
-<!-- Table of networks -->
-<table class='tbl'>
-  <tr>
-        <th>@{[ _('Network') ]}</th>
-        <th>@{[ _('IP Address') ]}</th>
-        <th>@{[ _('Status') ]}</th>
-  </tr>
-  <tr>
-        <td style='width:25%; text-align:center; background-color:$Header::colourred;'><a href='/cgi-bin/pppsetup.cgi' style='color:white;'><b>@{[ _('INTERNET') ]}</b></a><br/></td>
-        <td style='width:30%; text-align:center;'>$ipaddr </td>
-        <td style='width:45%; text-align:center;'>$connstate </td>
-  </tr>
-END
-	my $HOSTNAME = (gethostbyaddr(pack("C4", split(/\./, $ipaddr)), 2))[0];
-	if ( "$HOSTNAME" ne "" ) {
-		print <<END;
-	<tr><td><b>@{[ _('Hostname:') ]}</b><td style='text-align:center;'>$HOSTNAME</td><td></td>
-END
+# S.M.A.R.T. health warning
+foreach my $file (glob("/var/run/smartctl_out_hddtemp-*")) {
+	my ($disk) = ($file =~ m/^[^-]*-([^-]*)/);
+
+	if (grep { /SAVE ALL DATA/ } &General::read_file($file)) {
+		push(@warnings, sprintf(_('Device: %s reports S.M.A.R.T. error'), &Header::escape("/dev/$disk")));
 	}
+}
 
-	if ( -e "${General::swroot}/red/remote-ipaddress" ) {
-		open (TMP, "<${General::swroot}/red/remote-ipaddress");
-		my $GATEWAY = <TMP>;
-		chomp($GATEWAY);
-		close TMP;
-		print <<END;
-	<tr><td><b>@{[ _('Gateway:') ]}</b><td style='text-align:center;'>$GATEWAY</td><td></td></tr>
-END
+my %coredb = &Pakfire::coredbinfo();
+if (defined $coredb{'AvailableRelease'}) {
+	push(@warnings, "<a href='pakfire.cgi'>@{[ sprintf(_('<strong>Notice:</strong> There is a core update from %s to %s available.'), &Header::escape($coredb{'Release'}), &Header::escape($coredb{'AvailableRelease'})) ]}</a>");
+}
+
+# Don't ask for a restart while pakfire is still running
+if ( -e "/var/run/need_reboot" && !&Pakfire::is_locked() ) {
+	push(@warnings, _('An Update Requires a Restart'));
+}
+
+# Show any warnings first
+&Header::warningbox(@warnings);
+
+print "<div class='dashboard'>\n<div>\n";
+
+&Header::opensection(_('Internet'));
+if ( ( $pppsettings{'VALID'} eq 'yes' && $modemsettings{'VALID'} eq 'yes' ) || &Network::is_red_mode_ip()) {
+	if (my ($address) = &General::read_file("${General::swroot}/ddns/ipcache")) {
+		$ipaddr = $address;
 	}
-
-	if (&Network::is_red_wireless()) {
-		my $iface = $netsettings{"RED_DEV"} || "red0";
-
-		my $essid        = &Network::wifi_get_essid($iface);
-		my $frequency    = &Network::wifi_get_frequency($iface);
-		my $access_point = &Network::wifi_get_access_point($iface);
-		my $bit_rate     = &Network::wifi_get_bit_rate($iface);
-		my $signal_level = &Network::wifi_get_signal_level($iface);
-
-		print <<END;
-			<tr>
-				<td>
-					<strong>@{[ _('WiFi Network:') ]}</strong>
-				</td>
-				<td style="text-align: center">
-					$essid
-				</td>
-				<td style="text-align: center">
-					$access_point @ $frequency
-				</td>
-			</tr>
-			<tr>
-				<td>
-					<strong>
-						@{[ _('Uplink Bit Rate:') ]}
-					</strong>
-				</td>
-				<td style="text-align: center">
-					$bit_rate
-				</td>
-				<td style="text-align: center">
-					$signal_level
-				</td>
-			</tr>
-END
+	if (my ($address) = &General::read_file("${General::swroot}/red/local-ipaddress")) {
+		$ipaddr = $address;
 	}
+} elsif ($modemsettings{'VALID'} eq 'no') {
+	print "@{[ _('Modem settings have errors') ]}\n";
+} else {
+	print "@{[ _('Profile has errors') ]}\n";
+}
 
-	print <<END;
-		</table>
-END
+# The state of the connection
+my ($state_class, $state_text) = ("is-disconnected", _('Not connected...'));
+my $connected_for = "";
+
+if (-e "${General::swroot}/red/active") {
+	($state_class, $state_text) = ("is-connected", _('Connected'));
+	$connected_for = &General::age("${General::swroot}/red/active");
+} elsif (index($connstate, _('Connecting...')) >= 0) {
+	($state_class, $state_text) = ("is-connecting", _('Connecting...'));
+} elsif (index($connstate, _('Idle')) >= 0) {
+	($state_class, $state_text) = ("is-disabled", _('Idle'));
+}
+
+print "<div class='status is-large $state_class'>" . &Header::escape($state_text) . "</div>\n";
+print "<p class='has-text-centered has-text-muted'>" . &Header::escape($connected_for) . "</p>\n" if ($connected_for ne "");
+
+# The facts about the connection
+my @facts = ();
+
+push(@facts, [ _('IP Address'), "<a href='/cgi-bin/pppsetup.cgi'>" . &Header::escape($ipaddr) . "</a>" ]) if ($ipaddr ne "");
+
+my $HOSTNAME = (gethostbyaddr(pack("C4", split(/\./, $ipaddr)), 2))[0];
+if ( "$HOSTNAME" ne "" ) {
+	push(@facts, [ _('Hostname:'), &Header::escape($HOSTNAME) ]);
+}
+
+if ( -e "${General::swroot}/red/remote-ipaddress" ) {
+	my ($GATEWAY) = &General::read_file("${General::swroot}/red/remote-ipaddress");
+
+	push(@facts, [ _('Gateway:'), &Header::escape($GATEWAY) ]);
+}
+
+if (&Network::is_red_wireless()) {
+	my $iface = $netsettings{"RED_DEV"} || "red0";
+
+	my $essid        = &Network::wifi_get_essid($iface);
+	my $frequency    = &Network::wifi_get_frequency($iface);
+	my $access_point = &Network::wifi_get_access_point($iface);
+	my $bit_rate     = &Network::wifi_get_bit_rate($iface);
+	my $signal_level = &Network::wifi_get_signal_level($iface);
+
+	push(@facts,
+		[ _('WiFi Network:'), &Header::escape("$essid ($access_point @ $frequency)") ],
+		[ _('Uplink Bit Rate:'), &Header::escape("$bit_rate ($signal_level)") ],
+	);
+}
+
+print &Header::facts(@facts);
 
 #Dial profiles
 if ( $netsettings{'RED_TYPE'} ne "STATIC" && $netsettings{'RED_TYPE'} ne "DHCP" ){
-	if ( ( $pppsettings{'VALID'} eq 'yes' ) || ( $netsettings{'CONFIG_TYPE'} =~ /^(1|2|3|4)$/ && $netsettings{'RED_TYPE'} =~ /^(DHCP|STATIC)$/ ) ) {
-		print <<END;
-		<br/>
-		<table>
-		<tr><td>
-		<form method='post' action='$ENV{'SCRIPT_NAME'}'>@{[ _('Profile:') ]}
-			<select name='PROFILE'>
-END
+	if ( ( $pppsettings{'VALID'} eq 'yes' ) || &Network::is_red_mode_ip() ) {
+		my @profiles = ();
+
 		for ($c = 1; $c <= $maxprofiles; $c++)
 		{
 			if ($profilenames[$c] ne '') {
 				$dialButtonDisabled = "";
-				print "<option value='$c' $selected{'PROFILE'}{$c}>$c. $profilenames[$c]</option>";
+				push(@profiles, [ $c, "$c. $profilenames[$c]" ]);
 			}
 		}
 		$dialButtonDisabled = "disabled='disabled'" if (-e '/var/run/ppp-ipfire.pid' || -e "${General::swroot}/red/active");
-		print <<END;
-			</select>
-			<input type='submit' name='ACTION' value='@{[ _('Connect With Profile') ]}' $dialButtonDisabled />
-		</form>
-		</td>
-		<td style='text-align:center;'>
-			<table style='width:100%;'>
-				<tr>
-				<td style='width=50%; text-align:right;'>
-					<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-						<input type='submit' name='ACTION' value='@{[ _('Connect') ]}'>
-					</form>
-				</td>
-				<td style='width=50%; text-align:left;'>
-					<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-						<input type='submit' name='ACTION' value='@{[ _('Disconnect') ]}'>
-					</form>
-				</td>
-				</tr>
-			</table>
-		</td>
-		</tr>
-		</table>
-END
+
+		my $form = UI::Form->new(values => { "PROFILE" => $pppsettings{'PROFILE'} });
+
+		$form->select("PROFILE", _('Profile:'), options => \@profiles);
+		$form->submit(_('Connect With Profile'), disabled => ($dialButtonDisabled ne ""));
+
+		print $form->render();
+
+		print UI::Form::button_bar(
+			{ label => _('Connect') },
+			{ label => _('Disconnect') },
+		);
 	} else {
-		print "<br/><span style='color:red;'>@{[ _('Profile has errors') ]}</span><br/>";
+		print "<p class='has-text-danger'>@{[ _('Profile has errors') ]}</p>";
 	}
 }
 
+&Header::closesection();
 
-print <<END;
-<br/>
-<table class='tbl'>
-<tr>
-	<th>@{[ _('Network') ]}</th>
-	<th>@{[ _('IP Address') ]}</th>
-	<th>@{[ _('Status') ]}</th>
-</tr>
-END
+&Header::opensection(_('System'));
+# The state of the system
+@facts = ();
+
+my ($uptime) = split(/\s+/, (&General::read_file("/proc/uptime"))[0] // "");
+push(@facts, [ _('Uptime'), &Header::escape(&General::format_time(int($uptime))) ]) if ($uptime);
+
+my ($load) = join(" ", (split(/\s+/, (&General::read_file("/proc/loadavg"))[0] // ""))[0 .. 2]);
+push(@facts, [ _('Load'), &Header::escape($load) ]) if ($load =~ m/\d/);
+
+# The memory that is used by programs (and not by caches)
+my %meminfo = ();
+foreach my $line (&General::read_file("/proc/meminfo")) {
+	$meminfo{$1} = $2 * 1024 if ($line =~ m/^(\w+):\s+(\d+) kB/);
+}
+
+if ($meminfo{'MemTotal'}) {
+	my $used = $meminfo{'MemTotal'} - ($meminfo{'MemAvailable'} // $meminfo{'MemFree'} // 0);
+
+	push(@facts, [ _('Memory'), &Header::percentbar(sprintf("%d%%", 100 * $used / $meminfo{'MemTotal'}))
+		. " " . &Header::escape(&General::format_bytes($used) . " / " . &General::format_bytes($meminfo{'MemTotal'})) ]);
+}
+
+# The root filesystem
+my @df_root = &General::system_output({ stderr => 0 }, "/bin/df", "-B1", "-P", "/");
+if (my ($size, $used) = (($df_root[1] // "") =~ m/^\S+\s+(\d+)\s+(\d+)\s+/)) {
+	push(@facts, [ _('Disk'), &Header::percentbar(sprintf("%d%%", 100 * $used / $size))
+		. " " . &Header::escape(&General::format_bytes($used) . " / " . &General::format_bytes($size)) ]) if ($size);
+}
+
+push(@facts, [ _('Core-Update-Level:'), "<a href='/cgi-bin/pakfire.cgi'>" . &Header::escape($coredb{'Release'}) . "</a>" ]) if (defined $coredb{'Release'});
+
+print &Header::facts(@facts);
+
+&Header::closesection();
+
+# The second column
+print "</div>\n<div>\n";
+
+&Header::opensection(_('Networks'));
+my $table = UI::Table->new(columns => [
+	{ title => _('Network'),    html => 1, class => "has-text-centered" },
+	{ title => _('IP Address'), align => "center" },
+	{ title => _('Status'),     align => "center" },
+]);
 
 if ( $netsettings{'GREEN_DEV'} ) {
-		my $sub=&Network::convert_netmask2prefix($netsettings{'GREEN_NETMASK'});
-		print <<END;
-		<tr>
-			<td style='width:25%; text-align:center; background-color:$Header::colourgreen;'>
-				<a href='/cgi-bin/dhcp.cgi' style='color:white'><b>@{[ _('LAN') ]}</b></a>
-			</td>
-			<td style='width:30%; text-align:center;'>$netsettings{'GREEN_ADDRESS'}/$sub</td>
-			<td style='width:45%; text-align:center;'>
-END
-		if ( $proxysettings{'ENABLE'} eq 'on' ) {
-			print _('Proxy On');
-			if ( $proxysettings{'TRANSPARENT'} eq 'on' ) { print " (transparent)"; }
-		}	else { print _('Proxy Off');  }
-		print '</td>';
-		print '</tr>';
+	my $sub=&Network::convert_netmask2prefix($netsettings{'GREEN_NETMASK'});
+	my $proxy = _('Proxy Off');
+
+	if ( $proxysettings{'ENABLE'} eq 'on' ) {
+		$proxy = _('Proxy On');
+		if ( $proxysettings{'TRANSPARENT'} eq 'on' ) { $proxy .= " (transparent)"; }
 	}
+
+	$table->add_row([
+		{ html => "<a href='/cgi-bin/dhcp.cgi'><strong>@{[ &Header::escape(_('LAN')) ]}</strong></a>", class => "zone green" },
+		"$netsettings{'GREEN_ADDRESS'}/$sub",
+		$proxy,
+	]);
+}
 if (&Network::is_zone_available("blue")) {
-		my $sub=&Network::convert_netmask2prefix($netsettings{'BLUE_NETMASK'});
-		print <<END;
-		<tr>
-			<td style='width:25%; text-align:center; background-color:$Header::colourblue;'>
-				<a href='/cgi-bin/wireless.cgi' style='color:white'><b>@{[ _('Wireless') ]}</b></a>
-			</td>
-			<td style='width:30%; text-align:center;'>$netsettings{'BLUE_ADDRESS'}/$sub
-			<td style='width:45%; text-align:center;'>
-END
-		if ( $proxysettings{'ENABLE_BLUE'} eq 'on' ) {
-			print _('Proxy On');
-			if ( $proxysettings{'TRANSPARENT_BLUE'} eq 'on' ) { print " (transparent)"; }
-		}	else { print _('Proxy Off');  }
-		print '</td>';
-		print '</tr>';
+	my $sub=&Network::convert_netmask2prefix($netsettings{'BLUE_NETMASK'});
+	my $proxy = _('Proxy Off');
+
+	if ( $proxysettings{'ENABLE_BLUE'} eq 'on' ) {
+		$proxy = _('Proxy On');
+		if ( $proxysettings{'TRANSPARENT_BLUE'} eq 'on' ) { $proxy .= " (transparent)"; }
 	}
+
+	$table->add_row([
+		{ html => "<a href='/cgi-bin/wireless.cgi'><strong>@{[ &Header::escape(_('Wireless')) ]}</strong></a>", class => "zone blue" },
+		"$netsettings{'BLUE_ADDRESS'}/$sub",
+		$proxy,
+	]);
+}
 if (&Network::is_zone_available("orange")) {
-		my $sub=&Network::convert_netmask2prefix($netsettings{'ORANGE_NETMASK'});
-		print <<END;
-		<tr>
-			<td style='width:25%; text-align:center; background-color:$Header::colourorange;'>
-				<a href='/cgi-bin/firewall.cgi' style='color:white'><b>@{[ _('DMZ') ]}</b></a>
-			</td>
-			<td style='width:30%; text-align:center;'>$netsettings{'ORANGE_ADDRESS'}/$sub</td>
-			<td style='width:45%; text-align:center; color:$Header::colourgreen;'>@{[ _('Online') ]}</td>
-		</tr>
-END
-	}
+	my $sub=&Network::convert_netmask2prefix($netsettings{'ORANGE_NETMASK'});
+
+	$table->add_row([
+		{ html => "<a href='/cgi-bin/firewall.cgi'><strong>@{[ &Header::escape(_('DMZ')) ]}</strong></a>", class => "zone orange" },
+		"$netsettings{'ORANGE_ADDRESS'}/$sub",
+		{ text => _('Online'), class => "has-text-success" },
+	]);
+}
 #check if IPSEC is running
 if ( $vpnsettings{'ENABLED'} eq 'on' || $vpnsettings{'ENABLED_BLUE'} eq 'on' ) {
-print<<END;
-		<tr>
-			<td style='width:25%; text-align:center; background-color:$Header::colourvpn;'>
-				<a href='/cgi-bin/vpnmain.cgi' style='color:white'><b>@{[ _('IPsec') ]}</b></a>
-			</td>
-			<td style='width:30%; text-align:center;'></td>
-			<td style='width:45%; text-align:center; color:$Header::colourgreen;'>@{[ _('Online') ]}</td>
-		</tr>
-END
+	$table->add_row([
+		{ html => "<a href='/cgi-bin/vpnmain.cgi'><strong>@{[ &Header::escape(_('IPsec')) ]}</strong></a>", class => "zone ipsec" },
+		"",
+		{ text => _('Online'), class => "has-text-success" },
+	]);
 }
 
 #check if OpenVPN is running
@@ -382,33 +432,27 @@ if (($confighash{'ENABLED'} eq "on") ||
 	my ($ovpnip,$sub) = split("/",$confighash{'DOVPN_SUBNET'});
 	$sub=&Network::get_prefix($confighash{'DOVPN_SUBNET'});
 	$ovpnip="$ovpnip/$sub";
-print <<END;
-	<tr>
-		<td style='width:25%; text-align:center; background-color:$Header::colourovpn;'>
-			<a href='/cgi-bin/ovpnmain.cgi' style='color:white'><b>OpenVPN</b></a>
-		</td>
-		<td style='width:30%; text-align:center;'>$ovpnip</td>
-		<td style='width:45%; text-align:center; color:$Header::colourgreen;'>@{[ _('Online') ]}</td>
-	</tr>
-END
+
+	$table->add_row([
+		{ html => "<a href='/cgi-bin/ovpnmain.cgi'><strong>OpenVPN</strong></a>", class => "zone openvpn" },
+		$ovpnip,
+		{ text => _('Online'), class => "has-text-success" },
+	]);
 }
 
 # Show WireGuard status
 if (&Wireguard::is_enabled()) {
 	my $network = $Wireguard::settings{'CLIENT_POOL'};
 
-	print<<END;
-		<tr>
-			<td style='width:25%; text-align:center; background-color:$Header::colourwg;'>
-				<a href='/cgi-bin/wireguard.cgi' style='color:white'><b>@{[ _('WireGuard') ]}</b></a>
-			</td>
-			<td style='width:30%; text-align:center;'>$network</td>
-			<td style='width:45%; text-align:center; color:$Header::colourgreen;'>@{[ _('Online') ]}</td>
-		</tr>
-END
+	$table->add_row([
+		{ html => "<a href='/cgi-bin/wireguard.cgi'><strong>@{[ &Header::escape(_('WireGuard')) ]}</strong></a>", class => "zone wireguard" },
+		$network,
+		{ text => _('Online'), class => "has-text-success" },
+	]);
 }
 
-print"</table>";
+print $table->render();
+
 &Header::closesection();
 
 #Check if there are any vpns configured (ipsec and openvpn)
@@ -428,193 +472,128 @@ foreach my $dkey (sort { ncmp($ovpnconfig{$a}[1],$ovpnconfig{$b}[1])} keys %ovpn
 	}
 }
 
+# WireGuard net-to-net connections (they do not depend on the settings of the roadwarriors)
+my @wireguard_peers = grep { $Wireguard::peers{$_}[0] eq 'on' && $Wireguard::peers{$_}[1] eq 'net' }
+	sort { ncmp($Wireguard::peers{$a}[2], $Wireguard::peers{$b}[2]) } keys %Wireguard::peers;
+
+$showbox = 1 if (@wireguard_peers);
+
 if ($showbox){
 # Start of Box wich contains all vpn connections
-	&Header::opensection();
+	&Header::opensection(_('VPN'));
+
+	# All connections are in one table (their colours say what kind they are)
+	my $vpn = UI::Table->new(columns => [
+		{ title => _('Connection') },
+		{ title => _('IP Address'), align => "center", html => 1 },
+		{ title => _('Status') },
+	]);
 
 	#show ipsec connectiontable
 	if ( $showipsec ) {
-		my $ipsecip = $vpnsettings{'VPN_IP'};
-		my @status = `/usr/local/bin/ipsecctrl I`;
-		my %confighash = ();
-		my $id = 0;
-		my $gif;
-		my $col="";
-		my $count=0;
-		print <<END;
-		<table class='tbl'>
-		<tr>
-			<th style='width:40%;'>@{[ _('IPsec Network') ]}</th>
-			<th style='width:30%;'>@{[ _('IP Address') ]}</th>
-			<th style='width:30%;'>@{[ _('Status') ]}</th>
-		</tr>
-END
+		my @status = &General::system_output({ stderr => 0 }, "/usr/local/bin/ipsecctrl", "I");
+
 		foreach my $key (sort { uc($vpnconfig{$a}[1]) cmp uc($vpnconfig{$b}[1]) } keys %vpnconfig) {
 			if ($vpnconfig{$key}[0] eq 'on' && $vpnconfig{$key}[3] ne 'host') {
-				$count++;
-
 				my @n = ();
 
 				my @networks = split(/\|/, $vpnconfig{$key}[11]);
 				foreach my $network (@networks) {
 					my ($vpnip, $vpnsub) = split("/", $network);
 					$vpnsub = &Network::convert_netmask2prefix($vpnsub) || $vpnsub;
-					push(@n, "$vpnip/$vpnsub");
+					push(@n, &Header::escape("$vpnip/$vpnsub"));
 				}
 
-				if ($count % 2){
-					$col = $color{'color22'};
-				}else{
-					$col = $color{'color20'};
-				}
-				print "<tr>";
-				print "<td style='text-align:left; color:white; background-color:$Header::colourvpn;'>$vpnconfig{$key}[1]</td>";
-				print "<td style='text-align:center; background-color:$col'>" . join("<br>", @n) . "</td>";
-
-				my $activecolor = $Header::colourred;
+				my $activeclass = "is-disconnected";
 				my $activestatus = _('DISCONNECTED');
 				if ($vpnconfig{$key}[33] eq "add") {
-					$activecolor = ${Header::colourorange};
+					$activeclass = "is-connecting";
 					$activestatus = _('WAITING');
 				}
 				if ($vpnconfig{$key}[0] eq 'off') {
-					$activecolor = $Header::colourblue;
+					$activeclass = "is-disabled";
 					$activestatus = _('DISCONNECTED');
 				} else {
 					foreach my $line (@status) {
 						if (($line =~ /\"$vpnconfig{$key}[1]\".*IPsec SA established/) || ($line =~/$vpnconfig{$key}[1]\{.*INSTALLED/ )){
-							$activecolor = $Header::colourgreen;
+							$activeclass = "is-connected";
 							$activestatus = _('CONNECTED');
 							last;
 						} elsif ($line =~ /$vpnconfig{$key}[1]\[.*CONNECTING/) {
-							$activecolor = $Header::colourorange;
+							$activeclass = "is-connecting";
 							$activestatus = _('CONNECTING');
 						} elsif ($line =~ /$vpnconfig{$key}[1]\{.*ROUTED/) {
-							$activecolor = $Header::colourorange;
+							$activeclass = "is-connecting";
 							$activestatus = _('ON-DEMAND');
 						}
 					}
 				}
-				print "<td style='text-align:center; color:white; background-color:$activecolor;'><b>$activestatus</b></td>";
-				print "</tr>";
+
+				$vpn->add_row([
+					{ text => $vpnconfig{$key}[1], class => "zone ipsec" },
+					join("<br>", @n),
+					{ text => $activestatus, class => "status $activeclass" },
+				]);
 			}
 		}
-		print "</table>";
+
 	}
 
 	# Check if there is any OpenVPN connection configured.
 	if ( $showovpn ){
-		print <<END;
-		<br/>
-		<table class='tbl'>
-		<tr>
-			<th style='width:40%;'>@{[ _('OpenVPN Networks') ]}</th>
-			<th style='width:30%;'>@{[ _('IP Address') ]}</th>
-			<th style='width:30%;'>@{[ _('Status') ]}</th>
-END
-
-		# Check if the OpenVPN server for Road Warrior Connections is running and display status information.
-		my $active;
-		my $count=0;
 		# Print the OpenVPN N2N connection status.
 		if ( -d "${General::swroot}/ovpn/n2nconf") {
-			my $col="";
 			foreach my $dkey (sort { ncmp ($ovpnconfig{$a}[1],$ovpnconfig{$b}[1])} keys %ovpnconfig) {
 				if (($ovpnconfig{$dkey}[3] eq 'net') && (-e "/var/run/$ovpnconfig{$dkey}[1]n2n.pid")){
-					$count++;
 					my $display = _('DISCONNECTED');
-					my $display_colour = $Header::colourred;
+					my $display_class = "is-disconnected";
 					if (&OpenVPN::n2n_status($ovpnconfig{$dkey}[1]) eq "CONNECTED") {
-						$display_colour = $Header::colourgreen;
+						$display_class = "is-connected";
 						$display = _('CONNECTED');
 					}
-					if ($count %2){
-						$col = $color{'color22'};
-					}else{
-						$col = $color{'color20'};
-					}
-					$active='off';
 					#make cidr from ip
 					my ($vpnip,$vpnsub) = split("/",$ovpnconfig{$dkey}[11]);
 					my $vpnsub=&Network::get_prefix($ovpnconfig{$dkey}[11]);
 					my $vpnip="$vpnip/$vpnsub";
-					print <<END;
-					<tr>
-						<td style='text-align:left; color:white; background-color:$Header::colourovpn;'>$ovpnconfig{$dkey}[1]</td>
-						<td style='text-align:center; background-color:$col'>$vpnip</td>
-						<td style='text-align:center; color:white; background-color:$display_colour' ><b>$display</b></td>
-					</tr>
-END
+
+					$vpn->add_row([
+						{ text => $ovpnconfig{$dkey}[1], class => "zone openvpn" },
+						$vpnip,
+						{ text => $display, class => "status $display_class" },
+					]);
 				}
 			}
 		}
-		if ($active ne 'off'){
-			print "<tr><td colspan='3' style='text-align:center;'>@{[ _('No Active OpenVPN Connections') ]}</td></tr>";
-		}
-		print"</table>";
+
 	}
+
+	# Show the WireGuard connections
+	if (@wireguard_peers) {
+		foreach my $key (@wireguard_peers) {
+			my $name     = $Wireguard::peers{$key}[2];
+			my $pubkey   = $Wireguard::peers{$key}[3];
+			my $endpoint = $Wireguard::peers{$key}[6];
+
+			# WireGuard performs a handshake every two minutes, so we are connected if there has been one recently
+			my %dump = &Wireguard::dump("wg$key");
+			my $status = $dump{$pubkey};
+			my $connected = (time - ($status->{"latest-handshake"} // 0)) <= 120;
+
+			$vpn->add_row([
+				{ text => $name, class => "zone wireguard" },
+				$endpoint,
+				{ text => $connected ? _('CONNECTED') : _('DISCONNECTED'),
+					class => "status " . ($connected ? "is-connected" : "is-disconnected") },
+			]);
+		}
+
+	}
+
+	print $vpn->render();
 
 	&Header::closesection();
 }
 
-my @warnings = ();
+print "</div>\n</div>\n";
 
-# Fireinfo
-if ( ! -e "/var/ipfire/main/send_profile") {
-	push(@warnings, "<a href='fireinfo.cgi'>@{[ _('Please enable the fireinfo service.') ]}</a>");
-}
-
-# Diskspace usage warning
-my @temp=();
-my $temp2=();
-my @df = `/bin/df -B M -P -x rootfs`;
-foreach my $line (@df) {
-	next if $line =~ m/^Filesystem/;
-	next if $line =~ m/^efivarfs/;
-	if ($line =~ m/root/ ) {
-		$line =~ m/^.* (\d+)M.*$/;
-		@temp = split(/ +/,$line);
-		if ($1<5) {
-			# available:plain value in MB, and not %used as 10% is too much to waste on small disk
-			# and root size should not vary during time
-			push(@warnings, sprintf(_('Filesystem Full: %s <b>Free=%s</b>'), $temp[0], "$1M"));
-		}
-
-	} else {
-		# $line =~ m/^.* (\d+)m.*$/;
-		$line =~ m/^.* (\d+)\%.*$/;
-		if ($1>90) {
-			@temp = split(/ /,$line);
-			$temp2=int(100-$1);
-			push(@warnings, sprintf(_('Filesystem Full: %s <b>Free=%s</b>'), $temp[0], "$temp2%"));
-		}
-	}
-}
-
-# S.M.A.R.T. health warning
-foreach my $file (glob("/var/run/smartctl_out_hddtemp-*")) {
-	my ($disk) = ($file =~ m/^[^-]*-([^-]*)/);
-
-	open(my $fh, "<", $file) or next;
-	if (grep { /SAVE ALL DATA/ } <$fh>) {
-		push(@warnings, sprintf(_('Device: %s reports S.M.A.R.T. error'), "/dev/$disk"));
-	}
-	close($fh);
-}
-
-my %coredb = &Pakfire::coredbinfo();
-if (defined $coredb{'AvailableRelease'}) {
-	push(@warnings, "<a href='pakfire.cgi'>@{[ sprintf(_('<strong>Notice:</strong> There is a core update from %s to %s available.'), $coredb{'Release'}, $coredb{'AvailableRelease'}) ]}</a>");
-}
-
-# Don't ask for a restart while pakfire is still running
-if ( -e "/var/run/need_reboot" && !&Pakfire::is_locked() ) {
-	push(@warnings, _('An Update Requires a Restart'));
-}
-
-# Show any warnings
-&Header::warningbox(@warnings);
-
-&Header::closebigbox();
 &Header::closepage();
-

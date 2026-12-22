@@ -1,7 +1,7 @@
 --[[###########################################################################
 #                                                                             #
 # IPFire.org - An Open Source Firewall                                        #
-# Copyright (C) 2026 - IPFire Team	<info@ipfire.org>                         #
+# Copyright (C) 2026 - IPFire Team <info@ipfire.org>                          #
 #                                                                             #
 # This program is free software: you can redistribute it and/or modify        #
 # it under the terms of the GNU General Public License as published by        #
@@ -10,11 +10,11 @@
 #                                                                             #
 # This program is distributed in the hope that it will be useful,             #
 # but WITHOUT ANY WARRANTY; without even the implied warranty of              #
-# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.	See the               #
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the                #
 # GNU General Public License for more details.                                #
 #                                                                             #
 # You should have received a copy of the GNU General Public License           #
-# along with this program.	If not, see <http://www.gnu.org/licenses/>.       #
+# along with this program. If not, see <http://www.gnu.org/licenses/>.        #
 #                                                                             #
 ###########################################################################]]--
 
@@ -132,65 +132,6 @@ local function check_ipv4_address(address)
 	return true
 end
 
-local function reverse_zones(address, netmask)
-	local a, b, c, d = address:match("^(%d+)%.(%d+)%.(%d+)%.(%d+)$")
-
-	-- Return if we could not parse the address
-	if not a or not b or not c or not d then
-		return
-	end
-
-	-- Convert the octets into numbers
-	a, b, c, d = tonumber(a), tonumber(b), tonumber(c), tonumber(d)
-
-	-- Convert the netmask into prefix
-	local prefix = netmask_to_prefix(netmask)
-	if not prefix then
-		return
-	end
-
-	-- Round up to the next /8, /16 or /24 (smaller networks end up in their /24)
-	local p = math.min(math.ceil(prefix / 8) * 8, 24)
-
-	-- Determine how many zones we need
-	local n = math.max(2 ^ (p - prefix), 1)
-
-	local zones = {}
-
-	-- Generate all zones
-	for i = 0, n - 1 do
-		local zone, oa, ob, oc, od = nil, a, b, c, d
-
-		-- /8
-		if p == 8 then
-			oa = a + i
-			zone = string.format("%s.in-addr.arpa.", oa)
-
-		-- /16
-		elseif p == 16 then
-			ob = b + i
-			zone = string.format("%s.%s.in-addr.arpa.", ob, oa)
-
-		-- /24
-		elseif p == 24 then
-			oc = c + i
-			zone = string.format("%s.%s.%s.in-addr.arpa.", oc, ob, oa)
-
-		-- /32
-		elseif p == 32 then
-			od = d + i
-			zone = string.format("%s.%s.%s.%s.in-addr.arpa.", od, oc, ob, oa)
-		end
-
-		-- Append the zone
-		if zone then
-			table.insert(zones, kres.str2dname(zone))
-		end
-	end
-
-	return zones
-end
-
 -- Setup DNS Forwarders
 function config.load_forwarders(settings)
 	-- Fetch the transport protocol
@@ -223,9 +164,16 @@ function config.load_forwarders(settings)
 
 		if status == "enabled" then
 			if proto == "TLS" then
-				table.insert(forwarders, {
-					address, tls=true, hostname=hostname,
-				})
+				-- Without a hostname, the certificate of the server cannot be
+				-- verified, and the resolver would refuse to start at all
+				if hostname == nil or hostname == "" then
+					log_warn(ffi.C.LOG_GRP_SYSTEM, string.format(
+						"Ignoring DNS server %s: No TLS hostname given", address))
+				else
+					table.insert(forwarders, {
+						address, tls=true, hostname=hostname,
+					})
+				end
 			else
 				table.insert(forwarders, {address})
 			end
@@ -433,9 +381,6 @@ function config.load_leases()
 	-- Load DHCP settings
 	local settings = config.load_settings("/var/ipfire/dhcp/settings")
 
-	-- Load Ethernet settings
-	local ethernet = config.load_settings("/var/ipfire/ethernet/settings")
-
 	-- Skip this if DNS UPDATE is being used instead
 	if settings["DNS_UPDATE_ENABLED"] == "on" then
 		return
@@ -444,33 +389,35 @@ function config.load_leases()
 	-- Load the leases module
 	modules.load("leases")
 
-	-- Enable the lookup for all zones that have DHCP enabled
+	-- Is DHCP enabled on any zone?
+	local enabled = false
+
+	-- Enable the forward lookup for all zones that have DHCP enabled
 	for key, value in pairs(settings) do
 		local zone = key:match("^ENABLE_(.+)$")
 
 		if zone and value == "on" then
+			enabled = true
+
 			local domain = settings["DOMAIN_NAME_" .. zone]
 
-			-- Forward lookup
 			if domain and domain ~= "" then
 				policy.add(
 					policy.suffix(leases.answer(), { todname(domain) })
 				)
 			end
-
-			-- Fetch subnet
-			local netaddr = ethernet[zone .. "_NETADDRESS"]
-			local netmask = ethernet[zone .. "_NETMASK"]
-
-			-- Reverse lookup
-			if netaddr and netmask then
-				local zones = reverse_zones(netaddr, netmask)
-
-				if zones then
-					policy.add(policy.suffix(leases.answer(), zones))
-				end
-			end
 		end
+	end
+
+	-- Check all reverse lookups against the leases database first, as leases
+	-- might have been handed out from any subnet (including ones configured
+	-- in dhcpd.conf.local). Unknown addresses will be resolved normally.
+	-- If DHCP is disabled, nothing will remove any leftover leases from the
+	-- database, so we must not serve them.
+	if enabled then
+		policy.add(
+			policy.suffix(leases.answer(), { todname("in-addr.arpa.") })
+		)
 	end
 end
 
@@ -525,6 +472,9 @@ function config.load_rpzs()
 				-- Make the tag
 				local tag = name:match("^([^.]+)"):lower()
 
+				-- Lists without any ACLs apply to all clients
+				local global = (enabled_zones == "" and custom_acl == "")
+
 				-- Load a new zone file
 				local rpz = ffi.new("struct kr_rule_zonefile_config")
 				rpz.nodata = true
@@ -535,7 +485,15 @@ function config.load_rpzs()
 
 				-- Set a default TTL
 				rpz.ttl = C.KR_RULE_TTL_DEFAULT
-				rpz.tags = policy.get_tagset({tag,})
+				-- Knot Resolver only selects the single most specific view for a
+				-- client and does not fall back to wider ones. Rules without any
+				-- tags apply to all clients regardless of the view, so global
+				-- lists must not be assigned through a view.
+				if global then
+					rpz.tags = 0
+				else
+					rpz.tags = policy.get_tagset({tag,})
+				end
 
 				-- opts are complicated
 				rpz.opts = C.KR_RULE_OPTS_DEFAULT
@@ -567,11 +525,6 @@ function config.load_rpzs()
 							add_tag(views, subnet, tag)
 						end
 					end
-				end
-
-				-- Load it globally if no ACLs have been defined
-				if enabled_zones == "" and custom_acl == "" then
-					add_tag(views, "0.0.0.0/0", tag)
 				end
 			end
 		end

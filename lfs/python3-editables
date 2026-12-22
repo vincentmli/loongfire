@@ -24,7 +24,7 @@
 
 include Config
 
-VER        = 0.5
+VER        = 0.6
 
 THISAPP    = editables-$(VER)
 DL_FILE    = $(THISAPP).tar.gz
@@ -40,7 +40,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = 0daa314ad6841e8562a96923cd15b367995963efa7cff72fc1ff82232d9a1e07ee2dc30a8cba21195199c976335bfb2ebca720deaeafbd484a865235c97551a1
+$(DL_FILE)_BLAKE2 = 7fb1245713000d144da9c0a6cc2e8a8c356c25ab00b7b47849bcc15319e38d90e093f8ab008f55296eec96842bbed6344de661fa6744f0e7ad565c6dd30516ad
 
 install : $(TARGET)
 
@@ -73,13 +73,6 @@ $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
 	cd $(DIR_APP) && python3 -m build \
 				--no-isolation \
 				--wheel
-	cd $(DIR_APP) && pip3 install \
-				--no-build-isolation \
-				--root="/" \
-				--no-deps \
-				--ignore-installed \
-				dist/*.whl
-	# remove temp build files in /root/.cache from rootfile
-	cd $(DIR_APP) && rm -R /root/.cache/
+	cd $(DIR_APP) && python3 -m installer dist/*.whl
 	@rm -rf $(DIR_APP)
 	@$(POSTBUILD)

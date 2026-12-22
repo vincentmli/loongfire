@@ -25,18 +25,13 @@ require '/var/ipfire/general-functions.pl';
 my $count = $ARGV[0];
 my ($dhcp, $dns, @alldns, %dhcpc);
 
-if ($count eq "" || $count < 1) {
+unless (&General::is_number($count, 1)) {
 	die "Bad DNS number given"; }
 
-if (open(FILE, "${General::swroot}/red/iface")) {
-	my $iface = <FILE>;
-	close FILE;
-	chomp ($iface);
-	if (!&General::readhash("${General::swroot}/dhcpc/dhcpcd-$iface.info", \%dhcpc)) {
-		die "Could not open dhcpc info file";
-	}
-} else {
-	die "Could not open interface file";
+my $iface = &Network::get_red_interface() or die "Could not open interface file";
+
+if (!&General::readhash("${General::swroot}/dhcpc/dhcpcd-$iface.info", \%dhcpc)) {
+	die "Could not open dhcpc info file";
 }
 
 

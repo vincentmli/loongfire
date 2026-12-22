@@ -48,8 +48,8 @@ my $ccdconfig		= "${General::swroot}/ovpn/ccd.conf";
 my $fwdfwconfig		= "${General::swroot}/firewall/config";
 my $outfwconfig		= "${General::swroot}/firewall/outgoing";
 my $fwdfwsettings	= "${General::swroot}/firewall/settings";
-my @ipgroups = qx(ls $ipgrouppath 2>/dev/null);
-my @macgroups = qx(ls $macgrouppath 2>/dev/null);
+my @ipgroups = &General::list_directory($ipgrouppath);
+my @macgroups = &General::list_directory($macgrouppath);
 my @hostarray=();
 my %outsettings=();
 my %hosts=();
@@ -79,10 +79,7 @@ else
 if (! -s "$outfwsettings") {
         print "Empty DMZ configuration file. Nothing to do. Exiting...\n";
         #Fill the firewall settings file
-	open (SETTINGS, ">/var/ipfire/firewall/settings");
-	print SETTINGS "POLICY=MODE2\n";
-	print SETTINGS "POLICY1=MODE2\n";
-	close (SETTINGS);
+	&General::write_file("/var/ipfire/firewall/settings", "POLICY=MODE2\n", "POLICY1=MODE2\n");
         exit(0);
 }
 
@@ -110,8 +107,7 @@ sub process_groups
 		my $now=localtime;
 		chomp $group;
 		print LOG "\n$now Processing IP-GROUP: $group...\n";
-		open (DATEI, "<$ipgrouppath/$group");
-		my @zeilen = <DATEI>;
+		my @zeilen = &General::read_file("$ipgrouppath/$group");
 		foreach my $ip (@zeilen){
 			chomp($ip);
 			$ip =~ s/\s//gi;
@@ -136,14 +132,14 @@ sub process_groups
 	foreach my $group (@macgroups){
 		chomp $group;
 		print LOG "\nProcessing MAC-GROUP: $group...\n";
-		open (DATEI, "<$macgrouppath/$group") or die 'Unable to open config file.';
-		my @zeilen = <DATEI>;
+		-e "$macgrouppath/$group" or die 'Unable to open config file.';
+		my @zeilen = &General::read_file("$macgrouppath/$group", { keep_newlines => 1 });
 		foreach my $mac (@zeilen){
 			chomp($mac);
 			$mac =~ s/\s//gi;
 			print LOG "$now Checking MAC $mac from group $group ";
 			#MAC checking
-			if(&General::validmac($mac)){
+			if(&Network::valid_mac($mac)){
 				$val=$mac;
 			}
 			if($val){
@@ -168,16 +164,16 @@ sub check_ip
 	#ip with subnet in decimal
 	if($adr =~ m/^(\d\d?\d?).(\d\d?\d?).(\d\d?\d?).(\d\d?\d?)\/(\d{1,2})$/){
 		$adr=int($1).".".int($2).".".int($3).".".int($4);
-		my $b = &General::iporsubtodec($5);
+		my $b = &Network::convert_prefix2netmask($5);
 		$a=$adr."/".$b;
 	}elsif($adr =~ /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/){
 		$adr=int($1).".".int($2).".".int($3).".".int($4);
-		if(&General::validip($adr)){
+		if(&Network::check_ip_address($adr)){
 			$a=$adr."/255.255.255.255";
 		}
 	}
-	if(&General::validipandmask($adr)){
-		$a=&General::iporsubtodec($adr);
+	if(&Network::check_subnet($adr)){
+		$a=$adr;
 	}
 	return $a;
 }
@@ -221,15 +217,15 @@ sub new_hostgrp
 				print LOG "Processing NETWORK $ippart/$subnet from Group $grp\n";
 				if(!&check_net($ippart,$subnet)){
 					#Check if this network is one one of IPFire internal networks
-					if (($ownnet{'GREEN_NETADDRESS'} 		ne '' && $ownnet{'GREEN_NETADDRESS'} 	ne '0.0.0.0') && &General::IpInSubnet($ippart,$ownnet{'GREEN_NETADDRESS'},$ownnet{'GREEN_NETMASK'}))
+					if (($ownnet{'GREEN_NETADDRESS'} 		ne '' && $ownnet{'GREEN_NETADDRESS'} 	ne '0.0.0.0') && &Network::ip_address_in_network($ippart, "$ownnet{'GREEN_NETADDRESS'}/$ownnet{'GREEN_NETMASK'}"))
 					{
 						$name2='GREEN';
 						$name3='Standard Network';
-					}elsif (($ownnet{'ORANGE_NETADDRESS'} 	ne '' && $ownnet{'ORANGE_NETADDRESS'}	ne '0.0.0.0') && &General::IpInSubnet($ippart,$ownnet{'ORANGE_NETADDRESS'},$ownnet{'ORANGE_NETMASK'}))
+					}elsif (($ownnet{'ORANGE_NETADDRESS'} 	ne '' && $ownnet{'ORANGE_NETADDRESS'}	ne '0.0.0.0') && &Network::ip_address_in_network($ippart, "$ownnet{'ORANGE_NETADDRESS'}/$ownnet{'ORANGE_NETMASK'}"))
 					{
 						$name2='ORANGE';
 						$name3='Standard Network';
-					}elsif (($ownnet{'BLUE_NETADDRESS'} 	ne '' && $ownnet{'BLUE_NETADDRESS'} 	ne '0.0.0.0') && &General::IpInSubnet($ippart,$ownnet{'BLUE_NETADDRESS'},$ownnet{'BLUE_NETMASK'}))
+					}elsif (($ownnet{'BLUE_NETADDRESS'} 	ne '' && $ownnet{'BLUE_NETADDRESS'} 	ne '0.0.0.0') && &Network::ip_address_in_network($ippart, "$ownnet{'BLUE_NETADDRESS'}/$ownnet{'BLUE_NETMASK'}"))
 					{
 						$name2='BLUE';
 						$name3='Standard Network';
@@ -237,7 +233,7 @@ sub new_hostgrp
 					{
 						$name2='ALL';
 						$name3='Standard Network';
-					}elsif(defined($ovpnSettings{'DOVPN_SUBNET'}) && "$ippart/".&General::iporsubtodec($subnet) eq $ovpnSettings{'DOVPN_SUBNET'})
+					}elsif(defined($ovpnSettings{'DOVPN_SUBNET'}) && "$ippart/".&Network::get_netmask("$ippart/$subnet") eq $ovpnSettings{'DOVPN_SUBNET'})
 					{
 						$name2='OpenVPN-Dyn';
 						$name3='Standard Network';
@@ -366,8 +362,7 @@ sub process_rules
 		$action='DROP';
 	}
 	&General::writehash($fwdfwsettings,\%fwdsettings);
-	open (DATEI, "<$outgoingrules");
-	my @lines = <DATEI>;
+	my @lines = &General::read_file($outgoingrules);
 	foreach my $rule (@lines)
 	{
 		&General::readhasharray($fwdfwconfig,\%fwconfig);
@@ -448,7 +443,7 @@ sub process_rules
 				my $z=&check_ip($configline[5]);
 				if($z){
 					my ($ipa,$subn) = split("/",$z);
-					$subn=&General::iporsubtocidr($subn);
+					$subn=&Network::get_prefix($z);
 					$grp1='src_addr';
 					$source="$ipa/$subn";
 				}else{
@@ -456,7 +451,7 @@ sub process_rules
 					next;
 				}
 			}elsif ($configline[2] eq 'mac') {
-				if(&General::validmac($configline[6])){
+				if(&Network::valid_mac($configline[6])){
 					$grp1='src_addr';
 					$source=$configline[6];
 				}else{
@@ -483,7 +478,7 @@ sub process_rules
 				my $address=&check_ip($configline[7]);
 				 if($address){
 					 my ($dip,$dsub) = split("/",$address);
-					 $dsub=&General::iporsubtocidr($dsub);
+					 $dsub=&Network::get_prefix($address);
 					 $grp2='tgt_addr';
 					 $target="$dip/$dsub";
 				 }elsif(!$address){
@@ -507,7 +502,7 @@ sub process_rules
 				foreach (@parts){
 					$_=~ tr/-/:/;
 					if (!($_ =~ /^(\d+)\:(\d+)$/)) {
-						if(&General::validport($_)){
+						if(&Network::check_port($_)){
 							$useport='ON';	
 							push (@values,$_);
 							$grp3='TGT_PORT';
@@ -517,7 +512,7 @@ sub process_rules
 						}
 					 }else{
 						my ($a1,$a2) = split(/\:/,$_);
-						if (&General::validport($a1) && &General::validport($a2) && $a1 < $a2){
+						if (&Network::check_port($a1) && &Network::check_port($a2) && $a1 < $a2){
 							$useport='ON';	
 							push (@values,"$a1:$a2");
 							$grp3='TGT_PORT';
@@ -654,7 +649,7 @@ sub build_ovpn_grp
 	}
 	foreach my $key (sort keys %ccdconf){
 		my ($net,$subnet)=split("/",$ccdconf{$key}[1]);
-		$subnet=&General::iporsubtodec($subnet);
+		$subnet=&Network::get_netmask($ccdconf{$key}[1]);
 		push (@ovpnnets,"$net,$subnet,$ccdconf{$key}[0]");
 		print LOG "$now ->found OpenVPN static net $net/$subnet\n";
 	}

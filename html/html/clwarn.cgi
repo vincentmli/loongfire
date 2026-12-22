@@ -26,8 +26,9 @@ use HTML::Entities();
 use warnings;
 use CGI::Carp 'fatalsToBrowser';
 
-$swroot="/var/ipfire";
-&readhash("$swroot/ethernet/settings", \%netsettings);
+require "/var/ipfire/general-functions.pl";
+
+&General::readhash("${General::swroot}/ethernet/settings", \%netsettings) if (-e "${General::swroot}/ethernet/settings");
 
 my $TITLE_VIRUS = "SquidClamAv Virus detection";
 
@@ -59,7 +60,7 @@ print <<END
 <body>
 <table width="100%" height='100%' border="0">
 <tr>
-		<td colspan='3' width='100%' height='130' align="center" background="http://$netsettings{'GREEN_ADDRESS'}:81/images/background.gif">
+		<td colspan='3' width='100%' height='130' align="center" background="http://$netsettings{'GREEN_ADDRESS'}:81/images/background.png">
 <tr>		<td width='10%'><td align='center' bgcolor='#CC000000' width='80%'><font face="verdana, arial, sans serif" color="#FFFFFF" size="5">
 					<b>$TITLE_VIRUS</b>
 					</font>
@@ -89,10 +90,19 @@ END
 
 if (!($url eq ""))
 {
+	# Only link to web URLs so that the link cannot be a javascript: URL
+	if ($url =~ m/^(https?|ftp):\/\//i)
+	{
 print <<END
 					<p>URL: <a href="$url">$url</a>
 END
 ;
+	} else {
+print <<END
+					<p>URL: $url
+END
+;
+	}
 }
 
 if (!($source eq ""))
@@ -121,31 +131,3 @@ print <<END
 </html>
 END
 ;
-
-sub readhash
-{
-	my $filename = $_[0];
-	my $hash = $_[1];
-	my ($var, $val);
-
-	if (-e $filename)
-	{
-		open(FILE, $filename) or die "Unable to read file $filename";
-		while (<FILE>)
-		{
-			chop;
-			($var, $val) = split /=/, $_, 2;
-			if ($var)
-			{
-				$val =~ s/^\'//g;
-				$val =~ s/\'$//g;
-
-				# Untaint variables read from hash
-				$var =~ /([A-Za-z0-9_-]*)/;        $var = $1;
-				$val =~ /([\w\W]*)/; $val = $1;
-				$hash->{$var} = $val;
-			}
-		}
-		close FILE;
-	}
-}

@@ -76,25 +76,10 @@ if ( ! -e "$ovpnpid" ) {
 }
 else {
 
-if ( -r "/var/run/openvpn-rw.log" ) {
-	open(FILE, "/var/run/openvpn-rw.log");
-	%ovpnstatus = &General::parse_openvpn_status(<FILE>);
-	close (FILE);
-}
+%ovpnstatus = &General::parse_openvpn_status(&General::read_file("/var/run/openvpn-rw.log"));
 
-open(FILE, "$ovpnconfig");
-@ovpncfg = <FILE>;
-close (FILE);
-
-unless ( -e "$ovpncache" ) {
-	open(FILE, ">$ovpncache");
-	close (FILE);
-}
-else {
-	open(FILE, "$ovpncache");
-	@ovpncache = <FILE>;
-	close (FILE);
-}
+@ovpncfg = &General::read_file($ovpnconfig);
+@ovpncache = &General::read_file($ovpncache);
 
 foreach (@ovpncfg) {
 	chomp;
@@ -181,9 +166,7 @@ foreach (@ovpnarray) {
 	}
 }
 
-open( FILE, "> $ovpncache" );
-print FILE @ovpnwrite;
-close(FILE);
+&General::write_file($ovpncache, @ovpnwrite);
 
 }
 
@@ -192,21 +175,10 @@ if ( ! -e "$vpnpid" ) {
 }
 else {
 
-@vpnstatus = `/usr/local/bin/ipsecctrl I`;
+@vpnstatus = &General::system_output({ stderr => 0 }, "/usr/local/bin/ipsecctrl", "I");
 
-open(FILE, "$vpnconfig");
-@vpncfg = <FILE>;
-close (FILE);
-
-unless ( -e "$vpncache" ) {
-	open(FILE, ">$vpncache");
-	close (FILE);
-}
-else {
-	open(FILE, "$vpncache");
-	@vpncache = <FILE>;
-	close (FILE);
-}
+@vpncfg = &General::read_file($vpnconfig);
+@vpncache = &General::read_file($vpncache);
 
 foreach (@vpncfg) {
 	chomp;
@@ -269,8 +241,6 @@ foreach (@vpnarray) {
 	}
 }
 
-open( FILE, "> $vpncache" );
-print FILE @vpnwrite;
-close(FILE);
+&General::write_file($vpncache, @vpnwrite);
 
 }

@@ -30,28 +30,78 @@ require '/var/ipfire/general-functions.pl';
 require "${General::swroot}/lang.pl";
 require "${General::swroot}/header.pl";
 
+use UI::Form;
+use UI::Validate;
+
 our %pppsettings=();
 my %temppppsettings=();
 our %modemsettings=();
 our %netsettings=();
-my %selected=();
-my %checked=();
 my @profilenames=();
 my $errormessage = '';
 my $maxprofiles = 5;
 
 my $kernel=(POSIX::uname())[2];
 
-my %color = ();
 my %mainsettings = ();
 &General::readhash("${General::swroot}/main/settings", \%mainsettings);
-&General::readhash("/srv/web/ipfire/html/themes/ipfire/include/colors.txt", \%color);
 
 &Header::showhttpheaders();
 
 $pppsettings{'ACTION'} = '';
 &initprofile();
 &Header::getcgihash(\%pppsettings);
+
+# The rules to check the profile when it is saved
+my @rules = (
+        "TYPE" => { type => "one_of", choices => [ "modem", "serial", "pppoe", "pptp", "vdsl", "qmi", "pppoeatm", "pptpatm" ],
+                required => 1, message => _('Invalid Input') },
+);
+
+if (&General::is_one_of($pppsettings{'TYPE'}, "modem", "serial")) {
+        push(@rules,
+                "COMPORT" => { type => "pattern", pattern => 'ttyS0|ttyS1|ttyS2|ttyS3|ttyS4|ttyACM[0-9]|ttyUSB[0-9]|rfcomm0|rfcomm1',
+                        required => 1, message => _('Invalid Input') },
+                "MONPORT" => { type => "pattern", pattern => 'ttyACM[0-9]|ttyUSB[0-9]|rfcomm0|rfcomm1',
+                        message => _('Invalid Input') },
+                "DTERATE" => { type => "one_of", choices => [ "9600", "19200", "38400", "57600", "115200", "230400", "460800", "921600" ],
+                        required => 1, message => _('Invalid Input') },
+        );
+}
+
+if ($pppsettings{'TYPE'} eq 'modem') {
+        push(@rules,
+                "DIALMODE"  => { type => "one_of", choices => [ "T", "P" ], required => 1, message => _('Invalid Input') },
+                "TELEPHONE" => { type => "pattern", pattern => '[\d\*\#\,]+', required => 1,
+                        empty_message => _('Telephone not set.'), message => _('Bad characters in the telephone number field.') },
+        );
+}
+
+if ($pppsettings{'TYPE'} eq 'qmi') {
+        push(@rules, "APN" => { type => "domainname", required => 1,
+                empty_message => _('Access Point Name is required'), message => _('Access Point Name is invalid') });
+}
+
+push(@rules,
+        "AUTH" => { type => "one_of", choices => [ "pap-or-chap", "pap", "chap", "standard-login-script", "demon-login-script", "other-login-script" ],
+                required => 1, message => _('Invalid Input') },
+
+        # These are written into the quoted secrets file and passed to chat in single quotes
+        "USERNAME" => { type => "pattern", pattern => q{[^'\\\\\r\n]*}, message => _('Invalid Username') },
+        "PASSWORD" => { type => "pattern", pattern => q{[^'\\\\\r\n]*}, message => _('Password:') . ' ' . _('Invalid Input') },
+        (map { $_ => { type => "pattern", pattern => q{[^'\r\n]*}, message => _('Invalid Input') } } ("ADD_AT1", "ADD_AT2", "ADD_AT3")),
+
+        "BACKUPPROFILE" => { type => "one_of", choices => [ 1 .. $maxprofiles ], message => _('Invalid Input') },
+        "PROFILENAME"   => { required => 1, message => _('Profile name not given.') },
+        "LOGINSCRIPT"   => { type => "pattern", pattern => '[A-Za-z0-9_\-]*', message => _('Bad Characters in Script Field') },
+        "HOLDOFF"       => { type => "number", required => 1, message => _('Only Digits Allowed in Holdoff Field') },
+        "TIMEOUT"       => { type => "number", required => 1, empty_message => _('Idle timeout not set.'),
+                message => _('Only digits allowed in the idle timeout.') },
+        "MAXRETRIES"    => { type => "number", required => 1, empty_message => _('Max retries not set.'),
+                message => _('Only digits allowed in max retries field.') },
+        "INET_VLAN"     => { type => "number", min => 0, max => 4095, required => 1, message => 'INET_VLAN - ' . _('Invalid Input') },
+        "IPTV_VLAN"     => { type => "number", min => 0, max => 4095, required => 1, message => 'IPTV_VLAN - ' . _('Invalid Input') },
+);
 
 if ($pppsettings{'ACTION'} ne '' &&
         ( -e "${General::swroot}/red/active")){
@@ -60,10 +110,20 @@ if ($pppsettings{'ACTION'} ne '' &&
         %pppsettings = ();
         $pppsettings{'VALID'} = '';
         &General::readhash("${General::swroot}/ppp/settings", \%pppsettings);}
+elsif ($pppsettings{'ACTION'} ne '' &&
+        !&General::is_number($pppsettings{'PROFILE'}, 1, $maxprofiles)) {
+        $errormessage = _('Invalid Input');
+        # read in the current vars
+        %pppsettings = ();
+        $pppsettings{'VALID'} = '';
+        &General::readhash("${General::swroot}/ppp/settings", \%pppsettings);
+        $pppsettings{'ACTION'} = '';
+}
 elsif ($pppsettings{'ACTION'} eq _('Refresh'))
 {
-        unless ($pppsettings{'TYPE'} =~ /^(modem|serial|pppoe|pptp|vdsl|pppoeatm|pptpatm)$/) {
+        unless (&General::is_one_of($pppsettings{'TYPE'}, "modem", "serial", "pppoe", "pptp", "vdsl", "qmi", "pppoeatm", "pptpatm")) {
                 $errormessage = _('Invalid Input');
+                &UI::Validate::mark("TYPE");
                 goto ERROR; }
         my $type = $pppsettings{'TYPE'};
         &General::readhash("${General::swroot}/ppp/settings", \%pppsettings);
@@ -71,85 +131,33 @@ elsif ($pppsettings{'ACTION'} eq _('Refresh'))
 }
 elsif ($pppsettings{'ACTION'} eq _('Save'))
 {
-        if ($pppsettings{'TYPE'} =~ /^(modem|serial)$/ && $pppsettings{'COMPORT'} !~ /^(ttyS0|ttyS1|ttyS2|ttyS3|ttyS4|ttyACM[0-9]|ttyUSB[0-9]|rfcomm0|rfcomm1)$/) {
-                $errormessage = _('Invalid Input');
+        if (my ($error) = &UI::Validate::check(\%pppsettings, \@rules)) {
+                $errormessage = $error;
                 goto ERROR; }
-        if ($pppsettings{'TYPE'} =~ /^(modem|serial)$/ && $pppsettings{'MONPORT'} !~ /^(|ttyACM[0-9]|ttyUSB[0-9]|rfcomm0|rfcomm1)$/) {
-                $errormessage = _('Invalid Input');
-                goto ERROR; }
-        if ($pppsettings{'TYPE'} =~ /^(modem|serial)$/ && $pppsettings{'DTERATE'} !~ /^(9600|19200|38400|57600|115200|230400|460800|921600)$/) {
-                $errormessage = _('Invalid Input');
-                goto ERROR; }
-        if ($pppsettings{'TYPE'} eq 'modem' && $pppsettings{'DIALMODE'} !~ /^(T|P)$/) {
-                $errormessage = _('Invalid Input');
-                goto ERROR; }
-        if ($pppsettings{'AUTH'} !~ /^(pap-or-chap|pap|chap|standard-login-script|demon-login-script|other-login-script)$/) {
-                $errormessage = _('Invalid Input');
-                goto ERROR;
-        }
-	if ($pppsettings{'TYPE'} eq "qmi") {
-		# APN cannot be empty
-		if ($pppsettings{'APN'} eq "") {
-			$errormessage = _('Access Point Name is required');
-			goto ERROR;
-		} elsif (!&Network::check_domainname($pppsettings{'APN'})) {
-			$errormessage = _('Access Point Name is invalid');
-			goto ERROR;
-		}
-	}
 
-        if ($pppsettings{'PROFILENAME'} eq '') {
-                $errormessage = _('Profile name not given.');
-                $pppsettings{'PROFILENAME'} = '';
-                goto ERROR; }
-        if ($pppsettings{'TYPE'} =~ /^(modem)$/) {
-                if ($pppsettings{'TELEPHONE'} eq '') {
-                        $errormessage = _('Telephone not set.');
-                        goto ERROR; }
-                if (!($pppsettings{'TELEPHONE'} =~ /^[\d\*\#\,]+$/)) {
-                        $errormessage = _('Bad characters in the telephone number field.');
-                        goto ERROR; }
-        }
-        unless (($pppsettings{'PROTOCOL'} eq 'RFC1483' && $pppsettings{'METHOD'} =~ /^(STATIC|DHCP)$/)) {
+        unless (($pppsettings{'PROTOCOL'} eq 'RFC1483' && &General::is_one_of($pppsettings{'METHOD'}, "STATIC", "DHCP"))) {
                 if ($pppsettings{'USERNAME'} eq '') {
                         $errormessage = _('Username not set.');
+                        &UI::Validate::mark("USERNAME");
                         goto ERROR; }
 		}
 
-        if ($pppsettings{'TIMEOUT'} eq '') {
-                $errormessage = _('Idle timeout not set.');
-                goto ERROR; }
-        if (!($pppsettings{'TIMEOUT'} =~ /^\d+$/)) {
-                $errormessage = _('Only digits allowed in the idle timeout.');
-                goto ERROR; }
-
-        if ($pppsettings{'LOGINSCRIPT'} =~ /[.\/ ]/ ) {
-                $errormessage = _('Bad Characters in Script Field');
-                goto ERROR; }
-
-        if ($pppsettings{'MAXRETRIES'} eq '') {
-                $errormessage = _('Max retries not set.');
-                goto ERROR; }
-        if (!($pppsettings{'MAXRETRIES'} =~ /^\d+$/)) {
-                $errormessage = _('Only digits allowed in max retries field.');
-                goto ERROR; }
-
-        if (!($pppsettings{'HOLDOFF'} =~ /^\d+$/)) {
-                $errormessage = _('Only Digits Allowed in Holdoff Field');
-                goto ERROR; }
-
-        if ($pppsettings{'TYPE'} =~ /^(pppoeatm|pptpatm)$/) {
+        if (&General::is_one_of($pppsettings{'TYPE'}, "pppoeatm", "pptpatm")) {
                 if ( ($pppsettings{'VPI'} eq '') || ($pppsettings{'VCI'} eq '') ) {
                         $errormessage = _('Invalid VPI/VPCI Settings');
+                        &UI::Validate::mark("VPI", "VCI");
                         goto ERROR; }
-                if ( (!($pppsettings{'VPI'} =~ /^\d+$/)) || (!($pppsettings{'VCI'} =~ /^\d+$/)) ) {
+                if (!&General::is_number($pppsettings{'VPI'}) || !&General::is_number($pppsettings{'VCI'})) {
                         $errormessage = _('Invalid VPI/VPCI Settings');
+                        &UI::Validate::mark("VPI", "VCI");
                         goto ERROR; }
                 if (($pppsettings{'VPI'} eq '0') && ($pppsettings{'VCI'} eq '0')) {
                         $errormessage = _('Invalid VPI/VPCI Settings');
+                        &UI::Validate::mark("VPI", "VCI");
                         goto ERROR; }
                 if ($pppsettings{'ATM_DEV'} eq '') {
                         $errormessage = _('Invalid Input');
+                        &UI::Validate::mark("ATM_DEV");
                         goto ERROR; }
                 if ( $pppsettings{'PROTOCOL'} eq '' ) {
                         $errormessage = _('Invalid Input');
@@ -157,7 +165,7 @@ elsif ($pppsettings{'ACTION'} eq _('Save'))
         }
 
         if ( ($pppsettings{'PROTOCOL'} eq 'RFC1483') && ($pppsettings{'METHOD'} eq '') && \
-                ($pppsettings{'TYPE'} !~ /^(alcatelusb|fritzdsl)$/)) {
+                (!&General::is_one_of($pppsettings{'TYPE'}, "alcatelusb", "fritzdsl"))) {
                         $errormessage = _('Invalid Input');
                         goto ERROR; }
 
@@ -186,15 +194,15 @@ elsif ($pppsettings{'ACTION'} eq _('Save'))
         if( $pppsettings{'PROTOCOL'} eq 'RFC1483' && $pppsettings{'METHOD'} ne 'PPPOE'  && \
                 $pppsettings{'RECONNECTION'} eq 'dialondemand' ) {
                 $errormessage = _('Invalid Input');
+                &UI::Validate::mark("RECONNECTION");
                 goto ERROR; }
 
 	# Read-in ddns config file, to check if at least one provider is enabled.
-	open(FILE, "${General::swroot}/ddns/config");
-	my @ddns_config = <FILE>;
-	close(FILE);
+	my @ddns_config = &General::read_file("${General::swroot}/ddns/config");
 
         if( $pppsettings{'RECONNECTION'} eq 'dialondemand' && grep(/on/, @ddns_config) ) {
                 $errormessage = _('Dial on demand is not compatible with dynamic dns services');
+                &UI::Validate::mark("RECONNECTION");
                 goto ERROR; }
 
 #       if( $pppsettings{'PROTOCOL'} eq 'RFC1483') {
@@ -204,30 +212,20 @@ elsif ($pppsettings{'ACTION'} eq _('Save'))
         delete $pppsettings{'ENCAP_RFC1483'};
         delete $pppsettings{'ENCAP_RFC2364'};
 
-        if ((!($pppsettings{'INET_VLAN'} =~ /^\d+$/)) ||
-		($pppsettings{'INET_VLAN'} eq '') ||
-		($pppsettings{'INET_VLAN'} > 4095) ) {
-			$errormessage = 'INET_VLAN - '._('Invalid Input'); }
-
-        if ((!($pppsettings{'IPTV_VLAN'} =~ /^\d+$/)) ||
-		($pppsettings{'IPTV_VLAN'} eq '') ||
-		($pppsettings{'IPTV_VLAN'} > 4095) ) {
-			$errormessage = 'IPTV_VLAN - '._('Invalid Input'); }
-
 ERROR:
-        if ($errormessage) {
-                $pppsettings{'VALID'} = 'no'; }
-        else {
-                $pppsettings{'VALID'} = 'yes'; }
+        # Don't save anything if the settings are invalid
+        unless ($errormessage) {
+                $pppsettings{'VALID'} = 'yes';
 
-        # write cgi vars to the file.
-        &General::writehash("${General::swroot}/ppp/settings-$pppsettings{'PROFILE'}",
-                \%pppsettings);
+                # write cgi vars to the file.
+                &General::writehash("${General::swroot}/ppp/settings-$pppsettings{'PROFILE'}",
+                        \%pppsettings);
 
-        # make link.
-        &updatesettings();
+                # make link.
+                &updatesettings();
 
-        &General::log("@{[ _('Profile Saved:') ]} $pppsettings{'PROFILENAME'}");
+                &General::log("@{[ _('Profile Saved:') ]} $pppsettings{'PROFILENAME'}");
+        }
 }
 if ($pppsettings{'ACTION'} eq _('Select'))
 {
@@ -275,6 +273,10 @@ elsif ($pppsettings{'ACTION'} eq _('Delete'))
 elsif ($pppsettings{'ACTION'} eq _('Refresh'))
 {
 }
+elsif (($pppsettings{'ACTION'} eq _('Save')) && $errormessage)
+{
+        # Show what has been entered, not what is stored
+}
 else
 {
         # read in the current vars
@@ -300,690 +302,239 @@ if ($pppsettings{'VALID'} eq '')
                 &initprofile();
         }
 }
-for ($c = 1; $c <= $maxprofiles; $c++) {
-        $selected{'PROFILE'}{$c} = ''; }
-$selected{'PROFILE'}{$pppsettings{'PROFILE'}} = "selected='selected'";
-for ($c = 1; $c <= $maxprofiles; $c++) {
-        $selected{'BACKUPPROFILE'}{$c} = ''; }
-$selected{'BACKUPPROFILE'}{$pppsettings{'BACKUPPROFILE'}} = "selected='selected'";
-
-$selected{'TYPE'}{'modem'} = '';
-$selected{'TYPE'}{'serial'} = '';
-$selected{'TYPE'}{'pppoe'} = '';
-$selected{'TYPE'}{'pptp'} = '';
-$selected{'TYPE'}{'vdsl'} = '';
-$selected{'TYPE'}{'pppoeatm'} = '';
-$selected{'TYPE'}{'pptpatm'} = '';
-$selected{'TYPE'}{$pppsettings{'TYPE'}} = "selected='selected'";
-$checked{'DEBUG'}{'off'} = '';
-$checked{'DEBUG'}{'on'} = '';
-$checked{'DEBUG'}{$pppsettings{'DEBUG'}} = "checked='checked'";
-
-$selected{'COMPORT'}{'ttyS0'} = '';
-$selected{'COMPORT'}{'ttyS1'} = '';
-$selected{'COMPORT'}{'ttyS2'} = '';
-$selected{'COMPORT'}{'ttyS3'} = '';
-$selected{'COMPORT'}{'ttyS4'} = '';
-$selected{'COMPORT'}{'ttyACM0'} = '';
-$selected{'COMPORT'}{'ttyACM1'} = '';
-$selected{'COMPORT'}{'ttyACM2'} = '';
-$selected{'COMPORT'}{'ttyACM3'} = '';
-$selected{'COMPORT'}{'ttyACM4'} = '';
-$selected{'COMPORT'}{'ttyACM5'} = '';
-$selected{'COMPORT'}{'ttyACM6'} = '';
-$selected{'COMPORT'}{'ttyACM7'} = '';
-$selected{'COMPORT'}{'ttyACM8'} = '';
-$selected{'COMPORT'}{'ttyACM9'} = '';
-$selected{'COMPORT'}{'ttyUSB0'} = '';
-$selected{'COMPORT'}{'ttyUSB1'} = '';
-$selected{'COMPORT'}{'ttyUSB2'} = '';
-$selected{'COMPORT'}{'ttyUSB3'} = '';
-$selected{'COMPORT'}{'ttyUSB4'} = '';
-$selected{'COMPORT'}{'ttyUSB5'} = '';
-$selected{'COMPORT'}{'ttyUSB6'} = '';
-$selected{'COMPORT'}{'ttyUSB7'} = '';
-$selected{'COMPORT'}{'ttyUSB8'} = '';
-$selected{'COMPORT'}{'ttyUSB9'} = '';
-$selected{'COMPORT'}{'rfcomm0'} = '';
-$selected{'COMPORT'}{'rfcomm1'} = '';
-$selected{'COMPORT'}{$pppsettings{'COMPORT'}} = "selected='selected'";
-
-$selected{'MONPORT'}{''} = '';
-$selected{'MONPORT'}{'ttyACM0'} = '';
-$selected{'MONPORT'}{'ttyACM1'} = '';
-$selected{'MONPORT'}{'ttyACM2'} = '';
-$selected{'MONPORT'}{'ttyACM3'} = '';
-$selected{'MONPORT'}{'ttyACM4'} = '';
-$selected{'MONPORT'}{'ttyACM5'} = '';
-$selected{'MONPORT'}{'ttyACM6'} = '';
-$selected{'MONPORT'}{'ttyACM7'} = '';
-$selected{'MONPORT'}{'ttyACM8'} = '';
-$selected{'MONPORT'}{'ttyACM9'} = '';
-$selected{'MONPORT'}{'ttyUSB0'} = '';
-$selected{'MONPORT'}{'ttyUSB1'} = '';
-$selected{'MONPORT'}{'ttyUSB2'} = '';
-$selected{'MONPORT'}{'ttyUSB3'} = '';
-$selected{'MONPORT'}{'ttyUSB4'} = '';
-$selected{'MONPORT'}{'ttyUSB5'} = '';
-$selected{'MONPORT'}{'ttyUSB6'} = '';
-$selected{'MONPORT'}{'ttyUSB7'} = '';
-$selected{'MONPORT'}{'ttyUSB8'} = '';
-$selected{'MONPORT'}{'ttyUSB9'} = '';
-$selected{'MONPORT'}{'rfcomm0'} = '';
-$selected{'MONPORT'}{'rfcomm1'} = '';
-$selected{'MONPORT'}{$pppsettings{'MONPORT'}} = "selected='selected'";
-
-$selected{'DTERATE'}{'9600'} = '';
-$selected{'DTERATE'}{'19200'} = '';
-$selected{'DTERATE'}{'38400'} = '';
-$selected{'DTERATE'}{'57600'} = '';
-$selected{'DTERATE'}{'115200'} = '';
-$selected{'DTERATE'}{'230400'} = '';
-$selected{'DTERATE'}{'460800'} = '';
-$selected{'DTERATE'}{'921600'} = '';
-$selected{'DTERATE'}{$pppsettings{'DTERATE'}} = "selected='selected'";
-
-$checked{'SPEAKER'}{'off'} = '';
-$checked{'SPEAKER'}{'on'} = '';
-$checked{'SPEAKER'}{$pppsettings{'SPEAKER'}} = "checked='checked'";
-
-$selected{'DIALMODE'}{'T'} = '';
-$selected{'DIALMODE'}{'P'} = '';
-$selected{'DIALMODE'}{$pppsettings{'DIALMODE'}} = "selected='selected'";
-
-$checked{'RECONNECTION'}{'persistent'} = '';
-$checked{'RECONNECTION'}{'dialondemand'} = '';
-$checked{'RECONNECTION'}{$pppsettings{'RECONNECTION'}} = "checked='checked'";
-
-$checked{'DIALONDEMANDDNS'}{'off'} = '';
-$checked{'DIALONDEMANDDNS'}{'on'} = '';
-$checked{'DIALONDEMANDDNS'}{$pppsettings{'DIALONDEMANDDNS'}} = "checked='checked'";
-
-$checked{'AUTOCONNECT'}{'off'} = '';
-$checked{'AUTOCONNECT'}{'on'} = '';
-$checked{'AUTOCONNECT'}{$pppsettings{'AUTOCONNECT'}} = "checked='checked'";
-
-$checked{'SENDCR'}{'off'} = '';
-$checked{'SENDCR'}{'on'} = '';
-$checked{'SENDCR'}{$pppsettings{'SENDCR'}} = "checked='checked'";
-$checked{'USEDOV'}{'off'} = '';
-$checked{'USEDOV'}{'on'} = '';
-$checked{'USEDOV'}{$pppsettings{'USEDOV'}} = "checked='checked'";
-
-$checked{'MODEM'}{'PCIST'} = '';
-$checked{'MODEM'}{'USB'} = '';
-$checked{'MODEM'}{$pppsettings{'MODEM'}} = "checked='checked'";
-
-$selected{'LINE'}{'WO'} = '';
-$selected{'LINE'}{'ES'} = '';
-$selected{'LINE'}{'ES03'} = '';
-$selected{'LINE'}{'FR'} = '';
-$selected{'LINE'}{'FR04'} = '';
-$selected{'LINE'}{'FR10'} = '';
-$selected{'LINE'}{'IT'} = '';
-$selected{'LINE'}{$pppsettings{'LINE'}} = "selected='selected'";
-
-$checked{'MODULATION'}{'GDMT'} = '';
-$checked{'MODULATION'}{'ANSI'} = '';
-$checked{'MODULATION'}{'GLITE'} = '';
-$checked{'MODULATION'}{'AUTO'} = '';
-$checked{'MODULATION'}{$pppsettings{'MODULATION'}} = "checked='checked'";
-
-$checked{'PROTOCOL'}{'RFC1483'} = '';
-$checked{'PROTOCOL'}{'RFC2364'} = '';
-$checked{'PROTOCOL'}{$pppsettings{'PROTOCOL'}} = "checked='checked'";
-
-$selected{'ENCAP'}{'0'} = '';
-$selected{'ENCAP'}{'1'} = '';
-#$selected{'ENCAP'}{'2'} = '';
-#$selected{'ENCAP'}{'3'} = '';
-#$selected{'ENCAP'}{'4'} = '';
-$selected{'ENCAP'}{$pppsettings{'ENCAP'}} = "selected='selected'";
-
-$checked{'METHOD'}{'STATIC'} = '';
-$checked{'METHOD'}{'PPPOE'} = '';
-$checked{'METHOD'}{'DHCP'} = '';
-$checked{'METHOD'}{$pppsettings{'METHOD'}} = "checked='checked'";
-
-$selected{'AUTH'}{'pap-or-chap'} = '';
-$selected{'AUTH'}{'pap'} = '';
-$selected{'AUTH'}{'chap'} = '';
-$selected{'AUTH'}{'standard-login-script'} = '';
-$selected{'AUTH'}{'demon-login-script'} = '';
-$selected{'AUTH'}{'other-login-script'} = '';
-$selected{'AUTH'}{$pppsettings{'AUTH'}} = "selected='selected'";
-
-$checked{'IPTV'}{'enable'} = '';
-$checked{'IPTV'}{'disable'} = '';
-$checked{'IPTV'}{$pppsettings{'IPTV'}} = "checked='checked'";
-
-if ($pppsettings{'INET_VLAN'} eq '') { $pppsettings{'INET_VLAN'}='7'; }
-if ($pppsettings{'IPTV_VLAN'} eq '') { $pppsettings{'IPTV_VLAN'}='8'; }
+# (but not after an error, then show what has been entered)
+unless (($pppsettings{'ACTION'} eq _('Save')) && $errormessage) {
+        if ($pppsettings{'INET_VLAN'} eq '') { $pppsettings{'INET_VLAN'}='7'; }
+        if ($pppsettings{'IPTV_VLAN'} eq '') { $pppsettings{'IPTV_VLAN'}='8'; }
+}
 
 &Header::openpage(_('PPP Setup'), 1, '');
-&Header::openbigbox('100%', 'left', '', $errormessage);
 
 if ($netsettings{'RED_TYPE'} ne 'PPPOE') {
-	$errormessage = _('Dialup profiles can only used if <b>RED</b> is set to <b>PPP Dialup</b><BR>Check the networking setup.');
-	&Header::openbox('100%', 'center', _('Error Messages'));
-        print "<class name='base'>$errormessage\n";
-        print "&nbsp;</class>\n";
-        &Header::closebox();
-	&Header::closebigbox();
+	$errormessage = _('Dialup profiles can only used if <strong>RED</strong> is set to <strong>PPP Dialup</strong><br>Check the networking setup.');
+	&Header::errorbox($errormessage);
 
 	&Header::closepage();
 	exit(1);
 }
 
-if ($errormessage) {
-        &Header::openbox('100%', 'center', _('Error Messages'));
-        print "<class name='base'>$errormessage\n";
-        print "&nbsp;</class>\n";
-        &Header::closebox();
-}
+&Header::errorbox($errormessage);
 
 
 ###
 ### Box for selecting profile
 ###
-print "<form method='post' action='$ENV{'SCRIPT_NAME'}'>\n";
+
+my @profiles = map { [ $_, "$_. $profilenames[$_]" ] } (1 .. $maxprofiles);
+
+my $form = UI::Form->new(values => \%pppsettings, rules => \@rules);
+
+print $form->start();
+
 &Header::openbox('100%', 'center', _('Profile'));
-print <<END
-<table width='95%' cellspacing='0'>
-<tr>
-                <td align='left'>@{[ _('Profile') ]}</td>
-        <td align='left'>
-        <select name='PROFILE' style="width: 165px">
-END
-;
-for ($c = 1; $c <= $maxprofiles; $c++)
-{
-        print "\t<option value='$c' $selected{'PROFILE'}{$c}>$c. $profilenames[$c]</option>\n";
-}
-print <<END
-        </select></td>
-        <td align='left'><input type='submit' name='ACTION' value='@{[ _('Select') ]}' /></td>
-        <td align='left'><input type='submit' name='ACTION' value='@{[ _('Delete') ]}' /></td>
-        <td align='left'><input type='submit' name='ACTION' value='@{[ _('Restore') ]}' /></td>
-</tr>
-</table>
-<br></br>
-<hr></hr>
-END
-;
+
+$form->group(_('Profile'), [
+	{ type => "select", name => "PROFILE", options => \@profiles },
+], help_html => join("\n", map { $form->button($_, formnovalidate => 1) } (_('Select'), _('Delete'), _('Restore'))));
+
+print $form->fields();
 
 &Header::closebox();
 &Header::openbox('100%', 'center', _('Connection'));
 
-print <<END
-<table width='95%' cellspacing='0'>
-<tr>
-        <td width='25%'>@{[ _('Interface:') ]}</td>
-        <td width='25%'>
-        <select name='TYPE' style="width: 165px">
-END
-;
-if ($netsettings{'RED_TYPE'} eq 'PPPOE' ) {
-print <<END
-	<option value='modem' $selected{'TYPE'}{'modem'}>@{[ _('Modem') ]}</option>
-	<option value='serial' $selected{'TYPE'}{'serial'}>@{[ _('Serial') ]}</option>
-	<option value='pppoe' $selected{'TYPE'}{'pppoe'}>PPPoE</option>
-	<option value='pptp' $selected{'TYPE'}{'pptp'}>PPTP</option>
-	<option value='vdsl' $selected{'TYPE'}{'vdsl'}>VDSL</option>
-	<option value='qmi' $selected{'TYPE'}{'qmi'}>QMI</option>
-END
-;
+my @types = (
+	[ "modem",  _('Modem') ],
+	[ "serial", _('Serial') ],
+	[ "pppoe",  "PPPoE" ],
+	[ "pptp",   "PPTP" ],
+	[ "vdsl",   "VDSL" ],
+	[ "qmi",    "QMI" ],
+);
 
 # Read-in atm devices from proc.
-open(PROC, "/proc/net/atm/devices");
-my @atm_devices = <PROC>;
-close(PROC);
+my @atm_devices = &General::read_file("/proc/net/atm/devices");
 
 my $atmdev = grep(/0/, @atm_devices);
 chomp ($atmdev);
 if ($atmdev ne '') {
-        print <<END
-        <option value='pppoeatm' $selected{'TYPE'}{'pppoeatm'}>PPPoE over ATM-BRIDGE</option>
-        <option value='pptpatm' $selected{'TYPE'}{'pptpatm'}>PPTP over ATM-BRIDGE</option>
-END
-;
-}
-}
-#if (0) {
-#       print <<END
-#       <option value='eciadsl' $selected{'TYPE'}{'eciadsl'}>ECI USB ADSL</option>
-#       <option value='eagleusbadsl' $selected{'TYPE'}{'eagleusbadsl'}>Eagle USB ADSL (Acer Allied-Telesyn Comtrend D-Link Sagem USR)</option>
-#       <option value='conexantusbadsl' $selected{'TYPE'}{'conexantusbadsl'}>Conexant USB(Aetra Amigo Draytek Etec Mac Olitec Vitelcom Zoom)</option>
-#       <option value='amedynusbadsl' $selected{'TYPE'}{'amedynusbadsl'}>Zyxel 630-11 / Asus AAM6000UG USB ADSL</option>
-#       <option value='3cp4218usbadsl' $selected{'TYPE'}{'3cp4218usbadsl'}>3Com USB AccessRunner</option>
-#       <option value='alcatelusb' $selected{'TYPE'}{'alcatelusb'}>Speedtouch USB ADSL user mode driver</option>
-#       <option value='alcatelusbk' $selected{'TYPE'}{'alcatelusbk'}>Speedtouch USB ADSL kernel mode driver</option>
-#END
-#;
-#}
-#       print "<option value='fritzdsl' $selected{'TYPE'}{'fritzdsl'}>Fritz!DSL</option>";
-
-        print <<END
-        </select></td>
-        <td colspan='1' width='25%'><input type='submit' name='ACTION' value='@{[ _('Refresh') ]}'></td>
-END
-;
-        if ($pppsettings{'TYPE'} =~ /^(modem)$/) {
-        print <<END
-            <td colspan='1' width='25%'><a href='modem.cgi'>@{[ _('Modem Configuration') ]}</a></td>
-END
-;
+	push(@types,
+		[ "pppoeatm", "PPPoE over ATM-BRIDGE" ],
+		[ "pptpatm",  "PPTP over ATM-BRIDGE" ],
+	);
 }
 
-        print "</tr>";
+my $type_buttons = $form->button(_('Refresh'), formnovalidate => 1);
 
-#if (-f "/proc/bus/usb/devices") {
-#       <td colspan='2' width='50%'>USB:</td>
-#       my $usb=`lsmod | cut -d ' ' -f1 | grep -E "hci"`;
-#       if ($usb eq '') {
-#               print "\t<td colspan='2' width='50%'>@{[ _('Not Running') ]}</td></tr>\n";
-#       } else {
-#               print "\t<td colspan='2' width='50%'>$usb</td></tr>\n";
-#       }
-#}
+if ($pppsettings{'TYPE'} =~ /^(modem)$/) {
+	$type_buttons .= "\n<a href='modem.cgi'>@{[ &Header::escape(_('Modem Configuration')) ]}</a>";
+}
+
+$form->group(_('Interface:'), [
+	{ type => "select", name => "TYPE", options => \@types },
+], help_html => $type_buttons);
 
 if ($pppsettings{'TYPE'}) {
-        print "<tr><td colspan='4' width='100%'><br></br></td></tr>";
+	if (&General::is_one_of($pppsettings{'TYPE'}, "modem", "serial")) {
+		my @comports = (
+			[ "ttyS0", "COM1" ],
+			[ "ttyS1", "COM2" ],
+			[ "ttyS2", "COM3" ],
+			[ "ttyS3", "COM4" ],
+			[ "ttyS4", "COM5" ],
+			(map { "ttyUSB$_" } (0 .. 9)),
+			[ "rfcomm0", "rfcomm0 (bluetooth)" ],
+			[ "rfcomm1", "rfcomm1 (bluetooth)" ],
+		);
 
-        if ($pppsettings{'TYPE'} =~ /^(modem|serial)$/) {
-                print <<END
+		if ($pppsettings{'TYPE'} ne 'serial' ) {
+			push(@comports, map { "ttyACM$_" } (0 .. 9));
+		}
 
-<tr>
-        <td colspan='3' width='75%'>@{[ _('Interface:') ]}</td>
-        <td width='25%'><select name='COMPORT' style="width: 165px">
-END
-;
-                if ($pppsettings{'TYPE'} =~ /^(modem|serial)$/ ) {
-                        print <<END
-                <option value='ttyS0' $selected{'COMPORT'}{'ttyS0'}>COM1</option>
-                <option value='ttyS1' $selected{'COMPORT'}{'ttyS1'}>COM2</option>
-                <option value='ttyS2' $selected{'COMPORT'}{'ttyS2'}>COM3</option>
-                <option value='ttyS3' $selected{'COMPORT'}{'ttyS3'}>COM4</option>
-                <option value='ttyS4' $selected{'COMPORT'}{'ttyS4'}>COM5</option>
-                <option value='ttyUSB0' $selected{'COMPORT'}{'ttyUSB0'}>ttyUSB0</option>
-                <option value='ttyUSB1' $selected{'COMPORT'}{'ttyUSB1'}>ttyUSB1</option>
-                <option value='ttyUSB2' $selected{'COMPORT'}{'ttyUSB2'}>ttyUSB2</option>
-                <option value='ttyUSB3' $selected{'COMPORT'}{'ttyUSB3'}>ttyUSB3</option>
-                <option value='ttyUSB4' $selected{'COMPORT'}{'ttyUSB4'}>ttyUSB4</option>
-                <option value='ttyUSB5' $selected{'COMPORT'}{'ttyUSB5'}>ttyUSB5</option>
-                <option value='ttyUSB6' $selected{'COMPORT'}{'ttyUSB6'}>ttyUSB6</option>
-                <option value='ttyUSB7' $selected{'COMPORT'}{'ttyUSB7'}>ttyUSB7</option>
-                <option value='ttyUSB8' $selected{'COMPORT'}{'ttyUSB8'}>ttyUSB8</option>
-                <option value='ttyUSB9' $selected{'COMPORT'}{'ttyUSB9'}>ttyUSB9</option>
-                <option value='rfcomm0' $selected{'COMPORT'}{'rfcomm0'}>rfcomm0 (bluetooth)</option>
-                <option value='rfcomm1' $selected{'COMPORT'}{'rfcomm1'}>rfcomm1 (bluetooth)</option>
-END
-;
-                if ($pppsettings{'TYPE'} ne 'serial' ) {
-                        print <<END
-                <option value='ttyACM0' $selected{'COMPORT'}{'ttyACM0'}>ttyACM0</option>
-                <option value='ttyACM1' $selected{'COMPORT'}{'ttyACM1'}>ttyACM1</option>
-                <option value='ttyACM2' $selected{'COMPORT'}{'ttyACM2'}>ttyACM2</option>
-                <option value='ttyACM3' $selected{'COMPORT'}{'ttyACM3'}>ttyACM3</option>
-                <option value='ttyACM4' $selected{'COMPORT'}{'ttyACM4'}>ttyACM4</option>
-                <option value='ttyACM5' $selected{'COMPORT'}{'ttyACM5'}>ttyACM5</option>
-                <option value='ttyACM6' $selected{'COMPORT'}{'ttyACM6'}>ttyACM6</option>
-                <option value='ttyACM7' $selected{'COMPORT'}{'ttyACM7'}>ttyACM7</option>
-                <option value='ttyACM8' $selected{'COMPORT'}{'ttyACM8'}>ttyACM8</option>
-                <option value='ttyACM9' $selected{'COMPORT'}{'ttyACM9'}>ttyACM9</option>
-END
-;
-                }
-    print "</select></td>       "}
+		$form->select("COMPORT", _('Interface:'), options => \@comports);
 
-	if ($pppsettings{'TYPE'} =~ /^(modem|serial)$/) {
-		print <<END;
-			<tr>
-				<td colspan='3' width='75%'>@{[ _('Monitor Interface:') ]}</td>
-				<td width='25%'>
-					<select name="MONPORT" style="width: 165px;">
-						<option value="" $selected{'MONPORT'}{''}>---</option>
-						<option value="ttyUSB0" $selected{'MONPORT'}{'ttyUSB0'}>ttyUSB0</option>
-						<option value="ttyUSB1" $selected{'MONPORT'}{'ttyUSB1'}>ttyUSB1</option>
-						<option value="ttyUSB2" $selected{'MONPORT'}{'ttyUSB2'}>ttyUSB2</option>
-						<option value="ttyUSB3" $selected{'MONPORT'}{'ttyUSB3'}>ttyUSB3</option>
-						<option value="ttyUSB4" $selected{'MONPORT'}{'ttyUSB4'}>ttyUSB4</option>
-						<option value="ttyUSB5" $selected{'MONPORT'}{'ttyUSB5'}>ttyUSB5</option>
-						<option value="ttyUSB6" $selected{'MONPORT'}{'ttyUSB6'}>ttyUSB6</option>
-						<option value="ttyUSB7" $selected{'MONPORT'}{'ttyUSB7'}>ttyUSB7</option>
-						<option value="ttyUSB8" $selected{'MONPORT'}{'ttyUSB8'}>ttyUSB8</option>
-						<option value="ttyUSB9" $selected{'MONPORT'}{'ttyUSB9'}>ttyUSB9</option>
-						<option value="rfcomm0" $selected{'COMPORT'}{'rfcomm0'}>rfcomm0 (bluetooth)</option>
-						<option value="rfcomm1" $selected{'COMPORT'}{'rfcomm1'}>rfcomm1 (bluetooth)</option>
-						<option value="ttyACM0" $selected{'COMPORT'}{'ttyACM0'}>ttyACM0</option>
-						<option value="ttyACM1" $selected{'COMPORT'}{'ttyACM1'}>ttyACM1</option>
-						<option value="ttyACM2" $selected{'COMPORT'}{'ttyACM2'}>ttyACM2</option>
-						<option value="ttyACM3" $selected{'COMPORT'}{'ttyACM3'}>ttyACM3</option>
-						<option value="ttyACM4" $selected{'COMPORT'}{'ttyACM4'}>ttyACM4</option>
-						<option value="ttyACM5" $selected{'COMPORT'}{'ttyACM5'}>ttyACM5</option>
-						<option value="ttyACM6" $selected{'COMPORT'}{'ttyACM6'}>ttyACM6</option>
-						<option value="ttyACM7" $selected{'COMPORT'}{'ttyACM7'}>ttyACM7</option>
-						<option value="ttyACM8" $selected{'COMPORT'}{'ttyACM8'}>ttyACM8</option>
-						<option value="ttyACM9" $selected{'COMPORT'}{'ttyACM9'}>ttyACM9</option>
-					</select>
-				</td>
-			</tr>
-END
-	}
+		$form->select("MONPORT", _('Monitor Interface:'), options => [
+			[ "", "---" ],
+			(map { "ttyUSB$_" } (0 .. 9)),
+			[ "rfcomm0", "rfcomm0 (bluetooth)" ],
+			[ "rfcomm1", "rfcomm1 (bluetooth)" ],
+			(map { "ttyACM$_" } (0 .. 9)),
+		]);
 
-                if ($pppsettings{'TYPE'} =~ /^(modem|serial)$/ ) {
-                        print <<END
-  <tr>
-   <td colspan='3' width='75%'>@{[ _('Computer to Modem Rate:') ]}</td>
-         <td width='25%'><select name='DTERATE' style="width: 165px">
-                <option value='9600' $selected{'DTERATE'}{'9600'}>9600</option>
-                <option value='19200' $selected{'DTERATE'}{'19200'}>19200</option>
-                <option value='38400' $selected{'DTERATE'}{'38400'}>38400</option>
-                <option value='57600' $selected{'DTERATE'}{'57600'}>57600</option>
-                <option value='115200' $selected{'DTERATE'}{'115200'}>115200</option>
-                <option value='230400' $selected{'DTERATE'}{'230400'}>230400</option>
-                <option value='460800' $selected{'DTERATE'}{'460800'}>460800</option>
-                <option value='921600' $selected{'DTERATE'}{'921600'}>921600</option>
-        </select></td>
-</tr>
-END
-;
-                }
-                if ($pppsettings{'TYPE'} =~ /^(modem)$/ ) {
-                        print "<tr><td colspan='3' width='75%'>@{[ _('Number:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>\n";
-                        print "<td width='25%'><input type='text' name='TELEPHONE' value='$pppsettings{'TELEPHONE'}'></td><tr>\n";
-                        if ($pppsettings{'TYPE'} eq 'modem' ) {
-                                print "<tr><td colspan='3' width='75%'>@{[ _('Modem Speaker On:') ]}</td>\n";
-                                print "<td width='25%'><input type='checkbox' name='SPEAKER' $checked{'SPEAKER'}{'on'} /></td></tr>\n";
-                        }
-                }
-        }
-        if ($pppsettings{'TYPE'} eq 'modem') {
-                print <<END
-<tr>
-        <td colspan='3' width='75%'>@{[ _('Dialing Mode:') ]}</td>
-        <td width='25%'><select name='DIALMODE' style="width: 165px">
-                <option value='T' $selected{'DIALMODE'}{'T'}>@{[ _('Tone') ]}</option>
-                <option value='P' $selected{'DIALMODE'}{'P'}>@{[ _('Pulse') ]}</option>
-        </select></td>
-</tr>
-<tr>
-        <td colspan='3' width='75%'>@{[ _('optional AT command') ]}&nbsp;1</td>
-        <td width='25%'><input type='text' name='ADD_AT1' value='$pppsettings{'ADD_AT1'}'></td>
-</tr>
-<tr>
-        <td colspan='3' width='75%'>@{[ _('optional AT command') ]}&nbsp;2</td>
-        <td width='25%'><input type='text' name='ADD_AT2' value='$pppsettings{'ADD_AT2'}'></td>
-</tr>
-<tr>
-        <td colspan='3' width='75%'>@{[ _('optional AT command') ]}&nbsp;3</td>
-        <td width='25%'><input type='text' name='ADD_AT3' value='$pppsettings{'ADD_AT3'}'></td>
-</tr>
-<tr>
-  <td colspan='3' width='75%'>@{[ _('ISP Requires Carriage Return:') ]}</td>
-        <td width='50%'><input type='checkbox' name='SENDCR' $checked{'SENDCR'}{'on'} /></td>
-</tr>
-END
-;
-}
+		$form->select("DTERATE", _('Computer to Modem Rate:'), options => [
+			9600, 19200, 38400, 57600, 115200, 230400, 460800, 921600,
+		]);
 
-if ($pppsettings{'TYPE'} ne "qmi") {
-	print <<END
-<tr>
-        <td colspan='3' width='75%'>@{[ _('Idle Timeout (mins; 0 to disable):') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
-        <td width='25%'><input type='text' name='TIMEOUT' value='$pppsettings{'TIMEOUT'}' /></td>
-</tr>
- <tr>
-  <td colspan='3' width='75%'>@{[ _('Connection Debugging:') ]}</td>
-        <td width='25%'><input type='checkbox' name='DEBUG' $checked{'DEBUG'}{'on'} /></td>
- </tr>
- <tr>
-  <td colspan='4' width='100%'><br></br></td></tr>
-<tr>
-        <td colspan='4' width='100%' bgcolor='$color{'color20'}'><b>@{[ _('Reconnection:') ]}</b></td>
-</tr>
-<tr>
-        <td colspan='4' width='100%'><input type='radio' name='RECONNECTION' value='dialondemand' $checked{'RECONNECTION'}{'dialondemand'}>@{[ _('Dial on Demand') ]}</td>
- </tr>
-END
-;
-	print <<END
- <tr>
-        <td colspan='4' width='100%'><input type='radio' name='RECONNECTION' value='persistent' $checked{'RECONNECTION'}{'persistent'}>@{[ _('Persistent') ]}</td>
- </tr>
- <tr>
-  <td colspan='3' width='75%'>@{[ _('In case reconnection fails, switch to profile:') ]}</td>
-        <td width='25%'><select name='BACKUPPROFILE' style="width: 165px">
-END
-;
-        for ($c = 1; $c <= $maxprofiles; $c++) {
-                print "\t<option value='$c' $selected{'BACKUPPROFILE'}{$c}>$c. $profilenames[$c]</option>\n";
-        }
-        print <<END
-        </select></td>
-</tr>
-<tr>
-        <td colspan='3' width='75%'>@{[ _('Dial on Demand for DNS:') ]}</td>
-  <td width='25%'><input type='checkbox' name='DIALONDEMANDDNS' $checked{'DIALONDEMANDDNS'}{'on'} /></td>
-</tr>
-<tr>
-        <td colspan='3' width='75%'>@{[ _('Holdoff Time (in seconds):') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
-        <td width='25%'><input type='text' name='HOLDOFF' value='$pppsettings{'HOLDOFF'}' /></td>
-</tr>
-<tr>
-        <td colspan='3' width='75%'>@{[ _('Maximum Retries:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
-        <td width='25%'><input type='text' name='MAXRETRIES' value='$pppsettings{'MAXRETRIES'}' /></td>
-</tr>
-END
-;
-}
+		if ($pppsettings{'TYPE'} =~ /^(modem)$/ ) {
+			$form->text("TELEPHONE", _('Number:'), mark_required => 1);
 
-if ($pppsettings{'TYPE'} eq 'pptp')
-{
-
-print <<END
-<tr><td colspan='4' width='100%'><br></br></td></tr>
-<tr>
-        <td colspan='4' width='100%' bgcolor='$color{'color20'}'><b>@{[ _('Additional PPTP Settings:') ]}</b></td>
-</tr>
-<tr>
-        <td width='25%'>@{[ _('Peer:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
-        <td colspan='3'><input size=50 type='text' name='PPTP_PEER' value='$pppsettings{'PPTP_PEER'}' /></td>
-</tr>
-<tr>
-        <td width='25%'>@{[ _('My Net Config:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
-        <td colspan='3'><input size=50 type='text' name='PPTP_NICCFG' value='$pppsettings{'PPTP_NICCFG'}' /></td>
-</tr>
-<tr>
-        <td width='25%'>@{[ _('PPTP Route:') ]}</td>
-        <td colspan='3'><input size=50 type='text' name='PPTP_ROUTE' value='$pppsettings{'PPTP_ROUTE'}' /></td>
-</tr>
-
-END
-;
-}
-
-if ($pppsettings{'TYPE'} =~ /^(pppoeatm|pptpatm)$/)
-{
-
-print <<END
-<tr>
-        <td colspan='4' width='100%' bgcolor='$color{'color20'}'><b>@{[ _('ATM Settings:') ]}</b></td>
-<tr>
-        <td nowrap='nowrap'>@{[ _('Device:') ]}</td>
-        <td><input type='text' size='5' name='ATM_DEV' value='$pppsettings{'ATM_DEV'}' /></td>
-        <td> @{[ _('Encapsulation:') ]}</td>
-        <td>
-                <select name='ENCAP'>
-                   <option value='0' $selected{'ENCAP'}{'0'}>LLC</option>
-                   <option value='1' $selected{'ENCAP'}{'1'}>VCmux</option>
-                </select>
-        </td>
-</tr>
-<tr>
-        <td nowrap='nowrap'>@{[ _('VPI Number:') ]}</td>
-        <td><input type='text' size='5' name='VPI' value='$pppsettings{'VPI'}' /></td>
-        <td> @{[ _('VCI Number:') ]}</td>
-        <td><input type='text' size='5' name='VCI' value='$pppsettings{'VCI'}' /></td>
-</tr>
-END
-;
-}
-
-        if ($pppsettings{'TYPE'} =~ /^(pppoe|vdsl|pppoeatm)$/) {
-print <<END
-<tr>
-        <td colspan='4' width='100%' bgcolor='$color{'color20'}'><b>IPTV/VLAN:</b></td>
-</tr>
-END
-;
-	if ( -e '/opt/pakfire/db/installed/meta-igmpproxy'){
-print <<END
-		<tr>
-		        <td colspan='3' width='100%'><input type='radio' name='IPTV' value='enable' $checked{'IPTV'}{'enable'}>@{[ _('on') ]}</td>
-		        <td colspan='1' rowspan='2' width='100%'><textarea name='IPTVSERVERS' cols='16' wrap='off'>
-END
-;
-		print $pppsettings{'IPTVSERVERS'};
-print <<END
-</textarea></td>
-		</tr>
-		<tr>
-		        <td colspan='3' width='100%'><input type='radio' name='IPTV' value='disable' $checked{'IPTV'}{'disable'}>@{[ _('Off') ]}</td>
-		</tr>
-		<tr>
-			<td>INET_VLAN</td>
-			<td><input size=5 type='number' name='INET_VLAN' value='$pppsettings{'INET_VLAN'}' /></td>
-			<td>IPTV_VLAN</td>
-			<td><input size=5 type='number' name='IPTV_VLAN' value='$pppsettings{'IPTV_VLAN'}' /></td>
-		</tr>
-
-END
-;
-	}
-	else {
-	print "<tr><td colspan='4' width='100%'>No IPTV possible install addon igmpproxy</td></tr>";
-		if ($pppsettings{'TYPE'} eq 'vdsl') {
-print <<END
-			<tr>
-				<td>INET_VLAN</td>
-				<td><input size=5 type='number' name='INET_VLAN' value='$pppsettings{'INET_VLAN'}' /></td>
-			</tr>
-END
-;
+			if ($pppsettings{'TYPE'} eq 'modem' ) {
+				$form->checkbox("SPEAKER", _('Modem Speaker On:'));
+			}
 		}
 	}
+
+	if ($pppsettings{'TYPE'} eq 'modem') {
+		$form->select("DIALMODE", _('Dialing Mode:'), options => [
+			[ "T", _('Tone') ],
+			[ "P", _('Pulse') ],
+		]);
+
+		foreach my $i (1 .. 3) {
+			$form->text("ADD_AT$i", _('optional AT command') . " $i");
+		}
+
+		$form->checkbox("SENDCR", _('ISP Requires Carriage Return:'));
+	}
+
+	if ($pppsettings{'TYPE'} ne "qmi") {
+		$form->text("TIMEOUT", _('Idle Timeout (mins; 0 to disable):'), mark_required => 1);
+		$form->checkbox("DEBUG", _('Connection Debugging:'));
+
+		$form->heading(_('Reconnection'));
+
+		$form->radio("RECONNECTION", undef, options => [
+			[ "dialondemand", _('Dial on Demand') ],
+			[ "persistent",   _('Persistent') ],
+		]);
+		$form->select("BACKUPPROFILE", _('In case reconnection fails, switch to profile:'), options => \@profiles);
+		$form->checkbox("DIALONDEMANDDNS", _('Dial on Demand for DNS:'));
+		$form->text("HOLDOFF", _('Holdoff Time (in seconds):'), mark_required => 1);
+		$form->text("MAXRETRIES", _('Maximum Retries:'), mark_required => 1);
+	}
+
+	if ($pppsettings{'TYPE'} eq 'pptp') {
+		$form->heading(_('Additional PPTP Settings'));
+
+		$form->text("PPTP_PEER", _('Peer:'), mark_required => 1);
+		$form->text("PPTP_NICCFG", _('My Net Config:'), mark_required => 1);
+		$form->text("PPTP_ROUTE", _('PPTP Route:'));
+	}
+
+	if (&General::is_one_of($pppsettings{'TYPE'}, "pppoeatm", "pptpatm")) {
+		$form->heading(_('ATM Settings'));
+
+		$form->text("ATM_DEV", _('Device:'));
+		$form->select("ENCAP", _('Encapsulation:'), options => [
+			[ "0", "LLC" ],
+			[ "1", "VCmux" ],
+		]);
+		$form->text("VPI", _('VPI Number:'));
+		$form->text("VCI", _('VCI Number:'));
+	}
+
+	if (&General::is_one_of($pppsettings{'TYPE'}, "pppoe", "vdsl", "pppoeatm")) {
+		$form->heading("IPTV/VLAN:");
+
+		if ( -e '/opt/pakfire/db/installed/meta-igmpproxy') {
+			$form->radio("IPTV", undef, options => [
+				[ "enable",  _('on') ],
+				[ "disable", _('Off') ],
+			]);
+			$form->textarea("IPTVSERVERS", undef, cols => 16);
+			$form->number("INET_VLAN", "INET_VLAN");
+			$form->number("IPTV_VLAN", "IPTV_VLAN");
+		} else {
+			$form->row(undef, "No IPTV possible install addon igmpproxy");
+
+			if ($pppsettings{'TYPE'} eq 'vdsl') {
+				$form->number("INET_VLAN", "INET_VLAN");
+			}
+		}
+	}
+
+	if (&General::is_one_of($pppsettings{'TYPE'}, "pppoe", "pppoeatm", "vdsl")) {
+		$form->heading(_('Additional PPPoE Settings'));
+
+		$form->text("SERVICENAME", _('Service Name:'));
+		$form->text("CONCENTRATORNAME", _('Concentrator Name:'));
+	}
+
+	$form->heading(_('Authentication'));
+
+	# Ask for the APN for QMI
+	if ($pppsettings{'TYPE'} eq 'qmi') {
+		$form->text("APN", _('Access Point Name'), mark_required => 1);
+	}
+
+	$form->text("USERNAME", _('Username:'), mark_required => 1);
+	$form->password("PASSWORD", _('Password:'), value => $pppsettings{'PASSWORD'});
+
+	my @auth = (
+		[ "pap-or-chap", _('PAP or CHAP') ],
+		[ "pap",         "PAP" ],
+		[ "chap",        "CHAP" ],
+	);
+
+	if ($pppsettings{'TYPE'} eq 'modem') {
+		push(@auth,
+			[ "standard-login-script", _('Standard Login Script') ],
+			[ "demon-login-script",    _('Daemon Login Script') ],
+			[ "other-login-script",    _('Other Login Script') ],
+		);
+	}
+
+	$form->select("AUTH", _('Method:'), options => \@auth);
+	$form->text("LOGINSCRIPT", _('Script Name:'));
+
+	$form->heading("MTU/MRU");
+
+	$form->text("MTU", "MTU:");
+	$form->text("MRU", "MRU:");
+
+	$form->section(undef);
+
+	$form->text("PROFILENAME", _('Profile Name:'), mark_required => 1);
+	$form->row(_('Legend:'), &Header::required() . " " . &Header::escape(_('Required Field')));
+
+	$form->submit(_('Save'));
 }
 
-if ($pppsettings{'TYPE'} eq 'pppoe' || $pppsettings{'TYPE'} eq 'pppoeatm' || $pppsettings{'TYPE'} eq 'vdsl')
-{
-print <<END
-<tr><td colspan='4' width='100%'><br></br></td></tr>
-<tr>
-        <td colspan='4' width='100%' bgcolor='$color{'color20'}'><b>@{[ _('Additional PPPoE Settings:') ]}</b></td>
-</tr>
-<tr>
-        <td width='25%'>@{[ _('Service Name:') ]}</td>
-        <td colspan='2' width='50%'></td>
-        <td width='25%'><input type='text' name='SERVICENAME' value='$pppsettings{'SERVICENAME'}' /></td>
-</tr>
-<tr>
-        <td width='25%'>@{[ _('Concentrator Name:') ]}</td>
-        <td colspan='2' width='50%'></td>
-        <td width='25%'><input type='text' name='CONCENTRATORNAME' value='$pppsettings{'CONCENTRATORNAME'}' /></td>
-</tr>
-END
-;
-}
-
-print <<END;
-<tr><td colspan='4' width='100%'><br></br></td></tr>
-<tr>
-        <td bgcolor='$color{'color20'}' colspan='4' width='100%'><b>@{[ _('Authentication:') ]}</b></td>
-</tr>
-END
-
-# Ask for the APN for QMI
-if ($pppsettings{'TYPE'} eq 'qmi') {
-	print <<END;
-		<tr>
-			<td width="25%">
-				@{[ _('Access Point Name') ]}
-				&nbsp;
-				<img src='/blob.gif' alt='*'/>
-			</td>
-			<td colspan="3" width="75%">
-				<input type="text" name="APN" value="$pppsettings{'APN'}" />
-			</td>
-		</tr>
-END
-}
-
-print <<END
-<tr>
-        <td width='25%'>@{[ _('Username:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
-        <td width='25%'><input type='text' name='USERNAME' value='$pppsettings{'USERNAME'}' /></td>
-        <td width='25%'>@{[ _('Password:') ]}&nbsp;</td>
-        <td width='25%'><input type='password' name='PASSWORD' value='$pppsettings{'PASSWORD'}' /></td>
-</tr>
-<tr>
-        <td width='25%'>@{[ _('Method:') ]}</td>
-        <td width='25%'><select name='AUTH' style="width: 165px">
-                <option value='pap-or-chap' $selected{'AUTH'}{'pap-or-chap'}>@{[ _('PAP or CHAP') ]}</option>
-                <option value='pap' $selected{'AUTH'}{'pap'}>PAP</option>
-                <option value='chap' $selected{'AUTH'}{'chap'}>CHAP</option>
-END
-;
-if ($pppsettings{'TYPE'} eq 'modem') {
-print <<END
-                <option value='standard-login-script' $selected{'AUTH'}{'standard-login-script'}>@{[ _('Standard Login Script') ]}</option>
-                <option value='demon-login-script' $selected{'AUTH'}{'demon-login-script'}>@{[ _('Daemon Login Script') ]}</option>
-                <option value='other-login-script' $selected{'AUTH'}{'other-login-script'}>@{[ _('Other Login Script') ]}</option>
-END
-;
-}
-print <<END
-        </select></td>
-        <td width='25%'>@{[ _('Script Name:') ]}</td>
-        <td width='25%'><input type='text' name='LOGINSCRIPT' value='$pppsettings{'LOGINSCRIPT'}' /></td>
-</tr>
-<tr><td colspan='4' width='100%'><br></br></td></tr>
-<tr>
-        <td bgcolor='$color{'color20'}' colspan='4' width='100%'><b>MTU/MRU</b></td>
-</tr>
-<tr>
-<tr>
-        <td width='25%'>MTU:</td>
-        <td width='25%'><input type='text' name='MTU' value='$pppsettings{'MTU'}' /></td>
-</tr>
-<tr>
-        <td width='25%'>MRU:</td>
-        <td width='25%'><input type='text' name='MRU' value='$pppsettings{'MRU'}' /></td>
-</tr>
-<tr><td colspan='4' width='100%'><br></br><hr></hr><br></br></td></tr>
-<tr>
-        <td width='25%'>@{[ _('Profile Name:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
-        <td width='25%'><input type='text' name='PROFILENAME' value='$pppsettings{'PROFILENAME'}'>
-        <td colspan='2' width='50%'></td>
-</tr>
-<tr>
-  <td align='center' colspan='4' width='100%'><input type='submit' name='ACTION' value='@{[ _('Save') ]}'></td>
-</tr>
-<tr>
-        <td colspan='2' width='50%'>@{[ _('Legend:') ]}</td>
-        <td colspan='2' width='50%'><img src='/blob.gif' alt='*' />&nbsp;@{[ _('Required Field') ]}</td>
-</tr>
-END
-;
-}
-
-print "</table>";
+print $form->fields();
 
 &Header::closebox();
 
-print "</form>\n";
+print $form->end();
 
-&Header::closebigbox();
 
 &Header::closepage();
 
@@ -995,8 +546,7 @@ sub updatesettings
                 "${General::swroot}/ppp/settings");
 
 	# Write updatesettings file.
-	open(FILE, ">/${General::swroot}/ppp/updatesettings");
-	close(FILE);
+	&General::touch("${General::swroot}/ppp/updatesettings");
 }
 
 sub initprofile
@@ -1045,7 +595,7 @@ sub initprofile
         &General::readhash("${General::swroot}/ethernet/settings", \%netsettings);
 
         # empty profile partial pre-initialization
-        if ($netsettings{'CONFIG_TYPE'} =~ /^(1|2|3|4)$/) {
+        if (&General::is_one_of($netsettings{'CONFIG_TYPE'}, "1", "2", "3", "4")) {
                 $pppsettings{'TYPE'}=lc($netsettings{'RED_TYPE'});
         } else {
                 $pppsettings{'TYPE'}='modem';

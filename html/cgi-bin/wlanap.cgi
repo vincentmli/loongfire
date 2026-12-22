@@ -21,6 +21,10 @@
 
 use strict;
 use URI;
+use UI::Empty;
+use UI::Form;
+use UI::Table;
+use UI::Validate;
 
 # enable only the following on debugging purpose
 #use warnings;
@@ -31,8 +35,6 @@ require '/var/ipfire/lang.pl';
 require '/var/ipfire/header.pl';
 
 my $errormessage = '';
-my %selected=();
-my %checked=();
 my %wlanapsettings=();
 
 # Read the configuration file
@@ -110,14 +112,34 @@ if ($station =~ m/^[0-9a-f]{12}$/) {
 	);
 
 	unless ($graphs) {
-		&Header::openbox('100%', 'center');
-		print _('No Data');
-		&Header::closebox();
+		print UI::Empty->new(icon => "monitor", title => _('No Data'))->render();
 	}
+
+	print UI::Form::button_bar({ label => _('Back'), name => undef, method => "get" });
 
 	&Header::closepage();
 	exit(0);
 }
+
+# The rules to check the settings
+my %interfaces = &Network::list_wireless_interfaces();
+
+my $settings_rules = [
+	"BAND"      => { type => "one_of", choices => [ "2g", "5g", "6g" ], required => 1, message => _('Invalid Band') },
+	"MODE"      => { type => "pattern", pattern => qr/(|HT|HE|VHT|EHT)(20|40|80|160|320)/, required => 1,
+		message => _('Invalid Mode') },
+	"CHANNEL"   => { type => "pattern", pattern => qr/\d{1,3}/, required => 1, message => _('Invalid Channel') },
+
+	# 1 to 32 bytes without any control characters
+	"SSID"      => { type => "pattern", pattern => qr/[^\x00-\x1f\x7f]{1,32}/, required => 1, message => _('Invalid SSID') },
+
+	"INTERFACE" => { type => "one_of", choices => [ keys %interfaces ], required => 1, message => _('Invalid Input') },
+	"COUNTRY"   => { type => "one_of", choices => [ &get_countrylist() ], required => 1, message => _('Invalid Country Code') },
+	"ENC"       => { type => "one_of", choices => [ "none", "owe", "wpa2", "wpa3", "wpa2+3" ], required => 1,
+		message => _('Invalid Input') },
+	# Either automatic or a limit of 1 to 36 dBm
+	"TXPOWER"   => { type => "pattern", pattern => qr/auto|[1-9]|[12]\d|3[0-6]/, message => _('Invalid Tx Power') },
+];
 
 if ($cgiparams{'ACTION'} eq _('Save')) {
 	# verify WPA Passphrase - only if one is being used
@@ -125,87 +147,59 @@ if ($cgiparams{'ACTION'} eq _('Save')) {
 		# must be 8 .. 63 characters
 		if ((length($cgiparams{'PWD'}) < 8) || (length($cgiparams{'PWD'}) > 63)) {
 			$errormessage .= "@{[ _('Invalid length in WPA passphrase. Must be between 8 and 63 characters.') ]}<br />";
+			&UI::Validate::mark("PWD");
 		}
 	}
 
 	# only printable ASCII alowed (the passphrase is stored even if not used)
 	if ($cgiparams{'PWD'} =~ /[^\x20-\x7e]/) {
 		$errormessage .= "@{[ _('Invalid length in WPA passphrase. Must be between 8 and 63 characters.') ]}<br />";
+		&UI::Validate::mark("PWD");
 	}
 
-	# Validate BAND
-	unless ($cgiparams{'BAND'} =~ m/^[256]g$/) {
-		$errormessage .= "@{[ _('Invalid Band') ]}<br />";
-	}
-
-	# Validate MODE
-	unless ($cgiparams{'MODE'} =~ m/^(|HT|HE|VHT|EHT)(20|40|80|160|320)$/) {
-		$errormessage .= "@{[ _('Invalid Mode') ]}<br />";
-	}
-
-	# Validate INTERFACE
-	unless ($cgiparams{'INTERFACE'} =~ m/^[0-9a-f]{2}(:[0-9a-f]{2}){5}$/) {
-		$errormessage .= "@{[ _('Invalid Interface') ]}<br />";
-	}
-
-	# Validate SSID (1-32 bytes without any control characters)
-	my $ssid = $cgiparams{'SSID'} // "";
-	utf8::encode($ssid) if (utf8::is_utf8($ssid));
-
-	if ((length($ssid) < 1) || (length($ssid) > 32) || ($cgiparams{'SSID'} =~ /[\x00-\x1f\x7f]/)) {
-		$errormessage .= "@{[ _('Invalid SSID') ]}<br />";
-	}
-
-	# Validate COUNTRY
-	unless ($cgiparams{'COUNTRY'} =~ m/^[A-Z0-9]{2}$/) {
-		$errormessage .= "@{[ _('Invalid Country Code') ]}<br />";
-	}
-
-	# Validate CHANNEL
-	unless ($cgiparams{'CHANNEL'} =~ m/^\d{1,3}$/) {
-		$errormessage .= "@{[ _('Invalid Channel') ]}<br />";
-	}
-
-	# Validate TXPOWER (either automatic or a limit in dBm)
+	# Use the automatic setting if nothing has been entered
 	$cgiparams{'TXPOWER'} = "auto" if (($cgiparams{'TXPOWER'} // "") eq "");
 
-	unless ($cgiparams{'TXPOWER'} eq "auto" || ($cgiparams{'TXPOWER'} =~ m/^\d{1,2}$/ && $cgiparams{'TXPOWER'} >= 1 && $cgiparams{'TXPOWER'} <= 36)) {
-		$errormessage .= "@{[ _('Invalid Tx Power') ]}<br />";
-	}
-
-	# Validate ENC
-	unless ($cgiparams{'ENC'} =~ m/^(none|owe|wpa2|wpa3|wpa2\+3)$/) {
-		$errormessage .= "@{[ _('Invalid Encryption') ]}<br />";
+	foreach my $error (&UI::Validate::check(\%cgiparams, $settings_rules)) {
+		$errormessage .= "$error<br />";
 	}
 
 	# WPA3 and OWE require Management Frame Protection
 	if ($cgiparams{'ENC'} eq "wpa3" && $cgiparams{'IEEE80211W'} ne "on") {
 		$errormessage .= "@{[ _('WPA3 requires Management Frame Protection to be enforced') ]}<br />";
+		&UI::Validate::mark("IEEE80211W");
 	} elsif ($cgiparams{'ENC'} eq "owe" && $cgiparams{'IEEE80211W'} ne "on") {
 		$errormessage .= "@{[ _('OWE requires Management Frame Protection to be enforced') ]}<br />";
+		&UI::Validate::mark("IEEE80211W");
 	} elsif ($cgiparams{'ENC'} eq "wpa2+3" && $cgiparams{'IEEE80211W'} ne "on" && $cgiparams{'IEEE80211W'} ne "optional") {
 		$errormessage .= "@{[ _('WPA2+3 requires Management Frame Protection to be enabled') ]}<br />";
+		&UI::Validate::mark("IEEE80211W");
 	}
 
 	# The 6 GHz band only permits WPA3 and OWE
 	if ($cgiparams{'BAND'} eq "6g" && $cgiparams{'ENC'} ne "wpa3" && $cgiparams{'ENC'} ne "owe") {
 		$errormessage .= "@{[ _('The 6 GHz band requires WPA3 or OWE') ]}<br />";
+		&UI::Validate::mark("ENC");
 	}
 
 	# Check that the mode can be used in the selected band
 	if ($cgiparams{'BAND'} eq "6g") {
 		unless ($cgiparams{'MODE'} =~ m/^(HE|EHT)/) {
 			$errormessage .= "@{[ _('The 6 GHz band requires IEEE 802.11ax or newer') ]}<br />";
+			&UI::Validate::mark("MODE");
 		}
 	} elsif ($cgiparams{'BAND'} eq "5g") {
 		if ($cgiparams{'MODE'} eq "EHT320") {
 			$errormessage .= "@{[ _('320 MHz channels are only available in the 6 GHz band') ]}<br />";
+			&UI::Validate::mark("MODE");
 		}
 	} elsif ($cgiparams{'BAND'} eq "2g") {
 		if ($cgiparams{'MODE'} =~ m/^VHT/) {
 			$errormessage .= "@{[ _('IEEE 802.11ac is not available in the 2.4 GHz band') ]}<br />";
+			&UI::Validate::mark("MODE");
 		} elsif ($cgiparams{'MODE'} =~ m/(80|160|320)$/) {
 			$errormessage .= "@{[ _('The 2.4 GHz band only supports channels of up to 40 MHz') ]}<br />";
+			&UI::Validate::mark("MODE");
 		}
 	}
 
@@ -249,7 +243,6 @@ if ($cgiparams{'ACTION'} eq _('Save')) {
 }
 
 &Header::openpage(_('Wireless Access Point Configuration'), 1, '', '');
-&Header::openbigbox('100%', 'left', '', $errormessage);
 
 # Show any errors
 &Header::errorbox($errormessage);
@@ -261,40 +254,18 @@ my $message = "";
 
 my %INTERFACES = &Network::list_wireless_interfaces();
 
-foreach my $intf (keys %INTERFACES) {
-	$selected{'INTERFACE'}{$intf} = '';
-}
-$selected{'INTERFACE'}{$wlanapsettings{'INTERFACE'}} = "selected='selected'";
-
 # Change old "n" to "gn"
 if ( $wlanapsettings{'HW_MODE'} eq 'n' ) {
 	$wlanapsettings{'HW_MODE'}='gn';
 }
 
-$checked{'HIDESSID'}{'off'} = '';
-$checked{'HIDESSID'}{'on'} = '';
-$checked{'HIDESSID'}{$wlanapsettings{'HIDESSID'}} = "checked='checked'";
+# Fetch all available channels (after an error, of the interface that has been selected)
+my $channel_intf = $INTF;
+if ($errormessage && $cgiparams{'INTERFACE'}) {
+	$channel_intf = &Network::get_intf_by_address($cgiparams{'INTERFACE'}) // $INTF;
+}
 
-$checked{'NEIGHBOURHOOD_SCAN'} = ($wlanapsettings{'NOSCAN'} eq 'on') ? '' : "checked='checked'";
-
-$checked{'CLIENTISOLATION'}{'off'} = '';
-$checked{'CLIENTISOLATION'}{'on'} = '';
-$checked{'CLIENTISOLATION'}{$wlanapsettings{'CLIENTISOLATION'}} = "checked='checked'";
-
-$selected{'IEEE80211W'}{'off'} = '';
-$selected{'IEEE80211W'}{'optional'} = '';
-$selected{'IEEE80211W'}{'on'} = '';
-$selected{'IEEE80211W'}{$wlanapsettings{'IEEE80211W'}} = "selected";
-
-$selected{'ENC'}{$wlanapsettings{'ENC'}} = "selected='selected'";
-$selected{'CHANNEL'}{$wlanapsettings{'CHANNEL'}} = "selected='selected'";
-$selected{'COUNTRY'}{$wlanapsettings{'COUNTRY'}} = "selected='selected'";
-
-$selected{'MODE'}{$wlanapsettings{'MODE'}} = "selected";
-$selected{'BAND'}{$wlanapsettings{'BAND'}} = "selected";
-
-# Fetch all available channels
-my @channellist = &get_channellist($INTF);
+my @channellist = &get_channellist($channel_intf);
 
 # Fetch countries
 my @countrylist = &get_countrylist();
@@ -308,21 +279,10 @@ my @countrylist = &get_countrylist();
 	}
 });
 
-print <<EOF;
-	<table class="form">
-		<tr class="action">
-			<td>
-				<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-					<input type='submit' name='ACTION' value='@{[ _('Start') ]}' />
-				</form>
-
-				<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-					<input type='submit' name='ACTION' value='@{[ _('Stop') ]}' />
-				</form>
-			</td>
-		</tr>
-	</table>
-EOF
+print UI::Form::button_bar(
+	{ label => _('Start') },
+	{ label => _('Stop') },
+);
 
 &Header::closesection();
 
@@ -331,238 +291,99 @@ EOF
 #
 &Header::openbox("100%", "center", _('Wireless Access Point Configuration'));
 
-print <<END;
-	<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-		<h6>@{[ _('Wireless Access Point Configuration') ]}</h6>
+my $form = UI::Form->new(
+	values => \%wlanapsettings,
+	title  => _('Wireless Access Point Configuration'),
+	rules  => $settings_rules,
+);
 
-		<table class="form">
-			<tr>
-				<td>@{[ _('Select Interface') ]}</td>
+$form->select("INTERFACE", _('Select Interface'), required => 1,
+	options => [ map { [ $_, $INTERFACES{$_} ] } sort keys %INTERFACES ]);
 
-				<td>
-					<select name="INTERFACE" required>
-END
+$form->text("SSID", _('SSID'), required => 1);
+$form->checkbox("HIDESSID", _('Hide SSID'));
+$form->checkbox("CLIENTISOLATION", _('Client Isolation'));
+$form->select("COUNTRY", _('Country Code'), options => \@countrylist);
 
-foreach my $intf (sort keys %INTERFACES) {
-	print <<END;
-						<option value="$intf" $selected{'INTERFACE'}{$intf}>
-							$INTERFACES{$intf}
-						</option>
-END
-}
+$form->select("MODE", _('Wireless Mode'), options => [
+	{
+		group   => _('IEEE 802.11be'),
+		options => [
+			[ "EHT320", _('IEEE 802.11be @ 320 MHz') ],
+			[ "EHT160", _('IEEE 802.11be @ 160 MHz') ],
+			[ "EHT80",  _('IEEE 802.11be @ 80 MHz') ],
+			[ "EHT40",  _('IEEE 802.11be @ 40 MHz') ],
+			[ "EHT20",  _('IEEE 802.11be @ 20 MHz') ],
+		],
+	},
+	{
+		group   => _('IEEE 802.11ax'),
+		options => [
+			[ "HE160", _('IEEE 802.11ax @ 160 MHz') ],
+			[ "HE80",  _('IEEE 802.11ax @ 80 MHz') ],
+			[ "HE40",  _('IEEE 802.11ax @ 40 MHz') ],
+			[ "HE20",  _('IEEE 802.11ax @ 20 MHz') ],
+		],
+	},
+	{
+		group   => _('IEEE 802.11ac'),
+		options => [
+			[ "VHT160", _('IEEE 802.11ac @ 160 MHz') ],
+			[ "VHT80",  _('IEEE 802.11ac @ 80 MHz') ],
+			[ "VHT40",  _('IEEE 802.11ac @ 40 MHz') ],
+			[ "VHT20",  _('IEEE 802.11ac @ 20 MHz') ],
+		],
+	},
+	{
+		group   => _('IEEE 802.11an/gn'),
+		options => [
+			[ "HT40", _('IEEE 802.11an/gn @ 40 MHz') ],
+			[ "HT20", _('IEEE 802.11an/gn @ 20 MHz') ],
+		],
+	},
+	{
+		group   => _('IEEE 802.11a/g'),
+		options => [
+			[ "20", _('IEEE802.11a/g @ 20 MHz') ],
+		],
+	},
+]);
 
-print <<END;
-					</select>
-				</td>
-			</tr>
+$form->select("BAND", _('Band'), options => [
+	[ "6g", _('6 GHz') ],
+	[ "5g", _('5 GHz') ],
+	[ "2g", _('2.4 GHz') ],
+]);
 
-			<tr>
-				<td>@{[ _('SSID') ]}</td>
-				<td>
-					<input type='text' name='SSID' value='$wlanapsettings{'SSID'}' required>
-				</td>
-			</tr>
+$form->select("CHANNEL", _('Channel'), options => [
+	map { $_ eq "0" ? [ $_, "- " . _('Automatic Channel Selection') . " -" ] : $_ } @channellist
+]);
 
-			<tr>
-				<td>@{[ _('Hide SSID') ]}</td>
-				<td>
-					<input type='checkbox' name='HIDESSID' $checked{'HIDESSID'}{'on'}>
-				</td>
-			</tr>
+$form->checkbox("NEIGHBOURHOOD_SCAN", _('Neighbourhood Scan'),
+	checked => ($wlanapsettings{'NOSCAN'} ne 'on'),
+	help    => _('Warning: Disabling the scan may violate regulatory rules'));
 
-			<tr>
-				<td>@{[ _('Client Isolation') ]}</td>
-				<td>
-					<input type='checkbox' name='CLIENTISOLATION' $checked{'CLIENTISOLATION'}{'on'}>
-				</td>
-			</tr>
+$form->select("ENC", _('Encryption'), options => [
+	[ "none", _('None') ],
+	[ "owe", _('Enhanced Open (OWE)') ],
+	[ "wpa2", "WPA2" ],
+	[ "wpa3", "WPA3" ],
+	[ "wpa2+3", "WPA2+3" ],
+]);
 
-			<tr>
-				<td>@{[ _('Country Code') ]}</td>
-				<td>
-					<select name="COUNTRY">
-END
+$form->text("PWD", _('Pre-Shared Key'));
 
-foreach my $country (@countrylist){
-	print "					<option $selected{'COUNTRY'}{$country}>$country</option>";
-}
+$form->select("IEEE80211W", _('Management Frame Protection (802.11w)'), options => [
+	[ "off",      _('Disabled') ],
+	[ "optional", _('Optional') ],
+	[ "on",       _('Enforced') ],
+]);
 
-print <<END;
-					</select>
-				</td>
-			</tr>
+$form->text("TXPOWER", _('Tx Power'), placeholder => "auto", help => "dBm");
 
-			<tr>
-				<td>@{[ _('Wireless Mode') ]}</td>
-				<td>
-					<select name='MODE'>
-						<optgroup label="@{[ _('IEEE 802.11be') ]}">
-							<option value="EHT320" $selected{'MODE'}{'EHT320'}>
-								@{[ _('IEEE 802.11be @ 320 MHz') ]}
-							</option>
-							<option value="EHT160" $selected{'MODE'}{'EHT160'}>
-								@{[ _('IEEE 802.11be @ 160 MHz') ]}
-							</option>
-							<option value="EHT80" $selected{'MODE'}{'EHT80'}>
-								@{[ _('IEEE 802.11be @ 80 MHz') ]}
-							</option>
-							<option value="EHT40" $selected{'MODE'}{'EHT40'}>
-								@{[ _('IEEE 802.11be @ 40 MHz') ]}
-							</option>
-							<option value="EHT20" $selected{'MODE'}{'EHT20'}>
-								@{[ _('IEEE 802.11be @ 20 MHz') ]}
-							</option>
-						</optgroup>
+$form->submit(_('Save'));
 
-						<optgroup label="@{[ _('IEEE 802.11ax') ]}">
-							<option value="HE160" $selected{'MODE'}{'HE160'}>
-								@{[ _('IEEE 802.11ax @ 160 MHz') ]}
-							</option>
-							<option value="HE80" $selected{'MODE'}{'HE80'}>
-								@{[ _('IEEE 802.11ax @ 80 MHz') ]}
-							</option>
-							<option value="HE40" $selected{'MODE'}{'HE40'}>
-								@{[ _('IEEE 802.11ax @ 40 MHz') ]}
-							</option>
-							<option value="HE20" $selected{'MODE'}{'HE20'}>
-								@{[ _('IEEE 802.11ax @ 20 MHz') ]}
-							</option>
-						</optgroup>
-
-						<optgroup label="@{[ _('IEEE 802.11ac') ]}">
-							<option value="VHT160" $selected{'MODE'}{'VHT160'}>
-								@{[ _('IEEE 802.11ac @ 160 MHz') ]}
-							</option>
-							<option value="VHT80" $selected{'MODE'}{'VHT80'}>
-								@{[ _('IEEE 802.11ac @ 80 MHz') ]}
-							</option>
-							<option value="VHT40" $selected{'MODE'}{'VHT40'}>
-								@{[ _('IEEE 802.11ac @ 40 MHz') ]}
-							</option>
-							<option value="VHT20" $selected{'MODE'}{'VHT20'}>
-								@{[ _('IEEE 802.11ac @ 20 MHz') ]}
-							</option>
-						</optgroup>
-
-						<optgroup label="@{[ _('IEEE 802.11an/gn') ]}">
-							<option value="HT40" $selected{'MODE'}{'HT40'}>
-								@{[ _('IEEE 802.11an/gn @ 40 MHz') ]}
-							</option>
-							<option value="HT20" $selected{'MODE'}{'HT20'}>
-								@{[ _('IEEE 802.11an/gn @ 20 MHz') ]}
-							</option>
-						</optgroup>
-
-						<optgroup label="@{[ _('IEEE 802.11a/g') ]}">
-							<option value="20" $selected{'MODE'}{'20'}>
-								@{[ _('IEEE802.11a/g @ 20 MHz') ]}
-							</option>
-						</optgroup>
-					</select>
-				</td>
-			</tr>
-
-			<tr>
-				<td>@{[ _('Band') ]}</td>
-				<td>
-					<select name='BAND'>
-						<option value="6g" $selected{'BAND'}{'6g'}>
-							@{[ _('6 GHz') ]}
-						</option>
-						<option value="5g" $selected{'BAND'}{'5g'}>
-							@{[ _('5 GHz') ]}
-						</option>
-						<option value="2g" $selected{'BAND'}{'2g'}>
-							@{[ _('2.4 GHz') ]}
-						</option>
-					</select>
-				</td>
-			</tr>
-
-			<tr>
-				<td>@{[ _('Channel') ]}</td>
-				<td>
-					<select name='CHANNEL'>
-END
-
-foreach my $channel (@channellist){
-	print "<option value='$channel' $selected{'CHANNEL'}{$channel}>";
-	if ($channel eq 0) {
-		print "- @{[ _('Automatic Channel Selection') ]} -";
-	} else {
-		print $channel;
-	}
-	print "</option>";
-}
-
-print <<END;
-					</select>
-				</td>
-			</tr>
-
-			<tr>
-				<td>@{[ _('Neighbourhood Scan') ]}</td>
-				<td>
-					<input type='checkbox' name='NEIGHBOURHOOD_SCAN' $checked{'NEIGHBOURHOOD_SCAN'}>
-
-					@{[ _('Warning: Disabling the scan may violate regulatory rules') ]}
-				</td>
-			</tr>
-
-			<tr>
-				<td>@{[ _('Encryption') ]}</td>
-				<td>
-					<select name='ENC'>
-						<option value='none' $selected{'ENC'}{'none'}>@{[ _('None') ]}</option>
-						<option value='owe' $selected{'ENC'}{'owe'}>@{[ _('Enhanced Open (OWE)') ]}</option>
-						<option value='wpa2' $selected{'ENC'}{'wpa2'}>WPA2</option>
-						<option value='wpa3' $selected{'ENC'}{'wpa3'}>WPA3</option>
-						<option value='wpa2+3' $selected{'ENC'}{'wpa2+3'}>WPA2+3</option>
-					</select>
-				</td>
-			</tr>
-
-			<tr>
-				<td>@{[ _('Pre-Shared Key') ]}</td>
-				<td>
-					<input type='text' name='PWD' value='@{[ &Header::escape($wlanapsettings{'PWD'}) ]}' />
-				</td>
-			</tr>
-
-			<tr>
-				<td>@{[ _('Management Frame Protection (802.11w)') ]}</td>
-				<td>
-					<select name="IEEE80211W">
-						<option value="off" $selected{'IEEE80211W'}{'off'}>
-							@{[ _('Disabled') ]}
-						</option>
-						<option value="optional" $selected{'IEEE80211W'}{'optional'}>
-							@{[ _('Optional') ]}
-						</option>
-						<option value="on" $selected{'IEEE80211W'}{'on'}>
-							@{[ _('Enforced') ]}
-						</option>
-					</select>
-				</td>
-			</tr>
-
-			<tr>
-				<td>@{[ _('Tx Power') ]}</td>
-				<td>
-					<input type='text' name='TXPOWER' value='@{[ &Header::escape($wlanapsettings{'TXPOWER'}) ]}' placeholder="auto" />
-					dBm
-				</td>
-			</tr>
-
-			<tr class="action">
-				<td colspan="2">
-					<input type='submit' name='ACTION' value='@{[ _('Save') ]}' />
-				</td>
-			</tr>
-		</table>
-	</form>
-END
-;
+print $form->render();
 
 &Header::closebox();
 
@@ -578,75 +399,50 @@ if ($INTF) {
 		# Link to the graph of all clients
 		my $graph = &Graphs::icon("WirelessStations", $INTF);
 
-		print <<END;
-			<h6>@{[ _('WiFi Status') ]}</h6>
+		print "<h6>@{[ _('WiFi Status') ]}</h6>\n";
 
-			<table class="form">
-				<tr>
-					<td>@{[ _('SSID') ]}</td>
-					<td>@{[ &Header::escape($status{'ssid'} // "") ]}</td>
-				</tr>
+		my $table = UI::Table->new(
+			columns => [
+				{ row_header => 1 },
+				{},
+			],
+			header => 0,
+		);
 
-				<tr>
-					<td>@{[ _('BSSID') ]}</td>
-					<td>$status{'address'}</td>
-				</tr>
-END
+		$table->add_row([ _('SSID'), $status{'ssid'} // "" ]);
+		$table->add_row([ _('BSSID'), $status{'address'} ]);
 
 		if ($status{'channel'}) {
-			print <<END;
-				<tr>
-					<td>@{[ _('Channel') ]}</td>
-					<td>
-						$status{'channel'} ($status{'band'}, $status{'frequency'} MHz)
-					</td>
-				</tr>
-
-				<tr>
-					<td>@{[ _('Channel Width') ]}</td>
-					<td>$status{'width'} MHz</td>
-				</tr>
-END
+			$table->add_row([ _('Channel'), "$status{'channel'} ($status{'band'}, $status{'frequency'} MHz)" ]);
+			$table->add_row([ _('Channel Width'), "$status{'width'} MHz" ]);
 		}
 
 		if ($status{'txpower'}) {
-			print <<END;
-				<tr>
-					<td>@{[ _('Tx Power') ]}</td>
-					<td>$status{'txpower'} dBm</td>
-				</tr>
-END
+			$table->add_row([ _('Tx Power'), "$status{'txpower'} dBm" ]);
 		}
 
-		print <<END;
-				<tr>
-					<td>@{[ _('Clients') ]}</td>
-					<td>$clients $graph</td>
-				</tr>
-			</table>
-END
+		$table->add_row([ _('Clients'), { html => &Header::escape($clients) . " $graph" } ]);
+
+		print $table->render();
 	}
 
 	if (@stations) {
 		my %leases = &get_leases();
 		my %neighbours = &get_neighbours();
 
-		print <<END;
-			<h6>@{[ _('WiFi Clients') ]}</h6>
+		print "<h6>@{[ _('WiFi Clients') ]}</h6>\n";
 
-			<table class="tbl">
-				<tr>
-					<th>@{[ _('Client') ]}</th>
-					<th>@{[ _('Standard') ]}</th>
-					<th>@{[ _('Signal') ]}</th>
-					<th>@{[ _('Bit Rate') ]}</th>
-					<th>@{[ _('Traffic') ]}</th>
-					<th>@{[ _('Connected') ]}</th>
-					<th>@{[ _('Features') ]}</th>
-					<th></th>
-					<th></th>
-				</tr>
-END
+		my $table = UI::Table->new(
+			columns => [
+				{ title => _('Client'), html => 1, row_header => 1 },
+				{ title => _('Standard'), align => "center", html => 1 },
+				{ title => _('Signal'), align => "center" },
+				{ title => _('Bit Rate'), align => "center" },
+				{ title => _('Traffic'), align => "center" },
+				{ title => _('Connected'), align => "center" },
+				{ title => _('Features'), html => 1 },
+			],
+		);
 
 		foreach my $station (@stations) {
 			my $address = $station->{'address'};
@@ -662,10 +458,10 @@ END
 			}
 
 			if ($neighbours{$address}) {
-				push(@names, $neighbours{$address});
+				push(@names, &Header::escape($neighbours{$address}));
 			}
 
-			push(@names, "<small>$address</small>");
+			push(@names, "<small>@{[ &Header::escape($address) ]}</small>");
 
 			# The best standard that the client is using in any direction
 			my ($rx, $tx) = ($station->{'rx'}, $station->{'tx'});
@@ -701,7 +497,7 @@ END
 			my @features = ();
 
 			unless ($station->{'authorized'}) {
-				push(@features, "<span class=\"badge is-warning\">@{[ _('Not Authorized') ]}</span>");
+				push(@features, "<span class=\"tag is-warning\">@{[ _('Not Authorized') ]}</span>");
 			}
 
 			foreach my $feature (
@@ -716,45 +512,38 @@ END
 				# Some features are only known from the bit rates
 				next unless ($station->{$key} || $rx->{$key} || $tx->{$key});
 
-				push(@features, "<span class=\"badge\">$name</span>");
+				push(@features, "<span class=\"tag\">$name</span>");
 			}
 
 			# Show the retries if there were any
 			if ($station->{'tx_retries'} || $station->{'tx_failed'}) {
-				push(@features, "<span class=\"badge is-warning\">" . sprintf(_('%d Retries, %d Failed'),
+				push(@features, "<span class=\"tag is-warning\">" . sprintf(_('%d Retries, %d Failed'),
 					$station->{'tx_retries'} // 0, $station->{'tx_failed'} // 0) . "</span>");
 			}
 
 			# Link to the graphs of this client
 			my $graph = &Graphs::icon("WirelessStationBandwidth", $object, "/cgi-bin/wlanap.cgi?station=$object");
 
-			print <<END;
-				<tr>
-					<th scope="row">@{[ join("<br>", @names) ]}</th>
-					<td class="text-center">@{[ join("<br>", @standard) ]}</td>
-					<td class="text-center">$signal</td>
-					<td class="text-center">$bitrate</td>
-					<td class="text-center">$traffic</td>
-					<td class="text-center">$connected</td>
-					<td>@features</td>
-					<td class="text-center">$graph</td>
-					<td class="text-center">
-						<form method="post" action="$ENV{'SCRIPT_NAME'}">
-							<input type="hidden" name="ADDRESS" value="$address">
-							<input type="submit" name="ACTION" value="@{[ _('Disconnect') ]}">
-						</form>
-					</td>
-				</tr>
-END
+			$table->add_row([
+				join("<br>", @names),
+				join("<br>", @standard),
+				$signal,
+				$bitrate,
+				$traffic,
+				$connected,
+				"@features",
+			], actions => [
+				$graph ? { html => $graph } : undef,
+				{ action => _('Disconnect'), label => _('Disconnect'), hidden => { ADDRESS => $address } },
+			]);
 		}
 
-		print "</table>\n";
+		print $table->render();
 	}
 
 	&Header::closesection();
 }
 
-&Header::closebigbox();
 &Header::closepage();
 
 # Returns the status of the access point
@@ -763,9 +552,9 @@ sub get_status($) {
 
 	my %status = ();
 
-	open(my $iw, "-|", "iw", "dev", $intf, "info") or return %status;
+	my @output = &General::system_output({ stderr => 0 }, "/usr/sbin/iw", "dev", $intf, "info");
 
-	while (<$iw>) {
+	foreach (@output) {
 		if ($_ =~ m/^\s+ssid (.*)$/) {
 			$status{'ssid'} = $1;
 		} elsif ($_ =~ m/^\s+addr ([0-9a-f:]{17})/) {
@@ -778,8 +567,6 @@ sub get_status($) {
 			$status{'txpower'} = $1;
 		}
 	}
-
-	close($iw);
 
 	# Find the band
 	if ($status{'frequency'}) {
@@ -855,9 +642,9 @@ sub get_stations($) {
 	my @stations = ();
 	my $station;
 
-	open(my $iw, "-|", "iw", "dev", $intf, "station", "dump") or return @stations;
+	my @output = &General::system_output({ stderr => 0 }, "/usr/sbin/iw", "dev", $intf, "station", "dump");
 
-	while (<$iw>) {
+	foreach (@output) {
 		# Each client starts with its address
 		if ($_ =~ m/^Station ([0-9a-f:]{17})/) {
 			$station = { "address" => $1, "rx" => {}, "tx" => {} };
@@ -889,8 +676,6 @@ sub get_stations($) {
 			}
 		}
 	}
-
-	close($iw);
 
 	return @stations;
 }
@@ -927,33 +712,21 @@ sub get_leases() {
 sub get_neighbours() {
 	my %neighbours = ();
 
-	open(my $ip, "-|", "ip", "-4", "neigh", "show") or return %neighbours;
+	my @output = &General::system_output({ stderr => 0 }, "/sbin/ip", "-4", "neigh", "show");
 
-	while (<$ip>) {
+	foreach (@output) {
 		if ($_ =~ m/^(\S+) .* lladdr ([0-9a-f:]{17})/) {
 			$neighbours{$2} = $1;
 		}
 	}
-
-	close($ip);
 
 	return %neighbours;
 }
 
 sub get_phy($) {
 	my $intf = shift;
-	my $phy;
 
-	open(my $file, "/sys/class/net/$intf/phy80211/index") or return undef;
-
-	while (<$file>) {
-		chomp $_;
-
-		$phy = $_;
-		last;
-	}
-
-	close($file);
+	my ($phy) = &General::read_file("/sys/class/net/$intf/phy80211/index");
 
 	return $phy;
 }
@@ -966,9 +739,9 @@ sub get_channellist($) {
 
 	my @channels = (0);
 
-	open(my $command, "-|", "iw", "phy", "phy$phy", "info");
+	my @output = &General::system_output({ stderr => 0 }, "/usr/sbin/iw", "phy", "phy$phy", "info");
 
-	while (<$command>) {
+	foreach (@output) {
 		# Skip everything we are not interested in
 		next unless ($_ =~ m/MHz \[(\d+)\]/);
 
@@ -983,23 +756,9 @@ sub get_channellist($) {
 		push(@channels, $channel);
 	}
 
-	close($command);
-
 	return @channels;
 }
 
 sub get_countrylist() {
-	open(my $file, "</lib/firmware/regulatorydb.txt");
-
-	my @countries = ();
-
-	while (<$file>)	{
-		if ($_ =~ m/^country ([A-Z0-9]{2}):/) {
-			push(@countries, $1);
-		}
-	}
-
-	close($file);
-
-	return @countries;
+	return map { m/^country ([A-Z0-9]{2}):/ } &General::read_file("/lib/firmware/regulatorydb.txt");
 }

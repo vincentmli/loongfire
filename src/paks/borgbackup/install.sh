@@ -22,7 +22,7 @@
 ############################################################################
 #
 . /opt/pakfire/lib/functions.sh
-rm -rfv /usr/lib/python3.10/site-packages/borgbackup-1.*
+rm -rfv /usr/lib/python3.14/site-packages/borgbackup-1.*
 extract_files
 restore_backup ${NAME}
 start_service --background ${NAME}

@@ -70,7 +70,7 @@ $(subst %,%_BLAKE2,$(objects)) :
 $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
 	@$(PREBUILD)
 
-	-mkdir -pv /srv/web/ipfire/html/include
-	install -v -m 644 $(DIR_DL)/$(DL_FILE) /srv/web/ipfire/html/include/jquery.js
+	-mkdir -pv /srv/web/ipfire/html/assets/js
+	install -v -m 644 $(DIR_DL)/$(DL_FILE) /srv/web/ipfire/html/assets/js/jquery.js
 
 	@$(POSTBUILD)

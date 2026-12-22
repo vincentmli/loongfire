@@ -11,6 +11,8 @@ use strict;
 
 use Time::Local;
 
+require '/var/ipfire/general-functions.pl';
+
 my $swroot = "/var/ipfire";
 my $apdir  = "$swroot/proxy/calamaris";
 my $squidlogdir = "/var/log/squid";
@@ -21,7 +23,6 @@ unless (-e $reportdir) { mkdir($reportdir) }
 
 my $unique=time;
 
-my $commandline='';
 my $skip_gzlogs=0;
 
 my @now = localtime(time);
@@ -42,16 +43,18 @@ my $day_end=@ARGV[3];
 my $month_end=@ARGV[4];
 my $year_end=@ARGV[5];
 
-my $i=6;
-
-while ($i < @ARGV) { $commandline.=" @ARGV[$i++]"; } 
-
-$commandline.=" $calamlogdir/squid-$unique.log >> $reportdir/calamaris-$unique.log";
+# All remaining arguments are passed to calamaris
+my @arguments = @ARGV[6 .. $#ARGV];
 
 if (&processlogfiles($day_begin,$month_begin,$year_begin,$day_end,$month_end,$year_end) > 0)
 {
-	system("$apdir/bin/calamaris $commandline");
-	system("chown nobody.nobody $reportdir/calamaris-$unique.log");
+	my @report = &General::system_output({ stderr => 0 },
+		"$apdir/bin/calamaris", @arguments, "$calamlogdir/squid-$unique.log");
+
+	# Append the report to the report file
+	&General::append_file("$reportdir/calamaris-$unique.log", @report);
+
+	chown(scalar getpwnam("nobody"), scalar getgrnam("nobody"), "$reportdir/calamaris-$unique.log");
 }
 
 if (-e "$calamlogdir/squid-$unique.log") { unlink("$calamlogdir/squid-$unique.log"); }
@@ -87,17 +90,17 @@ sub processlogfiles
 	my $date_from = timelocal(0,0,0,$day_from,$mon_from,$year_from);
 	my $date_to   = timelocal(59,59,23,$day_to,$mon_to,$year_to);
 
-	open (TMPLOG,">>$calamlogdir/squid-$unique.log") or die "ERROR: Cannot write to $calamlogdir/squid-$unique.log\n";
+	open (TMPLOG, ">>", "$calamlogdir/squid-$unique.log") or die "ERROR: Cannot write to $calamlogdir/squid-$unique.log\n";
 
 	unless ($skip_gzlogs) {
 		foreach $filestr (<$squidlogdir/*.gz>)
 		{
 			if ($filestr =~ /access\.log/) {
-				open (LOG,"gzip -dc $filestr |");
-				while (<LOG>) {
+				my $log = &General::open_log($filestr) or next;
+				while (<$log>) {
 					if (substr($_,0,10) >= $date_from) { if (substr($_,0,10) <= $date_to) { print TMPLOG "$_"; } }
 				}
-				close(LOG);
+				close($log);
 			}
 		}
 	}
@@ -105,11 +108,11 @@ sub processlogfiles
 	foreach $filestr (<$squidlogdir/*.log>)
 	{
 		if ($filestr =~ /access\.log/) {
-			open (LOG,$filestr);
-			while (<LOG>) {
+			my $log = &General::open_log($filestr) or next;
+			while (<$log>) {
 				if (substr($_,0,10) >= $date_from) { if (substr($_,0,10) <= $date_to) { print TMPLOG "$_"; } }
 			}
-			close(LOG);
+			close($log);
 		}
 	}
 

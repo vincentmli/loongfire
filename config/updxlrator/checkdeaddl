@@ -12,7 +12,6 @@
 use strict;
 
 use Fcntl ':flock';  # import LOCK_* constants
-use HTTP::Date;
 
 require '/var/ipfire/updatexlrator/updxlrator-lib.pl';
 
@@ -26,7 +25,7 @@ my $updatefile='';
 my @downloads=();
 my $passive_mode=0;
 my $maxusage=0;
-my $nice='';
+my @nice=();
 my $lockfile = "/var/log/updatexlrator/checkdeaddl.lck";
 
 &debuglog("Check if there is a lock ");
@@ -38,10 +37,10 @@ flock SEM, LOCK_EX;
 
 if (-e "${UPDXLT::apphome}/settings")
 {
-	&UPDXLT::readhash("${UPDXLT::apphome}/settings", \%xlratorsettings);
+	&General::readhash("${UPDXLT::apphome}/settings", \%xlratorsettings);
         if ($xlratorsettings{'ENABLE_LOG'} eq 'on') { $logging=1; };
 	if ($xlratorsettings{'PASSIVE_MODE'} eq 'on') {	$passive_mode=1; };
-	if ($xlratorsettings{'LOW_DOWNLOAD_PRIORITY'} eq 'on') { $nice='/bin/nice --adjustment=15 '; };
+	if ($xlratorsettings{'LOW_DOWNLOAD_PRIORITY'} eq 'on') { @nice=('/bin/nice', '--adjustment=15'); };
 	$maxusage = $xlratorsettings{'MAX_DISK_USAGE'};
 }
 else
@@ -59,12 +58,12 @@ if($passive_mode || (&UPDXLT::diskusage($repository) > $maxusage))
 }
 
 
-if (-e "${UPDXLT::swroot}/proxy/settings") { &UPDXLT::readhash("${UPDXLT::swroot}/proxy/settings", \%proxysettings); }
+if (-e "${UPDXLT::swroot}/proxy/settings") { &General::readhash("${UPDXLT::swroot}/proxy/settings", \%proxysettings); }
 
 if (-e "${UPDXLT::swroot}/proxy/advanced/settings")
 {
 	%proxysettings=();
-	&UPDXLT::readhash("${UPDXLT::swroot}/proxy/advanced/settings", \%proxysettings);
+	&General::readhash("${UPDXLT::swroot}/proxy/advanced/settings", \%proxysettings);
 }
 
 
@@ -102,44 +101,24 @@ sub checkdeaddl
 	my $updatefile = shift;
 
 	my %dlinfo = ();
-	&UPDXLT::readhash("$updatefile.info", \%dlinfo);
+	&General::readhash("$updatefile.info", \%dlinfo);
 
-	my @http_header = ();
-	my $http_result = '000 n/a';
 	my $returncode = 0;
-	my $remote_size = 0;
-	my $remote_mtime = 0;
-	my $login = '';
 
-	my $cmd_ps = "/bin/ps aux | /bin/grep -E \"(download|wget).*$dlinfo{'SRCURL'}\" | /bin/grep -v \"/bin/grep\"";
-	my @runningdl = `$cmd_ps`;
-
-	if(@runningdl > 0)
+	# Search for any running download or wget process for this URL
+	if (&General::find_pids_by_cmdline(qr/(download|wget).*\Q$dlinfo{'SRCURL'}\E/))
 	{
 		# download is still running, no need to restart download
 		return;
 	}
 
-	if (($proxysettings{'UPSTREAM_PROXY'}) && ($proxysettings{'UPSTREAM_USER'}))
-	{
-		$login = "--proxy-user=\"$proxysettings{'UPSTREAM_USER'}\"";
-		if ($proxysettings{'UPSTREAM_PASSWORD'})
-		{
-			$login .= " --proxy-password=\"$proxysettings{'UPSTREAM_PASSWORD'}\"";
-		}
-	}
+	my @login = &UPDXLT::proxy_login(\%proxysettings);
 
-	$ENV{'http_proxy'} = $proxysettings{'UPSTREAM_PROXY'};
-	@http_header = `${UPDXLT::wget} $login --user-agent="${UPDXLT::useragent}" --spider -S $dlinfo{'SRCURL'} 2>&1`;
-	$ENV{'http_proxy'} = '';
+	my %remote = &UPDXLT::get_remote_info($dlinfo{'SRCURL'}, $proxysettings{'UPSTREAM_PROXY'}, @login);
 
-	foreach (@http_header)
-	{
-		chomp;
-		if (/^\s*HTTP\/\d+\.\d+\s\d+\s+\w+/) { $http_result = $_; $http_result =~ s/^\s*HTTP\/\d+\.\d+\s+//; }
-		if (/^\s*Content-Length:\s/) { $remote_size = $_; $remote_size =~ s/[^0-9]//g; }
-		if (/^\s*Last-Modified:\s/) { $remote_mtime = $_; $remote_mtime =~ s/^\s*Last-Modified:\s//; $remote_mtime = HTTP::Date::str2time($remote_mtime) }
-	}
+	my $http_result  = $remote{'status'};
+	my $remote_size  = $remote{'size'};
+	my $remote_mtime = $remote{'mtime'};
 
 	&writelog($updatefile);
 	&writelog("HTTP result: $http_result");
@@ -148,7 +127,7 @@ sub checkdeaddl
 
 	if ($http_result =~ /\d+\s+OK$/)
 	{
-		my $cmd = "$nice$UPDXLT::apphome/bin/download $dlinfo{'VENDORID'} $dlinfo{'SRCURL'} $dlinfo{'CFMIRROR'}";
+		my @cmd = (@nice, "$UPDXLT::apphome/bin/download", $dlinfo{'VENDORID'}, $dlinfo{'SRCURL'}, $dlinfo{'CFMIRROR'});
 
 		if ($remote_size > &UPDXLT::diskfree($repository))
 		{
@@ -158,18 +137,18 @@ sub checkdeaddl
 		{
 			# still the same file, continue download
 			&writelog("Status: Ok, continue download");
-			$cmd .= " 1 &";
-			&debuglog("Running command $cmd");
-			system("$cmd");
+			push(@cmd, "1");
+			&debuglog("Running command @cmd");
+			&General::system_background(@cmd);
 		}
 		else
 		{
 			# File is changed on remote site, download from scratch
 			&writelog("Status: Outdated, restart download from scratch");
 			unlink($updatefile);
-			$cmd .= " 0 &";
-			&debuglog("Running command $cmd");
-			system("$cmd");
+			push(@cmd, "0");
+			&debuglog("Running command @cmd");
+			&General::system_background(@cmd);
 		}
 	} else {
 		$_ =  $http_result;
@@ -182,7 +161,7 @@ sub checkdeaddl
 			&writelog("Status: Error");
 			$dlinfo{'STATUS'} = ${UPDXLT::sfUnknown};
 		}
-		&UPDXLT::writehash("$updatefile.info", \%dlinfo);
+		&General::writehash("$updatefile.info", \%dlinfo);
 	}
 }
 
@@ -190,26 +169,14 @@ sub checkdeaddl
 
 sub writelog
 {
-	if ($logging)
-	{
-		open (LOGFILE,">>$logfile");
-		my @now = localtime(time);
-		printf LOGFILE "%04d-%02d-%02d %02d:%02d:%02d [%d] %s\n",$now[5]+1900,$now[4]+1,$now[3],$now[2],$now[1],$now[0],$$,$_[0];
-		close LOGFILE;
-	}
+	&UPDXLT::writelog($logfile, $_[0]) if ($logging);
 }
 
 # -------------------------------------------------------------------
 
 sub debuglog
 {
-	if ($debug)
-	{
-		open(LOGFILE,">>/var/log/updatexlrator/debug.log");
-		my @now = localtime(time);
-		printf LOGFILE "%04d-%02d-%02d %02d:%02d:%02d [%d] [%s] %s\n",$now[5]+1900,$now[4]+1,$now[3],$now[2],$now[1],$now[0],$$,"updxlrator",$_[0];
-		close(LOGFILE);
-	}
+	&UPDXLT::writelog("/var/log/updatexlrator/debug.log", "[updxlrator] $_[0]") if ($debug);
 }
 
 # -------------------------------------------------------------------

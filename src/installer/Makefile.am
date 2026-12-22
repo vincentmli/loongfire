@@ -50,14 +50,16 @@ installer_CFLAGS = \
 	$(BLKID_CFLAGS) \
 	$(LIBSMOOTH_CFLAGS) \
 	$(PCI_CFLAGS) \
-	$(UDEV_CFLAGS)
+	$(UDEV_CFLAGS) \
+	$(BTRFSUTIL_LIBS)
 
 installer_LDADD = \
 	$(BLKID_LIBS) \
 	$(LIBSMOOTH_LIBS) \
 	$(NEWT_LIBS) \
 	$(PCI_LIBS) \
-	$(UDEV_LIBS)
+	$(UDEV_LIBS) \
+	$(BTRFSUTIL_LIBS)
 
 dracutmodule_DATA = \
 	dracut-module/70-dhcpcd.exe \

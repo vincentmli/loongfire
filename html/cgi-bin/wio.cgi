@@ -43,9 +43,6 @@ my $debug = 0;
 use Socket;
 use POSIX qw(strftime);
 use File::Copy;
-use Fatal qw/ open /;
-use IO::Socket::UNIX;
-use Net::Telnet;
 
 require '/var/ipfire/general-functions.pl';
 require '/var/ipfire/network-functions.pl';
@@ -55,16 +52,19 @@ require '/var/ipfire/http-client-functions.pl';
 require '/usr/lib/wio/wio-lib.pl';
 require '/usr/lib/wio/wio-graphs.pl';
 
+use UI::Form;
+use UI::Table;
+use UI::Validate;
+
 my $logdir = "/var/log/wio";
 
 my ( %mainsettings, %mailsettings, %wiosettings, %cgiparams, %netsettings, %ipshash, %vpnsettings,
-	 %vpnconfighash, %ovpnconfighash, %ovpnccdconfhash, %ovpnsettings, %checked, %selected, %color ) = ();
+	 %vpnconfighash, %ovpnconfighash, %ovpnccdconfhash, %ovpnsettings ) = ();
 
 &General::readhash('/var/ipfire/main/settings', \%mainsettings);
 &General::readhash('/var/ipfire/ethernet/settings', \%netsettings);
 &General::readhash('/var/ipfire/dma/mail.conf', \%mailsettings);
 &General::readhash('/var/ipfire/wio/wio.conf', \%wiosettings);
-&General::readhash("/srv/web/ipfire/html/themes/ipfire/include/colors.txt", \%color);
 &General::readhasharray('/var/ipfire/ovpn/ovpnconfig', \%ovpnconfighash);
 &General::readhash('/var/ipfire/ovpn/settings', \%ovpnsettings);
 &General::readhasharray('/var/ipfire/ovpn/ccd.conf', \%ovpnccdconfhash);
@@ -89,13 +89,9 @@ my $ovpnpid      = "/var/run/openvpn-rw.pid";
 my $vpnpid       = "/var/run/charon.pid";
 my $redactive    = "/var/ipfire/red/active";
 my $redip        = '-';
-my $now          = strftime "%Y-%m-%d", localtime;
 
 if ( -e $redactive ) {
-	open(IPADDR, "/var/ipfire/red/local-ipaddress");
-	$redip = <IPADDR>;
-	close IPADDR;
-	chomp($redip);
+	($redip) = &General::read_file("/var/ipfire/red/local-ipaddress");
 }
 
 my $i = 0;
@@ -112,10 +108,13 @@ my $arpbuttontext = _('Show Table');
 my $clientimportbuttontext = _('Show Table');
 my $networksearchbuttontext = _('Show Table');
 
-my ( $message, $infomessage, $errormessage, $importmessage ) = '';
+my ( $message, $infomessage, $errormessage, $importmessage );
+
+# Set if the settings have been rejected (their form is shown again with the input)
+my $settings_rejected = 0;
 
 my ( $buttontext, $host, $timestamp, $ipadr, $on, $remark, $dyndns, $dyndnsip, $sendemailon, $net, $dev, $iprange, $output, $write, $webinterface,
-	 $sendemailoff, $pingmethode, $online, $color, $bgcolor, $exitcode, $id, $line, $interface, $counter, $vpnn2nip, $vpnn2nmask, $edc,
+	 $sendemailoff, $pingmethode, $online, $color, $exitcode, $id, $line, $interface, $counter, $edc,
 	 $edd, $wmon, $wmoff, $ipfqdn, $http, $wioscan, $statustxt, $status, $key, $ic, $text, $image ) = (); 
 
 my ( @temp, @dates, @ipaddresses, @names, @remark, @sendemailon, @sendemailoff, @current, @ddns, @match, @webinterface, @arpcache, @arpadd, @line,
@@ -130,6 +129,33 @@ my @devs_alt   = (_('GREEN'),_('BLUE'),_('ORANGE'),_('Internet'));
 
 my %ifacecolor = ( GREEN => 'wio_run_green', BLUE => 'wio_run_blue', ORANGE => 'wio_run_orange');
 
+# The rules for clients, which are stored in a comma-separated file
+my @client_rules = (
+	"IPADR"        => { type => "ip_address", message => _('Invalid IP address.') },
+	"HOST"         => { type => "domainname", message => _('Invalid hostname.') },
+	(map { $_ => { type => "one_of", choices => [ "on" ], message => _('Invalid Input') } }
+		('EN', 'DYNDNS', 'SENDEMAILON', 'SENDEMAILOFF')),
+	"PINGMETHODE"  => { type => "one_of", choices => [ "ip", "fqdn" ], required => 1, message => _('Invalid Input') },
+	"ONLINE"       => { type => "one_of", choices => [ "on", "off" ], message => _('Invalid Input') },
+	"WEBINTERFACE" => { type => "one_of", choices => [ "----", "HTTP", "HTTPS" ], message => _('Invalid Input') },
+	"CLIENTID"     => { type => "number", message => _('Invalid Input') },
+	"TIMESTAMP"    => { type => "pattern", pattern => '[^,\r\n]*', message => _('Invalid Input') },
+	"REMARK"       => { type => "pattern", pattern => '[^\r\n]*', message => _('Invalid characters in remark.') },
+);
+
+# The rules for the settings - the settings file is sourced by a shell script,
+# so only allow the values that can be selected
+my @settings_rules = (
+	(map { $_ => { type => "one_of", choices => [ "on", "off" ], required => 1, message => _('Invalid Input') } }
+		('ENABLE', 'LOGGING', 'CLIENTREMARK', 'MAILREMARK', 'OVPNRWMAIL')),
+	"MAILSTYLE" => { type => "one_of", choices => [ "smail", "email" ], required => 1, message => _('Invalid Input') },
+	"SORT"      => { type => "one_of", choices => [ "IPADR", "IPADRRev", "HOST", "HOSTRev" ], required => 1,
+		message => _('Invalid Input') },
+	"CRON"      => { type => "number", min => 5, max => 60, required => 1, message => _('Invalid Input') },
+	(map { $_ => { type => "number", min => 1, max => 15, required => 1, message => _('Invalid Input') } }
+		('TIMEOUT', 'OVPNCRON')),
+);
+
 
 &loadips();
 
@@ -142,10 +168,10 @@ $wiosettings{'CLIENTID'} = '';
 $wiosettings{'SORT'} = 'IPADR';
 $wiosettings{'HOST'} = '';
 $wiosettings{'IPADR'} = '';
-$wiosettings{'EN'} = 'on';
+$wiosettings{'EN'} = '';
 $wiosettings{'REMARK'} = '';
 $wiosettings{'DYNDNS'} = '';
-$wiosettings{'CLIENTREMARK'} = '';
+$wiosettings{'CLIENTREMARK'} = 'off';
 $wiosettings{'SENDEMAILON'} = '';
 $wiosettings{'SENDEMAILOFF'} = '';
 $wiosettings{'PINGMETHODE'} = 'ip';
@@ -165,9 +191,9 @@ $wiosettings{'WIOGUISHOWCLIENTIMPORTTABLE'} = '';
 $wiosettings{'WIOGUISHOWNETWORKSEARCHTABLE'} = '';
 
 &Header::getcgihash(\%wiosettings);
-&Header::getcgihash(\%mainsettings);
-&Header::getcgihash(\%mailsettings);
-&Header::getcgihash(\%netsettings);
+
+# The column to sort by (never stored with the settings)
+my $sort_column = delete $wiosettings{'SORT_COLUMN'} // "";
 
 if ( $mailsettings{'USEMAIL'} eq 'on' ) { $wiosettings{'SENDEMAIL'} = 'on'; }
 else { $wiosettings{'SENDEMAIL'} = 'off'; }
@@ -184,9 +210,44 @@ foreach (@devs_color) {
 	}
 }
 
+## validate the client index (for the network scan, the ID is the device)
+
+if ( $wiosettings{'ACTION'} !~ /^wio_run_/ ) {
+	my @idactions = (_('Enable or Disable Client'), _('Enable or Disable DynDNS Host'), _('Enable or Disable Online Email'),
+		_('Enable or Disable Offline Email'), _('Send Ping to IP Enabled (click to enable FQDN)'), _('Send Ping to FQDN Enabled (click to enable IP)'),
+		_('Update Client Now'), _('DynDNS Host IP Update'), _('Edit'), _('Remove Client'), _('Add Client'));
+
+	if ( $wiosettings{'ID'} ne '' || grep { $_ eq $wiosettings{'ACTION'} } @idactions ) {
+		# Entries from the ARP table are not in the client list
+		if ( !&General::is_number($wiosettings{'ID'}) || ( $wiosettings{'ACTION'} ne _('Add Client') && $wiosettings{'ID'} >= @current ) ) {
+			$errormessage = _('Invalid Input');
+			map ($wiosettings{$_} = '' ,@nosaved);
+		}
+	}
+}
+
+if ( $wiosettings{'COUNT'} ne '' && !&General::is_number($wiosettings{'COUNT'}) ) {
+	$errormessage = _('Invalid Input');
+	map ($wiosettings{$_} = '' ,@nosaved);
+}
+
 ## save wio settings
 
 if ( $wiosettings{'ACTION'} eq _('Save').'1' ) {
+	if (my ($error) = &UI::Validate::check(\%wiosettings, \@settings_rules)) {
+		$errormessage = $error;
+	}
+
+	# The interval must be a multiple of five minutes
+	if ( $wiosettings{'CRON'} % 5 != 0 ) {
+		$errormessage = _('Invalid Input');
+		&UI::Validate::mark("CRON");
+	}
+
+	$settings_rejected = 1 if ($errormessage);
+}
+
+if ( $wiosettings{'ACTION'} eq _('Save').'1' && !$errormessage ) {
 	unless ( &General::find_pids("wio.pl") ) {
 		$cgiparams{'SORT'} = $wiosettings{'SORT'};
 		$cgiparams{'CRON'} = $wiosettings{'CRON'};
@@ -235,15 +296,15 @@ if ( $wiosettings{'ACTION'} eq _('Save').'2' ) {
 				&validSave();
 
 				if ($errormessage) {
-					open(FILE, ">> $editfile");
-					print FILE "$wiosettings{'CLIENTID'},$wiosettings{'TIMESTAMP'},$wiosettings{'IPADR'},$wiosettings{'HOST'},$wiosettings{'EN'},$wiosettings{'REMARK'},$wiosettings{'DYNDNS'},$wiosettings{'SENDEMAILON'},$wiosettings{'SENDEMAILOFF'},$wiosettings{'PINGMETHODE'},$wiosettings{'ONLINE'},$wiosettings{'WEBINTERFACE'}\n";
-					close(FILE);
+					&General::append_file($editfile, "$wiosettings{'CLIENTID'},$wiosettings{'TIMESTAMP'},$wiosettings{'IPADR'},$wiosettings{'HOST'},$wiosettings{'EN'},$wiosettings{'REMARK'},$wiosettings{'DYNDNS'},$wiosettings{'SENDEMAILON'},$wiosettings{'SENDEMAILOFF'},$wiosettings{'PINGMETHODE'},$wiosettings{'ONLINE'},$wiosettings{'WEBINTERFACE'}\n")
+						or die "Unable to open $editfile: $!";
 					$importmessage = $errormessage;
 				}
 				else {
 					$wiosettings{'CLIENTID'} = &General::findhasharraykey (\%ipshash);
 					unshift (@current, "$wiosettings{'CLIENTID'},$wiosettings{'TIMESTAMP'},$wiosettings{'IPADR'},$wiosettings{'HOST'},$wiosettings{'EN'},$wiosettings{'REMARK'},$wiosettings{'DYNDNS'},$wiosettings{'SENDEMAILON'},$wiosettings{'SENDEMAILOFF'},$wiosettings{'PINGMETHODE'},$wiosettings{'ONLINE'},$wiosettings{'WEBINTERFACE'}\n");
-					&SortDataFile('',@current);
+					&General::sort_csv_file($ipadrfile, \@current, [ "CLIENTID", "TIMESTAMP", "IPADR", "HOST", "EN", "REMARK", "DYNDNS", "SENDEMAILON", "SENDEMAILOFF", "PINGMETHODE", "ONLINE", "WEBINTERFACE" ], $wiosettings{'SORT'}, { "ip_column" => "IPADR" });
+					&loadips();
 				}
 			}
 			$count++;
@@ -276,7 +337,8 @@ if ( $wiosettings{'ACTION'} eq _('Use Settings') ) {
 		else { goto ERROR; }
 
 		map ($wiosettings{$_} = '' ,@nosaved);
-		&SortDataFile('',@current);
+		&General::sort_csv_file($ipadrfile, \@current, [ "CLIENTID", "TIMESTAMP", "IPADR", "HOST", "EN", "REMARK", "DYNDNS", "SENDEMAILON", "SENDEMAILOFF", "PINGMETHODE", "ONLINE", "WEBINTERFACE" ], $wiosettings{'SORT'}, { "ip_column" => "IPADR" });
+		&loadips();
 	}
 	else {
 		$infomessage = _('This function is temporarily unavailable, because in the background client states are being updated (active/inactive).');
@@ -339,13 +401,10 @@ if ( $wiosettings{'WIOGUISHOWNETWORKSEARCHTABLE'} eq 'networksearch' ) {
 
 ## add arp client
 
-if ( $wiosettings{'ACTION'} eq _('Add Client:') ) {
+if ( $wiosettings{'ACTION'} eq _('Add Client') ) {
 	unless ( &General::find_pids("wio.pl") ) {
-		open(FILE, "$logdir/.arpcache");
-		@arpadd = <FILE>;
-		close (FILE);
+		@arpadd = &General::read_file("$logdir/.arpcache");
 
-		chomp(@arpadd[$wiosettings{'ID'}]);
 		@temp = split (/\,/, @arpadd[$wiosettings{'ID'}]);
 
 		$wiosettings{'CLIENTID'} = &General::findhasharraykey (\%ipshash);
@@ -356,9 +415,8 @@ if ( $wiosettings{'ACTION'} eq _('Add Client:') ) {
 		$wiosettings{'PINGMETHODE'} = 'ip';
 		$wiosettings{'ONLINE'} = 'off';
 
-		open(FILE, ">> $editfile");
-		print FILE "$wiosettings{'CLIENTID'},$wiosettings{'TIMESTAMP'},$wiosettings{'IPADR'},$wiosettings{'HOST'},$wiosettings{'EN'},$wiosettings{'REMARK'},$wiosettings{'DYNDNS'},$wiosettings{'SENDEMAILON'},$wiosettings{'SENDEMAILOFF'},$wiosettings{'PINGMETHODE'},$wiosettings{'ONLINE'},$wiosettings{'WEBINTERFACE'}\n";
-		close(FILE);
+		&General::append_file($editfile, "$wiosettings{'CLIENTID'},$wiosettings{'TIMESTAMP'},$wiosettings{'IPADR'},$wiosettings{'HOST'},$wiosettings{'EN'},$wiosettings{'REMARK'},$wiosettings{'DYNDNS'},$wiosettings{'SENDEMAILON'},$wiosettings{'SENDEMAILOFF'},$wiosettings{'PINGMETHODE'},$wiosettings{'ONLINE'},$wiosettings{'WEBINTERFACE'}\n")
+			or die "Unable to open $editfile: $!";
 
 		goto EDIT;
 	}
@@ -411,28 +469,21 @@ if ( $wiosettings{'ACTION'} eq _('Update All Clients Now') || $wiosettings{'ACTI
 unless ( &General::find_pids("wio.pl") ) {
 
 	if ( $wiosettings{'ACTION'} eq _('Update Client Now') ) {
-		open(FILE, "> $onoffip");
-		print FILE @current[$wiosettings{'ID'}];
-		close(FILE);
+		&General::write_file($onoffip, @current[$wiosettings{'ID'}]) or die "Unable to open $onoffip: $!";
 
 		undef($wiosettings{'ID'});
 	}
 
 &Header::showhttpheaders();
 &Header::openpage(_('Who Is Online?'), 1, $refreshbox);
-&Header::openbigbox('100%', 'left', '');
-&Header::openbox('100%', 'left', _('Message:'));
+&Header::openbox('100%', 'left', _('Message'));
 
 print"
-<table align='center' width='100%'>
-	<tr><td align='center'>@{[ _('Condition of the examining client(s) are updated ...') ]}</td></tr>
-	<tr><td>&nbsp;</td></tr>
-	<tr><td align='center'><img align='middle' src='/images/indicator.gif' /></td></tr>
-</table>
+<p class='has-text-centered'>@{[ _('Condition of the examining client(s) are updated ...') ]}</p>
+<p class='has-text-centered'>@{[ &Header::icon('busy', title => '') ]}</p>
 ";
 
 &Header::closebox();
-&Header::closebigbox();
 &Header::closepage();
 
 while ( system("/usr/local/bin/wiohelper", "&") ) {}
@@ -542,6 +593,12 @@ if ( $wiosettings{'ACTION'} eq 'wio_run_green'  ||
 	 $wiosettings{'ACTION'} eq 'wio_run_red'   ||
 	 $wiosettings{'ACTION'} eq 'wio_run_orange') { $wioscan = 'on'; }
 
+# Only scan the configured zones
+if ( defined($wioscan) && ! grep { $netsettings{"${_}_DEV"} ne '' && $netsettings{"${_}_DEV"} eq $wiosettings{'ID'} } keys(%ifacecolor) ) {
+	$errormessage = _('Invalid Input');
+	undef($wioscan);
+}
+
 if ( $wiosettings{'ACTION'} eq _('Importing').'1' ||
 	 $wiosettings{'ACTION'} eq _('Importing').'2' ||
 	 $wiosettings{'ACTION'} eq _('Importing').'3' ||
@@ -579,22 +636,17 @@ EDIT:
 
 &Header::showhttpheaders();
 &Header::openpage(_('Who Is Online?'), 1, '');
-&Header::openbigbox('100%', 'left');
 
-if ($importmessage) {
-	&Header::openbox('100%', 'left', _('Error Message:'), 'error');
-		print" <table width='100%'><tr><td><font class='base'>$importmessage</font></td></tr></table>";
-	&Header::closebox();
-}
+&Header::errorbox($importmessage);
 
 if ( -e "$editfile" ) {
-	open(FILE, "< $editfile" ); }
+	@hosts = &General::read_file($editfile); }
 elsif ( $wiosettings{'ACTION'} eq _('Importing').'1' ) {
-	open(FILE, "< $importfile" ); }
+	@hosts = &General::read_file($importfile); }
 elsif ( $wiosettings{'ACTION'} eq _('Importing').'2' ) {
-	open(FILE, "< $hostfile" ); }
+	@hosts = &General::read_file($hostfile); }
 elsif ( $wiosettings{'ACTION'} eq _('Importing').'3' ) {
-	open(FILE, "< $dhcpfile" ); }
+	@hosts = &General::read_file($dhcpfile); }
 elsif ( $wioscan eq 'on' ) {
 
 	foreach (keys(%ifacecolor)) {
@@ -602,34 +654,28 @@ elsif ( $wioscan eq 'on' ) {
 			$dev = $netsettings{"${_}_DEV"};
 			$iprange = $wiosettings{"${_}_IPLOW"} . "-" . $wiosettings{"${_}_IPHIGH"};
 
-			if ( $_ eq 'GREEN' ) { $color = "$Header::colourgreen"; $net = _('Green'); }
-			elsif ( $_ eq 'BLUE' ) { $color = "$Header::colourblue"; $net = _('Blue'); }
-			elsif ( $_ eq 'RED' ) { $color = "$Header::colourred"; $net = _('Red'); }
-			else { $color = "$Header::colourorange"; $net = _('Orange'); }
+			# The colour is the CSS class of the zone
+			$color = lc($_);
+
+			if ( $_ eq 'GREEN' ) { $net = _('Green'); }
+			elsif ( $_ eq 'BLUE' ) { $net = _('Blue'); }
+			elsif ( $_ eq 'RED' ) { $net = _('Red'); }
+			else { $net = _('Orange'); }
 		}
 	}
 
-&Header::openbox('100%', 'left', _('Message:'));
-	print"<table width='100%'>
-		  <tr><td align='center'><font class='base'>@{[ sprintf(_('The %s interface is being examined.'), qq{</font><font class='base' color='$color'><b>$net</b></font><font class='base'>}) ]} @{[ _('One moment please ...') ]}</font></td></tr>
-		  <tr><td>&nbsp;</td></tr>
-		  <tr><td align='center'><img align='middle' src='/images/indicator.gif' /></td></tr>
-		  </table>";
+&Header::openbox('100%', 'left', _('Message'));
+	print"<p class='has-text-centered'>@{[ sprintf(_('The %s interface is being examined.'), qq{<strong class='has-text-zone $color'>$net</strong>}) ]} @{[ _('One moment please ...') ]}</p>
+		  <p class='has-text-centered'>@{[ &Header::icon('busy', title => '') ]}</p>";
 &Header::closebox();
-&Header::closebigbox();
 
-	open(FILE, "-|", "/usr/local/bin/wioscan", "-wsa", $dev, $iprange);
+	@hosts = &General::system_output({ stderr => 0 }, "/usr/local/bin/wioscan", "-wsa", $dev, $iprange);
 
 }
 
-@hosts = <FILE>;
-close(FILE);
-
 if ( $wioscan ne 'on' && ! -e $wiofile ) { @hosts = sort @hosts; }
 else {
-	open(FILE, "> $wiofile");
-	print FILE @hosts;
-	close(FILE);
+	&General::write_file($wiofile, @hosts) or die "Unable to open $wiofile: $!";
 
 	print"<meta http-equiv=\"refresh\" content=\"0; URL=$ENV{'SCRIPT_NAME'}\">";
 	exit 0;
@@ -638,16 +684,17 @@ else {
 WIOSCAN:
 
 if ( -e $wiofile ) {
-	open(FILE, "< $wiofile");
-	@hosts = <FILE>;
-	close (FILE);
+	@hosts = &General::read_file($wiofile);
 
 	&General::readhash($wiosettings, \%wiosettings);
 
 	&Header::showhttpheaders();
 	&Header::openpage(_('Who Is Online?'), 1, '');
-	&Header::openbigbox('100%', 'left');
 }
+
+# All clients are imported with one form which spans all boxes
+my $importform = UI::Form->new(upload => 1,
+	hidden => { ACTION => _('Save') . '2', COUNT => $count + scalar(@hosts) });
 
 foreach (@hosts) {
 	chomp;
@@ -691,23 +738,11 @@ foreach (@hosts) {
 		}
 	}
 
-	$checked{'EN$count'}{'on'} = ($wiosettings{'EN$count'} eq '' ) ? '' : "checked='checked'";
-
-	$checked{'DYNDNS$count'}{'on'} = ($wiosettings{'DYNDNS$count'} eq '' ) ? '' : "checked='checked'";
-	$checked{'SENDEMAILON$count'}{'on'} = ($wiosettings{'SENDEMAILON$count'} eq '' ) ? '' : "checked='checked'";
-	$checked{'SENDEMAILOFF$count'}{'on'} = ($wiosettings{'SENDEMAILOFF$count'} eq '' ) ? '' : "checked='checked'";
-
-	$checked{'PINGMETHODE$count'}{'ip'} = $checked{'PINGMETHODE$count'}{'fqdn'} = '';
-	$checked{'PINGMETHODE$count'}{$wiosettings{'PINGMETHODE$count'}} = "checked='checked'";
-
-	$checked{'USE$count'}{'on'} = ($wiosettings{'USE$count'} eq '' ) ? '' : "checked='checked'";
-	
-	$selected{'WEBINTERFACE$count'}{'----'} = '';
-	$selected{'WEBINTERFACE$count'}{'HTTP'} = '';
-	$selected{'WEBINTERFACE$count'}{'HTTPS'} = '';
-	$selected{'WEBINTERFACE$count'}{$wiosettings{'WEBINTERFACE$count'}} = "selected='selected'";
-
 if (! &WIO::checkinto($wiosettings{'IPADR$count'}, $wiosettings{'HOST$count'}, @current) ) {
+
+unless ( $showcount ) {
+	print $importform->start();
+}
 
 if ( $importmessage ) {
 	&Header::openbox('100%', 'left', sprintf(_('Correct Import Settings for %s:'), "'$wiosettings{'HOST$count'}'"));
@@ -719,68 +754,42 @@ elsif ( $wiosettings{'ACTION'} eq _('Importing').'2' ) {
 	&Header::openbox('100%', 'left', sprintf(_('Import Settings for %s:'), "'$wiosettings{'HOST$count'}.$wiosettings{'DOM$count'}'"));
 }
 else {
-	&Header::openbox('100%', 'left', _('Import Settings:'));
+	&Header::openbox('100%', 'left', _('Import Settings'));
 }
 
-print"
-<form method='post' action='$ENV{'SCRIPT_NAME'}' enctype='multipart/form-data'>
-<input type='hidden' name='ONLINE$count' value='$wiosettings{'ONLINE$count'}' />
+$importform->hidden("ONLINE$count", $wiosettings{'ONLINE$count'} // "");
 
-<table width='100%'>
-<tr>
-	<td>@{[ _('Import these settings?') ]}</td>
-	<td><input type='checkbox' name='USE$count' $checked{'USE$count'}{'on'} /></td>
-</tr>
-<tr>
-	<td>@{[ _('Enable Host?') ]}</td>
-	<td><input type='checkbox' name='EN$count' $checked{'EN$count'}{'on'} /></td>
-</tr>
-<tr>
-	<td>@{[ _('Host IP Address:') ]}</td>
-	<td><input type='text' name='IPADR$count' value='$wiosettings{'IPADR$count'}' size='18' /></td>
-	<td>@{[ _('Hostname:') ]}</td>
-";
+$importform->checkbox("USE$count", _('Import these settings?'), checked => ($wiosettings{'USE$count'} ne ''));
+$importform->checkbox("EN$count", _('Enable Host?'), checked => ($wiosettings{'EN$count'} ne ''));
+$importform->text("IPADR$count", _('Host IP Address:'), value => $wiosettings{'IPADR$count'}, size => 18);
 
 if ( $wiosettings{'ACTION'} eq _('Importing').'2' ) {
-	print"<td><input type='text' name='HOST$count' size='18' value='$wiosettings{'HOST$count'}.$wiosettings{'DOM$count'}' /></td>";
+	$importform->text("HOST$count", _('Hostname:'), value => "$wiosettings{'HOST$count'}.$wiosettings{'DOM$count'}", size => 18);
 }
 else {
-	print"<td><input type='text' name='HOST$count' size='18' value='$wiosettings{'HOST$count'}' /></td>";
+	$importform->text("HOST$count", _('Hostname:'), value => $wiosettings{'HOST$count'}, size => 18);
 }
 
-print"
-	<td>@{[ _('Remark:') ]}</td>
-	<td><input type='text' name='REMARK$count' value='$wiosettings{'REMARK$count'}' size='18' /></td>
-</tr>
-<tr>
-	<td class='base'>@{[ _('Send Ping To:') ]}</td>
-	<td align='left'><input type='radio' name='PINGMETHODE$count' value='ip' $checked{'PINGMETHODE$count'}{'ip'} />&nbsp;IP&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<input type='radio' name='PINGMETHODE$count' value='fqdn' $checked{'PINGMETHODE$count'}{'fqdn'} />&nbsp;FQDN</td>
-	<td>@{[ _('DynDNS:') ]}</td>
-	<td><input type='checkbox' name='DYNDNS$count' $checked{'DYNDNS$count'}{'on'} /></td>
-";
+$importform->text("REMARK$count", _('Remark:'), value => $wiosettings{'REMARK$count'} =~ s/&#44;/,/gr, size => 18);
+
+$importform->radio("PINGMETHODE$count", _('Send Ping To:'), inline => 1, value => $wiosettings{'PINGMETHODE$count'}, options => [
+	[ "ip",   "IP" ],
+	[ "fqdn", "FQDN" ],
+]);
+
+$importform->checkbox("DYNDNS$count", _('DynDNS:'), checked => ($wiosettings{'DYNDNS$count'} ne ''));
 
 if ( $wiosettings{'SENDEMAIL'} eq 'on' ) {
-	print"<td>@{[ _('Send Email:') ]}</td>
-		  <td><input type='checkbox' name='SENDEMAILON$count' $checked{'SENDEMAILON$count'}{'on'} />&nbsp;@{[ _('Online') ]}&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<input type='checkbox' name='SENDEMAILOFF$count' $checked{'SENDEMAILOFF$count'}{'on'} />&nbsp;@{[ _('Offline') ]}</td>";
-}
-else {
-	print"<td colspan='2'>&nbsp;</td>";
+	$importform->group(_('Send Email:'), [
+		{ type => "checkbox", name => "SENDEMAILON$count",  label_after => _('Online'),  checked => ($wiosettings{'SENDEMAILON$count'} ne '') },
+		{ type => "checkbox", name => "SENDEMAILOFF$count", label_after => _('Offline'), checked => ($wiosettings{'SENDEMAILOFF$count'} ne '') },
+	]);
 }
 
-print"
-</tr>
-<tr>
-	<td height='30'>@{[ _('Open Link Via:') ]}</td>
-	<td align='left' colspan='5'>
-		<select size='1' name='WEBINTERFACE$count' width='80' style='width: 80px'>
-		<option value='----' $selected{'WEBINTERFACE$count'}{'----'}>----</option>
-		<option value='HTTP' $selected{'WEBINTERFACE$count'}{'HTTP'}>HTTP</option>
-		<option value='HTTPS' $selected{'WEBINTERFACE$count'}{'HTTPS'}>HTTPS</option>
-		</select>
-	</td>
-</tr>
-</table>
-";
+$importform->select("WEBINTERFACE$count", _('Open Link Via:'), value => $wiosettings{'WEBINTERFACE$count'},
+	options => [ "----", "HTTP", "HTTPS" ]);
+
+print $importform->fields();
 
 &Header::closebox();
 $showcount++;
@@ -789,32 +798,24 @@ $count++;
 }
 
 if ( $showcount gt 0 ) {
-&Header::openbox('100%', 'left', _('Import Settings:'));
+&Header::openbox('100%', 'left', _('Import Settings'));
 
-print"
-<table width='100%'>
-<tr>
-";
+unless ($importmessage) {
+	$importform->html("<p class='has-text-info'>@{[ &Header::escape(_('NOTE: Only Data records with marked \"Import these settings?\" are considered by importing! If data records with double IP addresses or Hostnames should occur, only the first data record will be imported and the other data records (with the double IP addresses or Hostnames) will not be considered!')) ]}</p>");
+}
 
-if ($importmessage) { print"<td>&nbsp;</td>"; }
-else { print"<td><font color='$color{'color11'}'>@{[ _('NOTE: Only Data records with marked \"Import these settings?\" are considered by importing! If data records with double IP addresses or Hostnames should occur, only the first data record will be imported and the other data records (with the double IP addresses or Hostnames) will not be considered!') ]}</font></td>"; }
+$importform->submit(_('Save'), name => 'SUBMIT');
 
-print"
-</tr>
-<tr><td colspan='4'>&nbsp;</td></tr>
-</table>
-<table width='100%'>
-<tr>
-	<td width='25%'>&nbsp;</td>
-	<td width='25%'><input type='hidden' name='COUNT' value='$count' /><input type='hidden' name='ACTION' value='@{[ _('Save') ]}2' /><input type='submit' name='SUBMIT' value='@{[ _('Save') ]}' /></form></td>
-	<td width='25%'><form method='post' action='$ENV{'SCRIPT_NAME'}' enctype='multipart/form-data'><input type='submit' name='ACTION' value='@{[ _('Back') ]}' /></form></td>
-	<td width='25%'>&nbsp;</td>
-</tr>
-</table>
-";
+# The Back button submits the empty form below
+$importform->submit(_('Back'), form => 'wio-back');
+
+print $importform->fields();
 
 &Header::closebox();
-&Header::closebigbox();
+
+print $importform->end();
+
+print "<form method='post' action='$ENV{'SCRIPT_NAME'}' enctype='multipart/form-data' id='wio-back'>" . &Header::csrf_field() . "</form>\n";
 &Header::closepage();
 }
 else {
@@ -832,8 +833,8 @@ else {
 
 ## skript function
 
-if ($ENV{'QUERY_STRING'} =~ /$sortstring/ ) {
-	my $string = $ENV{'QUERY_STRING'};
+if ($sort_column =~ /$sortstring/ ) {
+	my $string = $sort_column;
 
 	if ( $string eq 'INFO' ) {
 		$infomessage = _('There are no new settings to import!');
@@ -857,7 +858,8 @@ if ($ENV{'QUERY_STRING'} =~ /$sortstring/ ) {
 
 		$wiosettings{'SORT'} = $string;
 		map ($wiosettings{$_} = '' ,@nosaved);
-		&SortDataFile('',@current);
+		&General::sort_csv_file($ipadrfile, \@current, [ "CLIENTID", "TIMESTAMP", "IPADR", "HOST", "EN", "REMARK", "DYNDNS", "SENDEMAILON", "SENDEMAILOFF", "PINGMETHODE", "ONLINE", "WEBINTERFACE" ], $wiosettings{'SORT'}, { "ip_column" => "IPADR" });
+		&loadips();
 	}
 }
 
@@ -865,41 +867,11 @@ if ($ENV{'QUERY_STRING'} =~ /$sortstring/ ) {
 
 ERROR:
 
-unless($message == 1) { &General::readhash($wiosettings, \%wiosettings); }
-
-for ($i=5; $i<=60; $i+=5) { $selected{'CRON'}{$i} = ''; }
-
-$selected{'CRON'}{$wiosettings{'CRON'}} = "selected='selected'";
-	
-for ($i=1; $i<=15; $i++) {
-	$selected{'TIMEOUT'}{$i} = '';
-	$selected{'OVPNCRON'}{$i} = '';
-}
-
-$selected{'TIMEOUT'}{$wiosettings{'TIMEOUT'}} = "selected='selected'";
-$selected{'OVPNCRON'}{$wiosettings{'OVPNCRON'}} = "selected='selected'";
-
-$checked{'ENABLE'}{'off'} = $checked{'ENABLE'}{'on'} = '';
-$checked{'ENABLE'}{$wiosettings{'ENABLE'}} = "checked='checked'";
-
-$checked{'LOGGING'}{'off'} = $checked{'LOGGING'}{'on'} = '';
-$checked{'LOGGING'}{$wiosettings{'LOGGING'}} = "checked='checked'";
-
-$checked{'CLIENTREMARK'}{'off'} = $checked{'CLIENTREMARK'}{'on'} = '';
-$checked{'CLIENTREMARK'}{$wiosettings{'CLIENTREMARK'}} = "checked='checked'";
-
-$checked{'MAILREMARK'}{'off'} = $checked{'MAILREMARK'}{'on'} = '';
-$checked{'MAILREMARK'}{$wiosettings{'MAILREMARK'}} = "checked='checked'";
-
-$checked{'OVPNRWMAIL'}{'off'} = $checked{'OVPNRWMAIL'}{'on'} = '';
-$checked{'OVPNRWMAIL'}{$wiosettings{'OVPNRWMAIL'}} = "checked='checked'";
-
-$checked{'MAILSTYLE'}{'smail'} = $checked{'MAILSTYLE'}{'email'} = '';
-$checked{'MAILSTYLE'}{$wiosettings{'MAILSTYLE'}} = "checked='checked'";
+# (but not if the settings have been rejected, then the input is shown)
+unless($message == 1 || $settings_rejected) { &General::readhash($wiosettings, \%wiosettings); }
 
 &Header::showhttpheaders();
 &Header::openpage(_('Who Is Online?'), 1, "<meta http-equiv='expires' content='-1'><meta http-equiv='cache-control' content='no-store, no-cache, must-revalidate'><meta http-equiv='pragma' content='no-cache'>");
-&Header::openbigbox('100%', 'left', '');
 
 ## DEBUG / ERROR / INFO / UPDATE
 
@@ -913,7 +885,7 @@ if ( $debug ) {
 
 		my $wiodebug = 0;
 		foreach (sort keys %wiosettings) {
-			print"$_ = $wiosettings{$_}<br />\n";
+			print"@{[ &Header::escape($_) ]} = @{[ &Header::escape($wiosettings{$_}) ]}<br />\n";
 			$wiodebug++;
 		}
 
@@ -921,156 +893,74 @@ if ( $debug ) {
 
 		my $netdebug = 0;
 		foreach (sort keys %netsettings) {
-			print"$_ = $netsettings{$_}<br />\n";
+			print"@{[ &Header::escape($_) ]} = @{[ &Header::escape($netsettings{$_}) ]}<br />\n";
 			$netdebug++;
 		}
 	&Header::closebox();
 }
 
-if ( $errormessage ) {
-	&Header::openbox('100%', 'left', _('Error Message:'), 'error');
-		print"<table width='100%'><tr><td><font class='base'><b>$errormessage</b></font></td></tr></table>";
-	&Header::closebox();
-}
-
-if ( $infomessage ) {
-	&Header::openbox('100%', 'left', _('Message:'), 'warning');
-		print"<table width='100%'><tr><td><font class='base'><b>$infomessage</b></font></td></tr></table>";
-	&Header::closebox();
-}
+&Header::errorbox($errormessage);
+&Header::warningbox($infomessage);
 
 ## wio configuration
 
-if ( $wiosettings{'ACTION'} eq _('Edit').'1' || $message == 1 || $wiosettings{'ENABLE'} eq 'off' ) {
+if ( $wiosettings{'ACTION'} eq _('Edit').'1' || $message == 1 || $settings_rejected || $wiosettings{'ENABLE'} eq 'off' ) {
 
-&Header::openbox('100%', 'left', _('Configuration:'));
+# The Back button is only shown if the addon has been enabled (before)
+my %stored_settings = ();
+&General::readhash($wiosettings, \%stored_settings);
 
-print"
-<form method='post' action='$ENV{'SCRIPT_NAME'}' enctype='multipart/form-data'>
-<table width='100%'>
-<tr>
-	<td bgcolor='$color{'color20'}' align='left'><b>@{[ _('Here you have to set some values to get the addon started.') ]}</b></td>
-	<td colspan='2'>&nbsp;</td>
-</tr>
-<tr>
-	<td width='48%'>&nbsp;</td>
-	<td width='2%'>&nbsp;</td>
-	<td width='50%'>&nbsp;</td>
-</tr>
-<tr>
-	<td align='right'>@{[ _('Enable?') ]}</td>
-";
+&Header::openbox('100%', 'left', _('Configuration'));
 
-print"<td>&nbsp;</td>";
+my $form = UI::Form->new(values => \%wiosettings, upload => 1, rules => \@settings_rules,
+	hidden => { ACTION => _('Save') . '1' });
 
+$form->html("<p><strong>@{[ &Header::escape(_('Here you have to set some values to get the addon started.')) ]}</strong></p>");
+
+# Disabling resets all settings and must be confirmed
 if ( $wiosettings{'ENABLE'} eq 'on' ) {
-	print"<td align='left'><input type='checkbox' onClick=\"return confirm('@{[ _('Attention! It will reset all settings including the client to be checked!') ]}')\" name='ENABLE' $checked{'ENABLE'}{'on'} /></td>";
+	$form->row(_('Enable?'), "<input type='checkbox' data-confirm='@{[ &Header::escape(_('Attention! It will reset all settings including the client to be checked!')) ]}' name='ENABLE' checked='checked' />");
 }
 else {
-	print"<td align='left'><input type='checkbox' name='ENABLE' $checked{'ENABLE'}{'on'} /></td>";
-}
-print"
-</tr>
-<tr><td colspan='3'>&nbsp;</td></tr>
-<tr>
-	<td align='right'>@{[ _('Time Interval for Checking:') ]}</td>
-	<td>&nbsp;</td>
-	<td align='left'><select size='1' name='CRON' size='5'>
-";
-
-for ($i=5; $i<=60; $i+=5) {
-	$_ = sprintf("%02s",$i);
-	print "<option $selected{'CRON'}{$_}>$_</option>\n";
+	$form->checkbox("ENABLE", _('Enable?'));
 }
 
-print"
-	</select>&nbsp;@{[ _('Minute(s)') ]}</td>
-</tr>
-<tr><td colspan='3'>&nbsp;</td></tr>
-<tr>
-	<td align='right'>@{[ _('Ping Timeout:') ]}</td>
-	<td>&nbsp;</td>
-	<td align='left'><select size='1' name='TIMEOUT' size='5'>
-";
+$form->select("CRON", _('Time Interval for Checking:'), help => _('Minute(s)'),
+	options => [ map { sprintf("%02s", $_ * 5) } (1 .. 12) ]);
 
-for ($i=1; $i<=15; $i++) {
-	$_ = sprintf("%02s",$i);
-	print "<option $selected{'TIMEOUT'}{$_}>$_</option>\n";
-}
+$form->select("TIMEOUT", _('Ping Timeout:'), help => _('Second(s)'),
+	options => [ map { sprintf("%02s", $_) } (1 .. 15) ]);
 
-print"
-	</select>&nbsp;@{[ _('Second(s)') ]}</td>
-</tr>
-<tr><td colspan='3'>&nbsp;</td></tr>
-<tr>
-	<td align='right'>@{[ _('Activate logging (/var/log/messages)?') ]}</td>
-	<td>&nbsp;</td>
-	<td align='left'><input type='checkbox' name='LOGGING' $checked{'LOGGING'}{'on'} /></td>
-</tr>
-<tr><td colspan='3'>&nbsp;</td></tr>
-<tr>
-	<td align='right'>@{[ _('Show remark?') ]}</td>
-	<td>&nbsp;</td>
-	<td align='left'><input type='checkbox' name='CLIENTREMARK' $checked{'CLIENTREMARK'}{'on'} /></td>
-</tr>
-<tr><td colspan='3'>&nbsp;</td></tr>
-";
+$form->checkbox("LOGGING", _('Activate logging (/var/log/messages)?'));
+$form->checkbox("CLIENTREMARK", _('Show remark?'));
 
 if ( $wiosettings{'SENDEMAIL'} eq 'on' ) {
-print"
-<tr>
-	<td align='right'>@{[ _('Send WIO Client Status Mails As:') ]}</td>
-	<td>&nbsp;</td>
-	<td align='left'><input type='radio' name='MAILSTYLE' value='smail' $checked{'MAILSTYLE'}{'smail'} />&nbsp;@{[ _('Collected Mail') ]}&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<input type='radio' name='MAILSTYLE' value='email' $checked{'MAILSTYLE'}{'email'} />&nbsp;@{[ _('Single Emails') ]}</td>
-</tr>
-<tr><td colspan='3'>&nbsp;</td></tr>
-<tr>
-	<td align='right'>@{[ _('Add Remark from client to mail body?') ]}</td>
-	<td>&nbsp;</td>
-	<td align='left'><input type='checkbox' name='MAILREMARK' $checked{'MAILREMARK'}{'on'}></td>
-</tr>
-<tr><td colspan='3'>&nbsp;</td></tr>
-";
+	$form->radio("MAILSTYLE", _('Send WIO Client Status Mails As:'), inline => 1, options => [
+		[ "smail", _('Collected Mail') ],
+		[ "email", _('Single Emails') ],
+	]);
+
+	$form->checkbox("MAILREMARK", _('Add Remark from client to mail body?'));
 }
+
 if ( -e "$ovpnaddon" || ! -z "/var/ipfire/vpn/config" ) {
-print"
-<tr>
-	<td align='right'>@{[ _('Enable OpenVPN RW and IPsec Status Mails?') ]}</td>
-	<td>&nbsp;</td>
-	<td align='left'><input type='checkbox' name='OVPNRWMAIL' $checked{'OVPNRWMAIL'}{'on'}></td>
-</tr>
-<tr><td colspan='3'>&nbsp;</td></tr>
-<tr>
-	<td align='right'>@{[ _('Time interval for checking the OpenVPN RW and IPsec Status:') ]}</td>
-	<td>&nbsp;</td>
-	<td align='left'><select size='1' name='OVPNCRON' size='5'>
-";
+	$form->checkbox("OVPNRWMAIL", _('Enable OpenVPN RW and IPsec Status Mails?'));
 
-for ($i=1; $i<=15; $i++) {
-	$_ = sprintf("%02s",$i);
-	print "<option $selected{'OVPNCRON'}{$_}>$_</option>\n";
+	$form->select("OVPNCRON", _('Time interval for checking the OpenVPN RW and IPsec Status:'), help => _('Minute(s)'),
+		options => [ map { sprintf("%02s", $_) } (1 .. 15) ]);
 }
 
-print"
-	</select>&nbsp;@{[ _('Minute(s)') ]}</td>
-</tr>
-<tr><td colspan='3'>&nbsp;</td></tr>
-";
+$form->submit(_('Save'), name => "submit");
+
+if ( ($stored_settings{'ENABLE'} // 'off') ne 'off' ) {
+	# The Back button submits the empty form below to open the main page
+	$form->submit(_('Back'), name => undef, form => "wio-return");
 }
-print"
-<tr><td colspan='3'>&nbsp;</td></tr>
-<tr>
-	<td colspan='2'>&nbsp;</td>
-	<td align='left'><input type='hidden' name='ACTION' value='@{[ _('Save') ]}1' /><input type='submit' name='submit' value='@{[ _('Save') ]}' />"
-	.($wiosettings{'ENABLE'} ne 'off' ? "&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<input type='button' onClick='location.href=\"/cgi-bin/wio.cgi\"' value='@{[ _('Back') ]}'>" : "")
-	."</td>
-</tr>
-</table>
-</form>
-";
+
+print $form->render();
+print "<form method='get' action='/cgi-bin/wio.cgi' id='wio-return'></form>\n";
 
 &Header::closebox();
-&Header::closebigbox();
 &Header::closepage();
 exit 0;
 }
@@ -1079,7 +969,7 @@ exit 0;
 
 if ( $wiosettings{'ENABLE'} eq 'on') {
 	if ( !$errormessage && $wiosettings{'ACTION'} ne _('Edit') || $message == 2 ) {
-		&Header::openbox('100%', 'left', _('Current condition(s):'));
+		&Header::openbox('100%', 'left', _('Current condition(s)'));
 
 		foreach (@current) {
 			chomp;
@@ -1120,83 +1010,56 @@ if ( $wiosettings{'ENABLE'} eq 'on') {
 
 ## wan connection
 
-print"
-<table border='0' width='100%' bordercolor='$Header::bordercolour' cellspacing='0' cellpadding='0' style='border-collapse: collapse'>
-<tr height='25'>
-	<td width='33%' bgcolor='$color{'color20'}' align='left'><b>&nbsp;@{[ _('WAN - Connection:') ]}</b></td>
-	<td width='67%' align='right'>&nbsp;</td>
-</tr>
-<tr><td colspan='2'>&nbsp;</td></tr>
-</table>
+print "<h6>@{[ &Header::escape(_('WAN - Connection:')) ]}</h6>\n";
 
-<table border='0' width='100%' bordercolor='$Header::bordercolour' cellspacing='0' cellpadding='0' style='border-collapse: collapse'>
-<tr bgcolor='$color{'color20'}' height='20'>
-	<td width='3%' align='center'><b>@{[ _('#') ]}</b></td>
-	<td width='15%' align='center'><b>@{[ _('IP Address') ]}</b></td>
-	<td width='7%' align='center'><b>@{[ _('Network') ]}</b></td>
-	<td width='15%' align='center'><b>@{[ _('LAN Hostname') ]}</b></td>
-	<td width='15%' align='center'><b>@{[ _('WAN Hostname') ]}</b></td>
-	<td width='20%' align='center'><b>@{[ _('DynDNS Name(s)') ]}</b></td>
-	<td width='11%' align='center'><b>@{[ _('Condition') ]}</b></td>
-	<td width='14%' align='center'><b>@{[ _('Connected Since') ]}</b></td>
-</tr>
-<tr bgcolor='$color{'color22'}' height='20'>
-	<td align='center'>01</td>
-	<td align='center'><font color='$Header::colourred'>$redip</font></td>
-";
+my $wantable = UI::Table->new(
+	columns => [
+		{ title => _('#'), align => 'center' },
+		{ title => _('IP Address'), align => 'center' },
+		{ title => _('Network'), align => 'center', html => 1 },
+		{ title => _('LAN Hostname'), align => 'center' },
+		{ title => _('WAN Hostname'), align => 'center' },
+		{ title => _('DynDNS Name(s)'), align => 'center', html => 1 },
+		{ title => _('Condition') },
+		{ title => _('Connected Since'), align => 'center' },
+	],
+);
 
-if ( $netsettings{"RED_TYPE"} eq 'PPPOE' ) {
-	print"<td align='center'><img align='middle' src='$imgstatic/red.png' alt='@{[ _('INTERNET') ]}' title='@{[ _('INTERNET') ]}' /></td>";
-}
-else {
-	print"<td align='center'><img align='middle' src='$imgstatic/red.png' alt='@{[ _('RED') ]}' title='@{[ _('RED') ]}' /></td>";
-}
-
-print"
-	<td align='center'><font color='$Header::colourgreen'>".$mainsettings{'HOSTNAME'}.".".$mainsettings{'DOMAINNAME'}."</font></td>
-	<td align='center'><font color='$Header::colourred'>".( $redip ne '-' ? (gethostbyaddr(pack("C4", split (/\./, $redip)), 2))[0] : '-' )."</font></td>
-	<td align='center'>
-";
+my @dyndnsnames = ();
 
 if ( -s "$dyndnsconfig" ) {
+	@ddns = &General::read_file($dyndnsconfig);
 
-open(FILE, "< $dyndnsconfig");
-@ddns = <FILE>;
-close (FILE);
+	# May have to be fetched from a server: only do it once
+	my $ddnsip;
 
 	foreach (@ddns) {
 		chomp;
 		@temp = split (/\,/, $_);
 
+		my $class = "has-text-info";
+
 		if ( $temp[7] eq "on" ) {
-			$bgcolor = ( &HTTPClient::DyndnsServiceSync (&HTTPClient::GetDyndnsRedIP,$temp[1],$temp[2]) ? "$Header::colourgreen" : "$Header::colourred" );
-		}
-		else {
-			$bgcolor = "blue";
+			$ddnsip //= &HTTPClient::GetDyndnsRedIP();
+			$class = ( &HTTPClient::DyndnsServiceSync ($ddnsip,$temp[1],$temp[2]) ? "has-text-success" : "has-text-danger" );
 		}
 
-		print"<font color='$bgcolor'>$temp[1].$temp[2]</font>";
-		if ( $iddyndns++ ne (@ddns-1) ) { print"<br />\n"; }
+		push(@dyndnsnames, "<span class='$class'>@{[ &Header::escape($temp[1]) ]}.@{[ &Header::escape($temp[2]) ]}</span>");
 	}
 }
-else {
-	print"-";
-}
 
-print"
-	</td>
-	<td align='center'>
-		<table bgcolor='".( -e $redactive ? "${Header::colourgreen}" : "${Header::colourred}" )."' cellpadding='2' cellspacing='0' width='100%'>
-			<tr height='20'>
-				<td align='center'><font color='white'><b>".( -e $redactive ? _('CONNECTED') : _('NOT CONNECTED') )."</b></font></td>
-			</tr>
-		</table>
-	</td>
-	<td align='center'><font color='$Header::colourred'>".( -e "$redactive" ? &General::age("$redactive") : '-' )."</font></td>
-</tr>
-<tr height='1'><td colspan='9' bgcolor='#696565'></td></tr>
-</table>
-";
+$wantable->add_row([
+	"01",
+	{ text => $redip, class => "has-text-zone red" },
+	&Header::icon($imgstatic . '/red.png', title => ( $netsettings{"RED_TYPE"} eq 'PPPOE' ) ? _('INTERNET') : _('RED')),
+	{ text => "$mainsettings{'HOSTNAME'}.$mainsettings{'DOMAINNAME'}", class => "has-text-zone green" },
+	{ text => ( $redip ne '-' ? (gethostbyaddr(pack("C4", split (/\./, $redip)), 2))[0] : '-' ), class => "has-text-zone red" },
+	@dyndnsnames ? join("<br />\n", @dyndnsnames) : "-",
+	( -e $redactive ) ? { text => _('CONNECTED'), class => "status is-connected" } : { text => _('NOT CONNECTED'), class => "status is-disconnected" },
+	{ text => ( -e "$redactive" ? &General::age("$redactive") : '-' ), class => "has-text-zone red" },
+]);
+
+print $wantable->render();
 
 &hrline();
 
@@ -1204,33 +1067,28 @@ print"
 
 if ( -e "$vpnpid" ) {
 
-@vpnstatus = `/usr/local/bin/ipsecctrl I`;
+@vpnstatus = &General::system_output("/usr/local/bin/ipsecctrl", "I");
 
-print"
-<table border='0' width='100%' bordercolor='$Header::bordercolour' cellspacing='0' cellpadding='0' style='border-collapse: collapse'>
-<tr height='25'>
-	<td width='33%' bgcolor='$color{'color20'}' align='left'><b>&nbsp;@{[ _('IPsec - Connection(s):') ]}</b></td>
-	<td width='67%'>&nbsp;</td>
-</tr>
-<tr><td colspan='2'>&nbsp;</td></tr>
-</table>
-<table border='0' width='100%' bordercolor='$Header::bordercolour' cellspacing='0' cellpadding='0' style='border-collapse: collapse'>
-<tr bgcolor='$color{'color20'}' height='20'>
-	<td width='3%' align='center'><b>@{[ _('#') ]}</b></td>
-	<td width='19%' align='center'><b>@{[ _('Last Checked') ]}</b></td>
-	<td width='20%' align='center'><b>@{[ _('Name') ]}</b></td>
-	<td width='8%' align='center'><b>@{[ _('Type') ]}</b></td>
-	<td width='25%' align='center'><b>@{[ _('Remote Subnet/RW IP') ]}</b></td>
-	<td width='11%' align='center'><b>@{[ _('Condition') ]}</b></td>
-	<td width='14%' align='center'><b>@{[ _('Connected Since') ]}</b></td>
-</tr>
-";
+print "<h6>@{[ &Header::escape(_('IPsec - Connection(s):')) ]}</h6>\n";
+
+# The remarks are shown in an extra row below each connection
+my $vpntable = UI::Table->new(
+	columns => [
+		{ title => _('#'), align => 'center' },
+		{ title => _('Last Checked') },
+		{ title => _('Name'), align => 'center' },
+		{ title => _('Type'), align => 'center', html => 1 },
+		{ title => _('Remote Subnet/RW IP'), align => 'center' },
+		{ title => _('Condition') },
+		{ title => _('Connected Since'), align => 'center' },
+	],
+);
 
 foreach $key (sort SortByTunnelName (keys(%vpnconfighash))) {
 
 my ( $vpnclient, $vpnclientip, $vpnrwnet, $vpnn2nnet, $vpntime, $vpncheck ) = '';
 
-$status = "bgcolor='${Header::colourred}'";
+$status = "is-disconnected";
 $statustxt = _('DISCONNECTED');
 $vpnclient = $vpnconfighash{$key}[1];
 
@@ -1239,7 +1097,7 @@ my @ip = split( /\./, $ip);
 $vpnrwnet = join( '.', ( $ip[0], $ip[1], $ip[2], ) );
 
 	if ($vpnconfighash{$key}[0] eq 'off') {
-		$status = "bgcolor='${Header::colourblue}'";
+		$status = "is-disabled";
 		$statustxt = _('DISCONNECTED');
 		$vpnn2nnet = '-';
 	}
@@ -1248,47 +1106,43 @@ $vpnrwnet = join( '.', ( $ip[0], $ip[1], $ip[2], ) );
 	}
 
 	foreach (@vpnstatus) {
-		if ($_ =~ /$vpnclient.*ESTABLISHED/) {
-			$status = "bgcolor='${Header::colourgreen}'";
+		if ($_ =~ /\Q$vpnclient\E.*ESTABLISHED/) {
+			$status = "is-connected";
 			$statustxt = _('CONNECTED');
-			$vpntime = `/usr/local/bin/ipsecctrl I | grep $vpnclient.*ESTABLISHED | sed 's/^[ \t]*//' | cut -d " " -f 3-4`;
+			$vpntime = join(" ", (split(/ /, $_ =~ s/^[ \t]*//r))[2..3]);
 			$vpntime = &WIO::contime($vpntime, "ipsec");
-			$vpnclientip = `/usr/local/bin/ipsecctrl I | grep $vpnclient.*$vpnrwnet | sed 's/^[ \t]*//' | cut -d " " -f 6 | cut -d "/" -f 1`;
+			foreach my $vpnline (@vpnstatus) {
+				next unless ($vpnline =~ /\Q$vpnclient\E.*\Q$vpnrwnet\E/);
+				$vpnclientip = (split(/\//, (split(/ /, $vpnline =~ s/^[ \t]*//r))[5]))[0];
+				last;
+			}
 			$vpncheck = strftime("%d.%m.%Y - %H:%M:%S",localtime);
 			last;
 		}
 	}
 
-	print"<tr".($idvpn % 2?" bgcolor='$color{'color20'}'":" bgcolor='$color{'color22'}'")." height='20'>";
+	# Both rows of a connection have the same colour
+	my $class = ( $idvpn % 2 ) ? "is-even" : "is-odd";
 
-	my $vpnnr = $idvpn+1;
+	$vpntable->add_row([
+		sprintf("%02d", $idvpn + 1),
+		( $vpncheck ne '' ? $vpncheck : "-" ),
+		$vpnclient,
+		( $vpnconfighash{$key}[3] eq 'host' ? &Header::icon("$imgstatic/vpnrw.png", title => _('Host-to-Net Connection')) : &Header::icon("$imgstatic/vpnn2n.png", title => _('Net-to-Net Connection')) ),
+		( $vpnconfighash{$key}[3] eq 'host' ? (defined($vpnclientip) ? $vpnclientip : "-") : $vpnconfighash{$key}[3] eq 'net' ? $vpnn2nnet : "-" ),
+		{ text => $statustxt, class => "status $status" },
+		( $vpntime ne '' ? $vpntime : "-" ),
+	], class => $class);
 
-	printf ("<td align='center'>%02d</td>", $vpnnr);
+	if ($wiosettings{'CLIENTREMARK'} eq 'on') {
+		$vpntable->add_row([ "", { text => ($vpnconfighash{$key}[25] ne '' ? $vpnconfighash{$key}[25] : "-"), colspan => 6 } ], class => $class);
+	}
 
-	print"<td align='center'>".($vpncheck ne '' ? "$vpncheck" : "-")."</td>
-		  <td align='center'>$vpnclient</td>
-		  <td align='center'><img align='middle' src='$imgstatic/".($vpnconfighash{$key}[3] eq 'host' ? "vpnrw.png' alt='@{[ _('Host-to-Net Connection') ]}' title='@{[ _('Host-to-Net Connection') ]}'" : "vpnn2n.png' alt='@{[ _('Net-to-Net Connection') ]}' title='@{[ _('Net-to-Net Connection') ]}'")." /></td>
-		  <td align='center'>".($vpnconfighash{$key}[3] eq 'host' ? (defined($vpnclientip) ? "$vpnclientip" : "-") : $vpnconfighash{$key}[3] eq 'net' ? "$vpnn2nnet" : "-")."</td>
-		  <td align='center'>
-		  	<table $status cellpadding='2' cellspacing='0' width='100%'>
-		  		<tr height='20'>
-		  			<td align='center'><font color='white'><b>$statustxt</b></font></td>
-		  		</tr>
-		  	</table>
-		  </td>
-		  <td align='center' height='20'>".($vpntime ne '' ? "$vpntime" : "-")."</td>
-		  </tr>
-";
-
-if ($wiosettings{'CLIENTREMARK'} eq 'on') {
-	print"<tr".($idvpn % 2?" bgcolor='$color{'color20'}'":" bgcolor='$color{'color22'}'")." height='20'><td>&nbsp;</td><td colspan='16' align='left'>".($vpnconfighash{$key}[25] ne '' ? "$vpnconfighash{$key}[25]" : "-")."</td></tr>";
+	$idvpn++
 }
 
-print"<tr height='1'><td colspan='7' bgcolor='#696565'></td></tr>";
-$idvpn++
-}
+print $vpntable->render();
 
-print"</table>";
 &hrline();
 }
 
@@ -1299,40 +1153,27 @@ if ( -e "$ovpnpid" ) {
 my %ovpnstatus = ();
 
 if ( -r "/var/run/openvpn-rw.log" ) {
-	open(FILE, "/var/run/openvpn-rw.log");
-	%ovpnstatus = &General::parse_openvpn_status(<FILE>);
-	close (FILE);
+	%ovpnstatus = &General::parse_openvpn_status(&General::read_file("/var/run/openvpn-rw.log"));
 }
 
-print"
-<table border='0' width='100%' bordercolor='$Header::bordercolour' cellspacing='0' cellpadding='0' style='border-collapse: collapse'>
-<tr height='25'>
-	<td width='33%' bgcolor='$color{'color20'}' align='left'><b>&nbsp;@{[ _('OpenVPN - Connection(s):') ]}</b></td>
-	<td width='67%'>&nbsp;</td>
-</tr>
-<tr><td colspan='2'>&nbsp;</td></tr>
-</table>
-<table border='0' width='100%' bordercolor='$Header::bordercolour' cellspacing='0' cellpadding='0' style='border-collapse: collapse'>
-<tr bgcolor='$color{'color20'}' height='20'>
-	<td width='3%' align='center'><b>@{[ _('#') ]}</b></td>
-	<td width='19%' align='center'><b>@{[ _('Last Checked') ]}</b></td>
-	<td width='20%' align='center'><b>@{[ _('Name') ]}</b></td>
-	<td width='8%' align='center'><b>@{[ _('Type') ]}</b></td>
-	<td width='25%' align='center'><b>@{[ _('Remote Subnet/RW IP') ]}</b></td>
-	<td width='11%' align='center'><b>@{[ _('Condition') ]}</b></td>
-	<td width='14%' align='center'><b>@{[ _('Connected Since') ]}</b></td>
-</tr>
-";
+print "<h6>@{[ &Header::escape(_('OpenVPN - Connection(s):')) ]}</h6>\n";
+
+# The remarks are shown in an extra row below each connection
+my $ovpntable = UI::Table->new(
+	columns => [
+		{ title => _('#'), align => 'center' },
+		{ title => _('Last Checked') },
+		{ title => _('Name'), align => 'center' },
+		{ title => _('Type'), align => 'center', html => 1 },
+		{ title => _('Remote Subnet/RW IP'), align => 'center' },
+		{ title => _('Condition') },
+		{ title => _('Connected Since'), align => 'center' },
+	],
+);
 
 foreach $key (keys %ovpnconfighash) {
 
 	my ( $ovpncheck, $ovpntime, $ovpnclt, $ovpnrwip ) = '';
-
-	print"<tr".($idovpn % 2?" bgcolor='$color{'color20'}'":" bgcolor='$color{'color22'}'")." height='20'>";
-
-	my $ovpnnr = $idovpn+1;
-
-	printf ("<td align='center' height='20'> %02d</td>", $ovpnnr);
 
 	if ($ovpnconfighash{$key}[3] eq 'net') {
 		$image = "$imgstatic/ovpnn2n.png";
@@ -1344,34 +1185,26 @@ foreach $key (keys %ovpnconfighash) {
 	}
 
 	if ( $ovpnconfighash{$key}[0] eq 'off' ) {
-		$status = "${Header::colourblue}";
+		$status = "is-disabled";
 		$statustxt = _('DISCONNECTED');
 		$ovpncheck = "-";
 	}
 	else {
 		if ($ovpnconfighash{$key}[3] eq 'net') {
 			if (-e "/var/run/$ovpnconfighash{$key}[1]n2n.pid") {
-				my ( @output, @tustate ) = '';
-				my $tsocket = IO::Socket::UNIX->new(
-					Type => SOCK_STREAM,
-					Peer => "/var/run/openvpn/$ovpnconfighash{$key}[1]-n2n.sock",
-				);
-				if ($tsocket) {
-					my $tnet = new Net::Telnet (Fhopen=>$tsocket, Telnetmode=>0, Timeout=>5, Errmode=>'return');
-					@output = $tnet->cmd(String => 'state', Prompt => '/(END.*\n|ERROR:.*\n)/');
-					$tnet->close();
-					@tustate = split(/\,/, $output[1]);
+				my @tustate = &General::openvpn_state($ovpnconfighash{$key}[1]);
+				if (@tustate) {
 					$ovpntime = &WIO::contime(scalar localtime($tustate[0]), "ovpn");
 					$ovpncheck = strftime("%d.%m.%Y - %H:%M:%S", localtime);
 
 					if (($tustate[1] eq 'CONNECTED')) {
-						$status = "${Header::colourgreen}";
+						$status = "is-connected";
 						$statustxt = _('CONNECTED');
 						$ovpnrwip = $ovpnconfighash{$key}[11];
 					}
 					else {
-						$status = "${Header::colourred}";
-						$statustxt = "$tustate[1]";
+						$status = "is-disconnected";
+						$statustxt = $tustate[1];
 					}
 				}
 			}
@@ -1393,72 +1226,75 @@ foreach $key (keys %ovpnconfighash) {
 			}
 
 			if ( $ovpnclt eq $ovpnconfighash{$key}[2] ) {
-				$status = "${Header::colourgreen}";
+				$status = "is-connected";
 				$statustxt = _('CONNECTED');
 			}
 			else {
-				$status = "${Header::colourred}";
+				$status = "is-disconnected";
 				$statustxt = _('DISCONNECTED');
 			}
 		}
 	}
 
-print"
-	<td align='center'>".(defined($ovpncheck) ? "$ovpncheck" : "-")."</td>
-	<td align='center'>".($ovpnconfighash{$key}[2] eq '%auth-dn' ? "$ovpnconfighash{$key}[9]" : ($ovpnconfighash{$key}[4] eq 'cert' ? "$ovpnconfighash{$key}[1]": "-"))."</td>
-	<td align='center'><img align='middle' src='$image' alt='$text' title='$text' /></td>
-	<td align='center'>".($ovpnrwip ne '' ? "$ovpnrwip" : "-")."</td>
-	<td align='center'><table bgcolor='$status' cellpadding='2' cellspacing='0' width='100%'><tr height='20'><td align='center'><font color='white'><b>$statustxt</b></font></td></tr></table></td>
-	<td align='center'>".(defined($ovpntime) ? "$ovpntime" : "-")."</td>
-</tr>
-";
+# Both rows of a connection have the same colour
+my $class = ( $idovpn % 2 ) ? "is-even" : "is-odd";
+
+$ovpntable->add_row([
+	sprintf("%02d", $idovpn + 1),
+	( defined($ovpncheck) ? $ovpncheck : "-" ),
+	( $ovpnconfighash{$key}[2] eq '%auth-dn' ? $ovpnconfighash{$key}[9] : ($ovpnconfighash{$key}[4] eq 'cert' ? $ovpnconfighash{$key}[1] : "-") ),
+	&Header::icon($image, title => $text),
+	( $ovpnrwip ne '' ? $ovpnrwip : "-" ),
+	{ text => $statustxt, class => "status $status" },
+	( defined($ovpntime) ? $ovpntime : "-" ),
+], class => $class);
 
 if ($wiosettings{'CLIENTREMARK'} eq 'on') {
-	print"<tr".($idovpn % 2?" bgcolor='$color{'color20'}'":" bgcolor='$color{'color22'}'")." height='20'><td>&nbsp;</td><td colspan='16' align='left'>".($ovpnconfighash{$key}[25] ne '' ? "$ovpnconfighash{$key}[25]" : "-")."</td></tr>";
+	$ovpntable->add_row([ "", { text => ($ovpnconfighash{$key}[25] ne '' ? $ovpnconfighash{$key}[25] : "-"), colspan => 6 } ], class => $class);
 }
 
-print"<tr height='1'><td colspan='17' bgcolor='#696565'></td></tr>";
 $idovpn++
 }
 
-print"</table>";
+print $ovpntable->render();
+
 &hrline();
 }
 
 ## client status
 
-print"
-<table border='0' width='100%' bordercolor='$Header::bordercolour' cellspacing='0' cellpadding='0' style='border-collapse: collapse'>
-<tr height='25'>
-	<td width='33%' bgcolor='$color{'color20'}' align='left'><b>&nbsp;@{[ _('Clients:') ]}</b></td>
-	<td width='67%'>&nbsp;</td>
-</tr>
-<tr><td colspan='2'>&nbsp;</td></tr>
-</table>
+print "<h6>@{[ &Header::escape(_('Clients:')) ]}</h6>\n";
 
-<table border='0' width='100%' bordercolor='$Header::bordercolour' cellspacing='0' cellpadding='0' style='border-collapse: collapse'>
-<tr bgcolor='$color{'color20'}' height='20'>
-	<td width='3%' align='center'><b>@{[ _('#') ]}</b></td>
-	<td width='4%' align='center'><b>@{[ _('Active') ]}</b></td>
-	<td width='5%' align='center'><b>@{[ _('Check') ]}</b></td>
-	<td width='15%' align='center'><b>@{[ _('Last Checked') ]}</b></td>
-	<td width='4%' align='center'><b>@{[ _('LINK') ]}</b></td>
-	<td width='11%' align='center'><a href='$ENV{'SCRIPT_NAME'}?IPADR'><b>@{[ _('IP Address') ]}</b></a></td>
-	<td width='5%' align='center'><b>@{[ _('Network') ]}</b></td>
-	<td width='23%' align='center'><a href='$ENV{'SCRIPT_NAME'}?HOST'><b>@{[ _('Hostname or FQDN') ]}</b></a></td>
-	<td width='9%' align='center'><b>@{[ _('Condition') ]}</b></td>
-	<td width='3%' align='center'><form method='post' action='$ENV{'SCRIPT_NAME'}' enctype='multipart/form-data'><input type='hidden' name='ACTION' value='@{[ _('Update All Clients Now') ]}' /><input type='image' name='@{[ _('Update All Clients Now') ]}' src='$imgstatic/refresh.png' align='middle' alt='@{[ _('Update All Clients Now') ]}' title='@{[ _('Update All Clients Now') ]}' /></form></td>
-	<td width='4%' colspan='2' align='center'><b>@{[ _('DynDNS') ]}</b></td>
-	<td width='12%' colspan='4' align='center'><b>@{[ _('Action') ]}</b></td>
-	<td width='3%' align='center'><form method='post' action='$ENV{'SCRIPT_NAME'}' enctype='multipart/form-data'><input type='hidden' name='ACTION' value='@{[ _('Remove All Clients') ]}' /><input type='image' name='@{[ _('Remove All Clients') ]}' src='/images/delete.gif' align='middle' alt='@{[ _('Remove All Clients') ]}' title='@{[ _('Remove All Clients') ]}' onClick=\"return confirm('@{[ _('Are you sure to delete all the clients?') ]}')\"/></form></td>
-</tr>
-";
+# The remarks are shown in an extra row below each client
+my $clienttable = UI::Table->new(
+	columns => [
+		{ title => _('#'), align => 'center' },
+		{ title => _('Active'), html => 1 },
+		{ title => _('Check'), align => 'center', html => 1 },
+		{ title => _('Last Checked'), align => 'center' },
+		{ title => _('LINK'), align => 'center', html => 1 },
+		{ title => _('IP Address'), sort => 'IPADR', align => 'center', html => 1 },
+		{ title => _('Network'), align => 'center', html => 1 },
+		{ title => _('Hostname or FQDN'), sort => 'HOST', align => 'center', html => 1 },
+		{ title => _('Condition') },
+		{ title_html => &Header::action_button(action => _('Update All Clients Now'), image => $imgstatic . '/refresh.png'), class => 'action', html => 1 },
+		{ title => _('DynDNS'), header_span => 2, class => 'action', html => 1 },
+		{ class => 'action', html => 1 },
+		{ title => _('Action'), header_span => 4, class => 'action', html => 1 },
+		{ class => 'action', html => 1 },
+		{ class => 'action', html => 1 },
+		{ class => 'action', html => 1 },
+		{ title_html => &Header::action_button(action => _('Remove All Clients'), image => 'remove', title => _('Remove All Clients'),
+			confirm => _('Are you sure to delete all the clients?')), class => 'action', html => 1 },
+	],
+	sorted_by => $wiosettings{'SORT'},
+);
 
 for (my $a=0; $a<$nr; $a++) {
 
-my $gif = 'off.gif';
+my $gif = 'off';
 my $gdesc = _('Client Disabled (click to enable)');
-my $dyndnsimg = 'on.gif';
+my $dyndnsimg = 'on';
 my $dyndnsimgtxt = _('DynDNS Host Enabled (click to disable)');
 my $mailonimg = 'wio/mailgreenon.png';
 my $mailonimgtxt = _('Online Email Enabled (click to disable)');
@@ -1469,12 +1305,12 @@ my $pingtxt = '';
 my $webimg = '';
 
 if ( $activ[$a] eq 'on' ) {
-	$gif = 'on.gif';
+	$gif = 'on';
 	$gdesc = _('Client Enabled (click to disable)');
 }
 
 if ( $dyndns[$a] ne 'on' ) {
-	$dyndnsimg = 'off.gif';
+	$dyndnsimg = 'off';
 	$dyndnsimgtxt = _('DynDNS Host Disabled (click to enable)');
 }
 
@@ -1498,45 +1334,36 @@ else {
 	$webimg = 'wio/none.png';
 }
 
-$bgcolor = $status[$a] eq "on" ? "${Header::colourgreen}" : ($status[$a] eq "off" && $dates[$a] eq "") ? "${Header::colourblue}" : "${Header::colourred}";
+$status = $status[$a] eq "on" ? "is-connected" : ($status[$a] eq "off" && $dates[$a] eq "") ? "is-disabled" : "is-disconnected";
 $statustxt = $status[$a] eq "on" ? _('Active') : ($status[$a] eq "off" && $dates[$a] eq "") ? _('NO STATUS') : _('Inactive');
 
-print"<tr".($a % 2?" bgcolor='$color{'color20'}'":" bgcolor='$color{'color22'}'")." height='20'>";
-printf ("<td align='center'> %02d</td>", $a+1);
+my @cells = ();
 
-print"<td align='center'><form method='post' action='$ENV{'SCRIPT_NAME'}' enctype='multipart/form-data'>
-	  <input type='hidden' name='ACTION' value='@{[ _('Enable or Disable Client') ]}' />
-	  <input type='image' name='@{[ _('Enable or Disable Client') ]}' src='/images/$gif' align='middle' alt='$gdesc' title='$gdesc' />
-	  <input type='hidden' name='ID' value='$a' /></form></td>";
+push(@cells, sprintf("%02d", $a+1));
+
+push(@cells, &Header::action_button(action => _('Enable or Disable Client'), image => $gif, title => $gdesc, hidden => { ID => $a }));
 
 if ( $pingmethode[$a] eq 'ip') {
-	print"<td align='center'><form method='post' action='$ENV{'SCRIPT_NAME'}' enctype='multipart/form-data'>
-		<input type='hidden' name='ACTION' value='@{[ _('Send Ping to IP Enabled (click to enable FQDN)') ]}' />
-		<input type='image' name='@{[ _('Send Ping to IP Enabled (click to enable FQDN)') ]}' src='/images/wio/ip.png' align='middle' alt='@{[ _('Send Ping to IP Enabled (click to enable FQDN)') ]}' title='@{[ _('Send Ping to IP Enabled (click to enable FQDN)') ]}' />
-		<input type='hidden' name='ID' value='$a' /></form></td>";
+	push(@cells, &Header::action_button(action => _('Send Ping to IP Enabled (click to enable FQDN)'), image => 'network', hidden => { ID => $a }));
 }
 else {
-	print"<td align='center'><form method='post' action='$ENV{'SCRIPT_NAME'}' enctype='multipart/form-data'>
-		<input type='hidden' name='ACTION' value='@{[ _('Send Ping to FQDN Enabled (click to enable IP)') ]}' />
-		<input type='image' name='@{[ _('Send Ping to FQDN Enabled (click to enable IP)') ]}' src='/images/wio/fqdn.png' align='middle' alt='@{[ _('Send Ping to FQDN Enabled (click to enable IP)') ]}' title='@{[ _('Send Ping to FQDN Enabled (click to enable IP)') ]}' />
-		<input type='hidden' name='ID' value='$a' /></form></td>";
+	push(@cells, &Header::action_button(action => _('Send Ping to FQDN Enabled (click to enable IP)'), image => 'globe', hidden => { ID => $a }));
 }
 
-print"<td align='center'>$dates[$a]</td>";
+push(@cells, $dates[$a]);
 
-print"<td align='center'><img align='middle' src='/images/$webimg' /></td>";
+push(@cells, &Header::icon('/images/' . $webimg));
 
 if ( $webinterface[$a] eq 'HTTP' ) {
-	print"<td align='center'><a title=\"@{[ _('Follow Link') ]}\" href=\"http://$ipaddresses[$a]\" target=\"_blank\">$ipaddresses[$a]</a></td>";
+	push(@cells, "<a title=\"@{[ _('Follow Link') ]}\" href=\"http://@{[ &Header::escape($ipaddresses[$a]) ]}\" target=\"_blank\">@{[ &Header::escape($ipaddresses[$a]) ]}</a>");
 }
 elsif ( $webinterface[$a] eq 'HTTPS' ) {
-	print"<td align='center'><a title=\"@{[ _('Follow Link') ]}\" href=\"https://$ipaddresses[$a]\" target=\"_blank\">$ipaddresses[$a]</a></td>";
+	push(@cells, "<a title=\"@{[ _('Follow Link') ]}\" href=\"https://@{[ &Header::escape($ipaddresses[$a]) ]}\" target=\"_blank\">@{[ &Header::escape($ipaddresses[$a]) ]}</a>");
 }
 else {
-	print"<td align='center'>$ipaddresses[$a]</td>";
+	push(@cells, &Header::escape($ipaddresses[$a]));
 }
 
-my $dotip = length($ipaddresses[$a]) - rindex($ipaddresses[$a],'.');
 	SWITCH: {
 		foreach (@devs_color) {
 			my $in = 0;
@@ -1547,10 +1374,10 @@ my $dotip = length($ipaddresses[$a]) - rindex($ipaddresses[$a],'.');
 				if ( $netsettings{"$ic"."_DEV"} eq $interface ) {
 					if ( &Network::ip_address_in_network($ipaddresses[$a], $netsettings{"$ic"."_NETADDRESS"} . "/" . $netsettings{"$ic"."_NETMASK"}) ) {
 						if ( $netsettings{"$ic"."_DEV"} eq 'red0' ) {
-							print"<td align='center' height='20'><img src='$imgstatic/$devs_img[$in]' alt='@{[ _('RED') ]}' title='@{[ _('RED') ]}' /></td>";
+							push(@cells, &Header::icon($imgstatic . '/' . $devs_img[$in], title => _('RED')));
 						}
 						else {
-							print"<td align='center' height='20'><img src='$imgstatic/$devs_img[$in]' alt='$devs_alt[$in]' title='$devs_alt[$in]' /></td>";
+							push(@cells, &Header::icon($imgstatic . '/' . $devs_img[$in], title => $devs_alt[$in]));
 						}
 					last SWITCH;
 					}
@@ -1563,15 +1390,9 @@ my $dotip = length($ipaddresses[$a]) - rindex($ipaddresses[$a],'.');
 			foreach $key (keys(%vpnconfighash)) {
 				next unless ($vpnconfighash{$key}[3] eq 'net');
 
-				my $convertip = &General::ipcidr2msk($vpnconfighash{$key}[11]);
-
-				my @net = split ("/", $convertip);
-
-					$vpnn2nip = $net[0];
-					$vpnn2nmask = length($net[1]) - rindex($net[1],'.');
-
-					if (substr($ipaddresses[$a],0,length($ipaddresses[$a])-$dotip) eq substr($vpnn2nip,0,length($vpnn2nip)-$vpnn2nmask)) {
-						print"<td align='center'><img align='middle' src='$imgstatic/vpn.png' alt='IPsec' title='IPsec' /></td>";
+					# The remote subnets of a tunnel are separated by |
+					if ( grep { &Network::check_subnet($_) && &Network::ip_address_in_network($ipaddresses[$a], $_) } split(/\|/, $vpnconfighash{$key}[11]) ) {
+						push(@cells, &Header::icon($imgstatic . '/vpn.png', title => 'IPsec'));
 						last SWITCH;
 					}
 			}
@@ -1581,7 +1402,7 @@ my $dotip = length($ipaddresses[$a]) - rindex($ipaddresses[$a],'.');
 			@match = split ("/", $ovpnsettings{'DOVPN_SUBNET'});
 
 			if ( &Network::ip_address_in_network($ipaddresses[$a], "$match[0]/$match[1]") ) {
-				print"<td align='center'><img src='$imgstatic/ovpn.png' alt='OpenVPN' title='OpenVPN' /></td>";
+				push(@cells, &Header::icon($imgstatic . '/ovpn.png', title => 'OpenVPN'));
 				last SWITCH;
 			}
 		}
@@ -1589,117 +1410,80 @@ my $dotip = length($ipaddresses[$a]) - rindex($ipaddresses[$a],'.');
 		if ( %ovpnccdconfhash ne '' ) {
 			foreach $key (keys(%ovpnccdconfhash)) {
 
-				my $convertip = &General::ipcidr2msk($ovpnccdconfhash{$key}[1]);
-				my @net = split ("/", $convertip);
-
-				$vpnn2nip = $net[0];
-				$vpnn2nmask = length($net[1]) - rindex($net[1],'.');
-
-				if (substr($ipaddresses[$a],0,length($ipaddresses[$a])-$dotip) eq substr($vpnn2nip,0,length($vpnn2nip)-$vpnn2nmask)) {
-					print"<td align='center'><img align='middle' src='$imgstatic/ovpn.png' alt='OpenVPN' title='OpenVPN' /></td>";
+				if ( &Network::check_subnet($ovpnccdconfhash{$key}[1]) && &Network::ip_address_in_network($ipaddresses[$a], $ovpnccdconfhash{$key}[1]) ) {
+					push(@cells, &Header::icon($imgstatic . '/ovpn.png', title => 'OpenVPN'));
 					last SWITCH;
 				}
 			}
 		}
 
 		if ( $netsettings{"RED_TYPE"} eq 'PPPOE' ) {
-			print"<td align='center' height='20'><img src='$imgstatic/red.png' alt='@{[ _('INTERNET') ]}' title='@{[ _('INTERNET') ]}' /></td>";
+			push(@cells, &Header::icon($imgstatic . '/red.png', title => _('INTERNET')));
 			last SWITCH;
 
 		}
 		else {
-				print"<td align='center'><img align='middle' src='$imgstatic/white.png' alt='@{[ _('UNKNOWN') ]}' title='@{[ _('UNKNOWN') ]}' /></td>";
+				push(@cells, &Header::icon($imgstatic . '/white.png', title => _('UNKNOWN')));
 				last SWITCH;
 		}
 	}
 
-print"<td align='center'>";
-
-	if ( $webinterface[$a] eq 'HTTP' ) {
-		print"<a title=\"@{[ _('Follow Link') ]}\" href=\"http://$names[$a]\" target=\"_blank\">$names[$a]</a>";
-	}
-	elsif ( $webinterface[$a] eq 'HTTPS' ) {
-		print"<a title=\"@{[ _('Follow Link') ]}\" href=\"https://$names[$a]\" target=\"_blank\">$names[$a]</a>";
-	}
-	else {
-		print $names[$a];
-	}
-
-print"
-    </td>
-	<td>
-		<table bgcolor='$bgcolor' cellpadding='2' cellspacing='0' width='100%'>
-			<tr height='20'>
-				<td align='center'><font color='$color{'color21'}'><b>$statustxt</b></font></td>
-			</tr>
-		</table>
-	</td>
-
-	<td width='3%' align='center'><form method='post' action='$ENV{'SCRIPT_NAME'}' enctype='multipart/form-data'>
-	<input type='hidden' name='ACTION' value='@{[ _('Update Client Now') ]}' />
-	<input type='image' name='@{[ _('Update Client Now') ]}' src='$imgstatic/refresh.png' align='middle' alt='@{[ _('Update Client Now') ]}' title='@{[ _('Update Client Now') ]}' />
-	<input type='hidden' name='ID' value='$a' /></form></td>
-
-	<td width='3%' align='center'><form method='post' action='$ENV{'SCRIPT_NAME'}' enctype='multipart/form-data'>
-	<input type='hidden' name='ACTION' value='@{[ _('Enable or Disable DynDNS Host') ]}' />
-	<input type='image' name='@{[ _('Enable or Disable DynDNS Host') ]}' src='/images/$dyndnsimg' align='middle' alt='$dyndnsimgtxt' title='$dyndnsimgtxt' />
-	<input type='hidden' name='ID' value='$a' /></form></td>";
-
-if ( defined($dyndns[$a]) && ($dyndns[$a] eq 'on') ) {
-	print"<td width='3%' align='center'><form method='post' action='$ENV{'SCRIPT_NAME'}' enctype='multipart/form-data'>
-		  <input type='hidden' name='ACTION' value='@{[ _('DynDNS Host IP Update') ]}' />
-		  <input type='image' name='@{[ _('DynDNS Host IP Update') ]}' src='/images/reload.gif' align='middle' alt='@{[ _('DynDNS Host IP Update') ]}' title='@{[ _('DynDNS Host IP Update') ]}' />
-		  <input type='hidden' name='ID' value='$a' /></form></td>";
+if ( $webinterface[$a] eq 'HTTP' ) {
+	push(@cells, "<a title=\"@{[ _('Follow Link') ]}\" href=\"http://@{[ &Header::escape($names[$a]) ]}\" target=\"_blank\">@{[ &Header::escape($names[$a]) ]}</a>");
+}
+elsif ( $webinterface[$a] eq 'HTTPS' ) {
+	push(@cells, "<a title=\"@{[ _('Follow Link') ]}\" href=\"https://@{[ &Header::escape($names[$a]) ]}\" target=\"_blank\">@{[ &Header::escape($names[$a]) ]}</a>");
 }
 else {
-	print"<td width='3%' align='center'>-</td>";
+	push(@cells, &Header::escape($names[$a]));
+}
+
+push(@cells, { text => $statustxt, class => "status $status" });
+
+push(@cells, &Header::action_button(action => _('Update Client Now'), image => $imgstatic . '/refresh.png', hidden => { ID => $a }));
+
+push(@cells, &Header::action_button(action => _('Enable or Disable DynDNS Host'), image => $dyndnsimg, title => $dyndnsimgtxt, hidden => { ID => $a }));
+
+if ( defined($dyndns[$a]) && ($dyndns[$a] eq 'on') ) {
+	push(@cells, &Header::action_button(action => _('DynDNS Host IP Update'), image => 'reload', hidden => { ID => $a }));
+}
+else {
+	push(@cells, "-");
 }
 
 if ( -e "/var/log/rrd/wio/$id[$a].rrd" ) {
-	print"
-		<td width='3%' align='center'><form method='post' action='/cgi-bin/wiographs.cgi' enctype='multipart/form-data'>
-		<input type='image' name='@{[ _('Show Graphs') ]}' src='$imgstatic/graph.png' align='middle' alt='@{[ _('Show Graphs') ]}' title='@{[ _('Show Graphs') ]}' />
-		<input type='hidden' name='HOSTID' value='$id[$a]' /><input type='hidden' name='HOSTNAME' value='$names[$a]' /></form></td>
-	";
+	push(@cells, &Header::action_button(action => _('Show Graphs'), image => "$imgstatic/graph.png",
+		url => '/cgi-bin/wiographs.cgi', hidden => { HOSTID => $id[$a], HOSTNAME => $names[$a] }));
 }
 else {
-	print "<td width='3%' align='center'><img src='$imgstatic/no_graph.png' align='middle' alt='@{[ _('No Graphs Available') ]}' title='@{[ _('No Graphs Available') ]}' /></td>";
+	push(@cells, &Header::icon($imgstatic . '/no_graph.png', title => _('No Graphs Available')));
 }
 
 if ( $wiosettings{'SENDEMAIL'} eq 'on') {
-	print"<td width='3%' align='center'><form method='post' action='$ENV{'SCRIPT_NAME'}' enctype='multipart/form-data'>
-		  <input type='hidden' name='ACTION' value='@{[ _('Enable or Disable Online Email') ]}' />
-		  <input type='image' name='@{[ _('Enable or Disable Online Email') ]}' src='/images/$mailonimg' align='middle' alt='$mailonimgtxt' title='$mailonimgtxt' />
-		  <input type='hidden' name='ID' value='$a' /></form></td>
-		  <td width='3%' align='center'><form method='post' action='$ENV{'SCRIPT_NAME'}' enctype='multipart/form-data'>
-		  <input type='hidden' name='ACTION' value='@{[ _('Enable or Disable Offline Email') ]}' />
-		  <input type='image' name='@{[ _('Enable or Disable Offline Email') ]}' src='/images/$mailoffimg' align='middle' alt='$mailoffimgtxt' title='$mailoffimgtxt' />
-		  <input type='hidden' name='ID' value='$a' /></form></td>";
+	push(@cells, &Header::action_button(action => _('Enable or Disable Online Email'), image => '/images/' . $mailonimg, title => $mailonimgtxt, hidden => { ID => $a }));
+	push(@cells, &Header::action_button(action => _('Enable or Disable Offline Email'), image => '/images/' . $mailoffimg, title => $mailoffimgtxt, hidden => { ID => $a }));
 }
 else {
-	print"<td width='3%' align='center'>-</td>
-		  <td width='3%' align='center'>-</td>";
+	push(@cells, "-", "-");
 }
 
-print"
-	  <td width='3%' align='center'><form method='post' action='$ENV{'SCRIPT_NAME'}' enctype='multipart/form-data'>
-	  <input type='hidden' name='ACTION' value='@{[ _('Edit') ]}' />
-	  <input type='image' name='@{[ _('Edit') ]}' src='/images/edit.gif' align='middle' alt='@{[ _('Edit') ]}' title='@{[ _('Edit') ]}' />
-	  <input type='hidden' name='ID' value='$a' /></form></td>
+push(@cells, &Header::action_button(action => _('Edit'), image => 'edit', hidden => { ID => $a }));
 
-	  <td width='3%' align='center'><form method='post' action='$ENV{'SCRIPT_NAME'}' enctype='multipart/form-data'>
-	  <input type='hidden' name='ACTION' value='@{[ _('Remove Client') ]}' />
-	  <input type='image' name='@{[ _('Remove Client') ]}' src='/images/delete.gif' align='middle' alt='@{[ _('Remove Client') ]}' title='@{[ _('Remove Client') ]}' onClick=\"return confirm('@{[ _('Are you sure to delete the client?') ]}')\" />
-	  <input type='hidden' name='ID' value='$a' /></form></td></tr>
-";
+# Removing a client must be confirmed
+push(@cells, &Header::action_button(action => _('Remove Client'), image => 'remove', title => _('Remove Client'),
+	hidden => { ID => $a }, confirm => _('Are you sure to delete the client?')));
+
+# Both rows of a client have the same colour
+my $class = ( $a % 2 ) ? "is-even" : "is-odd";
+
+$clienttable->add_row(\@cells, class => $class);
 
 if ($wiosettings{'CLIENTREMARK'} eq 'on') {
-	print"<tr".($a % 2?" bgcolor='$color{'color20'}'":" bgcolor='$color{'color22'}'")." height='20'><td>&nbsp;</td><td colspan='16' align='left'>".($remark[$a] ne '' ? "$remark[$a]" : "-")."</td></tr>";
+	$clienttable->add_row([ "", { text => ($remark[$a] ne '' ? $remark[$a] =~ s/&#44;/,/gr : "-"), colspan => 16 } ], class => $class);
 }
-	print"<tr height='1'><td colspan='17' bgcolor='#696565'></td></tr>";
 }
 
-print"</table>";
+print $clienttable->render();
 
 &Header::closebox();
 
@@ -1707,126 +1491,62 @@ print"</table>";
 
 ## add / modify client
 
-$checked{'EN'}{'on'} = ($wiosettings{'EN'} eq '' ) ? '' : "checked='checked'";
-
-$checked{'DYNDNS'}{'off'} = $checked{'DYNDNS'}{'on'} = '';
-$checked{'DYNDNS'}{$wiosettings{'DYNDNS'}} = "checked='checked'";
-
-$checked{'SENDEMAILON'}{'off'} = $checked{'SENDEMAILON'}{'on'} = '';
-$checked{'SENDEMAILON'}{$wiosettings{'SENDEMAILON'}} = "checked='checked'";
-
-$checked{'SENDEMAILOFF'}{'off'} = $checked{'SENDEMAILOFF'}{'on'} = '';
-$checked{'SENDEMAILOFF'}{$wiosettings{'SENDEMAILOFF'}} = "checked='checked'";
-
 if (! defined($errormessage) && $wiosettings{'ACTION'} ne _('Edit') ) {
 	$wiosettings{'PINGMETHODE'} = 'ip';
+	$wiosettings{'EN'} = 'on';
 }
-
-$checked{'PINGMETHODE'}{'ip'} = $checked{'PINGMETHODE'}{'fqdn'} = '';
-$checked{'PINGMETHODE'}{$wiosettings{'PINGMETHODE'}} = "checked='checked'";
-
-$selected{'WEBINTERFACE'}{'----'} = '';
-$selected{'WEBINTERFACE'}{'HTTP'} = '';
-$selected{'WEBINTERFACE'}{'HTTPS'} = '';
-$selected{'WEBINTERFACE'}{$wiosettings{'WEBINTERFACE'}} = "selected='selected'";
 
 $buttontext = _('Use Settings');
 
 if ( $wiosettings{'ACTION'} eq _('Edit') || defined($errormessage)  && ! defined($message) ) {
-	&Header::openbox('100%', 'left', _('Edit Client:'));
+	&Header::openbox('100%', 'left', _('Edit Client'));
 	$buttontext = _('Update');
 }
 else {
-	&Header::openbox('100%', 'left', _('Add Client:'));
+	&Header::openbox('100%', 'left', _('Add Client'));
 }
 
-if (! defined($errormessage) && $wiosettings{'ACTION'} ne _('Edit') ) {
-print"
-<table width='100%' border='0' bordercolor='$Header::bordercolour' cellspacing='0' cellpadding='0' style='border-collapse: collapse'>
-<tr>
-	<td width='33%' bgcolor='$color{'color20'}' align='left' height='25'><b>&nbsp;@{[ _('Add Client:') ]}</b></td>
-	<td width='67%' align='right'>&nbsp;</td>
-</tr>
-<tr>
-	<td>&nbsp;</td>
-</tr>
-</table>
-";
-}
+my $form = UI::Form->new(values => \%wiosettings, rules => \@client_rules,
+	title  => (! defined($errormessage) && $wiosettings{'ACTION'} ne _('Edit')) ? _('Add Client') : undef,
+	hidden => {
+		ID        => $wiosettings{'ID'},
+		CLIENTID  => $wiosettings{'CLIENTID'},
+		ONLINE    => $wiosettings{'ONLINE'},
+		TIMESTAMP => $wiosettings{'TIMESTAMP'},
+		ACTION    => _('Use Settings'),
+	},
+);
 
-print"
-<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-<input type='hidden' name='ID' value='$wiosettings{'ID'}' />
-<input type='hidden' name='CLIENTID' value='$wiosettings{'CLIENTID'}' />
-<input type='hidden' name='ONLINE' value='$wiosettings{'ONLINE'}' />
-<input type='hidden' name='TIMESTAMP' value='$wiosettings{'TIMESTAMP'}' />
-";
+$form->checkbox("EN", _('Enable Host?'), checked => ($wiosettings{'EN'} ne ''));
+$form->text("IPADR", _('IP Address:'), size => 18);
+$form->text("HOST", _('Hostname or FQDN:'), size => 18);
+$form->text("REMARK", _('Remark:'), size => 18, value => $wiosettings{'REMARK'} =~ s/&#44;/,/gr);
 
-print"
-<table width='100%' border='0' bordercolor='$Header::bordercolour' cellspacing='0' cellpadding='0' style='border-collapse: collapse'>
-<tr>
-	<td height='30'>@{[ _('Enable Host?') ]}</td>
-	<td align='left'><input type='checkbox' name='EN' $checked{'EN'}{'on'} /></td>
-	<td colspan='4'>&nbsp;</td>
-</tr>
-<tr>
-	<td class='base'>@{[ _('IP Address:') ]}</td>
-	<td><input type='text' name='IPADR' value='$wiosettings{'IPADR'}' size='18' /></td>
-	<td class='base'>@{[ _('Hostname or FQDN:') ]}</td>
-	<td><input type='text' name='HOST' value='$wiosettings{'HOST'}' size='18' /></td>
-	<td class='base'>@{[ _('Remark:') ]}</td>
-	<td><input type='text' name='REMARK' value='$wiosettings{'REMARK'}' size='18' /></td>
-</tr>
-<tr>
-	<td height='30'>@{[ _('Send Ping To:') ]}</td>
-	<td align='left'><input type='radio' name='PINGMETHODE' value='ip' $checked{'PINGMETHODE'}{'ip'} />&nbsp;IP&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<input type='radio' name='PINGMETHODE' value='fqdn' $checked{'PINGMETHODE'}{'fqdn'} />&nbsp;FQDN</td>
-	<td>@{[ _('DynDNS:') ]}</td>
-	<td align='left'><input type='checkbox' name='DYNDNS' $checked{'DYNDNS'}{'on'} /></td>
-";
+$form->radio("PINGMETHODE", _('Send Ping To:'), inline => 1, options => [
+	[ "ip",   "IP" ],
+	[ "fqdn", "FQDN" ],
+]);
+
+$form->checkbox("DYNDNS", _('DynDNS:'));
 
 if ( $wiosettings{'SENDEMAIL'} eq 'on' ) {
-	print"<td>@{[ _('Send Email:') ]}</td>
-		  <td><input type='checkbox' name='SENDEMAILON' $checked{'SENDEMAILON'}{'on'} />&nbsp;@{[ _('Online') ]}&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<input type='checkbox' name='SENDEMAILOFF' $checked{'SENDEMAILOFF'}{'on'} />&nbsp;@{[ _('Offline') ]}</td>";
-}
-else {
-	print"<td colspan='2'>&nbsp;</td>";
+	$form->group(_('Send Email:'), [
+		{ type => "checkbox", name => "SENDEMAILON",  label_after => _('Online') },
+		{ type => "checkbox", name => "SENDEMAILOFF", label_after => _('Offline') },
+	]);
 }
 
-print"
-</tr>
-<tr>
-	<td height='30'>@{[ _('Open Link Via:') ]}</td>
-	<td align='left' colspan='5'>
-		<select size='1' name='WEBINTERFACE' width='80' style='width: 80px'>
-		<option value='----' $selected{'WEBINTERFACE'}{'----'}>----</option>
-		<option value='HTTP' $selected{'WEBINTERFACE'}{'HTTP'}>HTTP</option>
-		<option value='HTTPS' $selected{'WEBINTERFACE'}{'HTTPS'}>HTTPS</option>
-		</select>
-	</td>
-</tr>
-</table>
-<table width='100%' cellspacing='0' cellpadding='0' style='border-collapse: collapse'>
-<tr>
-	<td width='20%' align='center'>&nbsp;</td>
-";
+$form->select("WEBINTERFACE", _('Open Link Via:'), options => [ "----", "HTTP", "HTTPS" ]);
+
+$form->submit($buttontext, name => "SUBMIT");
 
 if ( $buttontext eq _('Update') && ( defined($errormessage) || $wiosettings{'ACTION'} eq _('Edit')) && ! defined($message) ) {
-	print"<td width='20%' align='center'>&nbsp;</td>
-		  <td width='20%' align='center'>&nbsp;</td>
-		  <td width='20%' align='center'><input type='hidden' name='ACTION' value='@{[ _('Use Settings') ]}' /><input type='submit' name='SUBMIT' value='$buttontext' /></td>
-		  <td width='20%' align='center'><input type='button' onClick='location.href=\"/cgi-bin/wio.cgi\"' value='@{[ _('Back') ]}'></form></td>";
-}
-else {
-	print"<td width='20%' align='center'>&nbsp;</td>
-		  <td width='20%' align='center'>&nbsp;</td>
-		  <td width='20%' align='center'>&nbsp;</td>
-		  <td width='20%' align='right'><input type='hidden' name='ACTION' value='@{[ _('Use Settings') ]}' /><input type='submit' name='SUBMIT' value='$buttontext' /></form></td>";
+	# The Back button submits the empty form below to open the main page
+	$form->submit(_('Back'), name => undef, form => "wio-return");
 }
 
-print"
-</tr>
-</table>
-";
+print $form->render();
+print "<form method='get' action='/cgi-bin/wio.cgi' id='wio-return'></form>\n";
 
 if ( $wiosettings{'ENABLE'} eq 'on' && !$errormessage && $wiosettings{'ACTION'} ne _('Edit') || $message == 2 ) {
 
@@ -1834,32 +1554,27 @@ if ( $wiosettings{'ENABLE'} eq 'on' && !$errormessage && $wiosettings{'ACTION'} 
 
 ## arp table entries
 
-print"
-<table border='0' width='100%' bordercolor='$Header::bordercolour' cellspacing='0' cellpadding='0' style='border-collapse: collapse'>
-<tr>
-	<td width='33%' bgcolor='$color{'color20'}' align='left' height='25'><b>&nbsp;@{[ _('Add Client From ARP-Table:') ]}</b></td>
-	<td width='67%' align='right'><form method='post' action='$ENV{'SCRIPT_NAME'}'><input type='hidden' name='WIOGUISHOWARPTABLE' value='arptable' /><input type='submit' name='ACTION' value='$arpbuttontext' /></form></td>
-</tr>
-</table>
-";
+print "<h6>@{[ &Header::escape(_('Add Client From ARP-Table:')) ]}</h6>\n";
+
+print UI::Form::button_bar(
+	{ label => $arpbuttontext, hidden => { WIOGUISHOWARPTABLE => 'arptable' } },
+);
 
 if ( $wiosettings{'WIOGUISHOWARPTABLE'} eq 'on' ) {
 
-print"
-<table border='0' width='100%' bordercolor='$Header::bordercolour' cellspacing='0' cellpadding='0' style='border-collapse: collapse'>
-<tr><td colspan='2'>&nbsp;</td></tr>
-<tr bgcolor='$color{'color20'}'>
-	<td width='5%' align='center' height='20'><b>@{[ _('#') ]}</b></td>
-	<td width='20%' align='center' height='20'><b>@{[ _('Hardware Address') ]}</b></td>
-	<td width='20%' align='center' height='20'><b>@{[ _('IP Address') ]}</b></td>
-	<td width='15%'  align='center' height='20'><b>@{[ _('Network') ]}</b></td>
-	<td width='20%' align='center' height='20'><b>@{[ _('Hostname or FQDN') ]}</b></td>
-	<td width='15%' align='center' height='20'><b>@{[ _('Interface') ]}</b></td>
-	<td width='5%' align='center' height='20'><b>@{[ _('Action') ]}</b></td>
-</tr>
-";
+my $arptable = UI::Table->new(
+	columns => [
+		{ title => _('#'), align => 'center' },
+		{ title => _('Hardware Address'), align => 'center', html => 1 },
+		{ title => _('IP Address'), align => 'center', html => 1 },
+		{ title => _('Network'), align => 'center', html => 1 },
+		{ title => _('Hostname or FQDN'), align => 'center' },
+		{ title => _('Interface'), align => 'center', html => 1 },
+		{ title => _('Action'), class => 'action', html => 1 },
+	],
+);
 
-$output = `/sbin/ip neigh list`;
+$output = join("", &General::system_output("/sbin/ip", "neigh", "list"));
 $output = &Header::escape($output);
 
 my $arpcnt = 0;
@@ -1880,17 +1595,17 @@ foreach $line (split(/\n/, $output))
 	$arpcnt++;
 }
 
-&SortDataFile('arpcache',@arpcache);
+@arpcache = &General::sort_csv_file("$logdir/.arpcache", \@arpcache, [ "MAC", "IPADR", "HOST", "REMARK", "IFACE", "HW" ], $wiosettings{'SORT'}, { "ip_column" => "IPADR" });
 
 foreach (@arpcache) {
 	chomp;
 
 	@line = split (/\,/, $_);
 
-	print"<tr".($idarp % 2?" bgcolor='$color{'color20'}'":" bgcolor='$color{'color22'}'")." height='20'>";
-	printf ("<td align='center'> %02d</td>", $idarp+1);
-	print"<td align='center'>$line[0]</td>
-		  <td align='center'>$line[1]</td>";
+	# The output of ip has already been escaped
+	my @cells = (sprintf("%02d", $idarp+1), $line[0], $line[1]);
+
+	my $network = "";
 
 SWITCH: {
 
@@ -1903,7 +1618,7 @@ SWITCH: {
 
 			if ($netsettings{"$ic"."_DEV"} eq $interface) {
 				if ( &Network::ip_address_in_network($line[1], $netsettings{"$ic"."_NETADDRESS"} . "/" . $netsettings{"$ic"."_NETMASK"}) ) {
-					print"<td align='center'><img src='$imgstatic/$devs_img[$in]' alt='$devs_alt[$in]' title='$devs_alt[$in]' /></td>";
+					$network = &Header::icon($imgstatic . '/' . $devs_img[$in], title => $devs_alt[$in]);
 					last SWITCH;
 				}
 			}
@@ -1913,262 +1628,132 @@ SWITCH: {
 	}
 
 			if ($netsettings{"RED_TYPE"} eq 'DHCP' || $netsettings{"RED_TYPE"} eq 'PPPOE' || $netsettings{"RED_TYPE"} eq 'STATIC') {
-			my $redipadr = qx'ip addr | grep red0 | grep inet | awk "{print \$2}"';
+			my ($redipadr) = map { (split(" ", $_))[1] } grep { /red0/ && /inet/ } &General::system_output("/sbin/ip", "addr");
 			my @rednet = split ("/", $redipadr);
 			chomp ($rednet[1]);
 			my $red_netmask = Network::get_netmask("$rednet[0]/$rednet[1]");
 			my $red_netaddress = Network::get_netaddress("$rednet[0]/$red_netmask");
 
 			if ( &Network::ip_address_in_network($line[1], "$red_netaddress/$red_netmask") ) {
-				print"<td align='center' height='20'><img src='$imgstatic/red.png' alt='@{[ _('INTERNET') ]}' title='@{[ _('INTERNET') ]}' /></td>";
+				$network = &Header::icon($imgstatic . '/red.png', title => _('INTERNET'));
 				last SWITCH;
 			}
 			else {
-				print"<td align='center'><img align='middle' src='$imgstatic/white.png' alt='@{[ _('UNKNOWN') ]}' title='@{[ _('UNKNOWN') ]}' /></td>";
+				$network = &Header::icon($imgstatic . '/white.png', title => _('UNKNOWN'));
 				last SWITCH;
 			}
 		}
 }
 
-	print"<td align='center'>$line[2]</td>
-		  <td align='center'>".&WIO::color_devices($line[3])."</td>";
+	push(@cells, $network, $line[2], &WIO::color_devices($line[3]));
 
 	unless (&WIO::checkinto($line[1], '', @current)) {
-		print"<td align='center'><form method='post' action='$ENV{'SCRIPT_NAME'}' enctype='multipart/form-data'>
-			  <input type='hidden' name='ACTION' value='@{[ _('Add Client:') ]}' />
-			  <input type='image' name='@{[ _('Add Client:') ]}' src='/images/add.gif' align='middle' alt='@{[ _('Add Client:') ]}' title='@{[ _('Add Client:') ]}' />
-			  <input type='hidden' name='ID' value='$idarp' /></form></td>";
+		push(@cells, &Header::action_button(action => _('Add Client'), image => 'add', hidden => { ID => $idarp }));
 	}
 	else {
-		print"<td align='center'><img src='$imgstatic/add.png' align='middle' alt='@{[ _('Client is available') ]}' title='@{[ _('Client is available') ]}' /></td>";
+		push(@cells, &Header::icon($imgstatic . '/add.png', title => _('Client is available')));
 	}
 
-print"</tr>";
-print"<tr height='1'><td colspan='17' bgcolor='#696565'></td></tr>";
+	$arptable->add_row(\@cells);
+
 $idarp++
 }
 
-print"
-</table>
-";
+print $arptable->render();
 }
 
 &hrline();
 
-print"
-<table border='0' width='100%' bordercolor='$Header::bordercolour' cellspacing='0' cellpadding='0' style='border-collapse: collapse'>
-<tr>
-	<td width='33%' bgcolor='$color{'color20'}' align='left' height='25'><b>&nbsp;@{[ _('Import client(s) From:') ]}</b></td>
-	<td width='67%' align='right'><form method='post' action='$ENV{'SCRIPT_NAME'}'><input type='hidden' name='WIOGUISHOWCLIENTIMPORTTABLE' value='clientimport' /><input type='submit' name='ACTION' value='$clientimportbuttontext' /></form></td>
-</tr>
-</table>
-";
+print "<h6>@{[ &Header::escape(_('Import client(s) From:')) ]}</h6>\n";
+
+print UI::Form::button_bar(
+	{ label => $clientimportbuttontext, hidden => { WIOGUISHOWCLIENTIMPORTTABLE => 'clientimport' } },
+);
 
 if ( $wiosettings{'WIOGUISHOWCLIENTIMPORTTABLE'} eq 'on' ) {
 
-print"
-<table width='100%' cellspacing='0' cellpadding='0' style='border-collapse: collapse'>
-<tr><td colspan='3'>&nbsp;</td></tr>
-<tr bgcolor='$color{'color22'}'>
-	<form method='post' action='/cgi-bin/wio.cgi' enctype='multipart/form-data'>
-	<td width='33%' align='right'>@{[ _('CSV File:') ]}&nbsp;</td>
-	<td width='40%' align='center'><input type='file' name='CSVFILE' size='30' /></td>
-	<td width='27%' align='right'><input type='hidden' name='ACTION' value='@{[ _('Importing') ]}1' /><input type='submit' name='SUBMIT' value='@{[ _('Importing') ]}' /></td>
-	</form>
-</tr>
-<tr><td colspan='3'>&nbsp;</td></tr>
-<tr bgcolor='$color{'color22'}'>
-	<form method='post' action='/cgi-bin/wio.cgi' enctype='multipart/form-data'>
-	<td width='33%' align='right'>@{[ _('Hosts configuration (var/ipfire/main/hosts)?') ]}&nbsp;</td>
-	<td width='40%' align='center'>&nbsp;</td>
-	<td width='27%' align='right'><input type='hidden' name='ACTION' value='@{[ _('Importing') ]}2' /><input type='submit' name='SUBMIT' value='@{[ _('Importing') ]}' /></td>
-	</form>
-</tr>
-<tr><td colspan='3'>&nbsp;</td></tr>
-<tr bgcolor='$color{'color22'}'>
-	<form method='post' action='/cgi-bin/wio.cgi' enctype='multipart/form-data'>
-	<td width='33%' align='right'>@{[ _('DHCP configuration (var/ipfire/dhcp/fixleases)?') ]}&nbsp;</td>
-	<td width='40%' align='center'>&nbsp;</td>
-	<td width='27%' align='right'><input type='hidden' name='ACTION' value='@{[ _('Importing') ]}3' /><input type='submit' name='SUBMIT' value='@{[ _('Importing') ]}' /></td>
-	</form>
-</tr>
-</table>
-";
+my $form = UI::Form->new(action => '/cgi-bin/wio.cgi', upload => 1, hidden => { ACTION => _('Importing') . '1' });
+$form->file('CSVFILE', _('CSV File:'));
+$form->submit(_('Importing'), name => 'SUBMIT');
+print $form->render();
+
+$form = UI::Form->new(action => '/cgi-bin/wio.cgi', upload => 1, hidden => { ACTION => _('Importing') . '2' });
+$form->row(_('Hosts configuration (var/ipfire/main/hosts)?'), $form->button(_('Importing'), name => 'SUBMIT'));
+print $form->render();
+
+$form = UI::Form->new(action => '/cgi-bin/wio.cgi', upload => 1, hidden => { ACTION => _('Importing') . '3' });
+$form->row(_('DHCP configuration (var/ipfire/dhcp/fixleases)?'), $form->button(_('Importing'), name => 'SUBMIT'));
+print $form->render();
+
 }
 
 &hrline();
 
-print"
-<table border='0' width='100%' bordercolor='$Header::bordercolour' cellspacing='0' cellpadding='0' style='border-collapse: collapse'>
-<tr>
-	<td width='33%' bgcolor='$color{'color20'}' align='left' height='25'><b>&nbsp;@{[ _('Scan network(s):') ]}</b></td>
-	<td width='67%' align='right'><form method='post' action='$ENV{'SCRIPT_NAME'}'><input type='hidden' name='WIOGUISHOWNETWORKSEARCHTABLE' value='networksearch' /><input type='submit' name='ACTION' value='$networksearchbuttontext' /></form></td>
-</tr>
-</table>
-";
+print "<h6>@{[ &Header::escape(_('Scan network(s):')) ]}</h6>\n";
+
+print UI::Form::button_bar(
+	{ label => $networksearchbuttontext, hidden => { WIOGUISHOWNETWORKSEARCHTABLE => 'networksearch' } },
+);
 
 if ( $wiosettings{'WIOGUISHOWNETWORKSEARCHTABLE'} eq 'on' ) {
 
-print"
-<table width='100%' cellspacing='0' cellpadding='0' style='border-collapse: collapse'>
-<tr>
-	<td colspan='3'>&nbsp;</td>
-</tr>
-";
-
-foreach (keys(%ifacecolor)) {
-	if ( $_ eq 'GREEN' ) { $color = "$Header::colourgreen"; $net = _('Green', 'network'); }
-	elsif ( $_ eq 'BLUE' ) { $color = "$Header::colourblue"; $net = _('Blue', 'network'); }
-	elsif ( $_ eq 'RED' ) { $color = "$Header::colourred"; $net = _('Red', 'network'); }
-	else { $color = "$Header::colourorange"; $net = _('Orange'); }
+foreach (sort keys(%ifacecolor)) {
+	if ( $_ eq 'GREEN' ) { $net = _('Green', 'network'); }
+	elsif ( $_ eq 'BLUE' ) { $net = _('Blue', 'network'); }
+	elsif ( $_ eq 'RED' ) { $net = _('Red', 'network'); }
+	else { $net = _('Orange'); }
 
 	if ( $netsettings{"${_}_DEV"} eq 'disabled' || $netsettings{"${_}_DEV"} eq '' || $netsettings{"${_}_ADDRESS"} eq '' ) { next; }
 	else {
-		print <<END;
+		my $zone = lc($_);
 
-			<tr bgcolor='$color{'color22'}'>
-				<td width='33%' align='right'><form method='post' action='$ENV{'SCRIPT_NAME'}' enctype='multipart/form-data'>@{[ _('Scan') ]} <font color='$color'><b>$net&nbsp;</b></font>@{[ _('Network') ]}</td>
-				<td width='40%' align='center'><input type='text' name='${_}_IPLOW' value='$wiosettings{"${_}_IPLOW"}' size='14' STYLE='background-color:$color; text-align: center; color:white' /> - <input type='text' name='${_}_IPHIGH' value='$wiosettings{"${_}_IPHIGH"}' size='14' STYLE='background-color:$color; text-align: center; color:white' /></td>
-				<td width='27%' align='right'><input type='hidden' name='ACTION' value='$ifacecolor{$_}' /><input type='hidden' name='ID' value='$netsettings{"${_}_DEV"}' /><input type='submit' name='SUBMIT' value='@{[ _('Start') ]}'></form></td>
-			</tr>
-			<tr>
-				<td colspan='3'>&nbsp;</td>
-			</tr>
-END
+		my $form = UI::Form->new(values => \%wiosettings, upload => 1,
+			hidden => { ACTION => $ifacecolor{$_}, ID => $netsettings{"${_}_DEV"} });
+
+		$form->group(undef, [
+				{ type => 'text', name => "${_}_IPLOW", class => "zone $zone" },
+				"-",
+				{ type => 'text', name => "${_}_IPHIGH", class => "zone $zone" },
+			],
+			label_html => &Header::escape(_('Scan')) . " <strong class='has-text-zone $zone'>" . &Header::escape($net) . "</strong> " . &Header::escape(_('Network')),
+		);
+
+		$form->submit(_('Start'), name => 'SUBMIT');
+
+		print $form->render();
 	}
 }
-
-print"
-</tr>
-</table>
-</form>
-";
 }
 &Header::closebox();
 }
 
 if ( $wiosettings{'ENABLE'} eq 'on' && !$errormessage && $wiosettings{'ACTION'} ne _('Edit') || $message == 2 ) {
 
-&Header::openbox('100%', 'left', _('Service:'));
+&Header::openbox('100%', 'left', _('Service'));
 
-print"
-<table border='0' width='100%' bordercolor='$Header::bordercolour' cellspacing='0' cellpadding='0' style='border-collapse: collapse'>
-<tr bgcolor='$color{'color22'}'>
-	<td colspan='2' align='right'></td>
-";
+my @buttons = ();
 
 if ( $wiosettings{'LOGGING'} eq 'on' ) {
-	print"<td width='10%' align='right'><form method='post' action='/cgi-bin/logs.cgi/log.dat' enctype='multipart/form-data'><input type='hidden' name='SECTION' value='wio' /><input type='submit' name='SUBMIT' value='@{[ _('System Logs') ]}' /></form></td>";
+	push(@buttons, { label => _('System Logs'), name => 'SUBMIT', action => '/cgi-bin/logs.cgi/log.dat', hidden => { SECTION => 'wio' } });
 }
 
-print"
-	<td width='10%' align='right'><form method='post' action='$ENV{'SCRIPT_NAME'}' enctype='multipart/form-data'><input type='hidden' name='ACTION' value='@{[ _('Edit') ]}1' /><input type='submit' name='SUBMIT' value='@{[ _('Configuration') ]}' /></form></td>
-</tr>
-<tr><td colspan='4'><b>&nbsp;</b></td></tr>
-<tr><td colspan='4' align='right'><b><font size='1' color='grey'>wio-1.3.2-12</font></b></td></tr>
-</table>
-";
+push(@buttons, { label => _('Configuration'), name => 'SUBMIT', hidden => { ACTION => _('Edit') . '1' } });
+
+print UI::Form::button_bar(@buttons);
+
+print "<p class='has-text-right'><small>wio-1.3.2-12</small></p>\n";
 }
 
 &Header::closebox();
 }
 
-&Header::closebigbox();
 &Header::closepage();
-
-############################################################################################################################
-
-sub SortDataFile {
-my ($data,@checkfile) = @_;
-	my $idsort = 0;
-	our %entries = ();
-
-	sub sortips {
-		my $qs = '';
-
-		if (rindex ($wiosettings{'SORT'},'Rev') != -1) {
-			$qs = substr ($wiosettings{'SORT'},0,length($wiosettings{'SORT'})-3);
-
-			if ($qs eq 'IPADR') {
-				my @a = split (/\./,$entries{$a}->{$qs});
-				my @b = split (/\./,$entries{$b}->{$qs});
-				($b[0]<=>$a[0]) ||
-				($b[1]<=>$a[1]) ||
-				($b[2]<=>$a[2]) ||
-				($b[3]<=>$a[3]);
-			}
-			else {
-				$entries{$b}->{$qs} cmp $entries{$a}->{$qs};
-			}
-		}
-		else {
-			$qs = $wiosettings{'SORT'};
-
-			if ($qs eq 'IPADR') {
-				my @a = split (/\./,$entries{$a}->{$qs});
-				my @b = split (/\./,$entries{$b}->{$qs});
-				($a[0]<=>$b[0]) ||
-				($a[1]<=>$b[1]) ||
-				($a[2]<=>$b[2]) ||
-				($a[3]<=>$b[3]);
-			}
-			else {
-				$entries{$a}->{$qs} cmp $entries{$b}->{$qs};
-			}
-		}
-	}
-
-	if ($data eq 'arpcache') {
-		foreach (@checkfile) {
-			chomp;
-			@temp = split (',', $_);
-
-			my @record = ('KEY',$idsort++,'MAC',$temp[0],'IPADR',$temp[1],'HOST',$temp[2],'REMARK',$temp[3],'IFACE',$temp[4]);
-			my $record = ();
-			%{$record} = @record; 
-			$entries{$record->{KEY}} = $record;
-		}
-
-		open(FILE, "> $logdir/.arpcache");
-
-		foreach (sort sortips keys %entries) {
-			print FILE "$entries{$_}->{MAC},$entries{$_}->{IPADR},$entries{$_}->{HOST},$entries{$_}->{REMARK},$entries{$_}->{IFACE},$entries{$_}->{HW}\n";
-		}
-
-		close(FILE);
-
-		open (FILE, "$logdir/.arpcache");
-		@arpcache = <FILE>;
-		close (FILE);
-	}
-	else {
-		foreach (@checkfile) {
-			chomp;
-			@temp = split (',', $_);
-
-			my @record = ('KEY',$idsort++,'CLIENTID',$temp[0],'TIMESTAMP',$temp[1],'IPADR',$temp[2],'HOST',$temp[3],'EN',$temp[4],'REMARK',$temp[5],'DYNDNS',$temp[6],'SENDEMAILON',$temp[7],'SENDEMAILOFF',$temp[8],'PINGMETHODE',$temp[9],'ONLINE',$temp[10],'WEBINTERFACE',$temp[11]);
-			my $record = ();
-			%{$record} = @record; 
-			$entries{$record->{KEY}} = $record;
-		}
-
-		open(FILE, "> $ipadrfile");
-
-		foreach (sort sortips keys %entries) {
-			print FILE "$entries{$_}->{CLIENTID},$entries{$_}->{TIMESTAMP},$entries{$_}->{IPADR},$entries{$_}->{HOST},$entries{$_}->{EN},$entries{$_}->{REMARK},$entries{$_}->{DYNDNS},$entries{$_}->{SENDEMAILON},$entries{$_}->{SENDEMAILOFF},$entries{$_}->{PINGMETHODE},$entries{$_}->{ONLINE},$entries{$_}->{WEBINTERFACE}\n";
-		}
-
-		close(FILE);
-
-		&loadips();
-	}
-}
 
 ############################################################################################################################
 
 sub hrline { 
 
-print"<table width='100%'><tr><td colspan='2' height='35'><hr></td></tr></table>";
+print "<hr />\n";
 
 }
 
@@ -2178,9 +1763,8 @@ sub loadips {
 
 &General::readhasharray($ipadrfile, \%ipshash);
 
-open(FILE, "< $ipadrfile");
-@current = <FILE>;
-close (FILE);
+-e $ipadrfile or die "Unable to open $ipadrfile";
+@current = &General::read_file($ipadrfile, { keep_newlines => 1 });
 
 }
 
@@ -2188,10 +1772,8 @@ close (FILE);
 
 sub writeips {
 
-open(FILE, "> $ipadrfile");
-if ( defined($write) ) { print FILE @write; }
-else { print FILE @current; }
-close(FILE);
+if ( defined($write) ) { &General::write_file($ipadrfile, @write) or die "Unable to open $ipadrfile: $!"; }
+else { &General::write_file($ipadrfile, @current) or die "Unable to open $ipadrfile: $!"; }
 
 }
 
@@ -2217,27 +1799,32 @@ sub validSave {
 
 	if ( $wiosettings{'IPADR'} eq '' && $wiosettings{'PINGMETHODE'} eq 'ip' && $wiosettings{'DYNDNS'} eq '' ) {
 		$errormessage = _('No IP address was registered!');
-	}
-
-	if ( $wiosettings{'IPADR'} ne '' && (! &Network::check_ip_address($wiosettings{'IPADR'})) ) {
-		$errormessage = _('Invalid IP address.');
+		&UI::Validate::mark("IPADR");
 	}
 
 	if ( $wiosettings{'HOST'} eq '' && $wiosettings{'PINGMETHODE'} eq 'fqdn' ) {
 		$errormessage = _('No hostname was registered!');
+		&UI::Validate::mark("HOST");
 	}
 
-	if ( $wiosettings{'HOST'} ne '' && (! &Network::check_domainname($wiosettings{'HOST'})) ) {
-		$errormessage = _('Invalid hostname.');
-	}
+	# The last error is shown
+	my @errors = &UI::Validate::check(\%wiosettings, \@client_rules);
+	$errormessage = $errors[-1] if (@errors);
 
 	if ( $wiosettings{'DYNDNS'} eq 'on' && (! defined($errormessage)) ) {
-		unless(&Network::check_fqdn($wiosettings{'HOST'})) { $errormessage = _('Invalid Fully Qualified Domain Name (FQDN)! Please do not use special characters or blanks in the FQDN.'); }
+		unless(&Network::check_fqdn($wiosettings{'HOST'})) { $errormessage = _('Invalid Fully Qualified Domain Name (FQDN)! Please do not use special characters or blanks in the FQDN.'); &UI::Validate::mark("HOST"); }
 		( $wiosettings{'IPADR'}, $infomessage ) = &WIO::getdyndnsip($wiosettings{'IPADR'}, $wiosettings{'HOST'});
 		$wiosettings{'PINGMETHODE'} = 'fqdn';
 	}
 
-	if ( $wiosettings{'ID'} eq '' && ! defined($errormessage) ) { $errormessage = &WIO::checkinto($wiosettings{'IPADR'}, $wiosettings{'HOST'}, @current); }
+	if ( $wiosettings{'ID'} eq '' && ! defined($errormessage) ) {
+		$errormessage = &WIO::checkinto($wiosettings{'IPADR'}, $wiosettings{'HOST'}, @current);
+
+		# Either the IP address or the hostname is used already
+		if ( defined($errormessage) ) {
+			&UI::Validate::mark($errormessage eq _('IP address is already used.') ? "IPADR" : "HOST");
+		}
+	}
 
 	if ( $wiosettings{'REMARK'} ne '' ) { $wiosettings{'REMARK'} =~ s/,/&#44;/g; }
 

@@ -8,81 +8,83 @@
 			        'title' => _('Zone Configuration'),
 			        'enabled' => 1,
 			        };
-    $subnetwork->{'12.dns'} = {
-                                  'caption' => _('Domain Name System'),
-                                  'uri' => '/cgi-bin/dns.cgi',
-                                  'title' => _('Domain Name System'),
-                                  'enabled' => 1,
-                                  };
-    $subnetwork->{'20.proxy'} = {'caption' => _('Web Proxy'),
-			        'uri' => '/cgi-bin/proxy.cgi',
-			        'title' => _('Web Proxy'),
-			        'enabled' => 1,
-			        };
-    $subnetwork->{'21.urlfilter'} = {'caption' => _('URL Filter'),
-			        'uri' => '/cgi-bin/urlfilter.cgi',
-			        'title' => _('URL Filter'),
-			        'enabled' => 1,
-			        };
-    $subnetwork->{'22.updxlrator'} = {'caption' => _('Update Accelerator'),
-			        'uri' => '/cgi-bin/updatexlrator.cgi',
-			        'title' => _('Update Accelerator'),
-			        'enabled' => 1,
-			        };
-    $subnetwork->{'30.dhcp'} = {'caption' => _('DHCP Server'),
-				 'uri' => '/cgi-bin/dhcp.cgi',
-				 'title' => _('DHCP Server'),
-				 'enabled' => 1,
-				 };
-    $subnetwork->{'31.lldp'} = {'caption' => _('Link Layer Discovery Protocol'),
-				 'uri' => '/cgi-bin/lldp.cgi',
-				 'title' => _('Link Layer Discovery Protocol'),
-				 'enabled' => 1,
-				 };
-	$subnetwork->{'32.captive'} = {'caption' => _('Captive Portal'),
-			        'uri' => '/cgi-bin/captive.cgi',
-			        'title' => _('Captive Portal'),
-			        'enabled' => 1,
-			        };
-    $subnetwork->{'40.scheduler'} = {
-				 'caption' => _('Connection Scheduler'),
-				 'uri' => '/cgi-bin/connscheduler.cgi',
-				 'title' => _('Connection Scheduler'),
-				 'enabled' => 1,
-				 };
-    $subnetwork->{'50.hosts'} = {
-				 'caption' => _('Edit Hosts'),
-				 'uri' => '/cgi-bin/hosts.cgi',
-				 'title' => _('Edit Hosts'),
-				 'enabled' => 1,
-				 };
-    $subnetwork->{'52.dnsforward'} = {
-                                  'caption' => _('DNS Forwarding'),
-                                  'uri' => '/cgi-bin/dnsforward.cgi',
-                                  'title' => _('DNS Forwarding'),
-                                  'enabled' => 1
-                                  };
-    $subnetwork->{'60.routes'} = {
-				 'caption' => _('Static Routes'),
-				 'uri' => '/cgi-bin/routing.cgi',
-				 'title' => _('Static Routes'),
-				 'enabled' => 1,
-				 };
-    $subnetwork->{'70.aliases'} = {
-				  'caption' => _('Aliases'),
-				  'uri' => '/cgi-bin/aliases.cgi',
-				  'title' => _('Aliases'),
-				  'enabled' => (`grep "RED_TYPE=STATIC" /var/ipfire/ethernet/settings` ? 1 : 0),
-				  };
-    $subnetwork->{'80.macadressmenu'} = {
+    $subnetwork->{'12.dialup'} = {
+				'caption' => _('Dialup'),
+				'uri' => '/cgi-bin/pppsetup.cgi',
+				'title' => _('Dialup'),
+				'enabled' => (($Network::ethernet{'RED_TYPE'} // "") =~ /^(STATIC|DHCP)$/ ? 0 : 1),
+				};
+    $subnetwork->{'13.wlan'} = {
+				'caption' => _('Wireless Client'),
+				'uri' => '/cgi-bin/wirelessclient.cgi',
+				'title' => _('Wireless Client'),
+				'enabled' => 0,
+				};
+    $subnetwork->{'14.mac'} = {
 				  'caption' => _('Assign MAC Address'),
 				  'uri' => '/cgi-bin/mac.cgi',
 				  'title' => _('Assign MAC Address'),
 				  'enabled' => 1,
 				  };
-    $subnetwork->{'90.wakeonlan'} = {
-				  'caption' => _('Wake on Lan'),
+    $subnetwork->{'20.dhcp'} = {'caption' => _('DHCP Server'),
+				 'uri' => '/cgi-bin/dhcp.cgi',
+				 'title' => _('DHCP Server'),
+				 'enabled' => 1,
+				 };
+    $subnetwork->{'21.hosts'} = {
+				 'caption' => _('Edit Hosts'),
+				 'uri' => '/cgi-bin/hosts.cgi',
+				 'title' => _('Edit Hosts'),
+				 'enabled' => 1,
+				 };
+    $subnetwork->{'22.aliases'} = {
+				  'caption' => _('Aliases'),
+				  'uri' => '/cgi-bin/aliases.cgi',
+				  'title' => _('Aliases'),
+				  'enabled' => (($Network::ethernet{'RED_TYPE'} // "") eq 'STATIC' ? 1 : 0),
+				  };
+    $subnetwork->{'23.routes'} = {
+				 'caption' => _('Static Routes'),
+				 'uri' => '/cgi-bin/routing.cgi',
+				 'title' => _('Static Routes'),
+				 'enabled' => 1,
+				 };
+    $subnetwork->{'24.dns'} = {
+                                  'caption' => _('Domain Name System'),
+                                  'uri' => '/cgi-bin/dns.cgi',
+                                  'title' => _('Domain Name System'),
+                                  'enabled' => 1,
+                                  };
+    $subnetwork->{'25.dnsforward'} = {
+                                  'caption' => _('DNS Forwarding'),
+                                  'uri' => '/cgi-bin/dnsforward.cgi',
+                                  'title' => _('DNS Forwarding'),
+                                  'enabled' => 1
+                                  };
+    $subnetwork->{'26.dyndns'} = {'caption' => _('Dynamic DNS'),
+				'uri' => '/cgi-bin/ddns.cgi',
+				'title' => _('Dynamic DNS'),
+				'enabled' => 1,
+				};
+    $subnetwork->{'30.wakeonlan'} = {
+				  'caption' => _('Wake On LAN'),
 				  'uri' => '/cgi-bin/wakeonlan.cgi',
-				  'title' => _('Wake on Lan'),
+				  'title' => _('Wake On LAN'),
 				  'enabled' => 1,
 				  };
+    $subnetwork->{'31.lldp'} = {'caption' => _('Link Layer Discovery Protocol'),
+				 'uri' => '/cgi-bin/lldp.cgi',
+				 'title' => _('Link Layer Discovery Protocol'),
+				 'enabled' => 1,
+				 };
+    $subnetwork->{'32.scheduler'} = {
+				 'caption' => _('Connection Scheduler'),
+				 'uri' => '/cgi-bin/connscheduler.cgi',
+				 'title' => _('Connection Scheduler'),
+				 'enabled' => 1,
+				 };
+	$subnetwork->{'33.captive'} = {'caption' => _('Captive Portal'),
+			        'uri' => '/cgi-bin/captive.cgi',
+			        'title' => _('Captive Portal'),
+			        'enabled' => 1,
+			        };

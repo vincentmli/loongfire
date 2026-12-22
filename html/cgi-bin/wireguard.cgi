@@ -27,6 +27,9 @@ use strict;
 
 use Imager::QRCode;
 use MIME::Base64;
+use UI::Form;
+use UI::Table;
+use UI::Validate;
 
 require "/var/ipfire/general-functions.pl";
 require "${General::swroot}/header.pl";
@@ -42,12 +45,15 @@ my @errormessages = ();
 # Fetch CGI parameters
 &Header::getcgihash(\%cgiparams, {'wantfile' => 1, 'filevar' => 'FH'});
 
+# Go back to the main page without doing anything
+if ($cgiparams{"BACK"}) {
+
 # Save on main page
-if ($cgiparams{"ACTION"} eq _('Save')) {
+} elsif ($cgiparams{"ACTION"} eq _('Save')) {
 	my @client_dns = ();
 
 	# Store whether enabled or not
-	if ($cgiparams{'ENABLED'} =~ m/^(on|off)?$/) {
+	if (&General::is_one_of($cgiparams{'ENABLED'}, "", "on", "off")) {
 		$Wireguard::settings{'ENABLED'} = $cgiparams{'ENABLED'};
 	}
 
@@ -56,6 +62,7 @@ if ($cgiparams{"ACTION"} eq _('Save')) {
 		$Wireguard::settings{'ENDPOINT'} = $cgiparams{'ENDPOINT'};
 	} else {
 		push(@errormessages, _('Invalid Endpoint'));
+		&UI::Validate::mark("ENDPOINT");
 	}
 
 	# Check port
@@ -63,6 +70,7 @@ if ($cgiparams{"ACTION"} eq _('Save')) {
 		$Wireguard::settings{'PORT'} = $cgiparams{'PORT'};
 	} else {
 		push(@errormessages, _('Invalid port. Must be a valid port number.'));
+		&UI::Validate::mark("PORT");
 	}
 
 	# Check client pool
@@ -72,6 +80,7 @@ if ($cgiparams{"ACTION"} eq _('Save')) {
 		$Wireguard::settings{'CLIENT_POOL'} = &Network::normalize_network($cgiparams{'CLIENT_POOL'});
 	} elsif ($cgiparams{'CLIENT_POOL'} ne '') {
 		push(@errormessages, _('Invalid Client Pool'));
+		&UI::Validate::mark("CLIENT_POOL");
 	}
 
 	# Check client DNS
@@ -79,8 +88,12 @@ if ($cgiparams{"ACTION"} eq _('Save')) {
 		@client_dns = split(/,/, $cgiparams{'CLIENT_DNS'});
 
 		foreach my $dns (@client_dns) {
+			$dns =~ s/^\s+//g;
+			$dns =~ s/\s+$//g;
+
 			unless (&Network::check_ip_address($dns)) {
-				push(@errormessages, "@{[ _('Invalid Client DNS Address:') ]} ${dns}");
+				push(@errormessages, "@{[ _('Invalid Client DNS Address:') ]} @{[ &Header::escape($dns) ]}");
+				&UI::Validate::mark("CLIENT_DNS");
 			}
 		}
 
@@ -94,7 +107,8 @@ if ($cgiparams{"ACTION"} eq _('Save')) {
 			my $address = $cgiparams{'ADDRESS'};
 			unless (&Network::check_ip_address($address)) {
 				push(@errormessages, "@{[ _('Invalid wg0 address') ]}: ${address}");
-        		}
+				&UI::Validate::mark("ADDRESS");
+			}
 			# Store ADDRESS only if it's valid and not empty
 		$Wireguard::settings{'ADDRESS'} = $address;
 		} else {
@@ -197,11 +211,13 @@ if ($cgiparams{"ACTION"} eq _('Save')) {
 			$subnet =~ s/\s+$//g;
 
 			unless (&Network::check_subnet($subnet)) {
-				push(@errormessages, _('Invalid Local Subnet:') . " ${subnet}");
+				push(@errormessages, _('Invalid Local Subnet:') . " " . &Header::escape($subnet));
+				&UI::Validate::mark("LOCAL_SUBNETS");
 			}
 		}
 	} else {
 		push(@errormessages, _('No Local Subnets Given'));
+		&UI::Validate::mark("LOCAL_SUBNETS");
 	}
 
 	# Show any error messages
@@ -262,11 +278,13 @@ if ($cgiparams{"ACTION"} eq _('Save')) {
 	# Check if the name is valid
 	unless (&Wireguard::name_is_valid($name)) {
 		push(@errormessages, _('Invalid name (Only letters, numbers, space and hyphen are allowed)'));
+		&UI::Validate::mark("NAME");
 	}
 
 	# Check if the name is free
 	unless (&Wireguard::name_is_free($name, $key)) {
 		push(@errormessages, _('The name is already in use'));
+		&UI::Validate::mark("NAME");
 	}
 
 	# Check the endpoint address
@@ -278,6 +296,7 @@ if ($cgiparams{"ACTION"} eq _('Save')) {
 		# The endpoint is a valid IP address
 	} else {
 		push(@errormessages, _('Invalid Endpoint Address'));
+		&UI::Validate::mark("ENDPOINT_ADDRESS");
 	}
 
 	# Check local subnets
@@ -289,11 +308,13 @@ if ($cgiparams{"ACTION"} eq _('Save')) {
 			$subnet =~ s/\s+$//g;
 
 			unless (&Network::check_subnet($subnet)) {
-				push(@errormessages, _('Invalid Local Subnet:') . " ${subnet}");
+				push(@errormessages, _('Invalid Local Subnet:') . " " . &Header::escape($subnet));
+				&UI::Validate::mark("LOCAL_SUBNETS");
 			}
 		}
 	} else {
 		push(@errormessages, _('No Local Subnets Given'));
+		&UI::Validate::mark("LOCAL_SUBNETS");
 	}
 
 	# Check remote subnets
@@ -305,11 +326,13 @@ if ($cgiparams{"ACTION"} eq _('Save')) {
 			$subnet =~ s/\s+$//g;
 
 			unless (&Network::check_subnet($subnet)) {
-				push(@errormessages, _('Invalid Remote Subnet:') . " ${subnet}");
+				push(@errormessages, _('Invalid Remote Subnet:') . " " . &Header::escape($subnet));
+				&UI::Validate::mark("REMOTE_SUBNETS");
 			}
 		}
 	} else {
 		push(@errormessages, _('No Remote Subnets Given'));
+		&UI::Validate::mark("REMOTE_SUBNETS");
 	}
 
 	# If there are any errors, we go back to the editor
@@ -388,22 +411,20 @@ if ($cgiparams{"ACTION"} eq _('Save')) {
 	my $filename = &Header::normalize("${name}.conf");
 
 	print <<END;
-		<div class="text-center">
+		<div class="has-text-centered">
 			<p>
-				<a href="data:text/plain;base64,${config}" download="${filename}">
+				<a href="data:text/plain;base64,${config}" download="@{[ &Header::escape($filename) ]}">
 					@{[ _('Download the Configuration File') ]}
 				</a>
 			</p>
 
-			<p class="text-error">
+			<p class="has-text-danger">
 				@{[ _('Attention: This WireGuard configuration file will only be shown this one time as it contains private key material that is not being stored on IPFire.') ]}
 			</p>
 
-			<p>
-				<form method="GET" action="">
-					<button type="submit">@{[ _('Done') ]}</button>
-				</form>
-			</p>
+			<form method="GET" action="">
+				<button type="submit">@{[ _('Done') ]}</button>
+			</form>
 		</div>
 END
 
@@ -430,16 +451,19 @@ END
 	# Check if the name is valid
 	unless (&Wireguard::name_is_valid($cgiparams{"NAME"})) {
 		push(@errormessages, _('Invalid name (Only letters, numbers, space and hyphen are allowed)'));
+		&UI::Validate::mark("NAME");
 	}
 
 	# Check if the name is free
 	unless (&Wireguard::name_is_free($cgiparams{"NAME"}, $key)) {
 		push(@errormessages, _('The name is already in use'));
+		&UI::Validate::mark("NAME");
 	}
 
 	# Check the public key
 	unless (&Wireguard::key_is_valid($cgiparams{'PUBLIC_KEY'})) {
 		push(@errormessages, _('Invalid Public Key'));
+		&UI::Validate::mark("PUBLIC_KEY");
 	}
 
 	# Check PSK
@@ -447,7 +471,11 @@ END
 		# The PSK may be empty
 	} elsif (!&Wireguard::key_is_valid($cgiparams{'PSK'})) {
 		push(@errormessages, _('Invalid Pre-Shared Key'));
+		&UI::Validate::mark("PSK");
 	}
+
+	# Remember what has been entered to show it again after an error
+	my $submitted_port = $cgiparams{'PORT'};
 
 	# Select a new random port if none given
 	if ($cgiparams{'PORT'} eq "") {
@@ -456,6 +484,7 @@ END
 	# If a port was given we check that it is valid
 	} elsif (!&Network::check_port($cgiparams{'PORT'})) {
 		push(@errormessages, _('Invalid Port'));
+		&UI::Validate::mark("PORT");
 	}
 
 	# Check the endpoint address
@@ -467,16 +496,19 @@ END
 		# The endpoint is a valid IP address
 	} else {
 		push(@errormessages, _('Invalid Endpoint Address'));
+		&UI::Validate::mark("ENDPOINT_ADDRESS");
 	}
 
 	# Check the endpoint port
 	unless (&Network::check_port($cgiparams{'ENDPOINT_PORT'})) {
 		push(@errormessages, _('Invalid Endpoint Port'));
+		&UI::Validate::mark("ENDPOINT_PORT");
 	}
 
 	# Check keepalive
 	unless (&Wireguard::keepalive_is_valid($cgiparams{'KEEPALIVE'})) {
 		push(@errormessages, _('Invalid Keepalive Interval (Must be between 0 and 65535)'));
+		&UI::Validate::mark("KEEPALIVE");
 	}
 
 	# Check local subnets
@@ -488,11 +520,13 @@ END
 			$subnet =~ s/\s+$//g;
 
 			unless (&Network::check_subnet($subnet)) {
-				push(@errormessages, _('Invalid Local Subnet:') . " ${subnet}");
+				push(@errormessages, _('Invalid Local Subnet:') . " " . &Header::escape($subnet));
+				&UI::Validate::mark("LOCAL_SUBNETS");
 			}
 		}
 	} else {
 		push(@errormessages, _('No Local Subnets Given'));
+		&UI::Validate::mark("LOCAL_SUBNETS");
 	}
 
 	# Check remote subnets
@@ -504,15 +538,24 @@ END
 			$subnet =~ s/\s+$//g;
 
 			unless (&Network::check_subnet($subnet)) {
-				push(@errormessages, _('Invalid Remote Subnet:') . " ${subnet}");
+				push(@errormessages, _('Invalid Remote Subnet:') . " " . &Header::escape($subnet));
+				&UI::Validate::mark("REMOTE_SUBNETS");
 			}
 		}
 	} else {
 		push(@errormessages, _('No Remote Subnets Given'));
+		&UI::Validate::mark("REMOTE_SUBNETS");
 	}
 
 	# If there are any errors, we go back to the editor
-	goto EDITNET if (scalar @errormessages);
+	if (scalar @errormessages) {
+		# The editor needs the private key (which is not part of the form)
+		# and shows the port that has been entered
+		$cgiparams{'PRIVATE_KEY'} = $peer->{"PRIVATE_KEY"};
+		$cgiparams{'PORT'} = $submitted_port;
+
+		goto EDITNET;
+	}
 
 	# Save the connection
 	$Wireguard::peers{$key} = [
@@ -559,6 +602,12 @@ END
 	my @free_addresses = ();
 	my @local_subnets = ();
 
+	# Fail if the peer does not exist
+	if ($cgiparams{'KEY'} && !exists $Wireguard::peers{$cgiparams{'KEY'}}) {
+		push(@errormessages, _('Peer does not exist'));
+		goto MAIN;
+	}
+
 	# Fetch or allocate a new key
 	my $key = $cgiparams{'KEY'} || &General::findhasharraykey(\%Wireguard::peers);
 
@@ -568,11 +617,13 @@ END
 	# Check if the name is valid
 	unless (&Wireguard::name_is_valid($cgiparams{"NAME"})) {
 		push(@errormessages, _('Invalid name (Only letters, numbers, space and hyphen are allowed)'));
+		&UI::Validate::mark("NAME");
 	}
 
 	# Check if the name is free
 	unless (&Wireguard::name_is_free($cgiparams{"NAME"}, $key)) {
 		push(@errormessages, _('The name is already in use'));
+		&UI::Validate::mark("NAME");
 	}
 
 	# Check local subnets
@@ -584,11 +635,13 @@ END
 			$subnet =~ s/\s+$//g;
 
 			unless (&Network::check_subnet($subnet)) {
-				push(@errormessages, _('Invalid Local Subnet:') . " ${subnet}");
+				push(@errormessages, _('Invalid Local Subnet:') . " " . &Header::escape($subnet));
+				&UI::Validate::mark("LOCAL_SUBNETS");
 			}
 		}
 	} else {
 		push(@errormessages, _('No Local Subnets Given'));
+		&UI::Validate::mark("LOCAL_SUBNETS");
 	}
 
 	# Check if we have address space left in the pool
@@ -717,7 +770,7 @@ END
 		my $filename = &Header::normalize($peer->{'NAME'}) . ".conf";
 
 		print <<END;
-			<div class="text-center">
+			<div class="has-text-centered">
 				<p>
 					<img src="data:image/png;base64,${qrcode}" alt="@{[ _('QR Code') ]}">
 				</p>
@@ -727,20 +780,18 @@ END
 				</p>
 
 				<p>
-					<a href="data:text/plain;base64,${config}" download="${filename}">
+					<a href="data:text/plain;base64,${config}" download="@{[ &Header::escape($filename) ]}">
 						@{[ _('Download the Configuration File') ]}
 					</a>
 				</p>
 
-				<p class="text-error">
+				<p class="has-text-danger">
 					@{[ _('Attention: This WireGuard configuration file will only be shown this one time as it contains private key material that is not being stored on IPFire.') ]}
 				</p>
 
-				<p>
-					<form method="GET" action="">
-						<button type="submit">@{[ _('Done') ]}</button>
-					</form>
-				</p>
+				<form method="GET" action="">
+					<button type="submit">@{[ _('Done') ]}</button>
+				</form>
 			</div>
 END
 
@@ -800,102 +851,53 @@ MAIN:
 	# Open a box for Global Settings
 	&Header::openbox('100%', '', _('Global Settings'));
 
-	my %checked = (
-		"ENABLED" => (&Wireguard::is_enabled()) ? "checked" : "",
-	);
-
-	my %readonly = (
-		"CLIENT_POOL" => (&Wireguard::pool_is_in_use($Wireguard::settings{'CLIENT_POOL'}) ? "readonly" : ""),
-	);
-
 	my $client_dns = $Wireguard::settings{'CLIENT_DNS'} =~ s/\|/, /gr;
+	my $enabled    = &Wireguard::is_enabled();
+	my %values     = %Wireguard::settings;
 
-	print <<END;
-		<form method="POST" action="">
-			<table class="form">
-				<tr>
-					<td>@{[ _('Enabled:') ]}</td>
-					<td>
-						<input type="checkbox" name="ENABLED" $checked{'ENABLED'} />
-					</td>
-				</tr>
+	# After an error show what has been entered and not what has been stored
+	if (scalar @errormessages && $cgiparams{"ACTION"} eq _('Save')) {
+		%values     = %cgiparams;
+		$client_dns = $cgiparams{'CLIENT_DNS'};
+		$enabled    = ($cgiparams{'ENABLED'} eq "on");
 
-				<tr>
-					<td>@{[ _('Endpoint') ]}</td>
-					<td>
-						<input type="text" name="ENDPOINT" value="$Wireguard::settings{'ENDPOINT'}" placeholder="$General::mainsettings{'HOSTNAME'}.$General::mainsettings{'DOMAINNAME'}" />
-					</td>
-				</tr>
+		# The pool cannot be changed if it is in use
+		$values{'CLIENT_POOL'} = $Wireguard::settings{'CLIENT_POOL'}
+			if (&Wireguard::pool_is_in_use($Wireguard::settings{'CLIENT_POOL'}));
+	}
 
-                                <tr>
-                                        <td>@{[ _('Address') ]}</td>
-                                        <td>
-                                                <input type="text" name="ADDRESS" value="$Wireguard::settings{'ADDRESS'}" placeolder="pick one IP from client pool for wg0" />
-                                        </td>
-                                </tr>
+	my $form = UI::Form->new(values => \%values);
 
-				<tr>
-					<td>@{[ _('Port') ]}</td>
-					<td>
-						<input type="number" name="PORT" value="$Wireguard::settings{'PORT'}"
-							min="1024" max="65535" />
-					</td>
-				</tr>
-			</table>
+	$form->checkbox("ENABLED", _('Enabled:'), checked => $enabled);
+	$form->text("ENDPOINT", _('Endpoint'),
+		placeholder => "$General::mainsettings{'HOSTNAME'}.$General::mainsettings{'DOMAINNAME'}");
+	$form->number("PORT", _('Port'), min => 1024, max => 65535);
+	$form->text("ADDRESS", _('Address'),
+		placeholder => "pick one IP from client pool for wg0");
 
-			<h6>@{[ _('Host-to-Net Client Settings') ]}</h6>
+	$form->section(_('Host-to-Net Client Settings'));
 
-			<table class="form">
-				<tr>
-					<td>@{[ _('Client Pool') ]}</td>
-					<td>
-						<input type="text" name="CLIENT_POOL"
-							value="$Wireguard::settings{'CLIENT_POOL'}" $readonly{'CLIENT_POOL'} />
-					</td>
-				</tr>
+	$form->text("CLIENT_POOL", _('Client Pool'),
+		readonly => &Wireguard::pool_is_in_use($Wireguard::settings{'CLIENT_POOL'}));
+	$form->text("CLIENT_DNS", _('DNS'), value => $client_dns);
 
-				<tr>
-					<td>@{[ _('DNS') ]}</td>
-					<td>
-						<input type="text" name="CLIENT_DNS"
-							value="$client_dns" />
-					</td>
-				</tr>
+	$form->submit(_('Save'));
 
-				<tr class="action">
-					<td colspan="2">
-						<input type='submit' name='ACTION' value='@{[ _('Save') ]}' />
-					</td>
-				</tr>
-			</table>
-		</form>
-END
+	print $form->render();
 	&Header::closebox();
 
 	# Show a list with all peers
-	&Header::opensection();
+	&Header::opensection(&Header::escape(_('Connections')));
 
 	if (%Wireguard::peers) {
-		print <<END;
-			<table class='tbl'>
-				<tr>
-					<th width='15%'>
-						@{[ _('Name') ]}
-					</th>
-
-					<th>
-						@{[ _('Remark') ]}
-					</th>
-
-					<th width='20%' colspan='2'>
-						@{[ _('Status') ]}
-					</th>
-
-					<th width='10%' colspan='4'>
-						@{[ _('Action') ]}
-					</th>
-				</tr>
-END
+		my $table = UI::Table->new(
+			columns => [
+				{ title => _('Name'), row_header => 1 },
+				{ title => _('Remark') },
+				{ title => _('Status'), header_span => 2 },
+				{ html => 1 },
+			],
+		);
 
 		# Dump all RW peers
 		my %DUMP = &Wireguard::dump("wg0");
@@ -917,7 +919,6 @@ END
 			my $country   = "ZZ";
 			my $location  = "";
 
-			my $gif = ($enabled eq "on") ? "on.gif" : "off.gif";
 			my @status = ("status");
 
 			# Fetch the dump
@@ -947,9 +948,8 @@ END
 						my $icon = &Location::Functions::get_flag_icon($country);
 
 						$location = <<EOF;
-							<a href="country.cgi#$country">
-								<img src="$icon" border='0' align='absmiddle'
-									alt='$country' title='$actual_endpoint:$actual_port - $country' />
+							<a href="country.cgi#@{[ &Header::escape($country) ]}">
+								@{[ &Header::icon($icon, title => "$actual_endpoint:$actual_port - $country", alt => $country) ]}
 							</a>
 EOF
 					}
@@ -960,93 +960,32 @@ EOF
 				push(@status, "is-disconnected");
 			}
 
-			# Escape remarks
-			if ($remarks) {
-				$remarks = &Header::escape($remarks);
-			}
-
-			print <<END;
-				<tr>
-					<th scope="row" title="${pubkey}">
-						$name
-					</th>
-
-					<td>
-						$remarks
-					</td>
-END
-
-			if ($location) {
-				print <<END;
-					<td class="@status">
-						$connected
-					</td>
-
-					<td class="@status">
-						$location
-					</td>
-END
-			} else {
-				print <<END;
-					<td class="@status" colspan="2">
-						$connected
-					</td>
-END
-			}
-
 			# Link to the graph of this peer
 			my $graph = &Graphs::icon("WireGuardPeerThroughput", &Wireguard::telemetry_object($pubkey));
 
-			print <<END;
-					<td class="text-center">
-						$graph
-					</td>
-
-					<td class="text-center">
-						<form method='post'>
-							<input type='image' name='@{[ _('Enable or Disable') ]}' src='/images/$gif'
-								alt='@{[ _('Enable or Disable') ]}' title='@{[ _('Enable or Disable') ]}' />
-							<input type='hidden' name='ACTION' value='TOGGLE-ENABLE-DISABLE' />
-							<input type='hidden' name='KEY' value='$key' />
-						</form>
-					</td>
-
-					<td class="text-center">
-						<form method='post'>
-							<input type='hidden' name='ACTION' value='@{[ _('Edit') ]}' />
-							<input type='image' name='@{[ _('Edit') ]}' src='/images/edit.gif'
-								alt='@{[ _('Edit') ]}' title='@{[ _('Edit') ]}' />
-							<input type='hidden' name='KEY' value='$key' />
-						</form>
-					</td>
-
-					<td class="text-center">
-						<form method='post'>
-							<input type='hidden' name='ACTION' value='@{[ _('Remove') ]}' />
-							<input type='image'  name='@{[ _('Remove') ]}' src='/images/delete.gif'
-								alt='@{[ _('Remove') ]}' title='@{[ _('Remove') ]}' />
-							<input type='hidden' name='KEY' value='$key' />
-						</form>
-					</td>
-				</tr>
-END
+			$table->add_row([
+				{ text => $name, title => $pubkey },
+				$remarks,
+				# The status spans both cells if there is no location
+				{ text => $connected, class => "@status", colspan => $location ? 1 : 2 },
+				{ html => $location, class => "@status" },
+			],
+				actions => [
+					$graph ? { html => $graph } : undef,
+					{ action => "TOGGLE-ENABLE-DISABLE", image => ($enabled eq "on") ? "on" : "off", title => _('Enable or Disable'), hidden => { "KEY" => $key } },
+					{ action => _('Edit'),   image => "edit",   hidden => { "KEY" => $key } },
+					{ action => _('Remove'), image => "remove", hidden => { "KEY" => $key } },
+				],
+			);
 		}
 
-		print"</table>";
+		print $table->render();
 	}
 
 	# Show controls
-	print <<END;
-		<table class="form">
-			<tr class="action">
-				<td>
-					<form method='post'>
-						<input type='submit' name='ACTION' value='@{[ _('Add') ]}' />
-					</form>
-				</td>
-			</tr>
-		</table>
-END
+	print UI::Form::button_bar(
+		{ label => _('Add') },
+	);
 
 	&Header::closesection();
 	&Header::closepage();
@@ -1084,43 +1023,23 @@ ADD:
 	}
 
 	# Check the first available option
-	my %checked = (
-		"host" => ($disabled{"host"} eq "disabled") ? "" : "checked",
-		"net"  => ($disabled{"host"} eq "disabled") ? "checked" : "",
+	my $host_disabled = ($disabled{"host"} eq "disabled");
+
+	my $form = UI::Form->new();
+
+	$form->radio("TYPE", undef,
+		value   => ($host_disabled ? "net" : "host"),
+		options => [
+			[ "host", _('Host-to-Net Virtual Private Network (RoadWarrior)'), disabled => $host_disabled ],
+			[ "net", _('Net-to-Net Virtual Private Network') ],
+			[ "import", _('Import a Connection') ],
+		],
 	);
 
-	print <<END;
-		<form method="POST" ENCTYPE="multipart/form-data">
-			<p>
-				<label>
-					<input type='radio' name='TYPE' value='host' $disabled{'host'} $checked{'host'} />
-					@{[ _('Host-to-Net Virtual Private Network (RoadWarrior)') ]}
-				</label>
-			</p>
+	$form->submit(_('Add'));
+	$form->submit(_('Back'), name => "BACK", formnovalidate => 1);
 
-			<p>
-				<label>
-					<input type='radio' name='TYPE' value='net' $checked{'net'} />
-					@{[ _('Net-to-Net Virtual Private Network') ]}
-				</label>
-			</p>
-
-			<p>
-				<label>
-					<input type='radio' name='TYPE' value='import' />
-					@{[ _('Import a Connection') ]}
-				</label>
-			</p>
-
-			<table class="form">
-				<tr class="action">
-					<td>
-						<input type='submit' name='ACTION' value='@{[ _('Add') ]}' />
-					</td>
-				</tr>
-			</table>
-	    </form>
-END
+	print $form->render();
 
 	&Header::closebox();
 	&Header::closepage();
@@ -1140,68 +1059,20 @@ IMPORT:
 	# Open a new box
 	&Header::openbox('100%', '', _('Import Peer'));
 
-	print <<END;
-		<form method="POST" ENCTYPE="multipart/form-data">
-			<input type="hidden" name="ACTION" value="IMPORT">
+	my $form = UI::Form->new(values => \%cgiparams, hidden => { ACTION => "IMPORT" });
 
-			<table class="form">
-				<tr>
-					<td>
-						@{[ _('Name') ]}
-					</td>
+	$form->text("NAME", _('Name'), required => 1);
+	$form->text("REMARKS", _('Remarks'));
+	$form->file("FH", _('Configuration File'), required => 1);
 
-					<td>
-						<input type="text" name="NAME"
-							value="$cgiparams{'NAME'}" required />
-					</td>
-				</tr>
+	$form->section(_('Routing'));
 
-				<tr>
-					<td>
-						@{[ _('Remarks') ]}
-					</td>
+	$form->text("LOCAL_SUBNETS", _('Local Subnets'), required => 1);
 
-					<td>
-						<input type="text" name="REMARKS"
-							value="$cgiparams{'REMARKS'}" />
-					</td>
-				</tr>
+	$form->submit(_('Import'), name => undef);
+	$form->submit(_('Back'), name => "BACK", formnovalidate => 1);
 
-				<tr>
-					<td>
-						@{[ _('Configuration File') ]}
-					</td>
-
-					<td>
-						<input type='file' name='FH' required />
-					</td>
-				</tr>
-			</table>
-
-			<h6>@{[ _('Routing') ]}</h6>
-
-			<table class="form">
-				<tr>
-					<td>
-						@{[ _('Local Subnets') ]}
-					</td>
-
-					<td>
-						<input type="text" name="LOCAL_SUBNETS"
-							value="$cgiparams{'LOCAL_SUBNETS'}" required />
-					</td>
-				</tr>
-			</table>
-
-			<table class="form">
-				<tr class="action">
-					<td colspan="2">
-						<input type='submit' value='@{[ _('Import') ]}' />
-					</td>
-				</tr>
-			</table>
-		</form>
-END
+	print $form->render();
 
 	&Header::closebox();
 	&Header::closepage();
@@ -1228,82 +1099,25 @@ CREATENET:
 				. "/" . $Network::ethernet{"GREEN_NETMASK"},
 	});
 
-	print <<END;
-		<form method="POST" ENCTYPE="multipart/form-data">
-			<input type="hidden" name="ACTION" value="CREATE-PEER-NET">
+	my $form = UI::Form->new(values => \%cgiparams, upload => 1,
+		hidden => { ACTION => "CREATE-PEER-NET" });
 
-			<table class="form">
-				<tr>
-					<td>
-						@{[ _('Name') ]}
-					</td>
+	$form->text("NAME", _('Name'), required => 1);
+	$form->text("REMARKS", _('Remarks'));
 
-					<td>
-						<input type="text" name="NAME"
-							value="$cgiparams{'NAME'}" required />
-					</td>
-				</tr>
+	$form->section(_('Endpoint'));
 
-				<tr>
-					<td>
-						@{[ _('Remarks') ]}
-					</td>
+	$form->text("ENDPOINT_ADDRESS", _('Endpoint Address'));
 
-					<td>
-						<input type="text" name="REMARKS"
-							value="$cgiparams{'REMARKS'}" />
-					</td>
-				</tr>
-			</table>
+	$form->section(_('Routing'));
 
-			<h6>@{[ _('Endpoint') ]}</h6>
+	$form->text("LOCAL_SUBNETS", _('Local Subnets'), required => 1);
+	$form->text("REMOTE_SUBNETS", _('Remote Subnets'), required => 1);
 
-			<table class="form">
-				<tr>
-					<td>
-						@{[ _('Endpoint Address') ]}
-					</td>
+	$form->submit(_('Create'), name => undef);
+	$form->submit(_('Back'), name => "BACK", formnovalidate => 1);
 
-					<td>
-						<input type="text" name="ENDPOINT_ADDRESS"
-							value="$cgiparams{'ENDPOINT_ADDRESS'}" />
-					</td>
-				</tr>
-			</table>
-
-			<h6>@{[ _('Routing') ]}</h6>
-
-			<table class="form">
-				<tr>
-					<td>
-						@{[ _('Local Subnets') ]}
-					</td>
-
-					<td>
-						<input type="text" name="LOCAL_SUBNETS"
-							value="$cgiparams{'LOCAL_SUBNETS'}" required />
-					</td>
-				</tr>
-
-				<tr>
-					<td>
-						@{[ _('Remote Subnets') ]}
-					</td>
-
-					<td>
-						<input type="text" name="REMOTE_SUBNETS"
-							value="$cgiparams{'REMOTE_SUBNETS'}" required />
-					</td>
-				</tr>
-
-				<tr class="action">
-					<td colspan="2">
-						<input type='submit' value='@{[ _('Create') ]}' />
-					</td>
-				</tr>
-			</table>
-	    </form>
-END
+	print $form->render();
 
 	&Header::closebox();
 	&Header::closepage();
@@ -1329,145 +1143,33 @@ EDITNET:
 	# Derive our own public key
 	my $public_key = &Wireguard::derive_public_key($cgiparams{'PRIVATE_KEY'});
 
-	print <<END;
-		<form method="POST" ENCTYPE="multipart/form-data">
-			<input type="hidden" name="ACTION" value="SAVE-PEER-NET">
-			<input type="hidden" name="KEY" value="$cgiparams{'KEY'}">
+	my $form = UI::Form->new(values => \%cgiparams, upload => 1,
+		hidden => { ACTION => "SAVE-PEER-NET", KEY => $cgiparams{'KEY'} });
 
-			<table class="form">
-				<tr>
-					<td>
-						@{[ _('Name') ]}
-					</td>
+	$form->text("NAME", _('Name'), required => 1);
+	$form->text("REMARKS", _('Remarks'));
+	$form->text(undef, _('Public Key'), value => $public_key, readonly => 1);
 
-					<td>
-						<input type="text" name="NAME"
-							value="$cgiparams{'NAME'}" required />
-					</td>
-				</tr>
+	$form->section(_('Endpoint'));
 
-				<tr>
-					<td>
-						@{[ _('Remarks') ]}
-					</td>
+	$form->text("ENDPOINT_ADDRESS", _('Endpoint Address'));
+	$form->number("ENDPOINT_PORT", _('Endpoint Port'), required => 1,
+		min => 1, max => 65535, placeholder => $Wireguard::DEFAULT_PORT);
+	$form->number("PORT", _('Local Port'), min => 1, max => 65535,
+		placeholder => _('Leave Empty to Automatically Select'));
+	$form->text("PUBLIC_KEY", _('Public Key'), required => 1);
+	$form->text("PSK", _('Pre-Shared Key (optional)'));
+	$form->number("KEEPALIVE", _('Keepalive Interval'), required => 1, min => 0, max => 65535);
 
-					<td>
-						<input type="text" name="REMARKS"
-							value="$cgiparams{'REMARKS'}" />
-					</td>
-				</tr>
+	$form->section(_('Routing'));
 
-				<tr>
-					<td>
-						@{[ _('Public Key') ]}
-					</td>
+	$form->text("LOCAL_SUBNETS", _('Local Subnets'), required => 1);
+	$form->text("REMOTE_SUBNETS", _('Remote Subnets'), required => 1);
 
-					<td>
-						<input type="text" value="$public_key" readonly />
-					</td>
-				</tr>
-			</table>
+	$form->submit(_('Save'), name => undef);
+	$form->submit(_('Back'), name => "BACK", formnovalidate => 1);
 
-			<h6>@{[ _('Endpoint') ]}</h6>
-
-			<table class="form">
-				<tr>
-					<td>
-						@{[ _('Endpoint Address') ]}
-					</td>
-
-					<td>
-						<input type="text" name="ENDPOINT_ADDRESS"
-							value="$cgiparams{'ENDPOINT_ADDRESS'}" />
-					</td>
-				</tr>
-
-				<tr>
-					<td>
-						@{[ _('Endpoint Port') ]}
-					</td>
-
-					<td>
-						<input type="number" name="ENDPOINT_PORT"
-							value="$cgiparams{'ENDPOINT_PORT'}" required
-							min="1" max="65535" placeholder="${Wireguard::DEFAULT_PORT}"/>
-					</td>
-				</tr>
-
-				<tr>
-					<td>
-						@{[ _('Local Port') ]}
-					</td>
-
-					<td>
-						<input type="number" name="PORT"
-							value="$cgiparams{'PORT'}" min="1" max="65535"
-							placeholder="@{[ _('Leave Empty to Automatically Select') ]}" />
-					</td>
-				</tr>
-
-				<tr>
-					<td>@{[ _('Public Key') ]}</td>
-					<td>
-						<input type="text" name="PUBLIC_KEY"
-							value="$cgiparams{'PUBLIC_KEY'}" required />
-					</td>
-				</tr>
-
-				<tr>
-					<td>@{[ _('Pre-Shared Key (optional)') ]}</td>
-					<td>
-						<input type="text" name="PSK"
-							value="$cgiparams{'PSK'}" />
-					</td>
-				</tr>
-
-				<tr>
-					<td>
-						@{[ _('Keepalive Interval') ]}
-					</td>
-
-					<td>
-						<input type="number" name="KEEPALIVE"
-							value="$cgiparams{'KEEPALIVE'}" required
-							min="0" max="65535" />
-					</td>
-				</tr>
-			</table>
-
-			<h6>@{[ _('Routing') ]}</h6>
-
-			<table class="form">
-				<tr>
-					<td>
-						@{[ _('Local Subnets') ]}
-					</td>
-
-					<td>
-						<input type="text" name="LOCAL_SUBNETS"
-							value="$cgiparams{'LOCAL_SUBNETS'}" required />
-					</td>
-				</tr>
-
-				<tr>
-					<td>
-						@{[ _('Remote Subnets') ]}
-					</td>
-
-					<td>
-						<input type="text" name="REMOTE_SUBNETS"
-							value="$cgiparams{'REMOTE_SUBNETS'}" required />
-					</td>
-				</tr>
-
-				<tr class="action">
-					<td colspan="2">
-						<input type='submit' value='@{[ _('Save') ]}' />
-					</td>
-				</tr>
-			</table>
-	    </form>
-END
+	print $form->render();
 
 	&Header::closebox();
 	&Header::closepage();
@@ -1490,7 +1192,7 @@ EDITHOST:
 
 	# Open a new box
 	&Header::openbox('100%', '',
-		(defined $key) ? _('Edit Host-to-Net Peer') : _('Create a New Host-to-Net Peer'));
+		(defined $key && $key ne "") ? _('Edit Host-to-Net Peer') : _('Create a New Host-to-Net Peer'));
 
 	# Set defaults
 	unless (defined $key) {
@@ -1499,56 +1201,20 @@ EDITHOST:
 		});
 	}
 
-	print <<END;
-		<form method="POST" ENCTYPE="multipart/form-data">
-			<input type="hidden" name="ACTION" value="SAVE-PEER-HOST">
-			<input type="hidden" name="KEY" value="$cgiparams{'KEY'}">
+	my $form = UI::Form->new(values => \%cgiparams, upload => 1,
+		hidden => { ACTION => "SAVE-PEER-HOST", KEY => $cgiparams{'KEY'} });
 
-			<table class="form">
-				<tr>
-					<td>
-						@{[ _('Name') ]}
-					</td>
+	$form->text("NAME", _('Name'), required => 1);
+	$form->text("REMARKS", _('Remarks'));
 
-					<td>
-						<input type="text" name="NAME"
-							value="$cgiparams{'NAME'}" required />
-					</td>
-				</tr>
+	$form->section(_('Routing'));
 
-				<tr>
-					<td>
-						@{[ _('Remarks') ]}
-					</td>
+	$form->text("LOCAL_SUBNETS", _('Allowed Subnets'), required => 1);
 
-					<td>
-						<input type="text" name="REMARKS"
-							value="$cgiparams{'REMARKS'}" />
-					</td>
-				</tr>
-			</table>
+	$form->submit(_('Save'), name => undef);
+	$form->submit(_('Back'), name => "BACK", formnovalidate => 1);
 
-			<h6>@{[ _('Routing') ]}</h6>
-
-			<table class="form">
-				<tr>
-					<td>
-						@{[ _('Allowed Subnets') ]}
-					</td>
-
-					<td>
-						<input type="text" name="LOCAL_SUBNETS"
-							value="$cgiparams{'LOCAL_SUBNETS'}" required />
-					</td>
-				</tr>
-
-				<tr class="action">
-					<td colspan="2">
-						<input type='submit' value='@{[ _('Save') ]}' />
-					</td>
-				</tr>
-			</table>
-END
+	print $form->render();
 
 	&Header::closebox();
 	&Header::closepage();

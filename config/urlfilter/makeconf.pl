@@ -1,5 +1,7 @@
 #!/usr/bin/perl
 
+require "/var/ipfire/general-functions.pl";
+
 $swroot="/var/ipfire";
 $logdir="/var/log/squidGuard";
 $dbdir="/var/ipfire/urlfilter/blacklists";
@@ -14,36 +16,36 @@ foreach $blacklist (<$dbdir/*>)
 		push(@categories,$section);
 	}
 }
-open(FILE, ">$swroot/urlfilter/squidGuard.conf");
-print FILE "logdir $logdir\n";
-print FILE "dbhome $dbdir\n\n";
+my @lines = ();
+push(@lines, "logdir $logdir\n");
+push(@lines, "dbhome $dbdir\n\n");
 foreach $category (@categories)
 {
-	print FILE "dest $category {\n";
+	push(@lines, "dest $category {\n");
 	if (-e "$dbdir/$category/domains") {
-		print FILE "    domainlist     $category\/domains\n";
+		push(@lines, "    domainlist     $category\/domains\n");
 	}
 	if (-e "$dbdir/$category/urls") {
-		print FILE "    urllist        $category\/urls\n";
+		push(@lines, "    urllist        $category\/urls\n");
 	}
-	print FILE "}\n\n";
+	push(@lines, "}\n\n");
 }
-print FILE "acl {\n";
-print FILE "    default {\n";
-print FILE "        pass all\n";
-print FILE "    }\n";
-print FILE "}\n";
-close FILE;
+push(@lines, "acl {\n");
+push(@lines, "    default {\n");
+push(@lines, "        pass all\n");
+push(@lines, "    }\n");
+push(@lines, "}\n");
+&General::write_file("$swroot/urlfilter/squidGuard.conf", @lines);
 print "\n";
 
 print "Creating custom directories ";
 mkdir("$dbdir/custom");
 mkdir("$dbdir/custom/allowed");
 mkdir("$dbdir/custom/blocked");
-system("touch $dbdir/custom/allowed/domains");
-system("touch $dbdir/custom/allowed/urls");
-system("touch $dbdir/custom/blocked/domains");
-system("touch $dbdir/custom/blocked/urls");
+&General::touch("$dbdir/custom/allowed/domains");
+&General::touch("$dbdir/custom/allowed/urls");
+&General::touch("$dbdir/custom/blocked/domains");
+&General::touch("$dbdir/custom/blocked/urls");
 print "\n";
 
 print "Building blacklist databases ";

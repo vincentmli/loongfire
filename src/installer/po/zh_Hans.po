@@ -1,0 +1,325 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR The IPFire Project (www.ipfire.org)
+# This file is distributed under the same license as the installer package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: installer\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-11-30 11:39+0000\n"
+"PO-Revision-Date: 2026-12-05 04:00+0000\n"
+"Last-Translator: fang xn <fxneng@gmail.com>\n"
+"Language-Team: Chinese (Simplified Han script) <https://translate.ipfire.org/"
+"projects/ipfire-2/installer/zh_Hans/>\n"
+"Language: zh_Hans\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"X-Generator: Weblate 2026.12\n"
+
+msgid "OK"
+msgstr "确定"
+
+msgid "Cancel"
+msgstr "取消"
+
+msgid "Warning: Unattended installation will start in 10 seconds..."
+msgstr "警告：无人值守安装将在 10 秒后开始..."
+
+msgid "Language selection"
+msgstr "选择语言"
+
+msgid "Select the language you wish to use for the installation."
+msgstr "选择要用于安装的语言。"
+
+msgid "Unattended mode"
+msgstr "无人值守模式"
+
+msgid "<Tab>/<Alt-Tab> between elements | <Space> selects | <F12> next screen"
+msgstr "<Tab>/<Alt-Tab> 用于切换选项 | <空格> 用于选择 | <F12> 用于进入下一屏幕"
+
+#, c-format
+msgid ""
+"Welcome to the %s installation program.\n"
+"\n"
+"Selecting Cancel on any of the following screens will reboot the computer."
+msgstr ""
+"欢迎使用 %s 安装程序。\n"
+"\n"
+"在以下任一屏幕上选择 “取消” 将重新启动计算机。"
+
+msgid "Start installation"
+msgstr "开始安装"
+
+#, c-format
+msgid "The installer will now try downloading the installation image."
+msgstr "安装程序现在将尝试下载安装映像。"
+
+#, c-format
+msgid ""
+"No source drive could be found.\n"
+"\n"
+"You can try downloading the required installation image."
+msgstr ""
+"未找到源驱动器。\n"
+"\n"
+"你可以尝试下载所需的安装映像。"
+
+msgid ""
+"Please make sure to connect your machine to a network and the installer will "
+"try connect to acquire an IP address."
+msgstr "请确保将您的计算机连接到网络，安装程序将尝试连接来获取 IP 地址。"
+
+msgid "Download installation image"
+msgstr "下载安装镜像"
+
+msgid "Trying to start networking (DHCP)..."
+msgstr "正在尝试启动网络服务 (DHCP)..."
+
+msgid ""
+"Networking could not be started but is required to go on with the "
+"installation.\n"
+"\n"
+"Please connect your machine to a network with a DHCP server and retry."
+msgstr ""
+"网络连接无法启动，但安装需要网络连接才能继续进行。\n"
+"\n"
+"请将您的计算机连接到具有 DHCP 服务器的网络，然后重试。"
+
+msgid "Retry"
+msgstr "重试"
+
+msgid "Downloading installation image..."
+msgstr "正在下载安装镜像..."
+
+#, c-format
+msgid "BLAKE2 checksum mismatch"
+msgstr "BLAKE2 校验和不匹配"
+
+#, c-format
+msgid ""
+"The installation image could not be downloaded.\n"
+"  Reason: %s\n"
+"\n"
+"%s"
+msgstr ""
+"无法下载安装镜像。\n"
+" 原因：%s\n"
+"\n"
+"%s"
+
+#, c-format
+msgid ""
+"Could not mount %s to %s:\n"
+"  %s\n"
+msgstr ""
+"无法将 %s 挂载到 %s：\n"
+" %s\n"
+
+msgid "No hard disk found."
+msgstr "未找到硬盘。"
+
+msgid "Disk Selection"
+msgstr "磁盘选择"
+
+msgid ""
+"Select the disk(s) you want to install IPFire on. First those will be "
+"partitioned, and then the partitions will have a filesystem put on them.\n"
+"\n"
+"ALL DATA ON THE DISK WILL BE DESTROYED."
+msgstr ""
+"选择要在其上安装 IPFire 的磁盘。首先将对这些分区进行分区，然后在分区上放置文"
+"件系统。\n"
+"\n"
+"磁盘上的所有数据都将被销毁。"
+
+msgid ""
+"No disk has been selected.\n"
+"\n"
+"Please select one or more disks you want to install IPFire on."
+msgstr ""
+"尚未选择任何磁盘。\n"
+"\n"
+"请选择一个或多个要安装 IPFire 的磁盘。"
+
+#, c-format
+msgid ""
+"The installation program will now prepare the chosen harddisk:\n"
+"\n"
+"  %s\n"
+"\n"
+"Do you agree to continue?"
+msgstr ""
+"安装程序现在将准备所选硬盘：\n"
+"\n"
+" %s\n"
+"\n"
+"你同意继续吗？"
+
+msgid "Disk Setup"
+msgstr "磁盘设置"
+
+msgid "Delete all data"
+msgstr "删除所有数据"
+
+#, c-format
+msgid ""
+"The installation program will now set up a RAID configuration on the "
+"selected harddisks:\n"
+"\n"
+"  %s\n"
+"  %s\n"
+"\n"
+"Do you agree to continue?"
+msgstr ""
+"安装程序现在将在选定的硬盘上设置 RAID 配置：\n"
+"\n"
+" %s\n"
+" %s\n"
+"\n"
+"你同意继续吗？"
+
+msgid "RAID Setup"
+msgstr "RAID 设置"
+
+msgid "Your disk configuration is currently not supported."
+msgstr "目前不支持您的磁盘配置。"
+
+msgid "BTRFS Filesystem"
+msgstr "Btrfs 文件系统"
+
+msgid "ext4 Filesystem"
+msgstr "ext4 文件系统"
+
+msgid "XFS Filesystem"
+msgstr "XFS 文件系统"
+
+msgid "Filesystem Selection"
+msgstr "文件系统选择"
+
+msgid "Please choose your filesystem:"
+msgstr "请选择您的文件系统："
+
+msgid "Your harddisk is too small."
+msgstr "你的硬盘太小了。"
+
+msgid ""
+"Your harddisk is very small, but you can continue without a swap partition."
+msgstr "你的硬盘很小，但你可以在没有交换分区的情况下继续。"
+
+msgid "Building RAID..."
+msgstr "正在构建 RAID..."
+
+msgid "Unable to build the RAID."
+msgstr "无法构建 RAID。"
+
+msgid "Partitioning disk..."
+msgstr "正在分区磁盘..."
+
+msgid "Unable to partition the disk."
+msgstr "无法对磁盘进行分区。"
+
+msgid "Creating filesystems..."
+msgstr "正在创建文件系统..."
+
+msgid "Unable to create filesystems."
+msgstr "无法创建文件系统。"
+
+msgid "Unable to mount filesystems."
+msgstr "无法装载文件系统。"
+
+msgid "Installing the system..."
+msgstr "正在安装系统..."
+
+msgid "Unable to install the system."
+msgstr "无法安装系统。"
+
+msgid "Trigger udev to redetect partitions..."
+msgstr "触发 udev 重新检测分区..."
+
+msgid "Error triggering udev to redetect partitions."
+msgstr "触发 udev 重新检测分区时出错。"
+
+msgid "Installing the bootloader..."
+msgstr "正在安装引导加载程序..."
+
+msgid "Unable to open /etc/default/grub for writing."
+msgstr "无法打开 /etc/default/grub 进行写入。"
+
+msgid "Unable to install the bootloader."
+msgstr "无法安装引导加载程序。"
+
+msgid ""
+"A backup file has been found on the installation image.\n"
+"\n"
+"Do you want to restore the backup?"
+msgstr ""
+"在安装映像上找到了备份文件。\n"
+"\n"
+"你想恢复备份吗？"
+
+msgid "Yes"
+msgstr "是的"
+
+msgid "No"
+msgstr "不要"
+
+msgid "An error occured when the backup file was restored."
+msgstr "恢复备份文件时出现错误。"
+
+msgid "Running post-install script..."
+msgstr "正在运行安装后脚本..."
+
+msgid "Post-install script failed."
+msgstr "安装后脚本失败。"
+
+msgid "Unable to set up the snapshots."
+msgstr "无法设置快照。"
+
+msgid "Unable to update the bootloader."
+msgstr "无法更新引导加载程序。"
+
+msgid "Umounting filesystems..."
+msgstr "正在卸载文件系统..."
+
+#, c-format
+msgid ""
+"Could not umount all filesystems successfully:\n"
+"\n"
+"  %s"
+msgstr ""
+"无法成功卸载所有文件系统：\n"
+"\n"
+" %s"
+
+msgid ""
+"Unattended installation has finished. The system will be shutting down in a "
+"moment..."
+msgstr "无人值守安装已完成。过一会儿系统就会关闭..."
+
+#, c-format
+msgid ""
+"%s was successfully installed!\n"
+"\n"
+"Please remove any installation mediums from this system and hit the reboot "
+"button. Once the system has restarted you will be asked to setup networking "
+"and system passwords. After that, you should point your web browser at "
+"https://%s:444 (or what ever you name your %s) for the web configuration "
+"console."
+msgstr ""
+"%s 已成功安装！\n"
+"\n"
+"请从该系统中移除所有安装介质并点击重启按钮。系统重新启动后，系统将要求您设置"
+"网络和系统密码。之后，您应该将 Web 浏览器指向 Web 配置控制台的 https://%s:444"
+"（或任何您命名的 %s）。"
+
+msgid "Congratulations!"
+msgstr "恭喜！"
+
+msgid "Reboot"
+msgstr "重启"
+
+msgid "Setup has failed. Press Ok to reboot."
+msgstr "安装失败。按 Ok 重新启动。"

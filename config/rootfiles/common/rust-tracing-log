@@ -1,0 +1,16 @@
+#usr/share/cargo/registry/tracing-log-0.2.0
+#usr/share/cargo/registry/tracing-log-0.2.0/.cargo-checksum.json
+#usr/share/cargo/registry/tracing-log-0.2.0/CHANGELOG.md
+#usr/share/cargo/registry/tracing-log-0.2.0/Cargo.toml
+#usr/share/cargo/registry/tracing-log-0.2.0/Cargo.toml.deps
+#usr/share/cargo/registry/tracing-log-0.2.0/LICENSE
+#usr/share/cargo/registry/tracing-log-0.2.0/README.md
+#usr/share/cargo/registry/tracing-log-0.2.0/benches
+#usr/share/cargo/registry/tracing-log-0.2.0/benches/logging.rs
+#usr/share/cargo/registry/tracing-log-0.2.0/src
+#usr/share/cargo/registry/tracing-log-0.2.0/src/interest_cache.rs
+#usr/share/cargo/registry/tracing-log-0.2.0/src/lib.rs
+#usr/share/cargo/registry/tracing-log-0.2.0/src/log_tracer.rs
+#usr/share/cargo/registry/tracing-log-0.2.0/tests
+#usr/share/cargo/registry/tracing-log-0.2.0/tests/log_tracer.rs
+#usr/share/cargo/registry/tracing-log-0.2.0/tests/reexport_log_crate.rs

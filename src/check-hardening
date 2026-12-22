@@ -1,0 +1,201 @@
+#!/bin/bash
+###############################################################################
+#                                                                             #
+# IPFire.org - A linux based firewall                                         #
+# Copyright (C) 2026  IPFire Development Team                                 #
+#                                                                             #
+# This program is free software: you can redistribute it and/or modify        #
+# it under the terms of the GNU General Public License as published by        #
+# the Free Software Foundation, either version 3 of the License, or           #
+# (at your option) any later version.                                         #
+#                                                                             #
+# This program is distributed in the hope that it will be useful,             #
+# but WITHOUT ANY WARRANTY; without even the implied warranty of              #
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the               #
+# GNU General Public License for more details.                                #
+#                                                                             #
+# You should have received a copy of the GNU General Public License           #
+# along with this program.  If not, see <http://www.gnu.org/licenses/>.       #
+#                                                                             #
+###############################################################################
+
+# Scans a built root filesystem for ELF files that do not satisfy our
+# hardening requirements. This is supposed to run inside of the build chroot
+# because it uses elfutils.
+#
+#   pie       executables must be position independent
+#   relro     a read-only GOT after relocation (PT_GNU_RELRO)
+#   now       all symbols are resolved at startup (BIND_NOW)
+#   stack     the stack is not executable
+#   rpath     no DT_RPATH
+#   textrel   no text relocations
+#
+# With --notes it also checks for the control flow protection property
+# (IBT/SHSTK on x86_64, BTI/PAC on aarch64).
+#
+# Files can be exempted using an exceptions file which contains one shell
+# pattern per line (relative to the root, # starts a comment).
+#
+# This script only reports and always exits with zero.
+
+# Directories (relative to the root) that are scanned
+SEARCH_PATHS=(
+	bin sbin lib lib64 opt
+	usr/bin usr/sbin usr/lib usr/lib64 usr/libexec
+)
+
+# Directories that are never scanned
+SKIP_PATHS=(
+	"lib/modules" "lib/firmware" "lib64/modules" "lib64/firmware"
+	"usr/lib/debug" "usr/lib/python*" "usr/lib/perl5" "usr/lib/go"
+	"usr/lib/rustlib"
+)
+
+EXCEPTIONS=()
+
+# Checks a single file and prints a line if there is anything wrong with it
+check_file() {
+	local root="${1}"
+	local file="${2}"
+	local notes="${3}"
+
+	local problems=()
+	local info
+
+	# elfutils fails on everything that is not an ELF file
+	info="$(eu-readelf --file-header --program-headers --dynamic --notes "${file}" 2>/dev/null)" \
+		|| return 0
+
+	# Only 64 bit files are of interest (this skips the i386 files of GRUB)
+	[[ "${info}" =~ Class:[[:space:]]+ELF64 ]] || return 0
+
+	# Only look at executables and shared objects
+	case "${info}" in
+		*"Type:"*"EXEC ("*)
+			problems+=( "pie" )
+			;;
+		*"Type:"*"DYN ("*)
+			;;
+		*)
+			return 0
+			;;
+	esac
+
+	# A missing PT_GNU_STACK means that the stack is executable
+	if [[ ! "${info}" =~ GNU_STACK ]] || [[ "${info}" =~ GNU_STACK[^$'\n']*RWE ]]; then
+		problems+=( "stack" )
+	fi
+
+	# Statically linked files have no dynamic section
+	if [[ "${info}" =~ DYNAMIC ]]; then
+		[[ "${info}" =~ GNU_RELRO ]] || problems+=( "relro" )
+
+		if [[ ! "${info}" =~ BIND_NOW ]] \
+				&& [[ ! "${info}" =~ FLAGS_1[[:space:]]+[^$'\n']*NOW ]]; then
+			problems+=( "now" )
+		fi
+
+		[[ "${info}" =~ $'\n'[[:space:]]*RPATH ]] && problems+=( "rpath" )
+		[[ "${info}" =~ TEXTREL ]] && problems+=( "textrel" )
+	fi
+
+	if [ "${notes}" = "true" ]; then
+		local features=()
+
+		case "${info}" in
+			*"AMD x86-64"*)
+				features=( IBT SHSTK )
+				;;
+			*"AArch64"*)
+				features=( BTI PAC )
+				;;
+		esac
+
+		local feature
+		for feature in "${features[@]}"; do
+			[[ "${info}" =~ FEATURE_1_AND:[^$'\n']*${feature} ]] \
+				|| problems+=( "${feature,,}" )
+		done
+	fi
+
+	[ "${#problems[@]}" -gt 0 ] || return 0
+
+	local IFS=","
+	echo "${file#${root}/}: ${problems[*]}" | sed "s/,/, /g"
+}
+
+main() {
+	local exceptions=""
+	local notes="false"
+	local root
+
+	while [ $# -gt 0 ]; do
+		case "${1}" in
+			--exceptions)
+				exceptions="${2}"
+				shift 2
+				;;
+			--notes)
+				notes="true"
+				shift
+				;;
+			-*)
+				echo "${0}: Unknown option: ${1}" >&2
+				return 2
+				;;
+			*)
+				root="${1%/}"
+				shift
+				;;
+		esac
+	done
+
+	if [ ! -d "${root}/" ]; then
+		echo "${0}: Usage: [--exceptions FILE] [--notes] ROOT" >&2
+		return 2
+	fi
+
+	# Read the exceptions
+	if [ -n "${exceptions}" ]; then
+		local line
+		while read -r line; do
+			line="${line%%#*}"
+			[ -n "${line}" ] && EXCEPTIONS+=( "${line}" )
+		done < "${exceptions}"
+	fi
+
+	# Find everything that is worth looking at
+	local args=()
+	local path
+	for path in "${SKIP_PATHS[@]}"; do
+		args+=( "-path" "${root}/${path}" "-prune" "-o" )
+	done
+
+	local dirs=()
+	for path in "${SEARCH_PATHS[@]}"; do
+		[ -d "${root}/${path}" ] && dirs+=( "${root}/${path}" )
+	done
+
+	local file magic exception skip
+	find "${dirs[@]}" "${args[@]}" -type f -print | sort | while read -r file; do
+		# Check the magic number first to avoid starting elfutils for each file
+		magic=""
+		LC_ALL=C read -r -N 4 magic < "${file}" 2>/dev/null
+		[ "${magic}" = $'\177ELF' ] || continue
+
+		skip="false"
+		for exception in "${EXCEPTIONS[@]}"; do
+			if [[ "${file#${root}/}" == ${exception} ]]; then
+				skip="true"
+				break
+			fi
+		done
+		[ "${skip}" = "true" ] && continue
+
+		check_file "${root}" "${file}" "${notes}"
+	done
+
+	return 0
+}
+
+main "$@" || exit $?

@@ -1,0 +1,18 @@
+# Files that are exempt from src/check-hardening (shell patterns relative to
+# the root of the build). Please add a reason for each entry.
+
+# The dynamic loader is statically linked and cannot use relro/BIND_NOW itself
+lib64/ld-linux-*
+lib/ld-linux-*
+
+# Rust is installed from the binaries that upstream ships, which we cannot
+# change without building the entire compiler
+usr/lib/libLLVM*
+usr/bin/cargo
+usr/bin/rustc
+usr/bin/rustdoc
+usr/libexec/rust-analyzer-proc-macro-srv
+
+# The rustc driver and the proc-macro libraries carry a hash of 16 hex digits
+# in their names. The loongarch64 binaries of upstream have an RPATH.
+usr/lib/lib*-????????????????.so

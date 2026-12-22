@@ -1,5 +1,5 @@
     $subipfire->{'54.wlanap'} = {'caption' => _('Wireless Access Point'),
 				  'uri' => '/cgi-bin/wlanap.cgi',
 				  'title' => _('Wireless Access Point'),
-				  'enabled' => 1,
+				  'enabled' => (glob('/sys/class/net/*/phy80211') ? 1 : 0),
 				  };

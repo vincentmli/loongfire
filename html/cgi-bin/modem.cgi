@@ -20,6 +20,7 @@
 ###############################################################################
 
 use strict;
+use File::Copy ();
 
 # enable only the following on debugging purpose
 #use warnings;
@@ -28,6 +29,9 @@ use strict;
 require '/var/ipfire/general-functions.pl';
 require "${General::swroot}/lang.pl";
 require "${General::swroot}/header.pl";
+
+use UI::Form;
+use UI::Validate;
 
 my %modemsettings=();
 my $errormessage = '';
@@ -39,91 +43,66 @@ $modemsettings{'VALID'} = '';
 
 &Header::getcgihash(\%modemsettings);
 
+my @rules = (
+	"TIMEOUT" => { label => _('Connect Timeout:'), type => "number", required => 1,
+		message => _('Timeout must be a number.') },
+);
+
 if ($modemsettings{'ACTION'} eq _('Save'))
 {
-        if (!($modemsettings{'TIMEOUT'} =~ /^\d+$/))
-        {
-      	 	$errormessage = _('Timeout must be a number.');
-	 	goto ERROR;
-        }
+	$errormessage = (&UI::Validate::check(\%modemsettings, \@rules))[0] // "";
+	goto ERROR if ($errormessage);
+
+	# The AT commands are passed to chat in single quotes
+	foreach my $key ("INIT", "HANGUP", "SPEAKER_ON", "SPEAKER_OFF", "TONE_DIAL", "PULSE_DIAL") {
+		if ($modemsettings{$key} =~ /['\r\n]/) {
+			$errormessage = _('Invalid Input');
+			&UI::Validate::mark($key);
+			goto ERROR;
+		}
+	}
 ERROR:
         if ($errormessage) {
                 $modemsettings{'VALID'} = 'no'; }
         else {
-                $modemsettings{'VALID'} = 'yes'; }
+                $modemsettings{'VALID'} = 'yes';
 
-	&General::writehash("${General::swroot}/modem/settings", \%modemsettings);
+		&General::writehash("${General::swroot}/modem/settings", \%modemsettings);
+	}
 }
 
 if ($modemsettings{'ACTION'} eq _('Restore Defaults'))
 {
-	&General::system("cp", "-f", "${General::swroot}/modem/defaults", "${General::swroot}/modem/settings");
+	File::Copy::copy("${General::swroot}/modem/defaults", "${General::swroot}/modem/settings");
 }
 
-&General::readhash("${General::swroot}/modem/settings", \%modemsettings);
+# After an error the form shows what has been entered
+&General::readhash("${General::swroot}/modem/settings", \%modemsettings)
+	unless ($errormessage);
 
 &Header::openpage(_('Modem Configuration'), 1, '');
 
-&Header::openbigbox('100%', 'left', '', $errormessage);
 
-if ($errormessage) {
-	&Header::openbox('100%', 'left', _('Error Messages'));
-	print "<font class='base'>$errormessage&nbsp;</font>\n";
-	&Header::closebox();
-}
+&Header::errorbox($errormessage);
 
-print "<form method='post' action='$ENV{'SCRIPT_NAME'}'>\n";
+&Header::openbox('100%', 'left', _('Modem Configuration'));
 
-&Header::openbox('100%', 'left', "@{[ _('Modem Configuration:') ]}");
-print <<END
-<table width='100%'>
-<tr>
-	<td width='25%' class='base'>@{[ _('Init:') ]}</td>
-	<td width='25%'><input type='text' name='INIT' value='$modemsettings{'INIT'}' /></td>
-	<td width='25%' class='base'>@{[ _('Hangup:') ]}</td>
-	<td width='25%'><input type='text' name='HANGUP' value='$modemsettings{'HANGUP'}' /></td>
-</tr>
-<tr>
-	<td class='base'>@{[ _('Speaker On:') ]}</td>
-	<td><input type='text' name='SPEAKER_ON' value='$modemsettings{'SPEAKER_ON'}' /></td>
-	<td class='base'>@{[ _('Speaker Off:') ]}</td>
-	<td><input type='text' name='SPEAKER_OFF' value='$modemsettings{'SPEAKER_OFF'}' /></td>
-</tr>
-<tr>
-	<td class='base'>@{[ _('Tone Dial:') ]}</td>
-	<td><input type='text' name='TONE_DIAL' value='$modemsettings{'TONE_DIAL'}' /></td>
-	<td class='base'>@{[ _('Pulse Dial:') ]}</td>
-	<td><input type='text' name='PULSE_DIAL' value='$modemsettings{'PULSE_DIAL'}' /></td>
-</tr>
-<tr>
-	<td class='base'>@{[ _('Connect Timeout:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
-	<td><input type='text' name='TIMEOUT' value='$modemsettings{'TIMEOUT'}' /></td>
-	<td class='base'>&nbsp;</td>
-	<td>&nbsp;</td>
-</tr>
+my $form = UI::Form->new(values => \%modemsettings, rules => \@rules);
 
-</table>
-<table width='100%'>
-<hr />
-<tr>
-	<td width='33%'>
-		<img src='/blob.gif' align='top' alt='*' />&nbsp;<font class='base'>@{[ _('Required Field') ]}</font>
-	</td>
-	<td width='33%' align='center'>
-		<input type='submit' name='ACTION' value='@{[ _('Restore Defaults') ]}' />
-	</td>
-	<td width='33%' align='center'>
-		<input type='submit' name='ACTION' value='@{[ _('Save') ]}' />
-	</td>
-</tr>
-</table>
-</div>
-END
-;
+$form->text("INIT", _('Init:'));
+$form->text("HANGUP", _('Hangup:'));
+$form->text("SPEAKER_ON", _('Speaker On:'));
+$form->text("SPEAKER_OFF", _('Speaker Off:'));
+$form->text("TONE_DIAL", _('Tone Dial:'));
+$form->text("PULSE_DIAL", _('Pulse Dial:'));
+$form->text("TIMEOUT", _('Connect Timeout:'));
+
+$form->submit(_('Restore Defaults'), formnovalidate => 1);
+$form->submit(_('Save'));
+
+print $form->render();
+
 &Header::closebox();
 
-print "</form>\n";
-
-&Header::closebigbox();
 
 &Header::closepage();

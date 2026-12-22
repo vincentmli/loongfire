@@ -24,7 +24,7 @@
 
 include Config
 
-VER        = 1.0.133
+VER        = 1.0.154
 
 THISAPP    = serde_json-$(VER)
 DL_FILE    = $(THISAPP).tar.gz
@@ -40,7 +40,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = 7891eb5b8edcc7fd09ab1e15d3881ffdcb629aa39f2bd758c0505700a5f2dfabd85b1b66c3b094268bc1627b346e204c792f4ca61efa76c54ab9cd5744fb0ee2
+$(DL_FILE)_BLAKE2 = 76ffbeea7d7b6ff3062a9e48508884e58732ad28cb9d1dfab82e33a3318163096fd9414e7a1e89f306fdd63d49a8d6b61716be06b87d88ab005609923b56fda0
 
 install : $(TARGET)
 

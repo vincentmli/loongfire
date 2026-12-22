@@ -6,6 +6,7 @@
 #define _BSD_SOURCE
 #define _XOPEN_SOURCE
 
+#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -18,7 +19,7 @@
 #define ETHERNET_SETTINGS		CONFIG_ROOT "/ethernet/settings"
 
 #define CLIENTS				CONFIG_ROOT "/captive/clients"
-#define IPTABLES			"/sbin/iptables --wait"
+#define IPTABLES			"/sbin/iptables"
 #define HTTP_PORT			80
 #define REDIRECT_PORT			1013
 
@@ -133,31 +134,28 @@ static client_t* read_clients(char* filename) {
 	return client_first;
 }
 
+/*
+	Runs iptables with the given arguments which must be terminated by NULL
+*/
 static void flush_chains() {
 	// filter
-	safe_system(IPTABLES " -F CAPTIVE_PORTAL");
-	safe_system(IPTABLES " -F CAPTIVE_PORTAL_CLIENTS");
+	iptables(0, "-F", "CAPTIVE_PORTAL", NULL);
+	iptables(0, "-F", "CAPTIVE_PORTAL_CLIENTS", NULL);
 
 	// nat
-	safe_system(IPTABLES " -t nat -F CAPTIVE_PORTAL");
+	iptables(0, "-t", "nat", "-F", "CAPTIVE_PORTAL", NULL);
 }
 
 static int setup_dns_filters() {
 	const char* protos[] = { "udp", "tcp", NULL };
 
-	// Limits the number of DNS requests to 3 kByte/s
-	// A burst of 1MB is permitted at the start
-	const char* limiter = "-m hashlimit --hashlimit-name dns-filter"
-		" --hashlimit-mode srcip --hashlimit-upto 3kb/sec --hashlimit-burst 1024kb";
-
-	char command[STRING_SIZE];
-
 	const char** proto = protos;
 	while (*proto) {
-		snprintf(command, sizeof(command), IPTABLES " -A CAPTIVE_PORTAL_CLIENTS -p %s"
-			" --dport 53 %s -j RETURN", *proto, limiter);
-
-		int r = safe_system(command);
+		// Limits the number of DNS requests to 3 kByte/s
+		// A burst of 1MB is permitted at the start
+		int r = iptables(0, "-A", "CAPTIVE_PORTAL_CLIENTS", "-p", *proto, "--dport", "53",
+			"-m", "hashlimit", "--hashlimit-name", "dns-filter", "--hashlimit-mode", "srcip",
+			"--hashlimit-upto", "3kb/sec", "--hashlimit-burst", "1024kb", "-j", "RETURN", NULL);
 		if (r)
 			return r;
 
@@ -167,44 +165,82 @@ static int setup_dns_filters() {
 	return 0;
 }
 
+/*
+	Runs iptables with the given arguments (terminated by NULL),
+	followed by the match and "-j RETURN"
+*/
+static int add_client_rule(char** match, const char* arg, ...) {
+	char* args[32];
+	unsigned int i = 0;
+	va_list ap;
+
+	args[i++] = "--wait";
+
+	va_start(ap, arg);
+	while (i < 8 && arg) {
+		args[i++] = (char*)arg;
+		arg = va_arg(ap, const char*);
+	}
+	va_end(ap);
+
+	while (*match)
+		args[i++] = *match++;
+
+	args[i++] = "-j";
+	args[i++] = "RETURN";
+	args[i] = NULL;
+
+	return run(IPTABLES, args);
+}
+
 static int add_client_rules(const client_t* clients) {
-	char command[STRING_SIZE];
-	char match[STRING_SIZE];
+	char* match[16];
 
 	while (clients) {
-		size_t len = 0;
+		unsigned int len = 0;
+		char* time_start = NULL;
+		char* time_end = NULL;
 
 		if (*clients->ipaddr && clients->expires > 0) {
-			len += snprintf(match + len, sizeof(match) - len,
-				"-s %s", clients->ipaddr);
+			match[len++] = "-s";
+			match[len++] = (char*)clients->ipaddr;
 		}
 
-		len += snprintf(match + len, sizeof(match) - len,
-			" -m mac --mac-source %s", clients->etheraddr);
+		match[len++] = "-m";
+		match[len++] = "mac";
+		match[len++] = "--mac-source";
+		match[len++] = (char*)clients->etheraddr;
 
 		if (clients->expires > 0) {
 			time_t expires = clients->time_start + clients->expires;
 
-			char* time_start = format_time(&clients->time_start);
-			char* time_end = format_time(&expires);
+			time_start = format_time(&clients->time_start);
+			time_end = format_time(&expires);
 
-			len += snprintf(match + len, sizeof(match) - len,
-				" -m time --datestart %s --datestop %s",
-				time_start, time_end);
+			if (!time_start || !time_end) {
+				fprintf(stderr, "Invalid time for client %s\n", clients->etheraddr);
+				goto NEXT;
+			}
 
-			free(time_start);
-			free(time_end);
+			match[len++] = "-m";
+			match[len++] = "time";
+			match[len++] = "--datestart";
+			match[len++] = time_start;
+			match[len++] = "--datestop";
+			match[len++] = time_end;
 		}
 
+		match[len] = NULL;
+
 		// filter
-		snprintf(command, sizeof(command), IPTABLES " -A CAPTIVE_PORTAL_CLIENTS"
-			" %s -j RETURN", match);
-		safe_system(command);
+		add_client_rule(match, "-A", "CAPTIVE_PORTAL_CLIENTS", NULL);
 
 		// nat
-		snprintf(command, sizeof(command), IPTABLES " -t nat -A CAPTIVE_PORTAL"
-			" %s -j RETURN", match);
-		safe_system(command);
+		add_client_rule(match, "-t", "nat", "-A", "CAPTIVE_PORTAL", NULL);
+
+NEXT:
+		free(time_start);
+		free(time_end);
 
 		// Move on to the next client
 		clients = clients->next;
@@ -224,38 +260,37 @@ static char* get_key(struct keyvalue* settings, char* key) {
 
 static int add_interface_rule(const char* intf, int allow_webif_access) {
 	int r;
-	char command[STRING_SIZE];
+	char http_port[16];
+	char redirect_port[16];
+
+	snprintf(http_port, sizeof(http_port), "%d", HTTP_PORT);
+	snprintf(redirect_port, sizeof(redirect_port), "%d", REDIRECT_PORT);
 
 	if ((intf == NULL) || (strlen(intf) == 0)) {
 		fprintf(stderr, "Empty interface given\n");
 		return -1;
 	}
 
-	snprintf(command, sizeof(command), IPTABLES " -A CAPTIVE_PORTAL -i %s"
-		" -j CAPTIVE_PORTAL_CLIENTS", intf);
-	r = safe_system(command);
+	r = iptables(0, "-A", "CAPTIVE_PORTAL", "-i", intf, "-j", "CAPTIVE_PORTAL_CLIENTS", NULL);
 	if (r)
 		return r;
 
 	if (allow_webif_access) {
-		snprintf(command, sizeof(command), IPTABLES " -A CAPTIVE_PORTAL_CLIENTS"
-			" -i %s -p tcp --dport 444 -j RETURN", intf);
-		r = safe_system(command);
+		r = iptables(0, "-A", "CAPTIVE_PORTAL_CLIENTS", "-i", intf, "-p", "tcp",
+			"--dport", "444", "-j", "RETURN", NULL);
 		if (r)
 			return r;
 	}
 
 	// Redirect all unauthenticated clients
-	snprintf(command, sizeof(command), IPTABLES " -t nat -A CAPTIVE_PORTAL -i %s"
-		" -p tcp --dport %d -j REDIRECT --to-ports %d", intf, HTTP_PORT, REDIRECT_PORT);
-	r = safe_system(command);
+	r = iptables(0, "-t", "nat", "-A", "CAPTIVE_PORTAL", "-i", intf, "-p", "tcp",
+		"--dport", http_port, "-j", "REDIRECT", "--to-ports", redirect_port, NULL);
 	if (r)
 		return r;
 
 	// Allow access to captive portal site
-	snprintf(command, sizeof(command), IPTABLES " -A CAPTIVE_PORTAL_CLIENTS"
-		" -i %s -p tcp --dport %d -j RETURN", intf, REDIRECT_PORT);
-	r = safe_system(command);
+	r = iptables(0, "-A", "CAPTIVE_PORTAL_CLIENTS", "-i", intf, "-p", "tcp",
+		"--dport", redirect_port, "-j", "RETURN", NULL);
 	if (r)
 		return r;
 
@@ -293,7 +328,7 @@ static int add_interface_rules(struct keyvalue* captive_portal_settings, struct 
 		return r;
 
 	// Add the last rule
-	r = safe_system(IPTABLES " -A CAPTIVE_PORTAL_CLIENTS -j DROP");
+	r = iptables(0, "-A", "CAPTIVE_PORTAL_CLIENTS", "-j", "DROP", NULL);
 	if (r)
 		return r;
 

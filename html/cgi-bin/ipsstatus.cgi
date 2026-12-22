@@ -28,6 +28,8 @@ use strict;
 require '/var/ipfire/general-functions.pl';
 require "${General::swroot}/header.pl";
 
+use UI::Empty;
+
 &Header::showhttpheaders();
 
 &Header::openpage(_('Intrusion Prevention'), 1, '');
@@ -49,9 +51,7 @@ my $graphs = &Graphs::show(
 );
 
 unless ($graphs) {
-	&Header::openbox('100%', 'center');
-	print _('No Data');
-	&Header::closebox();
+	print UI::Empty->new(icon => "shield", title => _('No Data'))->render();
 }
 
 &Header::closepage();

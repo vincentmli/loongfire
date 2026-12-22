@@ -48,13 +48,11 @@ if (! -s "$portfwconfig") {
 }
 
 if(! -d "/var/log/converters"){ mkdir("/var/log/converters");}
-open(FILE, $portfwconfig) or die 'Unable to open config file.';
-my @current = <FILE>;
-close(FILE);
+-e $portfwconfig or die 'Unable to open config file.';
+my @current = &General::read_file($portfwconfig, { keep_newlines => 1 });
 open (LOG, ">/var/log/converters/portfw-convert.log") or die $!;
-open(ALIAS, "${General::swroot}/ethernet/aliases") or die 'Unable to open aliases file.';
-my @alias = <ALIAS>;
-close(ALIAS);
+-e "${General::swroot}/ethernet/aliases" or die 'Unable to open aliases file.';
+my @alias = &General::read_file("${General::swroot}/ethernet/aliases", { keep_newlines => 1 });
 &get_config;
 &build_rules;
 &write_rules;
@@ -102,7 +100,7 @@ sub build_rules
 			$src  = 'src_addr';
 			my ($a,$b) = split("/",$source);
 			if ($b != ''){
-				$b = &General::iporsubtocidr($b);
+				$b = &Network::get_prefix($source);
 			}else{
 				$b = "32";
 			}

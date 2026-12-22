@@ -24,7 +24,7 @@
 
 include Config
 
-VER        = 0.413
+VER        = 0.414
 
 THISAPP    = hwdata-$(VER)
 DL_FILE    = $(THISAPP).tar.gz
@@ -42,7 +42,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = 41d272223db0f2d4efdcfc0e8b9f23995521d5d4f97a48f8b6d42cf05c29674bd15fa37ad63929d8fa6da8d95e08ed8a16655c0c58a1f6e9e6605eea236f9d43
+$(DL_FILE)_BLAKE2 = 5384b9586e23631a6d20499c7f4629d66f2fb6a63fe5a275a97d3cf550cda132e841ff48d5e4e32b4caa7d6256e669755253dacf8fe36424f06677f3127b03e5
 
 install : $(TARGET)
 

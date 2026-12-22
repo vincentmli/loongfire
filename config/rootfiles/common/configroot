@@ -3,7 +3,6 @@ usr/sbin/convert-ids-modifysids-file
 usr/sbin/convert-ids-multiple-providers
 usr/sbin/convert-outgoingfw
 usr/sbin/convert-portfw
-usr/sbin/convert-snort
 usr/sbin/convert-xtaccess
 usr/sbin/firewall-policy
 usr/share/locale/ar/LC_MESSAGES/ipfire.mo
@@ -11,6 +10,7 @@ usr/share/locale/cs/LC_MESSAGES/ipfire.mo
 usr/share/locale/de/LC_MESSAGES/ipfire.mo
 usr/share/locale/es/LC_MESSAGES/ipfire.mo
 usr/share/locale/fr/LC_MESSAGES/ipfire.mo
+usr/share/locale/hu/LC_MESSAGES/ipfire.mo
 usr/share/locale/it/LC_MESSAGES/ipfire.mo
 usr/share/locale/ja/LC_MESSAGES/ipfire.mo
 usr/share/locale/nl/LC_MESSAGES/ipfire.mo
@@ -75,6 +75,7 @@ var/ipfire/extrahd/bin/extrahd.pl
 #var/ipfire/extrahd/partitions
 #var/ipfire/extrahd/scan
 #var/ipfire/extrahd/settings
+var/ipfire/filesystem-functions.pl
 var/ipfire/firewall
 #var/ipfire/firewall/config
 #var/ipfire/firewall/input
@@ -114,6 +115,7 @@ var/ipfire/mac
 #var/ipfire/mac/settings
 var/ipfire/main
 #var/ipfire/main/hosts
+#var/ipfire/main/html-entities-decoded
 #var/ipfire/main/manualpages
 #var/ipfire/main/routing
 #var/ipfire/main/security

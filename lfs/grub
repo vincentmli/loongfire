@@ -97,6 +97,17 @@ $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
 	# Use the UUID for root file systems on software RAID like GRUB 2.14 did
 	# as the name of the array is not the same in the installer and at boot
 	cd $(DIR_APP) && patch -Np1 < $(DIR_SRC)/src/patches/grub/grub-2.16-Use-UUID-for-mdraid-root-filesystems.patch
+
+	cd $(DIR_APP) && patch -Np1 < $(DIR_SRC)/src/patches/grub/grub2-btrfs-01-add-ability-to-boot-from-subvolumes.patch
+	cd $(DIR_APP) && patch -Np1 < $(DIR_SRC)/src/patches/grub/grub2-btrfs-02-export-subvolume-envvars.patch
+	cd $(DIR_APP) && patch -Np1 < $(DIR_SRC)/src/patches/grub/grub2-btrfs-03-follow_default.patch
+	cd $(DIR_APP) && patch -Np1 < $(DIR_SRC)/src/patches/grub/grub2-btrfs-04-grub2-install.patch
+	cd $(DIR_APP) && patch -Np1 < $(DIR_SRC)/src/patches/grub/grub2-btrfs-05-grub2-mkconfig.patch
+
+	# Patches for mounting BTRFS subvolumes inside grub
+	cd $(DIR_APP) && patch -Np1 < $(DIR_SRC)/src/patches/grub/grub2-btrfs-06-subvol-mount.patch
+	cd $(DIR_APP) && patch -Np1 < $(DIR_SRC)/src/patches/grub/grub2-btrfs-07-subvol-fallback.patch
+
 	cd $(DIR_APP) && [ ! -e grub-core/extra_deps.lst ] && echo 'depends bli part_gpt' > grub-core/extra_deps.lst
 	cd $(DIR_APP) && autoreconf -vfi
 

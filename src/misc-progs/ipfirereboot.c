@@ -47,19 +47,22 @@ int main(int argc, char**argv)
 
 	if (argc==2 && strcmp(argv[1], OP_SHUTDOWN)==0)
 	{
-	    safe_system("/sbin/shutdown -h now");
+	    char* args[] = { "-h", "now", NULL };
+	    run("/sbin/shutdown", args);
 	    return 0;
 	}
 
 	if (argc==2 && strcmp(argv[1], OP_REBOOT)==0)
 	{
-	    safe_system("/sbin/shutdown -r now");
+	    char* args[] = { "-r", "now", NULL };
+	    run("/sbin/shutdown", args);
 	    return 0;
 	}
 
 	if (argc==2 && strcmp(argv[1], OP_REBOOT_FS)==0)
 	{
-	    safe_system("/sbin/shutdown -F -r now");
+	    char* args[] = { "-F", "-r", "now", NULL };
+	    run("/sbin/shutdown", args);
 	    return 0;
 	}
 

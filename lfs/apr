@@ -72,10 +72,14 @@ $(subst %,%_BLAKE2,$(objects)) :
 $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
 	@$(PREBUILD)
 	@rm -rf $(DIR_APP) && cd $(DIR_SRC) && tar jxf $(DIR_DL)/$(DL_FILE)
+	# glibc provides modf() in libc and libm as IFUNCs. configure finds it in
+	# libc and does not link libm, but at runtime ld.so resolves modf() in libm
+	# which has not been relocated yet. Therefore we need to depend on libm.
 	cd $(DIR_APP) && ./configure \
 				--prefix=/usr \
 				--disable-static \
-				--with-installbuilddir=/usr/share/apr-1/build
+				--with-installbuilddir=/usr/share/apr-1/build \
+				LIBS="-lm"
 	cd $(DIR_APP) && make $(MAKETUNING)
 	cd $(DIR_APP) && make install
 	@rm -rf $(DIR_APP)

@@ -105,6 +105,7 @@ $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
 	cd $(DIR_APP) && patch -Np1 -i $(DIR_SRC)/src/patches/telnet-0.17-errno_test_sys_bsd.patch
 	cd $(DIR_APP) && patch -Np1 -i $(DIR_SRC)/src/patches/netkit-telnet-0.17-reallynodns.patch
 	cd $(DIR_APP) && ./configure --prefix=/usr
+	cd $(DIR_APP) && sed -i 's/^LDFLAGS=.*/& $(LDFLAGS)/' MCONFIG
 	cd $(DIR_APP) && make
 	cd $(DIR_APP) && make install
 	rm -f /usr/sbin/telnetd

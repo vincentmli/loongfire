@@ -3,14 +3,11 @@ srv/web/ipfire/cgi-bin/wio.cgi
 srv/web/ipfire/cgi-bin/wiographs.cgi
 srv/web/ipfire/html/images/wio
 srv/web/ipfire/html/images/wio/add.png
-srv/web/ipfire/html/images/wio/back.png
 srv/web/ipfire/html/images/wio/blue.png
-srv/web/ipfire/html/images/wio/fqdn.png
 srv/web/ipfire/html/images/wio/graph.png
 srv/web/ipfire/html/images/wio/green.png
 srv/web/ipfire/html/images/wio/http.png
 srv/web/ipfire/html/images/wio/https.png
-srv/web/ipfire/html/images/wio/ip.png
 srv/web/ipfire/html/images/wio/mailgreenoff.png
 srv/web/ipfire/html/images/wio/mailgreenon.png
 srv/web/ipfire/html/images/wio/mailredoff.png

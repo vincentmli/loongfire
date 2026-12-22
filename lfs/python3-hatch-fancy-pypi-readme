@@ -24,7 +24,7 @@
 
 include Config
 
-VER        = 24.1.0
+VER        = 25.1.0
 
 THISAPP    = hatch_fancy_pypi_readme-$(VER)
 DL_FILE    = $(THISAPP).tar.gz
@@ -40,7 +40,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = 9baa6dd61c02f7bbc610b815db8476c10ace7623ac7cdfebbf2317d1f4f5713e898624fde1c915f9f8b5f92fea22dbff41963a0685ccf6f112180a8cf9cca59b
+$(DL_FILE)_BLAKE2 = e464bbee47609d594b5c0f73a547e7a340b9d1c0f90b5780c07bd05caa790522f21ca8394db71a97d27e5fc3fe5426657f735e92e6a7d60c6768cba46d0d43ce
 
 install : $(TARGET)
 
@@ -73,13 +73,6 @@ $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
 	cd $(DIR_APP) && python3 -m build \
 				--no-isolation \
 				--wheel
-	cd $(DIR_APP) && pip3 install \
-				--no-build-isolation \
-				--root="/" \
-				--no-deps \
-				--ignore-installed \
-				dist/*.whl
-	# remove temp build files in /root/.cache from rootfile
-	cd $(DIR_APP) && rm -R /root/.cache/
+	cd $(DIR_APP) && python3 -m installer dist/*.whl
 	@rm -rf $(DIR_APP)
 	@$(POSTBUILD)

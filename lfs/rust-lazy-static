@@ -24,9 +24,9 @@
 
 include Config
 
-VER        = 1.4.0
+VER        = 1.5.1
 
-THISAPP    = lazy-static.rs-$(VER)
+THISAPP    = lazy_static-$(VER)
 DL_FILE    = $(THISAPP).tar.gz
 DL_FROM    = $(URL_IPFIRE)
 DIR_APP    = $(DIR_SRC)/$(THISAPP)
@@ -40,7 +40,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = bebc4a97c8035189bf020726ab3159bcb91a2069687b039959ee12f49c35bdc961e8af6818579d732e787910c10b50a308dee5bfbe5832edbdef50c0e173cd94
+$(DL_FILE)_BLAKE2 = 9f494d192db8a1539799d1184ab471f96039fa2ef143b0ff4c4199d691357b332f2fb84273cb8156dffd1edb08c46a09567786ceec53ada0148776ab94676a46
 
 install : $(TARGET)
 
@@ -73,6 +73,7 @@ $(subst %,%_BLAKE2,$(objects)) :
 $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
 	@$(PREBUILD)
 	@rm -rf $(DIR_APP) && cd $(DIR_SRC) && tar zxf $(DIR_DL)/$(DL_FILE)
+	cd $(DIR_APP) && rm -f Cargo.toml.orig
 	cd $(DIR_APP) && $(CARGO_PREPARE)
 	cd $(DIR_APP) && $(CARGO_INSTALL)
 	@rm -rf $(DIR_APP)

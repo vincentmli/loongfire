@@ -77,12 +77,16 @@ $qossettings{'DEF_OUT_SPD'} = '';
 $qossettings{'DEF_INC_SPD'} = '';
 $qossettings{'DEFCLASS_INC'} = '';
 $qossettings{'DEFCLASS_OUT'} = '';
-$qossettings{'RED_DEV'} = `cat /var/ipfire/red/iface`;
+$qossettings{'RED_DEV'} = &Network::get_red_interface();
 $qossettings{'IMQ_DEV'} = 'imq0';
 $qossettings{'TOS'} = '';
 $qossettings{'VALID'} = 'yes';
 
 &General::readhash("${General::swroot}/qos/settings", \%qossettings);
+
+# The IMQ device is fixed. Whatever the settings file says must not end up in the
+# script which is run as root.
+$qossettings{'IMQ_DEV'} = 'imq0';
 
 # Default to "conservative
 unless (defined $qossettings{'CAKE_PROFILE'}) {
@@ -93,24 +97,20 @@ push(@cake_options, $qossettings{'CAKE_PROFILE'});
 my $DEF_OUT_MARK = ($qossettings{'DEFCLASS_OUT'} << $QOS_OUT_SHIFT) . "/$QOS_OUT_MASK";
 my $DEF_INC_MARK = ($qossettings{'DEFCLASS_INC'} << $QOS_INC_SHIFT) . "/$QOS_INC_MASK";
 
-open( FILE, "< $classfile" ) or die "Unable to read $classfile";
-@classes = <FILE>;
-close FILE;
-open( FILE, "< $level7file" ) or die "Unable to read $level7file";
-@l7rules = <FILE>;
-close FILE;
-open( FILE, "< $portfile" ) or die "Unable to read $portfile";
-@portrules = <FILE>;
-close FILE;
-open( FILE, "< $tosfile" ) or die "Unable to read $tosfile";
-@tosrules = <FILE>;
-close FILE;
+-e $classfile or die "Unable to read $classfile";
+@classes = &General::read_file($classfile, { keep_newlines => 1 });
+-e $level7file or die "Unable to read $level7file";
+@l7rules = &General::read_file($level7file, { keep_newlines => 1 });
+-e $portfile or die "Unable to read $portfile";
+@portrules = &General::read_file($portfile, { keep_newlines => 1 });
+-e $tosfile or die "Unable to read $tosfile";
+@tosrules = &General::read_file($tosfile, { keep_newlines => 1 });
 
 ############################################################################################################################
 ############################################################################################################################
 
 print <<END
-#/bin/bash
+#!/bin/bash
 #################################################
 # This is an autocreated QoS-Script for         #
 # IPFIRE                                        #

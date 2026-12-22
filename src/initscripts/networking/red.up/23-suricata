@@ -23,8 +23,8 @@ if($ids_settings{'ENABLE_IDS'} eq "on") {
 	&IDS::generate_dns_servers_file();
 
 	# Set correct ownerships.
-	&IDS::set_ownership("$IDS::homenet_file");
-	&IDS::set_ownership("$IDS::dns_servers_file");
+	&General::set_ownership("$IDS::homenet_file");
+	&General::set_ownership("$IDS::dns_servers_file");
 
 	# Check if suricata is running.
 	if(&IDS::ids_is_running()) {

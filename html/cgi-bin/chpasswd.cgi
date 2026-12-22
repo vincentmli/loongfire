@@ -30,40 +30,44 @@ my %proxysettings;
 $proxysettings{'NCSA_MIN_PASS_LEN'} = 6;
 
 ### Initialize environment
-&readhash("${General::swroot}/main/settings", \%mainsettings);
-&readhash("${General::swroot}/proxy/advanced/settings", \%proxysettings);
+&General::readhash("${General::swroot}/main/settings", \%mainsettings) if (-e "${General::swroot}/main/settings");
+&General::readhash("${General::swroot}/proxy/advanced/settings", \%proxysettings) if (-e "${General::swroot}/proxy/advanced/settings");
 
 ### Initialize language
 require "${General::swroot}/lang.pl";
+require "${General::swroot}/header.pl";
+
+use UI::Validate;
 
 my $userdb = "$General::swroot/proxy/advanced/ncsa/passwd";
 
-&readhash("$General::swroot/ethernet/settings", \%netsettings);
+&General::readhash("$General::swroot/ethernet/settings", \%netsettings) if (-e "$General::swroot/ethernet/settings");
 
 my $success = 0;
 
-&getcgihash(\%cgiparams);
+&Header::getcgihash(\%cgiparams);
 
 if ($cgiparams{'SUBMIT'} eq _('Change Password'))
 {
-	if ($cgiparams{'USERNAME'} eq '')
-	{
-		$errormessage = _('Username cannot be empty');
-		goto ERROR;
-	}
-	if (($cgiparams{'OLD_PASSWORD'} eq '') || ($cgiparams{'NEW_PASSWORD_1'} eq '') || ($cgiparams{'NEW_PASSWORD_2'} eq ''))
-	{
-		$errormessage = _('Password cannot be empty');
-		goto ERROR;
-	}
+	my @rules = (
+		"USERNAME" => { required => 1, message => _('Username cannot be empty') },
+		map { $_ => { required => 1, message => _('Password cannot be empty') } }
+			('OLD_PASSWORD', 'NEW_PASSWORD_1', 'NEW_PASSWORD_2'),
+	);
+
+	($errormessage) = &UI::Validate::check(\%cgiparams, \@rules);
+	goto ERROR if ($errormessage);
+
 	if (!($cgiparams{'NEW_PASSWORD_1'} eq $cgiparams{'NEW_PASSWORD_2'}))
 	{
 		$errormessage = _('Passwords don\'t match');
+		&UI::Validate::mark('NEW_PASSWORD_1', 'NEW_PASSWORD_2');
 		goto ERROR;
 	}
 	if (length($cgiparams{'NEW_PASSWORD_1'}) < $proxysettings{'NCSA_MIN_PASS_LEN'})
 	{
 		$errormessage = sprintf(_('Password must have at least %d characters'), $proxysettings{'NCSA_MIN_PASS_LEN'});
+		&UI::Validate::mark('NEW_PASSWORD_1');
 		goto ERROR;
 	}
 
@@ -71,6 +75,7 @@ if ($cgiparams{'SUBMIT'} eq _('Change Password'))
 	# otherwise respond with an error message.
 	if (&General::system("/usr/bin/htpasswd", "-bv", "$userdb", "$cgiparams{'USERNAME'}", "$cgiparams{'OLD_PASSWORD'}") != 0) {
 		$errormessage = _('Error in Username and/or Password');
+		&UI::Validate::mark('USERNAME', 'OLD_PASSWORD');
 		goto ERROR;
 	} else {
 		&General::system("/usr/bin/htpasswd", "-bB", "-C 10", "$userdb", "$cgiparams{'USERNAME'}", "$cgiparams{'NEW_PASSWORD_1'}");
@@ -92,82 +97,45 @@ print <<END
 <head>
 <meta http-equiv="Content-Type" content="text/html; charset=UTF-8"/>
 <title></title>
+<link href="@{[ &Header::asset("css/ipfire.css") ]}" rel="stylesheet" type="text/css" />
 </head>
 
-<body bgcolor="#FFFFFF">
-
-<center>
+<body class="chpasswd">
 
 <form method='post' action='$ENV{'SCRIPT_NAME'}'>
+@{[ &Header::csrf_field() ]}
 
-<table width="80%" cellspacing="10" cellpadding="5">
+<div class="panel">
+	<div class="title">@{[ _('C h a n g e &nbsp; w e b &nbsp; a c c e s s &nbsp; p a s s w o r d') ]}</div>
+	<div>
+		<table class="fields">
+			<tr>
+				<th scope="row">@{[ _('Username:') ]}</th>
+				<td><input type="text" name="USERNAME" value="@{[ &Header::escape($cgiparams{'USERNAME'}) ]}" size="30"@{[ &UI::Validate::invalid('USERNAME') ? " class=\"is-invalid\" aria-invalid=\"true\"" : "" ]}></td>
+			</tr>
+			<tr>
+				<th scope="row">@{[ _('Current Password:') ]}</th>
+				<td><input type="password" name="OLD_PASSWORD" value="@{[ &Header::escape($cgiparams{'OLD_PASSWORD'}) ]}" size="30"@{[ &UI::Validate::invalid('OLD_PASSWORD') ? " class=\"is-invalid\" aria-invalid=\"true\"" : "" ]}></td>
+			</tr>
+			<tr>
+				<th scope="row">@{[ _('New Password:') ]}</th>
+				<td><input type="password" name="NEW_PASSWORD_1" value="@{[ &Header::escape($cgiparams{'NEW_PASSWORD_1'}) ]}" size="30"@{[ &UI::Validate::invalid('NEW_PASSWORD_1') ? " class=\"is-invalid\" aria-invalid=\"true\"" : "" ]}></td>
+			</tr>
+			<tr>
+				<th scope="row">@{[ _('New Password (confirm):') ]}</th>
+				<td><input type="password" name="NEW_PASSWORD_2" value="@{[ &Header::escape($cgiparams{'NEW_PASSWORD_2'}) ]}" size="30"@{[ &UI::Validate::invalid('NEW_PASSWORD_2') ? " class=\"is-invalid\" aria-invalid=\"true\"" : "" ]}></td>
+			</tr>
+		</table>
 
-<tr>
-	<td bgcolor="#FFFFFF" align="center">
-		<table width="100%" cellspacing="10" cellpadding="10" bordercolor="#9A9A9A" border="1">
-		<tr>
-			<td nowrap bgcolor="#993333" align="center" >
-			<font face="trebuchet ms, helvetica, sans-serif" color="#FFFFFF" size="4">
-			<b>@{[ _('C h a n g e &nbsp; w e b &nbsp; a c c e s s &nbsp; p a s s w o r d') ]}</b>
-			</font>
-			</td>
-		</tr>
-		<tr>
-			<td align="center">
-				<table width="50%" cellspacing="7" cellpadding="7">
-				<tr>
-					<td nowrap bgcolor="#FFFFFF" align="left">
-					<font face="trebuchet ms, helvetica, sans-serif" color="#666666" size="2">
-					<b>@{[ _('Username:') ]}</b>
-					</font>
-					</td>
-					<td ><input type="text" name="USERNAME" value="$cgiparams{'USERNAME'}" size="30"></td>
-				</tr>
-				<tr>
-					<td nowrap bgcolor="#FFFFFF" align="left">
-					<font face="trebuchet ms, helvetica, sans-serif" color="#666666" size="2">
-					<b>@{[ _('Current Password:') ]}</b>
-					</font>
-					</td>
-					<td><input type="password" name="OLD_PASSWORD" value="$cgiparams{'OLD_PASSWORD'}" size="30"></td>
-				</tr>
-				<tr>
-					<td nowrap bgcolor="#FFFFFF" align="left">
-					<font face="trebuchet ms, helvetica, sans-serif" color="#666666" size="2">
-					<b>@{[ _('New Password:') ]}</b>
-					</font>
-					</td>
-					<td><input type="password" name="NEW_PASSWORD_1" value="$cgiparams{'NEW_PASSWORD_1'}" size="30"></td>
-				</tr>
-				<tr>
-					<td nowrap bgcolor="#FFFFFF" align="left">
-					<font face="trebuchet ms, helvetica, sans-serif" color="#666666" size="2">
-					<b>@{[ _('New Password (confirm):') ]}</b>
-					</font>
-					</td>
-					<td><input type="password" name="NEW_PASSWORD_2" value="$cgiparams{'NEW_PASSWORD_2'}" size="30"></td>
-				</tr>
-				</table>
-				<table width="100%" cellspacing="7" cellpadding="7">
-				<tr>
-					<td align="center"><br><input type='submit' name='SUBMIT' value="@{[ _('Change Password') ]}"></td>
-				</tr>
-				</table>
-			</td>
-		</tr>
+		<p class="action"><input type='submit' name='SUBMIT' value="@{[ _('Change Password') ]}"></p>
+	</div>
 END
 ;
 
 if ($errormessage)
 {
 	print <<END
-	<tr>
-		<td nowrap bgcolor="#FF0000" align="center">
-		<font face="trebuchet ms, helvetica, sans-serif" color="#FFFFFF" size="2">
-		<b>@{[ _('E R R O R :') ]}</b> $errormessage
-		</font>
-		</td>
-	</tr>
+	<div class="error"><strong>@{[ _('E R R O R :') ]}</strong> $errormessage</div>
 END
 ;
 }
@@ -175,99 +143,20 @@ END
 if ($success)
 {
 	print <<END
-	<tr>
-		<td nowrap bgcolor="#00C000" align="center">
-		<font face="trebuchet ms, helvetica, sans-serif" color="#FFFFFF" size="2">
-		<b>@{[ _('S U C C E S S :') ]}</b> @{[ _('Password for Web Access Successfully Changed') ]}
-		</font>
-		</td>
-	</tr>
+	<div class="success"><strong>@{[ _('S U C C E S S :') ]}</strong> @{[ _('Password for Web Access Successfully Changed') ]}</div>
 END
 ;
 }
 
-
 print <<END
-
-	</td>
-</tr>
-</table>
-
-</table>
+</div>
 
 </form>
-
-</center>
 
 </body>
 
 </html>
 END
 ;
-
-# -------------------------------------------------------------------
-
-sub readhash
-{
-	my $filename = $_[0];
-	my $hash = $_[1];
-	my ($var, $val);
-
-	if (-e $filename)
-	{
-		open(FILE, $filename) or die "Unable to read file $filename";
-		while (<FILE>)
-		{
-			chop;
-			($var, $val) = split /=/, $_, 2;
-			if ($var)
-			{
-				$val =~ s/^\'//g;
-				$val =~ s/\'$//g;
-
-				# Untaint variables read from hash
-				$var =~ /([A-Za-z0-9_-]*)/;        $var = $1;
-				$val =~ /([\w\W]*)/; $val = $1;
-				$hash->{$var} = $val;
-			}
-		}
-		close FILE;
-	}
-}
-
-# -------------------------------------------------------------------
-
-sub getcgihash
-{
-	my ($hash, $params) = @_;
-	my $cgi = CGI->new ();
-	return if ($ENV{'REQUEST_METHOD'} ne 'POST');
-	if (!$params->{'wantfile'}) {
-		$CGI::DISABLE_UPLOADS = 1;
-		$CGI::POST_MAX        = 512 * 1024;
-	} else {
-		$CGI::POST_MAX = 10 * 1024 * 1024;
-	}
-
-	$cgi->referer() =~ m/^https?\:\/\/([^\/]+)/;
-	my $referer = $1;
-	$cgi->url() =~ m/^https?\:\/\/([^\/]+)/;
-	my $servername = $1;
-	return if ($referer ne $servername);
-
-	### Modified for getting multi-vars, split by |
-	%temp = $cgi->Vars();
-	foreach my $key (keys %temp) {
-		$hash->{$key} = $temp{$key};
-		$hash->{$key} =~ s/\0/|/g;
-		$hash->{$key} =~ s/^\s*(.*?)\s*$/$1/;
-	}
-
-	if (($params->{'wantfile'})&&($params->{'filevar'})) {
-		$hash->{$params->{'filevar'}} = $cgi->upload
-					($params->{'filevar'});
-	}
-	return;
-}
 
 # -------------------------------------------------------------------

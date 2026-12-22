@@ -1,5 +1,6 @@
     $subipfire->{'42.transmission'} = {'caption' => TransmissionBT,
 				  'uri' => '/cgi-bin/transmission.cgi',
 				  'title' => TransmissionBT,
+				  'target' => '_blank',
 				  'enabled' => 1,
 				  };

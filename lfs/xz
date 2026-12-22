@@ -24,7 +24,7 @@
 
 include Config
 
-VER        = 5.8.4
+VER        = 5.8.5
 
 THISAPP    = xz-$(VER)
 DL_FILE    = $(THISAPP).tar.xz
@@ -45,7 +45,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = 917cd5c0b8bf296d15b6d868a6be3910f73e06f96eb2e17a2064902c3635268a4b0aca9f8c617a402cffc10e06e4e12d998bacf8db81f084cf62e46f3485fb51
+$(DL_FILE)_BLAKE2 = 2ae4b36687b4294b7798ee81b0043be843bfaba86c449c21ea3d054960650b47ee59fcae43ddb3ca1ab5111336a5b1ac25624940edbf4417a6029a78b7724336
 
 install : $(TARGET)
 

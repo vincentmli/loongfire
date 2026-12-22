@@ -1,0 +1,34 @@
+#!/bin/bash
+###############################################################################
+#                                                                             #
+# IPFire.org - A linux based firewall                                         #
+# Copyright (C) 2007-2026  IPFire Team  <info@ipfire.org>                     #
+#                                                                             #
+# This program is free software: you can redistribute it and/or modify        #
+# it under the terms of the GNU General Public License as published by        #
+# the Free Software Foundation, either version 3 of the License, or           #
+# (at your option) any later version.                                         #
+#                                                                             #
+# This program is distributed in the hope that it will be useful,             #
+# but WITHOUT ANY WARRANTY; without even the implied warranty of              #
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the               #
+# GNU General Public License for more details.                                #
+#                                                                             #
+# You should have received a copy of the GNU General Public License           #
+# along with this program.  If not, see <http://www.gnu.org/licenses/>.       #
+#                                                                             #
+###############################################################################
+#
+# Only uses MLKEM in combination with x25519
+#
+
+if [ ! -e "/var/ipfire/vpn/config" ]; then
+	exit 0
+fi
+
+if grep -q "mlkem" /var/ipfire/vpn/config && ! grep -q "x25519-ke1_mlkem" /var/ipfire/vpn/config; then
+	sed -i -e "s@mlkem@x25519-ke1_mlkem@g" /var/ipfire/vpn/config || exit $?
+
+	# Regenerate /etc/ipsec.conf
+	sudo -u nobody /srv/web/ipfire/cgi-bin/vpnmain.cgi >/dev/null
+fi

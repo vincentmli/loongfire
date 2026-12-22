@@ -16,6 +16,87 @@ fix_permissions() {
 	return 0
 }
 
+# The current version of the schema
+readonly DB_VERSION=1
+
+# Returns the version of the schema of the database
+db_version() {
+	sqlite3 -cmd ".timeout 1000" "${DB_PATH}" "PRAGMA user_version;"
+}
+
+# Upgrades databases that have been created by an older version of the schema
+migrate() {
+	local version
+	local error
+
+	# Fetch the current version
+	if ! version="$(db_version)"; then
+		echo "${0}: Failed to read the version of the database" >&2
+		return 1
+	fi
+
+	# Nothing to do if the database is up to date
+	if [ "${version}" -ge "${DB_VERSION}" ]; then
+		return 0
+	fi
+
+	# Run all steps that are newer than the current version and bump the
+	# version in the same transaction, so that no step is ever applied twice
+	if ! error="$(sqlite3 -bail "${DB_PATH}" 2>&1 >/dev/null <<-EOF
+		.timeout 1000
+		BEGIN IMMEDIATE;
+		$(
+			# Version 1 stores when a lease ends
+			if [ "${version}" -lt 1 ]; then
+				echo "ALTER TABLE leases ADD COLUMN expires INTEGER;"
+			fi
+		)
+		PRAGMA user_version = ${DB_VERSION};
+		COMMIT;
+	EOF
+	)"; then
+		# Another process might have migrated the database at the same time
+		version="$(db_version)"
+
+		if [ "${version:-0}" -lt "${DB_VERSION}" ]; then
+			echo "${error}" >&2
+			echo "${0}: Failed to migrate the database" >&2
+			return 1
+		fi
+	fi
+
+	return 0
+}
+
+# Stores a lease (address, hostname, expires)
+store_lease() {
+	# If the hostname is already in use by another address (e.g.
+	# because the client has moved), the old entry is replaced.
+	sqlite3 "${DB_PATH}" <<-EOF
+		.timeout 1000
+
+		-- Set parameters
+		.parameter set :address '${1}'
+		.parameter set :hostname '${2}'
+		.parameter set :expires ${3:-NULL}
+
+		-- Run statement
+		INSERT OR REPLACE INTO
+			leases
+		(
+			address,
+			hostname,
+			expires
+		)
+		VALUES
+		(
+			:address,
+			:hostname,
+			:expires
+		);
+	EOF
+}
+
 # Prints all addresses that are currently in use, either because they have
 # an active lease or because they are assigned statically
 active_addresses() {
@@ -67,6 +148,8 @@ main() {
 			local address
 			local hostname
 			local domainname
+			local leasetime
+			local expires
 
 			while [ $# -gt 0 ]; do
 				case "${1}" in
@@ -78,6 +161,9 @@ main() {
 						;;
 					DOMAINNAME=*)
 						domainname="${1#*=}"
+						;;
+					LEASETIME=*)
+						leasetime="${1#*=}"
 						;;
 					*)
 						# Ignore any unknown arguments
@@ -111,6 +197,12 @@ main() {
 			elif ! [[ ${hostname} =~ ^[A-Za-z0-9_-]{1,63}$ ]]; then
 				echo "${0}: Invalid hostname" >&2
 				return 2
+
+			# Validate the lease time (it is optional, as older
+			# configurations of dhcpd won't pass it)
+			elif [ -n "${leasetime}" ] && ! [[ ${leasetime} =~ ^[0-9]{1,10}$ ]]; then
+				echo "${0}: Invalid lease time" >&2
+				return 2
 			fi
 
 			# Join the hostname together
@@ -119,27 +211,16 @@ main() {
 			# Make the hostname lowercase
 			hostname="${hostname,,}"
 
-			# If the hostname is already in use by another address (e.g.
-			# because the client has moved), the old entry is replaced.
-			if ! sqlite3 "${DB_PATH}" <<-EOF
-				-- Set parameters
-				.parameter set :address '${address}'
-				.parameter set :hostname '${hostname}'
+			# Compute when the lease ends
+			if [ -n "${leasetime}" ]; then
+				expires="$(( $(date +%s) + 10#${leasetime} ))"
+			fi
 
-				-- Run statement
-				INSERT OR REPLACE INTO
-					leases
-				(
-					address,
-					hostname
-				)
-				VALUES
-				(
-					:address,
-					:hostname
-				);
-			EOF
-			then
+			# Make sure the database has the latest schema
+			migrate || return 1
+
+			# Store the lease
+			if ! store_lease "${address}" "${hostname}" "${expires}"; then
 				echo "${0}: Failed to store the lease" >&2
 				return 1
 			fi
@@ -189,19 +270,29 @@ main() {
 			local address
 			local statements=""
 
+			# Make sure the database has the latest schema
+			migrate || return 1
+
 			while read -r address; do
 				[[ ${address} =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]] || continue
 
 				statements+="INSERT OR IGNORE INTO keep(address) VALUES('${address}');"$'\n'
 			done < <(active_addresses)
 
-			if ! sqlite3 "${DB_PATH}" <<-EOF
+			# Afterwards, the WAL is checkpointed and truncated, as it
+			# would otherwise never shrink. This waits briefly for any
+			# readers to finish their (very short) lookups.
+			if ! sqlite3 "${DB_PATH}" >/dev/null <<-EOF
+				.timeout 1000
 				CREATE TEMP TABLE keep(address TEXT PRIMARY KEY);
 				${statements}
 				DELETE FROM
 					leases
 				WHERE
-					address NOT IN (SELECT address FROM keep);
+					address NOT IN (SELECT address FROM keep)
+				OR
+					expires <= CAST(strftime('%s', 'now') AS INTEGER);
+				PRAGMA wal_checkpoint(TRUNCATE);
 			EOF
 			then
 				echo "${0}: Failed to clean up the database" >&2

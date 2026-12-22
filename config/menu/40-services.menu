@@ -1,3 +1,18 @@
+    $subservices->{'05.proxy'} = {'caption' => _('Web Proxy'),
+			        'uri' => '/cgi-bin/proxy.cgi',
+			        'title' => _('Web Proxy'),
+			        'enabled' => 1,
+			        };
+    $subservices->{'06.urlfilter'} = {'caption' => _('URL Filter'),
+			        'uri' => '/cgi-bin/urlfilter.cgi',
+			        'title' => _('URL Filter'),
+			        'enabled' => 1,
+			        };
+    $subservices->{'07.updxlrator'} = {'caption' => _('Update Accelerator'),
+			        'uri' => '/cgi-bin/updatexlrator.cgi',
+			        'title' => _('Update Accelerator'),
+			        'enabled' => 1,
+			        };
     $subservices->{'10.ipsec'} = {
 				'caption' => _('IPsec'),
 			     	'uri' => '/cgi-bin/vpnmain.cgi',
@@ -16,16 +31,6 @@
 			     	'title' => _('Virtual Private Networking'),
 			       'enabled' => 1,
 			   	};
-    $subservices->{'30.dyndns'} = {'caption' => _('Dynamic DNS'),
-				'uri' => '/cgi-bin/ddns.cgi',
-				'title' => _('Dynamic DNS'),
-				'enabled' => 1,
-				};
-    $subservices->{'40.time'} = {'caption' => _('Time Server'),
-				'uri' => '/cgi-bin/time.cgi',
-				'title' => _('Time Server'),
-				'enabled' => 1,
-				};
     $subservices->{'50.qos'} = {'caption' => _('Quality of Service'),
 				'uri' => '/cgi-bin/qos.cgi',
 				'title' => _('Quality of Service'),

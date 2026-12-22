@@ -1,0 +1,744 @@
+#!/bin/bash
+###############################################################################
+#                                                                             #
+# IPFire.org - A linux based firewall                                         #
+# Copyright (C) 2026  IPFire Team  <info@ipfire.org>                          #
+#                                                                             #
+# This program is free software: you can redistribute it and/or modify        #
+# it under the terms of the GNU General Public License as published by        #
+# the Free Software Foundation, either version 3 of the License, or           #
+# (at your option) any later version.                                         #
+#                                                                             #
+# This program is distributed in the hope that it will be useful,             #
+# but WITHOUT ANY WARRANTY; without even the implied warranty of              #
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the               #
+# GNU General Public License for more details.                                #
+#                                                                             #
+# You should have received a copy of the GNU General Public License           #
+# along with this program.  If not, see <http://www.gnu.org/licenses/>.       #
+#                                                                             #
+###############################################################################
+#
+# Tests src/scripts/btrfs-migrate on images that have the old BTRFS layout.
+#
+# This needs root, btrfs-progs, attr and loop devices on the host.
+#
+# Usage: tools/test-btrfs-migrate [CASE...]
+
+BASEDIR="$(cd "$(dirname "$0")/.." && pwd)"
+MIGRATE="${BASEDIR}/src/scripts/btrfs-migrate"
+
+WORK="$(mktemp -d /var/tmp/test-btrfs-migrate.XXXXXX)"
+LOOP=""
+FAILED=0
+TESTS=0
+
+# The subvolumes of the old layout and where they are mounted
+OLD_SUBVOLUMES=(
+	"@home:/home"
+	"@root:/root"
+	"@cache:/var/cache"
+	"@backups:/var/ipfire/backup"
+	"@lib:/var/lib"
+	"@logs:/var/log"
+	"@mails:/var/mail"
+	"@tmp:/var/tmp"
+	"@snapshots:/.snapshots"
+)
+
+STEPS=(
+	snapshot merge grub fstab compression snapshots built
+	default exchange-snapshots rename-snapshots bootloader
+)
+
+# The root of the new system
+NEW_ROOT="@snapshots/1/snapshot"
+
+###############################################################################
+
+cleanup() {
+	umount -R "${WORK}/mnt" 2>/dev/null
+	umount -R "${WORK}/view" 2>/dev/null
+	umount "${WORK}/top" 2>/dev/null
+	umount "${WORK}/root" 2>/dev/null
+	[ -n "${LOOP}" ] && losetup -d "${LOOP}" 2>/dev/null
+	rm -rf "${WORK}"
+}
+trap cleanup EXIT
+
+pass() {
+	TESTS=$(( TESTS + 1 ))
+	echo "  PASS: $*"
+}
+
+fail() {
+	TESTS=$(( TESTS + 1 ))
+	FAILED=$(( FAILED + 1 ))
+	echo "  FAIL: $*"
+}
+
+check() {
+	local description="$1"
+	shift
+
+	if "$@" > "${WORK}/check.log" 2>&1; then
+		pass "${description}"
+	else
+		fail "${description}"
+		sed 's/^/        /' "${WORK}/check.log" | head -20
+	fi
+}
+
+###############################################################################
+
+# Creates a filesystem with the layout that the old installer has created
+new_image() {
+	local entry name path uuid
+
+	umount_all
+	[ -n "${LOOP}" ] && losetup -d "${LOOP}" 2>/dev/null
+	rm -f "${WORK}/image"
+
+	truncate -s 1G "${WORK}/image" || return 1
+	mkfs.btrfs -q -f "${WORK}/image" || return 1
+	LOOP="$(losetup -f --show "${WORK}/image")" || return 1
+
+	mkdir -p "${WORK}/top" "${WORK}/root" "${WORK}/view" "${WORK}/mnt"
+	mount -t btrfs -o subvolid=5 "${LOOP}" "${WORK}/top" || return 1
+
+	btrfs subvolume create "${WORK}/top/@" > /dev/null
+	for entry in "${OLD_SUBVOLUMES[@]}"; do
+		btrfs subvolume create "${WORK}/top/${entry%%:*}" > /dev/null
+	done
+
+	uuid="$(btrfs filesystem show "${WORK}/top" | awk '/uuid:/ { print $NF; exit }')"
+
+	local root="${WORK}/top/@"
+
+	# The system
+	mkdir -p "${root}/etc" "${root}/boot/efi" "${root}/boot/grub/i386-pc" "${root}/boot/grub/x86_64-efi" \
+		"${root}/usr/bin" "${root}/var" "${root}/home" "${root}/root" "${root}/.snapshots"
+	for entry in "${OLD_SUBVOLUMES[@]}"; do
+		mkdir -p "${root}${entry#*:}"
+	done
+
+	{
+		echo "UUID=AAAA-BBBB /boot/efi auto defaults 1 2"
+		echo "UUID=11111111-2222-3333-4444-555555555555 swap swap defaults,pri=1 0 0"
+		printf "UUID=%s %-8s %-4s %-10s %d %d\n" "${uuid}" "/" "btrfs" "defaults,compress=zstd:1,subvol=@" 1 1
+		for entry in "${OLD_SUBVOLUMES[@]}"; do
+			printf "UUID=%s %-8s %-4s %-10s %d %d\n" "${uuid}" "${entry#*:}" "btrfs" \
+				"defaults,compress=zstd:1,subvol=${entry%%:*}" 1 1
+		done
+	} > "${root}/etc/fstab"
+
+	# What the Core Update does
+	touch "${root}/.btrfs-migrate"
+	mkdir -p "${root}/etc/default"
+	echo 'GRUB_TIMEOUT=5' > "${root}/etc/default/grub"
+
+	echo "module a" > "${root}/boot/grub/i386-pc/a.mod"
+	echo "module b" > "${root}/boot/grub/i386-pc/b.mod"
+	echo "module c" > "${root}/boot/grub/x86_64-efi/c.mod"
+	echo "kernel" > "${root}/boot/vmlinuz"
+
+	# What the bootloader that has been installed for the old system reads
+	cat > "${root}/boot/grub/grub.cfg" <<-EOF
+		menuentry 'IPFire' {
+			linux /@/boot/vmlinuz root=UUID=${uuid} rootflags=subvol=@ ro panic=10
+			initrd /@/boot/initramfs.img
+		}
+	EOF
+
+	echo "#!/bin/sh" > "${root}/usr/bin/tool"
+	chmod 4755 "${root}/usr/bin/tool"
+	ln "${root}/usr/bin/tool" "${root}/usr/bin/tool-hardlink"
+	ln -s tool "${root}/usr/bin/tool-symlink"
+	setfattr -n user.test -v hello "${root}/usr/bin/tool"
+	chown 1000:1000 "${root}/usr/bin/tool-symlink" -h
+
+	echo "acl" > "${root}/usr/bin/with-acl"
+	setfacl -m u:1000:r-x "${root}/usr/bin/with-acl"
+	echo "binary" > "${root}/usr/bin/with-capability"
+	setfattr -n security.capability -v 0sAQAAAgAgAAAAAAAAAAAAAAAAAAA= "${root}/usr/bin/with-capability"
+
+	# Data in the other subvolumes
+	local lib="${WORK}/top/@lib"
+	echo "database" > "${lib}/db"
+	mkdir -p "${lib}/sub/dir"
+	echo "nested" > "${lib}/sub/dir/file"
+	ln "${lib}/db" "${lib}/db-hardlink"
+	ln -s db "${lib}/db-symlink"
+	mkfifo "${lib}/fifo"
+	chown 1000:2000 "${lib}/db"
+	chmod 640 "${lib}/db"
+	: > "${lib}/nodatacow"
+	chattr +C "${lib}/nodatacow"
+	echo "cow" > "${lib}/nodatacow"
+	truncate -s 10M "${lib}/sparse"
+	printf 'x' | dd of="${lib}/sparse" bs=1 seek=$(( 5 * 1024 * 1024 )) conv=notrunc 2> /dev/null
+	chmod 750 "${lib}"
+	chown 7:7 "${lib}"
+
+	echo "line" > "${WORK}/top/@logs/messages"
+	mkdir -p "${WORK}/top/@logs/sub"
+	echo "line" > "${WORK}/top/@logs/sub/x.log"
+	echo "backup" > "${WORK}/top/@backups/backup.ipf"
+	echo "mail" > "${WORK}/top/@mails/root"
+	echo "history" > "${WORK}/top/@root/.bash_history"
+	chmod 600 "${WORK}/top/@root/.bash_history"
+	echo "cache" > "${WORK}/top/@cache/c"
+	echo "tmp" > "${WORK}/top/@tmp/t"
+	echo "home" > "${WORK}/top/@home/user"
+
+	sync
+	umount "${WORK}/top"
+}
+
+umount_all() {
+	umount -R "${WORK}/view" 2>/dev/null
+	umount "${WORK}/top" 2>/dev/null
+	umount "${WORK}/root" 2>/dev/null
+}
+
+# Prints the subvolume of the system that the bootloader is going to start: The old root
+# as long as the bootloader pins it, and the new root (the default subvolume) after that
+booted_subvolume() {
+	if grep -q "rootflags=subvol=@" "${WORK}/top/@/boot/grub/grub.cfg" 2>/dev/null; then
+		echo "@"
+	else
+		echo "${NEW_ROOT}"
+	fi
+}
+
+# Mounts the system that is going to be started (as the old or the new layout)
+mount_view() {
+	local entry name
+
+	umount -R "${WORK}/view" 2>/dev/null
+
+	mount -t btrfs -o subvolid=5 "${LOOP}" "${WORK}/top" || return 1
+
+	local subvolume="$(booted_subvolume)"
+
+	mount -t btrfs -o subvol="${subvolume}" "${LOOP}" "${WORK}/view" || return 1
+
+	if [ -e "${WORK}/top/${subvolume}/.btrfs-migrated" ]; then
+		# The new layout
+		mount -t btrfs -o subvol=@home "${LOOP}" "${WORK}/view/home" || return 1
+		for name in i386-pc x86_64-efi; do
+			[ -e "${WORK}/top/@grub-${name}" ] || continue
+			mount -t btrfs -o subvol="@grub-${name}" "${LOOP}" "${WORK}/view/boot/grub/${name}" || return 1
+		done
+	else
+		for entry in "${OLD_SUBVOLUMES[@]}"; do
+			[ "${entry%%:*}" = "@snapshots" ] && continue
+			mount -t btrfs -o subvol="${entry%%:*}" "${LOOP}" "${WORK}/view${entry#*:}" || return 1
+		done
+	fi
+}
+
+unmount_view() {
+	umount -R "${WORK}/view" 2>/dev/null
+	umount "${WORK}/top" 2>/dev/null
+}
+
+# Prints everything about all files of the mounted system
+manifest() {
+	local dir="$1"
+
+	(
+		cd "${dir}" || exit 1
+
+		find . -mindepth 1 -path ./.snapshots -prune -o -path ./etc/fstab -prune -o -path ./etc/default/grub -prune -o \
+				-name .btrfs-migrate -prune -o -name .btrfs-migrated -prune -o -name .btrfs-migrate-bootloader -prune -o -name .btrfs-migrate-cleanup -prune -o \
+				-printf '%P\t%y\t%m\t%U:%G\t%s\t%l\t%n\n' | LC_ALL=C sort | while IFS=$'\t' read -r path type mode owner size link links; do
+			[ -z "${path}" ] && continue
+
+			local hash="-" xattrs="-" mtime="-"
+
+			# The size of a directory is not meaningful on BTRFS
+			[ "${type}" = "d" ] && size="-"
+
+			if [ "${type}" = "f" ]; then
+				hash="$(sha256sum < "${path}" | cut -d' ' -f1)"
+				mtime="$(stat -c %Y "${path}")"
+			fi
+
+			if [ "${type}" != "p" ]; then
+				xattrs="$(getfattr -h -d -m '^(user|security|system)\.' --absolute-names "${path}" 2>/dev/null | tr '\n' ' ')"
+			fi
+
+			echo "${path} ${type} ${mode} ${owner} ${size} ${link} ${links} ${hash} ${mtime} ${xattrs}"
+		done
+	)
+}
+
+# The manifest of whatever system is in @ right now
+current_manifest() {
+	mount_view || return 1
+	manifest "${WORK}/view" > "$1"
+	local r=$?
+	unmount_view
+	return ${r}
+}
+
+run_migrate() {
+	umount_all
+
+	mount -t btrfs -o subvol="${MIGRATE_ROOT:-@}" "${LOOP}" "${WORK}/root" || return 1
+
+	"${MIGRATE}" --device "${LOOP}" --root "${WORK}/root" --arch x86_64 "$@" > "${WORK}/migrate.log" 2>&1
+	local r=$?
+
+	umount "${WORK}/root"
+
+	if [ ${r} -ne 0 ] && [ ${r} -ne 99 ]; then
+		sed 's/^/        | /' "${WORK}/migrate.log" | tail -8 >&2
+	fi
+
+	return ${r}
+}
+
+# Succeeds if a command exits with the given code
+expect_exit() {
+	local expected="$1"
+	shift
+
+	"$@"
+	[ $? -eq "${expected}" ]
+}
+
+subvolume_exists() {
+	mount -t btrfs -o subvolid=5 "${LOOP}" "${WORK}/top" || return 1
+	[ -e "${WORK}/top/$1" ]
+	local r=$?
+	umount "${WORK}/top"
+	return ${r}
+}
+
+# Checks everything about a system that has been migrated
+check_migrated() {
+	local reference="$1"
+	local fail=0
+
+	check "The manifest of the new system is the one of the old one" \
+		bash -c "
+			$(declare -f booted_subvolume mount_view unmount_view manifest current_manifest)
+			NEW_ROOT='${NEW_ROOT}'
+			LOOP='${LOOP}' WORK='${WORK}'
+			$(declare -p OLD_SUBVOLUMES)
+			current_manifest '${WORK}/after.manifest' && diff -u '${reference}' '${WORK}/after.manifest'
+		"
+
+	mount -t btrfs -o subvolid=5 "${LOOP}" "${WORK}/top"
+
+	local new="${WORK}/top/${NEW_ROOT}"
+
+	check "The new root is the new system" test -e "${new}/.btrfs-migrated"
+	check "The new root is writable" bash -c "btrfs property get -ts '${new}' ro | grep -q 'ro=false'"
+	check "The new root does not ask for the migration any more" test ! -e "${new}/.btrfs-migrate"
+	check "The snapshot of the migrated system does not ask for the migration" test ! -e "${WORK}/top/@snapshots/2/snapshot/.btrfs-migrate"
+	check "GRUB boots the default subvolume" grep -q '^SUSE_BTRFS_SNAPSHOT_BOOTING="true"' "${new}/etc/default/grub"
+	check "The old root keeps asking for the migration" test -e "${WORK}/top/@/.btrfs-migrate"
+	check "The new system removes the old one after two boots" test "$(cat "${new}/.btrfs-migrate-cleanup")" = "2"
+	check "The new system installs its bootloader" test -e "${new}/.btrfs-migrate-bootloader"
+	check "The old root is kept as @" test -d "${WORK}/top/@"
+	check "The old root has not been changed" test ! -e "${WORK}/top/@/.btrfs-migrated"
+	check "The old extra subvolumes are kept" test -d "${WORK}/top/@lib" -a -d "${WORK}/top/@logs"
+	check "The old snapshots are kept" test -d "${WORK}/top/@snapshots-old"
+
+	check "The bootloader of the old root does not pin the root any more" bash -c \
+		"! grep -q rootflags '${WORK}/top/@/boot/grub/grub.cfg' && grep -q 'linux /@/boot/vmlinuz' '${WORK}/top/@/boot/grub/grub.cfg'"
+	check "The original bootloader configuration is kept" grep -q "rootflags=subvol=@" "${WORK}/top/@/boot/grub/grub.cfg.btrfs-migrate"
+
+	check "The default subvolume is the new root" test \
+		"$(btrfs subvolume get-default "${WORK}/top" | awk '{ print $2 }')" = "$(btrfs inspect-internal rootid "${new}")"
+
+	check "Snapshot 1 has an info.xml" grep -q "<num>1</num>" "${WORK}/top/@snapshots/1/info.xml"
+	check "Snapshot 2 exists and is read-only" bash -c \
+		"btrfs property get -ts '${WORK}/top/@snapshots/2/snapshot' ro | grep -q 'ro=true'"
+	check "Snapshot 2 has an info.xml" grep -q "<num>2</num>" "${WORK}/top/@snapshots/2/info.xml"
+	check "Snapshot 2 is the state of the new system" test -e "${WORK}/top/@snapshots/2/snapshot/var/lib/db"
+	check "The snapshots can be mounted in the new root" test -d "${new}/.snapshots"
+
+	check "The modules of GRUB are in their subvolumes" test -e "${WORK}/top/@grub-i386-pc/a.mod" \
+		-a -e "${WORK}/top/@grub-x86_64-efi/c.mod"
+	check "The modules of GRUB are still in the root" test -e "${new}/boot/grub/i386-pc/a.mod"
+
+	check "The fstab has no merged subvolumes" bash -c \
+		"! grep -q -E 'subvol=@(lib|logs|cache|backups|mails|tmp|root)' '${new}/etc/fstab'"
+	check "The fstab has no compress option" bash -c "! grep -q compress '${new}/etc/fstab'"
+	check "The root is not pinned in the fstab" bash -c \
+		"grep -E '[[:space:]]/[[:space:]]' '${new}/etc/fstab' | grep -v -q subvol"
+	check "The fstab has the subvolumes of GRUB" grep -q "subvol=@grub-x86_64-efi" "${new}/etc/fstab"
+	check "The fstab keeps the other entries" grep -q "/boot/efi" "${new}/etc/fstab"
+	check "@home is still mounted" grep -q "subvol=@home" "${new}/etc/fstab"
+	check "@snapshots is still mounted" grep -q "subvol=@snapshots" "${new}/etc/fstab"
+
+	umount "${WORK}/top"
+}
+
+###############################################################################
+
+case_clean() {
+	echo "Clean migration"
+
+	new_image || { fail "Could not create the image"; return; }
+	current_manifest "${WORK}/reference.manifest"
+	check "The old system has files" test "$(wc -l < "${WORK}/reference.manifest")" -gt 20
+
+	check "migrate succeeds" run_migrate migrate
+	check_migrated "${WORK}/reference.manifest"
+
+	# Compression property
+	mount -t btrfs -o subvol="${NEW_ROOT}" "${LOOP}" "${WORK}/root"
+	check "Existing directories are compressed" bash -c \
+		"btrfs property get '${WORK}/root/var/log/sub' compression | grep -q zstd"
+	echo "new" > "${WORK}/root/var/log/new-file"
+	check "New files inherit the compression" bash -c \
+		"btrfs property get '${WORK}/root/var/log/new-file' compression | grep -q zstd"
+	umount "${WORK}/root"
+
+	check "migrate again has nothing to do" expect_exit 3 run_migrate migrate
+	check "The state has not been changed by the second run" subvolume_exists @snapshots-old
+}
+
+case_faults() {
+	local step
+
+	echo "Failure at every step"
+
+	for step in "${STEPS[@]}"; do
+		echo " - ${step}"
+
+		new_image || { fail "Could not create the image"; return; }
+		current_manifest "${WORK}/reference.manifest"
+
+		BTRFS_MIGRATE_FAIL_AT="${step}" run_migrate migrate
+		if [ $? -ne 99 ]; then
+			fail "${step}: the failure has not been simulated"
+			sed 's/^/        /' "${WORK}/migrate.log" | tail -5
+			continue
+		fi
+
+		# Whatever is going to be started must be a complete system
+		check "${step}: the system that is started is complete" bash -c "
+			$(declare -f booted_subvolume mount_view unmount_view manifest current_manifest)
+			NEW_ROOT='${NEW_ROOT}'
+			LOOP='${LOOP}' WORK='${WORK}'
+			$(declare -p OLD_SUBVOLUMES)
+			current_manifest '${WORK}/interrupted.manifest' && diff -u '${reference:-${WORK}/reference.manifest}' '${WORK}/interrupted.manifest'
+		"
+
+		mount -t btrfs -o subvolid=5 "${LOOP}" "${WORK}/top"
+		check "${step}: the system that is started asks for the migration" test -e "${WORK}/top/$(booted_subvolume)/.btrfs-migrate"
+		umount "${WORK}/top"
+
+		check "${step}: migrate can be resumed" run_migrate migrate
+		check_migrated "${WORK}/reference.manifest"
+	done
+}
+
+case_rollback() {
+	echo "Rollback and cleanup"
+
+	new_image || { fail "Could not create the image"; return; }
+	current_manifest "${WORK}/reference.manifest"
+
+	check "migrate succeeds" run_migrate migrate
+	check "rollback succeeds" run_migrate rollback
+
+	mount -t btrfs -o subvolid=5 "${LOOP}" "${WORK}/top"
+	check "The old system installs its bootloader again" test -e "${WORK}/top/@/.btrfs-migrate-bootloader"
+	check "The bootloader configuration of the old system is back" grep -q "rootflags=subvol=@" "${WORK}/top/@/boot/grub/grub.cfg"
+	umount "${WORK}/top"
+
+	mount -t btrfs -o subvolid=5 "${LOOP}" "${WORK}/top"
+	check "The default subvolume is the old one again" test \
+		"$(btrfs subvolume get-default "${WORK}/top" | awk '{ print $2 }')" = "5"
+	umount "${WORK}/top"
+
+	check "The old system is back" bash -c "
+		$(declare -f booted_subvolume mount_view unmount_view manifest current_manifest)
+			NEW_ROOT='${NEW_ROOT}'
+		LOOP='${LOOP}' WORK='${WORK}'
+		$(declare -p OLD_SUBVOLUMES)
+		current_manifest '${WORK}/rolled-back.manifest' && diff -u '${WORK}/reference.manifest' '${WORK}/rolled-back.manifest'
+	"
+
+	check "migrate works again after the rollback" run_migrate migrate
+	check_migrated "${WORK}/reference.manifest"
+
+	check "rollback works again" run_migrate rollback
+	check "migrate works a third time" run_migrate migrate
+	check_migrated "${WORK}/reference.manifest"
+
+	check "cleanup refuses to run in the old root" bash -c "$(declare -f run_migrate umount_all); LOOP='${LOOP}' WORK='${WORK}' MIGRATE='${MIGRATE}'; ! run_migrate cleanup"
+	check "cleanup refuses to run before the bootloader has been installed" bash -c "$(declare -f run_migrate umount_all); LOOP='${LOOP}' WORK='${WORK}' MIGRATE='${MIGRATE}' MIGRATE_ROOT='${NEW_ROOT}'; ! run_migrate cleanup"
+	check "The old root is still there" subvolume_exists @
+
+	mount -t btrfs -o subvol="${NEW_ROOT}" "${LOOP}" "${WORK}/root"
+	rm -f "${WORK}/root/.btrfs-migrate-bootloader"
+	umount "${WORK}/root"
+
+	MIGRATE_ROOT="${NEW_ROOT}" check "cleanup succeeds" run_migrate cleanup
+	check "The old root is gone" bash -c "$(declare -f subvolume_exists); LOOP='${LOOP}' WORK='${WORK}'; ! subvolume_exists @"
+	check "The old snapshots are gone" bash -c "$(declare -f subvolume_exists); LOOP='${LOOP}' WORK='${WORK}'; ! subvolume_exists @snapshots-old"
+	check "The old extra subvolumes are gone" bash -c "$(declare -f subvolume_exists); LOOP='${LOOP}' WORK='${WORK}'; ! subvolume_exists @lib"
+	check "The new system is still complete" bash -c "
+		$(declare -f booted_subvolume mount_view unmount_view manifest current_manifest)
+			NEW_ROOT='${NEW_ROOT}'
+		LOOP='${LOOP}' WORK='${WORK}'
+		$(declare -p OLD_SUBVOLUMES)
+		current_manifest '${WORK}/cleaned.manifest' && diff -u '${WORK}/reference.manifest' '${WORK}/cleaned.manifest'
+	"
+}
+
+case_nested() {
+	echo "Nested subvolumes"
+
+	new_image || { fail "Could not create the image"; return; }
+
+	mount -t btrfs -o subvolid=5 "${LOOP}" "${WORK}/top"
+	btrfs subvolume create "${WORK}/top/@lib/nested" > /dev/null
+	umount "${WORK}/top"
+
+	current_manifest "${WORK}/reference.manifest"
+
+	check "migrate refuses to run" bash -c "$(declare -f run_migrate umount_all); LOOP='${LOOP}' WORK='${WORK}' MIGRATE='${MIGRATE}'; ! run_migrate migrate"
+	check "Nothing has been created" bash -c "$(declare -f subvolume_exists); LOOP='${LOOP}' WORK='${WORK}'; ! subvolume_exists @snapshots.new"
+	check "The system has not been changed" bash -c "
+		$(declare -f booted_subvolume mount_view unmount_view manifest current_manifest)
+			NEW_ROOT='${NEW_ROOT}'
+		LOOP='${LOOP}' WORK='${WORK}'
+		$(declare -p OLD_SUBVOLUMES)
+		current_manifest '${WORK}/after.manifest' && diff -u '${WORK}/reference.manifest' '${WORK}/after.manifest'
+	"
+}
+
+case_new_layout() {
+	echo "System with the new layout"
+
+	new_image || { fail "Could not create the image"; return; }
+
+	# Remove everything of the old layout
+	mount -t btrfs -o subvolid=5 "${LOOP}" "${WORK}/top"
+	for name in @root @cache @backups @lib @logs @mails @tmp; do
+		btrfs subvolume delete "${WORK}/top/${name}" > /dev/null
+	done
+	umount "${WORK}/top"
+
+	check "migrate has nothing to do" expect_exit 3 run_migrate migrate
+	check "No new subvolume has been created" bash -c "$(declare -f subvolume_exists); LOOP='${LOOP}' WORK='${WORK}'; ! subvolume_exists @snapshots.new"
+}
+
+case_hook() {
+	local dir="${WORK}/hook" init="${BASEDIR}/src/initscripts/system" name
+
+	echo "Initscripts"
+
+	mkdir -p "${dir}/bin"
+	printf 'rc_functions=%s/functions\n' "${dir}" > "${dir}/rc"
+	cat > "${dir}/functions" <<-EOF
+		boot_mesg() { echo "\$*"; }
+		echo_ok() { echo OK; }
+		echo_failure() { echo FAILED; }
+	EOF
+
+	for name in sync sleep mount; do
+		printf '#!/bin/sh\nexit 0\n' > "${dir}/bin/${name}"
+	done
+	printf '#!/bin/sh\necho reboot >> %s/calls\n' "${dir}" > "${dir}/bin/reboot"
+
+	for name in 0 3 1; do
+		printf '#!/bin/sh\necho run >> %s/calls\necho output\nexit %s\n' "${dir}" "${name}" > "${dir}/cmd-${name}"
+	done
+	chmod +x "${dir}"/bin/* "${dir}"/cmd-*
+
+	# Runs a copy of an initscript that works on the files in the directory, with a
+	# command that exits with the given code
+	hook() {
+		rm -f "${dir}/calls" "${dir}/marker.failed"
+
+		local marker="${dir}/marker"
+		[ "$2" = "btrfs-migrate-bootloader" ] && marker="${dir}/bootloader-marker"
+
+		sed \
+			-e "s#^\. /etc/sysconfig/rc#. ${dir}/rc#" \
+			-e "s#^MARKER=.*#MARKER=${marker}#" \
+			-e "s#^BOOTLOADER_MARKER=.*#BOOTLOADER_MARKER=${dir}/bootloader-marker#" \
+			-e "s#^COMMAND=.*#COMMAND=${dir}/cmd-$1#" \
+			-e "s#^LOG=.*#LOG=${dir}/log#" \
+			"${init}/$2" > "${dir}/$2"
+
+		PATH="${dir}/bin:${PATH}" sh "${dir}/$2" start > "${dir}/out" 2>&1
+	}
+
+	rm -f "${dir}/marker" "${dir}/bootloader-marker"
+	hook 0 btrfs-migrate
+	check "No marker: nothing happens" test ! -e "${dir}/calls"
+
+	touch "${dir}/marker"
+	hook 0 btrfs-migrate
+	check "Migrated: the migration has run" grep -q run "${dir}/calls"
+	check "Migrated: the system reboots" grep -q reboot "${dir}/calls"
+	check "Migrated: the marker of the old system is gone" test ! -e "${dir}/marker"
+	check "Migrated: the old system does not install a bootloader" test ! -e "${dir}/bootloader-marker"
+
+	touch "${dir}/marker"
+	hook 3 btrfs-migrate
+	check "Nothing to do: no reboot" bash -c "! grep -q reboot '${dir}/calls'"
+	check "Nothing to do: the marker is gone" test ! -e "${dir}/marker"
+	check "Nothing to do: the bootloader is installed instead" test -e "${dir}/bootloader-marker"
+	rm -f "${dir}/bootloader-marker"
+
+	touch "${dir}/marker"
+	hook 1 btrfs-migrate
+	check "Failed: no reboot" bash -c "! grep -q reboot '${dir}/calls'"
+	check "Failed: the marker is gone" test ! -e "${dir}/marker"
+	check "Failed: the log is kept" test -e "${dir}/marker.failed"
+	check "Failed: the bootloader is installed instead" test -e "${dir}/bootloader-marker"
+	rm -f "${dir}/marker" "${dir}/bootloader-marker"
+
+	touch "${dir}/bootloader-marker"
+	hook 0 btrfs-migrate-bootloader
+	check "Bootloader: it is installed" grep -q run "${dir}/calls"
+	check "Bootloader: the marker is gone" test ! -e "${dir}/bootloader-marker"
+
+	touch "${dir}/bootloader-marker"
+	hook 1 btrfs-migrate-bootloader
+	check "Bootloader failed: it is tried again" test -e "${dir}/bootloader-marker"
+
+	rm -f "${dir}/bootloader-marker"
+	hook 0 btrfs-migrate-bootloader
+	check "Bootloader without marker: nothing happens" test ! -e "${dir}/calls"
+}
+
+case_cleanup_hook() {
+	local dir="${WORK}/cleanup-hook" init="${BASEDIR}/src/initscripts/system"
+
+	echo "Cleanup after two boots"
+
+	mkdir -p "${dir}"
+	printf 'rc_functions=%s/functions\n' "${dir}" > "${dir}/rc"
+	cat > "${dir}/functions" <<-EOF
+		boot_mesg() { echo "\$*"; }
+		echo_ok() { echo OK; }
+		echo_failure() { echo FAILED; }
+	EOF
+	printf '#!/bin/sh\necho "$*" >> %s/calls\nexit 0\n' "${dir}" > "${dir}/cmd-ok"
+	printf '#!/bin/sh\necho "$*" >> %s/calls\nexit 1\n' "${dir}" > "${dir}/cmd-fail"
+	chmod +x "${dir}"/cmd-*
+
+	boot() {
+		rm -f "${dir}/calls"
+		sed -e "s#^\. /etc/sysconfig/rc#. ${dir}/rc#" -e "s#^COUNTER=.*#COUNTER=${dir}/counter#" \
+			-e "s#^COMMAND=.*#COMMAND=${dir}/cmd-$1#" "${init}/btrfs-migrate-cleanup" > "${dir}/script"
+		sh "${dir}/script" start > "${dir}/out" 2>&1
+	}
+
+	rm -f "${dir}/counter"
+	boot ok
+	check "No counter: nothing happens" test ! -e "${dir}/calls"
+
+	echo 2 > "${dir}/counter"
+	boot ok
+	check "First boot: nothing is removed" test ! -e "${dir}/calls"
+	check "First boot: one boot is left" test "$(cat "${dir}/counter")" = "1"
+
+	boot ok
+	check "Second boot: the old layout is removed" grep -q '^cleanup$' "${dir}/calls"
+	check "Second boot: the counter is gone" test ! -e "${dir}/counter"
+
+	echo 1 > "${dir}/counter"
+	boot fail
+	check "Failed: it is tried again at the next boot" test "$(cat "${dir}/counter")" = "1"
+}
+
+case_old_coreutils() {
+	local shim="${WORK}/shim"
+
+	echo "A system whose mv cannot swap directories"
+
+	# mv before 9.5 does not know --exchange
+	mkdir -p "${shim}"
+	printf '#!/bin/sh\nfor a in "$@"; do [ "$a" = "--exchange" ] && { echo "mv: unrecognized option --exchange" >&2; exit 1; }; done\nexec /bin/mv "$@"\n' > "${shim}/mv"
+	chmod +x "${shim}/mv"
+
+	new_image || { fail "Could not create the image"; return; }
+	current_manifest "${WORK}/reference.manifest"
+
+	check "migrate succeeds" env PATH="${shim}:${PATH}" bash -c "$(declare -f run_migrate umount_all); LOOP='${LOOP}' WORK='${WORK}' MIGRATE='${MIGRATE}'; run_migrate migrate"
+	check_migrated "${WORK}/reference.manifest"
+}
+
+case_failed_build() {
+	echo "A build that fails"
+
+	new_image || { fail "Could not create the image"; return; }
+
+	# Without an fstab the new system cannot be built, which fails after most of it has been created
+	mount -t btrfs -o subvolid=5 "${LOOP}" "${WORK}/top"
+	rm -f "${WORK}/top/@/etc/fstab"
+	umount "${WORK}/top"
+
+	check "migrate fails" expect_exit 1 run_migrate migrate
+
+	mount -t btrfs -o subvolid=5 "${LOOP}" "${WORK}/top"
+	check "Nothing of the new system is left" bash -c \
+		"! ls '${WORK}/top' | grep -q -E '^(@snapshots.new|@grub-.*)$'"
+	check "The old system still asks for the migration" test -e "${WORK}/top/@/.btrfs-migrate"
+	check "The old subvolumes are still there" test -d "${WORK}/top/@lib" -a -d "${WORK}/top/@logs"
+	check "No state has been written" test ! -e "${WORK}/top/.btrfs-migrate-state"
+	umount "${WORK}/top"
+}
+
+case_arches() {
+	local entry arch dir
+
+	echo "Other architectures"
+
+	for entry in aarch64:arm64-efi riscv64:riscv64-efi loongarch64:loongarch64-efi; do
+		arch="${entry%%:*}"
+		dir="${entry#*:}"
+
+		echo " - ${arch}"
+
+		new_image || { fail "Could not create the image"; return; }
+
+		mount -t btrfs -o subvolid=5 "${LOOP}" "${WORK}/top"
+		mkdir -p "${WORK}/top/@/boot/grub/${dir}"
+		echo "module" > "${WORK}/top/@/boot/grub/${dir}/m.mod"
+		umount "${WORK}/top"
+
+		check "${arch}: migrate succeeds" run_migrate --arch "${arch}" migrate
+
+		mount -t btrfs -o subvolid=5 "${LOOP}" "${WORK}/top"
+		check "${arch}: the subvolume for the modules has been created" test -e "${WORK}/top/@grub-${dir}/m.mod"
+		check "${arch}: it is in the fstab" grep -q "subvol=@grub-${dir}" "${WORK}/top/${NEW_ROOT}/etc/fstab"
+		check "${arch}: no subvolume of another architecture has been created" bash -c \
+			"! ls '${WORK}/top' | grep -q -E '@grub-(i386-pc|x86_64-efi)'"
+		umount "${WORK}/top"
+	done
+}
+
+###############################################################################
+
+[ "$(id -u)" = "0" ] || { echo "This has to run as root" >&2; exit 1; }
+
+for tool in mkfs.btrfs btrfs losetup setfattr getfattr chattr; do
+	command -v "${tool}" > /dev/null || { echo "${tool} is missing" >&2; exit 1; }
+done
+
+CASES=("$@")
+[ ${#CASES[@]} -gt 0 ] || CASES=(clean faults rollback nested new_layout arches hook cleanup_hook old_coreutils failed_build)
+
+for name in "${CASES[@]}"; do
+	"case_${name}"
+done
+
+echo
+echo "${TESTS} checks, ${FAILED} failed"
+
+[ "${FAILED}" -eq 0 ]

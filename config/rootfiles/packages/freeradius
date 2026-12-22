@@ -78,7 +78,6 @@ etc/raddb
 #etc/raddb/mods-available/rest
 #etc/raddb/mods-available/smbpasswd
 #etc/raddb/mods-available/smsotp
-#etc/raddb/mods-available/soh
 #etc/raddb/mods-available/sometimes
 #etc/raddb/mods-available/sql
 #etc/raddb/mods-available/sql_map
@@ -269,7 +268,6 @@ etc/raddb
 #etc/raddb/mods-enabled/radutmp
 #etc/raddb/mods-enabled/realm
 #etc/raddb/mods-enabled/replicate
-#etc/raddb/mods-enabled/soh
 #etc/raddb/mods-enabled/sradutmp
 #etc/raddb/mods-enabled/totp
 #etc/raddb/mods-enabled/unix
@@ -312,8 +310,8 @@ etc/raddb
 #etc/raddb/sites-available/originate-coa
 #etc/raddb/sites-available/proxy-inner-tunnel
 #etc/raddb/sites-available/resource-check
+#etc/raddb/sites-available/reverse-coa
 #etc/raddb/sites-available/robust-proxy-accounting
-#etc/raddb/sites-available/soh
 #etc/raddb/sites-available/status
 #etc/raddb/sites-available/tls
 #etc/raddb/sites-available/tls-cache
@@ -457,6 +455,9 @@ usr/lib/freeradius/rlm_cache.so
 #usr/lib/freeradius/rlm_cache_rbtree.a
 #usr/lib/freeradius/rlm_cache_rbtree.la
 usr/lib/freeradius/rlm_cache_rbtree.so
+#usr/lib/freeradius/rlm_cache_sqlite.a
+#usr/lib/freeradius/rlm_cache_sqlite.la
+usr/lib/freeradius/rlm_cache_sqlite.so
 #usr/lib/freeradius/rlm_chap.a
 #usr/lib/freeradius/rlm_chap.la
 usr/lib/freeradius/rlm_chap.so
@@ -499,6 +500,9 @@ usr/lib/freeradius/rlm_eap_mschapv2.so
 #usr/lib/freeradius/rlm_eap_peap.a
 #usr/lib/freeradius/rlm_eap_peap.la
 usr/lib/freeradius/rlm_eap_peap.so
+#usr/lib/freeradius/rlm_eap_psk.a
+#usr/lib/freeradius/rlm_eap_psk.la
+usr/lib/freeradius/rlm_eap_psk.so
 #usr/lib/freeradius/rlm_eap_pwd.a
 #usr/lib/freeradius/rlm_eap_pwd.la
 usr/lib/freeradius/rlm_eap_pwd.so
@@ -580,9 +584,6 @@ usr/lib/freeradius/rlm_replicate.so
 #usr/lib/freeradius/rlm_rest.a
 #usr/lib/freeradius/rlm_rest.la
 usr/lib/freeradius/rlm_rest.so
-#usr/lib/freeradius/rlm_soh.a
-#usr/lib/freeradius/rlm_soh.la
-usr/lib/freeradius/rlm_soh.so
 #usr/lib/freeradius/rlm_sometimes.a
 #usr/lib/freeradius/rlm_sometimes.la
 usr/lib/freeradius/rlm_sometimes.so
@@ -870,6 +871,7 @@ usr/sbin/radmin
 #usr/share/doc/freeradius/configuration/dynamic_home_servers.md
 #usr/share/doc/freeradius/configuration/load_balance.rst
 #usr/share/doc/freeradius/configuration/post_auth_type
+#usr/share/doc/freeradius/configuration/reverse_coa.md
 #usr/share/doc/freeradius/configuration/session_type
 #usr/share/doc/freeradius/configuration/simultaneous_use
 #usr/share/doc/freeradius/configuration/snmp
@@ -899,7 +901,6 @@ usr/sbin/radmin
 #usr/share/doc/freeradius/modules/rlm_pam
 #usr/share/doc/freeradius/modules/rlm_passwd
 #usr/share/doc/freeradius/modules/rlm_python
-#usr/share/doc/freeradius/modules/rlm_soh
 #usr/share/doc/freeradius/modules/rlm_sql
 #usr/share/doc/freeradius/modules/rlm_sqlcounter
 #usr/share/doc/freeradius/modules/rlm_sqlippool

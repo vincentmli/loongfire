@@ -75,7 +75,7 @@ else
 	PREFIX = /usr
 endif
 
-TAR_OPTIONS = \
+TAR_CREATE_OPTIONS = \
 	--format=pax \
 	--acls \
 	--xattrs \
@@ -227,13 +227,20 @@ CARGO = \
 	cargo \
 	--offline
 
+# The environment for building Rust crates through other build systems (e.g. maturin)
+# which do not know about our options
+CARGO_ENV = \
+	CARGO_NET_OFFLINE=true \
+	CARGO_UNSTABLE_AVOID_DEV_DEPS=true \
+	RUSTC_BOOTSTRAP=1
+
 CARGO_OPTIONS = \
 	$(MAKETUNING) \
 	-Z avoid-dev-deps
 
 define CARGO_PREPARE
 	mkdir -p $(CARGO_PATH) && \
-	echo "$${CARGO_CONFIG}" > $(CARGO_PATH)/config && \
+	echo "$${CARGO_CONFIG}" > $(CARGO_PATH)/config.toml && \
 	rm -f Cargo.lock
 endef
 
@@ -263,6 +270,12 @@ define CARGO_INSTALL
 	fi
 endef
 
+# Byte-compiles Python modules (files or directories) that have not been
+# installed by the installer, which takes care of this on its own.
+# Only the plain bytecode is created and shipped, because the optimised bytecode
+# is only used when Python is being run with -O, which we never do.
+PYTHON_COMPILE = python3 -m compileall -q -o 0
+
 ###############################################################################
 # Common Macro Definitions
 ###############################################################################
@@ -274,7 +287,7 @@ define FIND_FILES
 	cd $(ROOT)/ && find -mount \
 		\( -path '.$(TOOLS_DIR)' -or -path './tmp' -or -path './usr/src' \
 		-or -path './run' -or -path './dev' -or -path './proc' \
-		-or -path './install' -or -path '.*/__pycache__' \) -prune -or -print | sort
+		-or -path './install' -or -name '*.opt-[12].pyc' \) -prune -or -print | sort
 endef
 
 # This is common starting logic for builds.
@@ -282,8 +295,8 @@ endef
 ifeq "$(ROOT)" ""
 define PREBUILD
 	echo "====================================== Installing $(THISAPP) ..."
-	@echo "Install started; saving file list to $(DIR_SRC)/lsalr ..."
-	@if [ ! -f $(DIR_SRC)/lsalr ]; then $(FIND_FILES) > $(DIR_SRC)/lsalr; fi
+	@echo "Install started; saving file list to $(DIR_INFO)/lsalr ..."
+	@if [ ! -f $(DIR_INFO)/lsalr ]; then $(FIND_FILES) > $(DIR_INFO)/lsalr; fi
 endef
 else
 define PREBUILD
@@ -299,9 +312,9 @@ define POSTBUILD
 	@type -p ldconfig >/dev/null && ldconfig || :
 	@echo "Install done; saving file list to $(TARGET) ..."
 	@rm -rf $(GOPATH) /root/.cache /root/.cargo /root/.config/go
-	@$(FIND_FILES) > $(DIR_SRC)/lsalrnew
-	@diff $(DIR_SRC)/lsalr $(DIR_SRC)/lsalrnew | grep '^> ' | sed 's/^> //' > $(TARGET)_diff
-	@mv -f $(DIR_SRC)/lsalrnew $(DIR_SRC)/lsalr
+	@$(FIND_FILES) > $(DIR_INFO)/lsalrnew
+	@diff $(DIR_INFO)/lsalr $(DIR_INFO)/lsalrnew | grep '^> ' | sed 's/^> //' > $(TARGET)_diff
+	@mv -f $(DIR_INFO)/lsalrnew $(DIR_INFO)/lsalr
 	@sed -i -e 's+.\/++' $(TARGET)_diff
 	# compare roofile ( same name as lfs script) with the list of installed files
 	# special cases
@@ -371,20 +384,24 @@ COLLECT_FILES = \
 __FILES_IN = \
 	tar \
 		--create \
-		$(TAR_OPTIONS) \
+		$(TAR_CREATE_OPTIONS) \
 		--directory=/ \
 		--exclude="dev/pts/*" \
 		--exclude="proc/*" \
 		--exclude="tmp/*" \
-		--exclude="__pycache__" \
+		--exclude="*.opt-[12].pyc" \
 		$(if $(1),--exclude-from=$(1)) \
 		--files-from=-
 
 # Takes a tarball and extracts it in the target directory
+#
+# The owners have to be restored, although make.sh asks tar not to do that for
+# the sources of packages (using the environment).
 __FILES_OUT = \
 	tar \
 		--extract \
-		$(TAR_OPTIONS) \
+		--same-owner \
+		$(TAR_CREATE_OPTIONS) \
 		--directory=$(1)
 
 # Copies all files on a rootfile into the given directory
@@ -410,7 +427,7 @@ __COMPRESS = \
 		--create \
 		--verbose --verbose \
 		--use-compress-program="$(3)" \
-		$(TAR_OPTIONS) \
+		$(TAR_CREATE_OPTIONS) \
 		--directory=$(1) \
 		--file=$(2) \
 		--show-transform \
@@ -425,6 +442,7 @@ GRUB_MODULES = \
 	all_video \
 	at_keyboard \
 	boot \
+	btrfs \
 	bitmap_scale \
 	cat \
 	chain \
@@ -493,8 +511,18 @@ endef
 define GRUB_INSTALL_MODULES
 	# $(1) = format
 	# $(2) = /boot/grub
-	mkdir -pv $(2)/$(1)
-	cp -v /usr/lib/grub/$(1)/*.mod /usr/lib/grub/$(1)/*.lst $(2)/$(1)
+	mkdir -pv $(2)
+	cp -v /usr/lib/grub/$(1)/*.mod /usr/lib/grub/$(1)/*.lst $(2)
+endef
+
+# Generate a temporary arch specific config file to pass commands
+# which should be executed by grub during startup.
+define GRUB_GENERATE_MKIMAGE_CONFIG
+	# $(1) = output filename
+	# $(2) = grub arch
+	# $(3) = BTRFS subvolume
+	@echo "set btrfs_relative_path='y'" > $(1)
+	@echo "btrfs-mount-subvol (\$$root) /boot/grub/$(2) $(3)" >> $(1)
 endef
 
 # Command to create a Pakfire package

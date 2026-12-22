@@ -22,6 +22,70 @@
 . /etc/sysconfig/rc
 . ${rc_functions}
 
+write_snapper_info_file() {
+	local num="${1}"
+	local description="${2}"
+
+	# snapper stores all timestamps in UTC
+	cat > "/.snapshots/${num}/info.xml" << EOF
+<?xml version="1.0"?>
+
+<snapshot>
+	<type>single</type>
+	<num>${num}</num>
+	<date>$(date -u "+%Y-%m-%d %H:%M:%S")</date>
+	<description>${description}</description>
+</snapshot>
+EOF
+}
+
+# Creates the snapshot of the state that the system has been shipped in and that can
+# be restored at any time. This has to be the first thing that happens to the system,
+# before anything is being changed. The root filesystem itself is snapshot #1 which the
+# system is running from, like on SUSE, so that snapper can roll back to any snapshot.
+create_initial_snapshot() {
+	local root_device
+
+	# Find the root device
+	root_device="$(mount | while read -r dev tmp1 mountpoint tmp2; do
+		[ "${dev}" = "rootfs" ] && continue
+		[ "${mountpoint}" = "/" ] && echo "${dev}"
+	done | tail -n 1)"
+
+	# Nothing to do if there is no BTRFS
+	if [ -z "${root_device}" ] || ! grep -q "^${root_device} / btrfs " /proc/mounts; then
+		return 0
+	fi
+
+	boot_mesg "Creating the initial snapshot..."
+
+	# Mount the snapshots subvolume
+	mount -o subvol=@snapshots "${root_device}" /.snapshots
+	evaluate_retval
+
+	# Compress everything that is being written from now on. The property is only
+	# inherited by what is being created afterwards, so it is set on all directories.
+	find / -xdev -type d -print0 | xargs -0 -r setfattr -n btrfs.compression -v zstd
+	btrfs property set /.snapshots compression zstd
+
+	# Create the snapshot as a copy of the root subvolume
+	mkdir -p /.snapshots/2
+	btrfs subvolume snapshot / /.snapshots/2/snapshot > /dev/null
+	evaluate_retval
+
+	# The marker must not be a part of the snapshot, or the system
+	# would start to resize itself again after it has been restored
+	rm -f /.snapshots/2/snapshot/.partresize
+
+	# The snapshot never changes
+	btrfs property set -ts /.snapshots/2/snapshot ro true
+
+	# Write snapper snapshot info file
+	write_snapper_info_file 2 "Factory reset"
+
+	umount /.snapshots
+}
+
 case "${1}" in
 	start)
 		if [ -e "/.partresize" ]; then
@@ -30,11 +94,26 @@ case "${1}" in
 			mount -o remount,rw / > /dev/null
 			evaluate_retval
 
+			create_initial_snapshot
+
 			# check if serial console enabled
 			scon="off";
+			scon_args="console=ttyS0,115200n8"
 			if [ ! "$(grep "console=ttyS0" /proc/cmdline)" == "" ]; then
 				scon="on";
 			fi
+
+			# On ARM, the serial console is being enabled by not selecting
+			# any console at all which makes the kernel use whatever the
+			# firmware has configured
+			case "$(uname -m)" in
+				aarch64)
+					scon_args=""
+					if ! grep -q "console=" /proc/cmdline; then
+						scon="on"
+					fi
+					;;
+			esac
 			if [ -e /sys/class/dmi/id/product_name ]; then
 				IFS= read -r DMI_PRODUCT_NAME < /sys/class/dmi/id/product_name;
 				case ${DMI_PRODUCT_NAME} in
@@ -50,7 +129,6 @@ case "${1}" in
 				scon="on"
 			fi
 
-			mount /boot > /dev/null
 			case "$(< /proc/device-tree/model )" in
 				FriendlyElec\ NanoPi?R1* )
 					# Install AP6112 wlan config on NanoPi R1
@@ -58,26 +136,6 @@ case "${1}" in
 						/lib/firmware/brcm/brcmfmac43430-sdio.txt
 					cp -f   /lib/firmware/brcm/brcmfmac43430a0-sdio.ONDA-V80_PLUS.txt \
 						/lib/firmware/brcm/brcmfmac43430a0-sdio.txt
-				;;
-				FriendlyElec\ NanoPi?R2* )
-					# Generate MAC address at first boot
-					SWMAC=`printf "%1x2:%02x:%02x:%02x:%02x" $[RANDOM%16] $[RANDOM%256] $[RANDOM%256] $[RANDOM%256] $[RANDOM%256]`
-					echo ethaddr=$SWMAC:00 >> /boot/uEnv.txt
-					echo eth1addr=$SWMAC:01 >> /boot/uEnv.txt
-				;;
-				FriendlyElec\ NanoPi?R4* )
-					# Generate MAC address at first boot
-					SWMAC=`printf "%1x2:%02x:%02x:%02x:%02x" $[RANDOM%16] $[RANDOM%256] $[RANDOM%256] $[RANDOM%256] $[RANDOM%256]`
-					echo ethaddr=$SWMAC:00 >> /boot/uEnv.txt
-					echo eth1addr=$SWMAC:01 >> /boot/uEnv.txt
-				;;
-				Xunlong\ Orange\ Pi\ R1\ Plus* )
-					# Generate MAC address at first boot
-					# This board should have mac addresses in rom but uboot
-					# doesnt set it for fist nic
-					SWMAC=`printf "%1x2:%02x:%02x:%02x:%02x" $[RANDOM%16] $[RANDOM%256] $[RANDOM%256] $[RANDOM%256] $[RANDOM%256]`
-					echo ethaddr=$SWMAC:00 >> /boot/uEnv.txt
-					echo eth1addr=$SWMAC:01 >> /boot/uEnv.txt
 				;;
 			esac 2>/dev/null
 
@@ -87,13 +145,12 @@ case "${1}" in
 					# Enable also serial console on GRUB
 					echo "GRUB_TERMINAL=\"serial console\"" >> /etc/default/grub
 					echo "GRUB_SERIAL_COMMAND=\"serial --unit=0 --speed=115200\"" >> /etc/default/grub
-					sed -i -e "s|console=tty1|console=ttyS0,115200n8|g" /etc/default/grub
+					sed -i -e "s|console=tty1|${scon_args}|g" /etc/default/grub
 				fi
 
 				# Re-generate GRUB configuration
 				/usr/sbin/grub-mkconfig -o /boot/grub/grub.cfg
 			fi
-			umount /boot > /dev/null
 
 			# Detect device
 			mount | while read -r dev tmp1 mountpoint tmp2; do
@@ -112,12 +169,12 @@ case "${1}" in
 					boot_mesg "Growing root partition to maximum size..."
 					echo -e ',+' | sfdisk --no-reread -f -N${part_num} "${root_dev}" 2>/dev/null
 
-					# The filesystem should be resized after
-					# this operation
-					touch /.resizefs
-
-					# Remove marker
+					# Remove the marker
 					rm -f /.partresize
+
+					# The filesystem should be resized after
+					# this operation, create a marker to trigger it
+					touch /.resizefs
 
 					# Reboot
 					boot_mesg "Rebooting system..."

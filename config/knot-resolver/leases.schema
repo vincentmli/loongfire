@@ -1,12 +1,19 @@
 CREATE TABLE IF NOT EXISTS leases(
 	address TEXT PRIMARY KEY,
-	hostname TEXT NOT NULL
+	hostname TEXT NOT NULL,
+
+	-- The time (in seconds since the epoch) when the lease ends
+	-- or NULL if unknown
+	expires INTEGER
 );
 
 CREATE UNIQUE INDEX IF NOT EXISTS
 	leases_address ON leases(address);
 CREATE UNIQUE INDEX IF NOT EXISTS
 	leases_hostname ON leases(hostname COLLATE NOCASE);
+
+-- The version of this schema (see migrate() in dhcp-lease)
+PRAGMA user_version = 1;
 
 -- Run in WAL mode
 PRAGMA journal_mode=WAL;

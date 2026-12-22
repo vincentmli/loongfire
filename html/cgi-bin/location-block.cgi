@@ -31,10 +31,12 @@ require "${General::swroot}/lang.pl";
 require "${General::swroot}/header.pl";
 require "/usr/lib/firewall/firewall-lib.pl";
 
+use UI::Form;
+use UI::Table;
+
 my $notice;
 my $settingsfile = "${General::swroot}/firewall/locationblock";
 
-my %color = ();
 my %mainsettings = ();
 my %settings = ();
 my %cgiparams = ();
@@ -44,7 +46,6 @@ my $errormessage='';
 &General::readhash("$settingsfile", \%settings);
 
 &General::readhash("${General::swroot}/main/settings", \%mainsettings);
-&General::readhash("/srv/web/ipfire/html/themes/ipfire/include/colors.txt", \%color);
 
 &Header::showhttpheaders();
 
@@ -87,101 +88,55 @@ if ($cgiparams{'ACTION'} eq _('Save')) {
 
         &General::writehash("$settingsfile", \%settings);
 
+        # Mark the firewall config as changed.
+        &General::firewall_config_changed();
+
         # Check if we want to disable locationblock.
         if ( $settings{'LOCATIONBLOCK_ENABLED'} eq "on" ) {
                 &General::system('/usr/local/bin/xdpgeoipctrl', 'start');
         } else {
                 &General::system('/usr/local/bin/xdpgeoipctrl', 'stop');
         }
+
+	# Assign reload notice.
+	$notice = _('The changes only take effect after you have applied the firewall rules. Open Firewall Rules and press Apply Changes.');
 }
 
 &Header::openpage(_('Location Configuration'), 1, '');
 
-&Header::openbigbox('100%', 'left', '', $errormessage);
+# Print notice that a firewall reload is required.
+&Header::infobox($notice);
 
-if ($errormessage) {
-        &Header::openbox('100%', 'left', _('Error Messages'));
-        print "<font class='base' color=red>$errormessage&nbsp;</font>\n";
-        &Header::closebox();
-}
+# The form spans both boxes
+my $form = UI::Form->new(values => \%settings);
 
-# Checkbox pre-selection.
-my $checked;
-if ($settings{'LOCATIONBLOCK_ENABLED'} eq "on") {
-	$checked = "checked='checked'";
-}
+print $form->start();
 
 # Print box to enable/disable locationblock.
-print"<form method='POST' action='$ENV{'SCRIPT_NAME'}'>\n";
-
 &Header::openbox('100%', 'center', _('Location Block'));
-print <<END;
-	<table width='95%'>
-		<tr>
-			<td width='50%' class='base'>@{[ _('Enable Location Based Blocking:') ]}
-			<td><input type='checkbox' name='LOCATIONBLOCK_ENABLED' $checked></td>
-		</tr>
-		<tr>
-			<td colspan='2'><br></td>
-		</tr>
-	</table>
 
-	<hr>
+$form->checkbox("LOCATIONBLOCK_ENABLED", _('Enable Location Based Blocking:'));
 
-	<table width='95%'>
-		<tr>
-			<td align='center'><input type='submit' name='ACTION' value='@{[ _('Save') ]}'></td>
-		</tr>
-	</table>
-END
+$form->submit(_('Save'));
+
+print $form->fields();
 
 &Header::closebox();
 
 &Header::openbox('100%', 'center', _('Block Countries'));
-### JAVA SCRIPT ###
-print <<END;
-<script>
-	// Function to allow checking all checkboxes at once.
-	function check_all() {
-		\$("#countries").find(":checkbox").prop("checked", true);
-	}
 
-	function uncheck_all() {
-		\$("#countries").find(":checkbox").prop("checked", false);
-	}
-</script>
+# Two countries are shown next to each other
+my @columns = (
+	{ title => "", align => "center", html => 1 },
+	{ title => _('Flag'), align => "center", html => 1 },
+	{ title => _('Code'), align => "center" },
+	{ title => _('Country'), align => "left" },
+);
 
-<table width='95%' class='tbl' id="countries">
-	<tr>
-		<td width='5%' align='center' bgcolor='$color{'color20'}'></td>
-		<td width='5%' align='center' bgcolor='$color{'color20'}'>
-			<b>@{[ _('Flag') ]}</b>
-		</td>
-		<td width='5%' align='center' bgcolor='$color{'color20'}'>
-			<b>@{[ _('Code') ]}</b>
-		</td>
-		<td with='35%' align='left' bgcolor='$color{'color20'}'>
-			<b>@{[ _('Country') ]}</b>
-		</td>
+my $table = UI::Table->new(id => "countries", columns => [ @columns, @columns ]);
 
-		<td width='5%' bgcolor='$color{'color20'}'>&nbsp;</td>
+my @row = ();
 
-		<td width='5%' align='center' bgcolor='$color{'color20'}'></td>
-		<td width='5%' align='center' bgcolor='$color{'color20'}'>
-			<b>@{[ _('Flag') ]}</b>
-		</td>
-		<td width='5%' align='center' bgcolor='$color{'color20'}'>
-			<b>@{[ _('Code') ]}</b>
-		</td>
-		<td with='35%' align='left' bgcolor='$color{'color20'}'>
-			<b>@{[ _('Country') ]}</b>
-		</td>
-	</tr>
-END
-
-my $lines;
-my $lines2;
-my $col;
 foreach my $location (@locations) {
 	# Country code in upper case. (DE)
 	my $ccode_uc = $location;
@@ -195,95 +150,54 @@ foreach my $location (@locations) {
 	# Get flag icon for of the country.
 	my $flag_icon = &Location::Functions::get_flag_icon($ccode_uc);
 
+	# HTML-escaped copy for output.
+	my $ccode_uc_html = &Header::escape($ccode_uc);
+
 	my $flag;
 	# Check if a flag for the country is available.
 	if ($flag_icon) {
-		$flag="<img src='$flag_icon' alt='$ccode_uc' title='$ccode_uc'>";
+		$flag = &Header::icon($flag_icon, title => $ccode_uc);
 	} else {
-		$flag="<b>N/A</b>";
+		$flag = "<strong>N/A</strong>";
 	}
 
-	# Checkbox pre-selection.
-	my $checked;
-	if ($settings{$ccode_uc} eq "on") {
-		$checked = "checked='checked'";
+	push(@row,
+		"<input type='checkbox' name='$ccode_uc_html' @{[ &Header::checked($settings{$ccode_uc} eq 'on') ]} />",
+		$flag,
+		$ccode_uc,
+		$cname,
+	);
+
+	# Add the row when it is full or this was the last country
+	if (@row == 2 * @columns || $location eq $locations[-1]) {
+		$table->add_row([ @row ]);
+
+		@row = ();
 	}
-
-	# Colour lines.
-	if ($lines % 2) {
-		$col="bgcolor='$color{'color20'}'";
-	} else {
-		$col="bgcolor='$color{'color22'}'";
-	}
-
-	# Grouping elements.
-	my $line_start;
-	my $line_end;
-	if ($lines2 % 2) {
-		# Increase lines (background color by once.
-		$lines++;
-
-		# Add empty column in front.
-		$line_start="<td $col>&nbsp;</td>";
-
-		# When the line number can be diveded by "2",
-		# we are going to close the line.
-		$line_end="</tr>";
-	} else {
-		# When the line number is  not divideable by "2",
-		# we are starting a new line.
-		$line_start="<tr>";
-		$line_end;
-	}
-
-	print "$line_start<td align='center' $col><input type='checkbox' name='$ccode_uc' $checked></td>\n";
-	print "<td align='center' $col>$flag</td>\n";
-	print "<td align='center' $col>$ccode_uc</td>\n";
-	print "<td align='left' $col>$cname</td>$line_end\n";
-
-	# Finish column when the last element in the array has passed and we have an uneven amount of items.
-	if(! ($lines2 % 2) && ($location eq $locations[-1] )) {
-		print "<td $col>&nbsp;</td>\n";
-		print "<td $col>&nbsp;</td>\n";
-		print "<td $col>&nbsp;</td>\n";
-		print "<td $col>&nbsp;</td>\n";
-		print "<td $col>&nbsp;</td></tr>\n";
-	}
-
-$lines2++;
 }
 
-print <<END;
-</table>
+$form->html($table->render());
 
-<table width='95%'>
-	<tr>
-		<td align='right'>
-			<a href="javascript:check_all()">@{[ _('Check All') ]}</a> /
-			<a href="javascript:uncheck_all()">@{[ _('Uncheck All') ]}</a>
-		</td>
-	</tr>
-	<tr>
-		<td align='center'><input type='submit' name='ACTION' value='@{[ _('Save') ]}'></td>
-	</tr>
-</table>
-
-<hr>
-
-<table width='70%'>
-	<tr>
-		<td width='5%'><img src='/images/on.gif'></td>
-		<td>@{[ _('Incoming traffic from this country will be blocked') ]}</td>
-		<td width='5%'><img src='/images/off.gif'></td>
-		<td>@{[ _('Incoming traffic from this country is allowed') ]}</td>
-	</tr>
-</table>
+$form->html(<<END);
+<p class='has-text-right'>
+	<a href="#" data-check="#countries">@{[ _('Check All') ]}</a> /
+	<a href="#" data-uncheck="#countries">@{[ _('Uncheck All') ]}</a>
+</p>
 END
 
-&Header::closebox();
-print"</form>\n";
+$form->submit(_('Save'));
 
-&Header::closebigbox();
+print $form->fields();
+
+print &Header::legend(
+	[ "on", _('Incoming traffic from this country will be blocked') ],
+	[ "off", _('Incoming traffic from this country is allowed') ],
+);
+
+&Header::closebox();
+
+print $form->end();
+
 &Header::closepage();
 
 sub add_country_ips {

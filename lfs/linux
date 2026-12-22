@@ -190,7 +190,7 @@ else
 	rm -rf /lib/modules/$(KVER)
 
 	# Build the kernel
-	cd $(DIR_APP) && make $(MAKETUNING) $(KERNEL_TARGET) modules
+	cd $(DIR_APP) && make $(MAKETUNING) HOSTLDFLAGS="$(LDFLAGS)" $(KERNEL_TARGET) modules
 
 	# Build objtool
 	cd $(DIR_APP)/tools/objtool && make $(MAKETUNING)

@@ -43,8 +43,8 @@ my $include_dir = '/var/ipfire/qos/bin';
 # Create the $mainsettings{'RRDLOG'} if it doesn't exists
 if ( ! -d $mainsettings{'RRDLOG'} ) {
     print "RRD-datadir not found, creating it: $mainsettings{'RRDLOG'} \n";
-    my $status = system("mkdir $mainsettings{'RRDLOG'}");
-    die "\nERROR cannot create \"$mainsettings{'RRDLOG'}\"\n" unless $status == 0;
+    mkdir($mainsettings{'RRDLOG'})
+	or die "\nERROR cannot create \"$mainsettings{'RRDLOG'}\"\n";
 }
 
 # use POSIX;

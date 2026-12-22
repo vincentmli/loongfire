@@ -74,7 +74,8 @@ $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
 	@$(PREBUILD)
 	@rm -rf $(DIR_APP) && cd $(DIR_SRC) && tar zxf $(DIR_DL)/$(DL_FILE)
 	cd $(DIR_APP) && patch -Np1 < $(DIR_SRC)/src/patches/python3-pillow-11.3.0-fix-license.patch
-	cd $(DIR_APP) && python3 -m build --wheel --no-isolation
-	cd $(DIR_APP) && python3 -m install --destdir=/ dist/*.whl
+	# Link libm explicitly, because the modules use functions from it
+	cd $(DIR_APP) && LDFLAGS="$(LDFLAGS) -lm" python3 -m build --wheel --no-isolation
+	cd $(DIR_APP) && python3 -m installer dist/*.whl
 	@rm -rf $(DIR_APP)
 	@$(POSTBUILD)

@@ -51,8 +51,8 @@ EXTRA_CONFIG += \
 	--without-normal \
 	--enable-pc-files \
 	--disable-nls \
-	--mandir=/usr/share/man \
-	--with-pkg-config-libdir=/usr/lib/pkgconfig
+	--mandir=$(PREFIX)/share/man \
+	--with-pkg-config-libdir=$(PREFIX)/lib/pkgconfig
 
 ###############################################################################
 # Top-level Rules
@@ -110,9 +110,17 @@ endif
 	done
 
 	# old applications that look for -lcurses at build time are still buildable
-	rm -vf /usr/lib/libcursesw.so
+	rm -vf $(PREFIX)/lib/libcursesw.so
 	echo "INPUT(-lncursesw)" > $(PREFIX)/lib/libcursesw.so
 	ln -sfv libncurses.so      $(PREFIX)/lib/libcurses.so
+
+	# tic and ticinfo functionality is built in by default
+	# make sure that anything linking against it, links against libncursesw.so instead
+	for lib in tic tinfo; do \
+		echo "INPUT(-l$${lib})" > $(PREFIX)/lib/lib$${lib}.so; \
+		ln -sfv libncursesw.so	   $(PREFIX)/lib/lib$${lib}.so; \
+		ln -sfv ncursesw.pc	   $(PREFIX)/lib/pkgconfig/$${lib}.pc; \
+	done
 
 	@rm -rf $(DIR_APP)
 	@$(POSTBUILD)

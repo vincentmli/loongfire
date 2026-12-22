@@ -8,8 +8,8 @@ msgstr ""
 "Project-Id-Version: IPFire Project\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-10-06 16:28+0000\n"
-"PO-Revision-Date: 2026-10-07 08:59+0000\n"
-"Last-Translator: Anonymous <noreply@weblate.org>\n"
+"PO-Revision-Date: 2026-12-10 21:51+0000\n"
+"Last-Translator: Pavel Borecki <pavel@borecki.cz>\n"
 "Language-Team: Croatian <https://translate.ipfire.org/projects/ipfire-2/"
 "installer/hr/>\n"
 "Language: hr\n"
@@ -18,7 +18,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
 "n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2;\n"
-"X-Generator: Weblate 2026.9.1\n"
+"X-Generator: Weblate 2026.12\n"
 
 #: main.c:79 main.c:404 main.c:662 main.c:688 main.c:895
 msgid "OK"
@@ -111,7 +111,7 @@ msgstr "Ponovno"
 
 #: main.c:502
 msgid "Downloading installation image..."
-msgstr "Preuzimanje instalacijske slike"
+msgstr "Preuzimanje instalacijske slike..."
 
 #: main.c:511
 #, c-format
@@ -296,7 +296,7 @@ msgstr "Instaliranje bootloadera..."
 
 #: main.c:776 main.c:792
 msgid "Unable to open /etc/default/grub for writing."
-msgstr "Ne mogu otvoriti /etc/default/grub grub za pisanje."
+msgstr "Ne mogu otvoriti /etc/default/grub za pisanje."
 
 #: main.c:802
 msgid "Unable to install the bootloader."
@@ -363,8 +363,8 @@ msgstr ""
 "Molimo uklonite sve instalacijske medije iz tog sustava i pritisnite gumb "
 "ponovno podizanje sustava. Nakon što je sustav ponovno podigne, od vas će "
 "biti zatraženo postavljanje mreže i lozinke sustava. Nakon toga, trebali "
-"usmjerite svoj web preglednik nahttps://%s:444  (ili koje god ste nazvali "
-"vaš %s) za postavke preko weba."
+"usmjerite svoj web preglednik nahttps://%s:444 (ili koje god ste nazvali vaš "
+"%s) za postavke preko weba."
 
 #: main.c:884
 msgid "Congratulations!"

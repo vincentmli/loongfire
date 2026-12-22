@@ -24,7 +24,7 @@
 
 include Config
 
-VER        = 4.25.1
+VER        = 4.25.3
 SUMMARY    = A SMB/CIFS File, Print, and Authentication Server
 
 THISAPP    = samba-$(VER)
@@ -33,7 +33,7 @@ DL_FROM    = $(URL_IPFIRE)
 DIR_APP    = $(DIR_SRC)/$(THISAPP)
 TARGET     = $(DIR_INFO)/$(THISAPP)
 PROG       = samba
-PAK_VER    = 127
+PAK_VER    = 129
 
 DEPS       = avahi libtalloc perl-Parse-Yapp wsdd
 
@@ -47,7 +47,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = 2bc7160c88282327c63f67780fd3e561af362fdb1b88fc83015d3b507aefcf24a5dd33ffb71394ae4c0995b309e67bc4216aad12c77e91c0620bf449307f5570
+$(DL_FILE)_BLAKE2 = 7eeeba0448dc32947f108e98474191457de3e7a95c32af00e996ac7384cbb3bf1269f35c6002037f110be985ade01ddbe02b967396c17caf74f9b3f64a2a4e6c
 
 install : $(TARGET)
 
@@ -99,7 +99,13 @@ $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
 				--with-syslog \
 				--without-smb1-server
 	cd $(DIR_APP) && make $(MAKETUNING) $(EXTRA_MAKE)
-	cd $(DIR_APP) && make install
+	cd $(DIR_APP) && make $(MAKETUNING) install
+
+	# Byte-compile the Python modules
+	$(PYTHON_COMPILE) /usr/lib/python3.14/site-packages/samba \
+		/usr/lib/python3.14/site-packages/_ldb_text.py \
+		/usr/lib/python3.14/site-packages/_tdb_text.py \
+		/usr/lib/python3.14/site-packages/tevent.py
 
 	-mkdir -p /var/ipfire/samba
 	cd $(DIR_APP)/source3 && install -v -m644 ../examples/smb.conf.default /var/ipfire/samba

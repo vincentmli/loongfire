@@ -1,0 +1,17 @@
+#usr/share/cargo/registry/futures-core-0.3.34
+#usr/share/cargo/registry/futures-core-0.3.34/.cargo-checksum.json
+#usr/share/cargo/registry/futures-core-0.3.34/Cargo.toml
+#usr/share/cargo/registry/futures-core-0.3.34/Cargo.toml.deps
+#usr/share/cargo/registry/futures-core-0.3.34/LICENSE-APACHE
+#usr/share/cargo/registry/futures-core-0.3.34/LICENSE-MIT
+#usr/share/cargo/registry/futures-core-0.3.34/README.md
+#usr/share/cargo/registry/futures-core-0.3.34/src
+#usr/share/cargo/registry/futures-core-0.3.34/src/future.rs
+#usr/share/cargo/registry/futures-core-0.3.34/src/lib.rs
+#usr/share/cargo/registry/futures-core-0.3.34/src/stream.rs
+#usr/share/cargo/registry/futures-core-0.3.34/src/task
+#usr/share/cargo/registry/futures-core-0.3.34/src/task/__internal
+#usr/share/cargo/registry/futures-core-0.3.34/src/task/__internal/atomic_waker.rs
+#usr/share/cargo/registry/futures-core-0.3.34/src/task/__internal/mod.rs
+#usr/share/cargo/registry/futures-core-0.3.34/src/task/mod.rs
+#usr/share/cargo/registry/futures-core-0.3.34/src/task/poll.rs

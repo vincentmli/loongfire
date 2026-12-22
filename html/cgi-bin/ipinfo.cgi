@@ -32,11 +32,10 @@ require "${General::swroot}/lang.pl";
 require "${General::swroot}/header.pl";
 require "${General::swroot}/location-functions.pl";
 
-# Load colours for current theme...
-my %color = ();
+use UI::Table;
+
 my %mainsettings = ();
 &General::readhash("${General::swroot}/main/settings", \%mainsettings);
-&General::readhash("/srv/web/ipfire/html/themes/ipfire/include/colors.txt", \%color);
 
 my %cgiparams=();
 
@@ -62,11 +61,10 @@ my $addr = CGI::param("ip") || "";
 
 if (&Network::check_ip_address($addr)) {
 	# Write HTML page header...
-	&Header::openpage(sprintf(_('IP Information for %s'), $addr), 1, '');
-	&Header::openbigbox('100%', 'left');
+	&Header::openpage(sprintf(_('IP Information for %s'), &Header::escape($addr)), 1, '');
 
 	my $iaddr = inet_aton($addr);
-	my $hostname = gethostbyaddr($iaddr, AF_INET);
+	my $hostname = &Header::escape(gethostbyaddr($iaddr, AF_INET));
 	if (!$hostname) { $hostname = _('Reverse Lookup Failed'); }
 
 	# Enumerate location information for IP address...
@@ -85,9 +83,9 @@ if (&Network::check_ip_address($addr)) {
 
 		# In case we have found an AS name, make output more readable...
 		if ($as_name) {
-			$as_name = "- " . $as_name;
+			$as_name = "- " . &Header::escape($as_name);
 		}
-		$asn = "AS" . $asn;
+		$asn = "AS" . &Header::escape($asn);
 	} else {
 		$asn = _('AS Lookup Failed');
 	}
@@ -102,57 +100,24 @@ if (&Network::check_ip_address($addr)) {
 
 	&Header::openbox('100%', 'left', _('Basic IP Information'));
 
-	print <<END;
-		<center>
-			<table class="tbl" width='100%'>
-				<tr>
-					<td bgcolor='$color{'color22'}'><strong>@{[ _('Country') ]}</strong></td>
-					<td bgcolor='$color{'color22'}'>$cname <a href='country.cgi#$ccode'><img src="$flag_icon" border="0" align="absmiddle" alt="$cname" title="$cname" /></td>
-				</tr>
-				<tr>
-					<td bgcolor='$color{'color20'}'><strong>@{[ _('PTR') ]}</strong></td>
-					<td bgcolor='$color{'color20'}'>$hostname</td>
-				</tr>
-				<tr>
-					<td bgcolor='$color{'color22'}'><strong>@{[ _('Autonomous System') ]}</strong></td>
-					<td bgcolor='$color{'color22'}'>$asn $as_name</td>
-				</tr>
-END
+	my $table = UI::Table->new(
+		columns => [
+			{ row_header => 1 },
+			{ html => 1 },
+		],
+		header => 0,
+	);
 
-	# Check if the address has a flag.
-	if (@network_flags) {
-		# Get amount of flags for this network.
-		my $flags_amount = @network_flags;
-		my $processed_flags;
+	$table->add_row([ _('Country'), &Header::escape($cname) . " <a href='country.cgi#@{[ &Header::escape($ccode) ]}'>@{[ &Header::icon($flag_icon, title => $cname) ]}</a>" ]);
+	$table->add_row([ _('PTR'), $hostname ]);
+	$table->add_row([ _('Autonomous System'), "$asn $as_name" ]);
 
-		# Loop through the array of network_flags.
-		foreach my $network_flag (@network_flags) {
-			# Increment value of processed flags.
-			$processed_flags++;
-
-			# Get the network flag name.
-			my $network_flag_name = &Location::Functions::get_full_country_name($network_flag);
-
-			# Colorize columns.
-			my $col;
-			if ($processed_flags % 2) {
-				$col = "bgcolor='$color{'color20'}'"; }
-			else {
-				$col = "bgcolor='$color{'color22'}'";
-			}
-
-			# Write table row...
-			print <<END;
-				<tr>
-					<td $col><strong>$network_flag_name</strong></td>
-					<td $col>@{[ _('Yes') ]}</td>
-				</tr>
-END
-		}
+	# Add a row for each flag of the address
+	foreach my $network_flag (@network_flags) {
+		$table->add_row([ &Location::Functions::get_full_country_name($network_flag), _('Yes') ]);
 	}
 
-	print "			</table>\n";
-	print "		</center>\n";
+	print $table->render();
 
 	&Header::closebox();
 
@@ -161,7 +126,12 @@ END
 	{
 		print $sock "$addr\n";
 		while (<$sock>) {
-			$extraquery = $1 if (/ReferralServer:  whois:\/\/(\S+)\s+/);
+			# Only follow referrals to valid hostnames (always on port 43)
+			if (/ReferralServer:\s+whois:\/\/([^\s:\/]+)/) {
+				my $referral = $1;
+
+				$extraquery = $referral if (&Network::check_fqdn($referral));
+			}
 			push(@lines,$_);
 		}
 		close($sock);
@@ -189,37 +159,20 @@ END
 
 	&Header::openbox('100%', 'left', sprintf(_('WHOIS Results from %s'), $whois_server));
 
-	print "<pre>\n";
-	foreach my $line (@lines) {
-		print &Header::escape($line);
-	}
-	print "</pre>\n";
+	&Header::pre(join("", @lines));
 	&Header::closebox();
 } else {
 	# Open HTML page header in case of invalid IP addresses
 	&Header::openpage(_('IP Information'), 1, '');
-	&Header::openbigbox('100%', 'left');
 
 	&Header::openbox('100%', 'left', _('Invalid IP Address'));
 	print <<EOF;
-		<p style="text-align: center;">
+		<p class="has-text-centered">
 			@{[ _('Invalid IP Address') ]}
 		</p>
 EOF
 	&Header::closebox();
 }
 
-print <<END
-<div align='center'>
-<table width='80%'>
-<tr>
-	<td align='center'><a href='$ENV{'HTTP_REFERER'}'><img src='/images/back.png' alt='@{[ _('Back') ]}' title='@{[ _('Back') ]}' /></a></td>
-</tr>
-</table>
-</div>
-END
-;
-
-&Header::closebigbox();
 
 &Header::closepage();

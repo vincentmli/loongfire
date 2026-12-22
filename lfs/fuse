@@ -76,9 +76,15 @@ $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
 	cd $(DIR_APP) && meson setup \
 				--prefix=/usr \
 				-D examples=false \
+				-D useroot=false \
 				builddir/
 	cd $(DIR_APP)/builddir && ninja $(MAKETUNING)
 	cd $(DIR_APP)/builddir && ninja install
+
+	# The install script would call mknod to create /dev/fuse, which is not
+	# possible in a user namespace (and which is pointless in a build
+	# environment). Therefore we make fusermount3 setuid ourselves.
+	chmod -v u+s /usr/bin/fusermount3
 
 	# Move mount.fuse3 to same location as mount.fuse was in previous version
 	mv -v /usr/sbin/mount.fuse3 /sbin

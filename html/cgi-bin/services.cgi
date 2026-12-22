@@ -20,8 +20,6 @@
 ###############################################################################
 
 use strict;
-use feature "switch";
-no warnings 'experimental';
 # enable only the following on debugging purpose
 #use warnings;
 #use CGI::Carp 'fatalsToBrowser';
@@ -31,26 +29,28 @@ require "${General::swroot}/lang.pl";
 require "${General::swroot}/header.pl";
 require "/opt/pakfire/lib/functions.pl";
 
-my %color = ();
+use UI::Table;
+use UI::Validate;
+
 my %mainsettings = ();
 my %netsettings=();
 &General::readhash("${General::swroot}/main/settings", \%mainsettings);
-&General::readhash("/srv/web/ipfire/html/themes/ipfire/include/colors.txt", \%color);
 &General::readhash("${General::swroot}/ethernet/settings", \%netsettings);
-
-#workaround to suppress a warning when a variable is used only once
-my @dummy = ( ${Header::colourred} );
-undef (@dummy);
 
 my %cgiparams=();
 
-my @querry = split(/\?/,$ENV{'QUERY_STRING'});
-$querry[0] = '' unless defined $querry[0];
-$querry[1] = 'hour' unless defined $querry[1];
+&Header::getcgihash(\%cgiparams);
+
+# Make sure the action is one of the allowed service actions and
+# the names of the add-on and the service don't contain any illegal character
+my @rules = (
+	"ACTION"  => { type => "one_of", choices => [ 'start', 'stop', 'restart', 'enable', 'disable' ], required => 1 },
+	"PAK"     => { type => "pattern", pattern => qr/[a-zA-Z_0-9\-]*/ },
+	"SERVICE" => { type => "pattern", pattern => qr/[a-zA-Z_0-9\-]*/ },
+);
 
 	&Header::showhttpheaders();
 	&Header::openpage(_('Status Information'), 1, '');
-	&Header::openbigbox('100%', 'left');
 
 	&Header::opensection();
 
@@ -126,33 +126,22 @@ $querry[1] = 'hour' unless defined $querry[1];
 	&Header::closesection();
 
 	&Header::openbox('100%', 'left', "@{[ _('Add-on') ]} - @{[ _('Services') ]}");
-	my $paramstr=$ENV{QUERY_STRING};
-	my @param=split(/!/, $paramstr);
-	# Make sure action parameter is actually one of the allowed service actions
-	given ($param[1]) {
-		when ( ['start', 'stop', 'restart', 'enable', 'disable'] ) {
-			# Make sure pak-name and service name don't contain any illegal character
-			if ( $param[0] !~ /[^a-zA-Z_0-9\-]/ &&
-			     $param[2] !~ /[^a-zA-Z_0-9\-]/ ) {
-				&General::system("/usr/local/bin/addonctrl", "$param[0]", "$param[1]", "$param[2]");
-			}
-		}
+	# Ignore any invalid requests
+	unless (&UI::Validate::check(\%cgiparams, \@rules)) {
+		&General::system("/usr/local/bin/addonctrl", "$cgiparams{'PAK'}", "$cgiparams{'ACTION'}", "$cgiparams{'SERVICE'}");
 	}
 
-	print <<END
-<table class='tbl'>
-<tr>
-	<th align='left'><b>@{[ _('Add-on') ]} @{[ _('Service') ]}</b></th>
-	<th align='center'><b>Boot</b></th>
-	<th align='center' colspan=2><b>@{[ _('Action') ]}</b></th>
-	<th align='center'><b>@{[ _('Status') ]}</b></th>
-	<th align='center'><b>@{[ _('Memory') ]}</b></th>
-</tr>
-END
-;
-
-	my @paks;
-	my @addon_services;
+	my $table = UI::Table->new(
+		columns => [
+			{ title => _('Add-on') . " " . _('Service'), align => "left" },
+			{ title => "Boot", align => "center", html => 1 },
+			{ title => _('Action'), header_span => 2, align => "center", html => 1 },
+			{ align => "center", html => 1 },
+			{ title => _('Status') },
+			{ title => _('Memory'), align => "right" },
+		],
+		empty => _('No add-on services are installed'),
+	);
 
 	# Generate list of installed addon pak services
 	my %paklist = &Pakfire::dblist("installed");
@@ -160,67 +149,56 @@ END
 	foreach my $pak (sort keys %paklist) {
 		my %metadata = &Pakfire::getmetadata($pak, "installed");
 
-		my $service;
-
 		if ("$metadata{'Services'}") {
-			foreach $service (split(/ /, "$metadata{'Services'}")) {
+			foreach my $service (split(/ /, "$metadata{'Services'}")) {
 				# Add addon name to displayname of service if servicename differs from addon
 				my $displayname = ($pak ne $service) ? "$service ($pak)" : $service;
 
-				print "<td align='left' width='31%'>$displayname</td> ";
-
-				my $status = isautorun($pak,$service);
-				print "$status ";
-				my $status = isrunningaddon($pak,$service);
-				$status =~ s/\\[[0-1]\;[0-9]+m//g;
-
-				chomp($status);
-				print "$status";
-				print "</tr>";
+				$table->add_row([
+					$displayname,
+					&isautorun($pak, $service),
+					&isrunningaddon($pak, $service),
+				]);
 			}
 		}
 	}
 
-	print "</table>\n";
+	print $table->render();
 
 	&Header::closebox();
 
-	&Header::closebigbox();
 	&Header::closepage();
 
 sub isautorun (@) {
 	my ($pak, $service) = @_;
 	my @testcmd = &General::system_output("/usr/local/bin/addonctrl", "$pak", "boot-status", "$service");
 	my $testcmd = @testcmd[0];
-	my $status = "<td align='center'><img alt='@{[ _('No valid runlevel symlink was found for the initscript of this service.') ]}' title='@{[ _('No valid runlevel symlink was found for the initscript of this service.') ]}' src='/images/dialog-warning.png' border='0' width='16' height='16' /></td>";
+	my $status = &Header::icon("warning", title => _('No valid runlevel symlink was found for the initscript of this service.'));
 
 	# Check if autorun for the given service is enabled.
 	if ( $testcmd =~ /enabled\ on\ boot/ ) {
 		# Adjust status.
-		$status = "<td align='center'><a href='services.cgi?$pak!disable!$service'><img alt='@{[ _('Deactivate') ]}' title='@{[ _('Deactivate') ]}' src='/images/on.gif' border='0' width='16' height='16' /></a></td>";
+		$status = &Header::action_button(action => "disable", image => "on", title => _('Deactivate'),
+			hidden => { PAK => $pak, SERVICE => $service });
 	} elsif ( $testcmd =~ /disabled\ on\ boot/ ) {
 		# Adjust status.
-		$status = "<td align='center'><a href='services.cgi?$pak!enable!$service'><img alt='@{[ _('Activate') ]}' title='@{[ _('Activate') ]}' src='/images/off.gif' border='0' width='16' height='16' /></a></td>";
+		$status = &Header::action_button(action => "enable", image => "off", title => _('Activate'),
+			hidden => { PAK => $pak, SERVICE => $service });
 	}
 
 	# Return the status.
 	return $status;
 }
 
+# Returns the cells for the actions, the status and the memory consumption
 sub isrunningaddon (@) {
 	my ($pak, $service) = @_;
-
-	my $status = "<td class='status is-stopped is-fixed'>@{[ _('STOPPED') ]}</td><td colspan='2'></td>";
-	my $testcmd = '';
-	my $exename;
+	my %hidden = ( PAK => $pak, SERVICE => $service );
 
 	my @testcmd = &General::system_output("/usr/local/bin/addonctrl", "$pak", "status", "$service");
 	my $testcmd = @testcmd[0];
 
 	if ( $testcmd =~ /is\ running/ && $testcmd !~ /is\ not\ running/){
-		$status = "<td align='center' width='8%'><a href='services.cgi?$pak!stop!$service'><img alt='@{[ _('Stop') ]}' title='@{[ _('Stop') ]}' src='/images/go-down.png' border='0' /></a></td> ";
-		$status .= "<td align='center' width='8%'><a href='services.cgi?$pak!restart!$service'><img alt='@{[ _('Restart') ]}' title='@{[ _('Restart') ]}' src='/images/reload.gif' border='0' /></a></td> ";
-		$status .= "<td class='status is-running'>@{[ _('RUNNING') ]}</td>";
 		$testcmd =~ s/.* //gi;
 		$testcmd =~ s/[a-z_]//gi;
 		$testcmd =~ s/\[[0-1]\;[0-9]+//gi;
@@ -236,10 +214,18 @@ sub isrunningaddon (@) {
 		# Format memory
 		$memory = &General::format_bytes($memory);
 
-		$status .="<td align='right'>$memory</td>";
-	}else{
-		$status = "<td align='center' width='16%' colspan=2><a href='services.cgi?$pak!start!$service'><img alt='@{[ _('Start') ]}' title='@{[ _('Start') ]}' src='/images/go-up.png' border='0' /></a></td>";
-		$status .= "<td class='status is-stopped is-fixed'>@{[ _('STOPPED') ]}</td><td colspan='2'></td>";
+		return (
+			&Header::action_button(action => "stop", image => "go-down", title => _('Stop'), hidden => \%hidden),
+			&Header::action_button(action => "restart", image => "reload", title => _('Restart'), hidden => \%hidden),
+			{ text => _('RUNNING'), class => "status is-running" },
+			$memory,
+		);
 	}
-	return $status;
+
+	return (
+		&Header::action_button(action => "start", image => "go-up", title => _('Start'), hidden => \%hidden),
+		"",
+		{ text => _('STOPPED'), class => "status is-stopped is-fixed" },
+		"",
+	);
 }

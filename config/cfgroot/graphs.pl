@@ -32,6 +32,13 @@ require "${General::swroot}/lang.pl";
 our $WIDTH  = 960;
 our $HEIGHT = 480;
 
+# Size of the text in graphs on the screen (in pixels), larger sizes make the
+# columns of the legend too wide for the graph
+our $FONT_SIZE = 13;
+
+# The font of the title and the axes of graphs on the screen (the legend remains monospaced)
+our $FONT = "Prompt";
+
 # Limits for the dimensions that can be requested
 our %LIMITS = (
 	"width"  => [ 200, 3840 ],
@@ -93,10 +100,37 @@ my @GRAPH_ARGS = (
 );
 
 
-my %color = ();
+# The colours of graphs (e.g. of the classes of QoS)
+our %color = (
+	"color1" => "#CD5B45",
+	"color2" => "#EE6A50",
+	"color3" => "#FF7256",
+	"color4" => "#EE9572",
+	"color5" => "#FFA07A",
+	"color6" => "#CDAF95",
+	"color7" => "#EECBAD",
+	"color8" => "#FFDAB9",
+	"color9" => "#FFE4C4",
+	"color10" => "#FFCCCC",
+	"color11" => "#0000FF",
+	"color12" => "#00FF00",
+	"color13" => "#FF0000",
+	"color14" => "#FFD700",
+	"color15" => "#CCCCCC",
+	"color16" => "#40E0D0",
+	"color17" => "#90EE90",
+	"color18" => "#F4A460",
+	"color19" => "#EAE9EE",
+	"color20" => "#D6D6D6",
+	"color21" => "#FFFFFF",
+	"color22" => "#F0F0F0",
+	"color23" => "#FF00FF",
+	"color24" => "#6464FF",
+	"color25" => "#FF6464",
+);
+
 my %mainsettings = ();
 &General::readhash("${General::swroot}/main/settings", \%mainsettings);
-&General::readhash("/srv/web/ipfire/html/themes/ipfire/include/colors.txt", \%color);
 
 if ( $mainsettings{'RRDLOG'} eq "" ){
 	$mainsettings{'RRDLOG'}="/var/log/rrd";
@@ -159,18 +193,25 @@ sub makegraphbox {
 	my $html_object = &Header::escape($object // "");
 
 	# Only pass the retention if we know it
-	my $html_retention = ($retention && $retention =~ m/^\d+$/) ? " data-retention=\"$retention\"" : "";
+	my $html_retention = ($retention && &General::is_number($retention)) ? " data-retention=\"$retention\"" : "";
 
 	print <<END;
 		<div class="graph" id="$html_id" data-graph="$html_name" data-object="$html_object"$html_retention>
 			<img alt="@{[ _('Graph') ]} ($html_name)">
 END
 
+	# Explain what the graph shows
+	if ($description) {
+		print <<END;
+			<p class="graph-description">@{[ &Header::escape($description) ]}</p>
+END
+	}
+
 	# Offer downloads for all graphs from telemetryd (links are set by rrdimage.js)
 	unless (&is_legacy($name)) {
 		print <<END;
 			<ul class="graph-downloads">
-				<li>@{[ _('Download') ]}:</li>
+				<li>@{[ &Header::icon("download", title => _('Download'), class => "is-small") ]}</li>
 END
 
 		foreach my $format (@downloads) {
@@ -181,13 +222,6 @@ END
 
 		print <<END;
 			</ul>
-END
-	}
-
-	# Explain what the graph shows
-	if ($description) {
-		print <<END;
-			<p class="graph-description">@{[ &Header::escape($description) ]}</p>
 END
 	}
 
@@ -289,7 +323,7 @@ sub expand(@) {
 	return @graphs;
 }
 
-# Returns the URL of the page that shows a graph on its own (escaped for HTML)
+# Returns the URL of the page that shows a graph on its own
 sub url($$) {
 	my $graph = shift;
 	my $object = shift;
@@ -297,14 +331,14 @@ sub url($$) {
 	my $url = "/cgi-bin/graph.cgi?graph=" . URI::Escape::uri_escape($graph);
 
 	if ($object) {
-		$url .= "&amp;object=" . URI::Escape::uri_escape($object);
+		$url .= "&object=" . URI::Escape::uri_escape($object);
 	}
 
 	return $url;
 }
 
 # Returns an icon that links to a graph if there is data for it (for tables).
-# The link can go to another page (escaped for HTML) instead of the graph alone.
+# The link can go to another page instead of the graph alone.
 sub icon($$;$) {
 	my $graph = shift;
 	my $object = shift;
@@ -313,9 +347,8 @@ sub icon($$;$) {
 	my %info = &check($graph, $object);
 	return "" unless ($info{'available'});
 
-	my $title = &Header::escape(_('Show Graph'));
-
-	return "<a href=\"$url\"><img src=\"/images/utilities-system-monitor.png\" alt=\"$title\" title=\"$title\" /></a>";
+	return "<a href='" . &Header::escape($url) . "'>"
+		. &Header::icon("monitor", title => _('Show Graph')) . "</a>";
 }
 
 # Returns the title of a graph as HTML which links to the graph on its own page
@@ -327,7 +360,7 @@ sub title($) {
 	# Legacy graphs cannot be shown on their own
 	return $title if (&is_legacy($graph->{'graph'}));
 
-	return "<a class=\"graph-title\" href=\"@{[ &url($graph->{'graph'}, $graph->{'object'}) ]}\">$title</a>";
+	return "<a class='graph-title' href='" . &Header::escape(&url($graph->{'graph'}, $graph->{'object'})) . "'>$title</a>";
 }
 
 # Prints a list of graphs that has been expanded before
@@ -374,7 +407,7 @@ sub show(@) {
 	return scalar @graphs;
 }
 
-# Shows a list of graphs (like show()) under a heading
+# Shows a list of graphs (like show()) under a heading (unless the title is empty)
 #
 # The section will only be shown if at least one of the graphs has data.
 # An optional function can be passed as "content" which is being called
@@ -404,7 +437,7 @@ sub section($@) {
 	&range_selector() if (@graphs);
 
 	print "<section class=\"graphs-group\">\n";
-	print "	<h2 class=\"title\">@{[ &Header::escape($title) ]}</h2>\n";
+	print "	<h2 class=\"title\">@{[ &Header::escape($title) ]}</h2>\n" if ($title);
 
 	&print_graphs(@graphs);
 
@@ -449,6 +482,16 @@ sub render($$$%) {
 		# Range
 		"--since=1 ${range} ago",
 	);
+
+	# Scale the text if requested
+	if ($options{'font_size'}) {
+		push(@args, "--font-size=$options{'font_size'}");
+	}
+
+	# Use another font if requested
+	if ($options{'font'}) {
+		push(@args, "--font=$options{'font'}");
+	}
 
 	# Don't show the title unless requested
 	unless ($options{'title'}) {
@@ -513,9 +556,8 @@ sub updateqosgraph {
 		"COMMENT:".sprintf("%15s",_('Current'))."\\j"
 	);
 
-		open( FILE, "< $classfile" ) or die "Unable to read $classfile";
-		@classes = <FILE>;
-		close FILE;
+		-e $classfile or die "Unable to read $classfile";
+		@classes = &General::read_file($classfile, { keep_newlines => 1 });
 
 		foreach $classentry (sort @classes){
 			@classline = split( /\;/, $classentry );
@@ -550,6 +592,54 @@ sub updateqosgraph {
 		RRDs::graph (@command);
 		$ERROR = RRDs::error;
 		return "Error in RRD::graph for qos device ".$qossettings{'DEV'}.": ".$ERROR."\n" if $ERROR;
+}
+
+# Returns a pie chart as SVG
+#
+# Takes a list of slices which are lists with a label and a value. The slices
+# have the classes pie-1 to pie-10 (repeating) which colour them, so that
+# other elements (e.g. the rows of a table) can use the same colours.
+sub pie_chart(@) {
+	my @slices = grep { $_->[1] > 0 } @_;
+
+	my $total = 0;
+	$total += $_->[1] foreach (@slices);
+
+	return "" unless ($total);
+
+	my $svg = "<svg class='pie-chart' viewBox='-1 -1 2 2' role='img'>\n";
+
+	# Start at the top
+	my $angle = -atan2(1, 1) * 2;
+	my $pi = atan2(1, 1) * 4;
+
+	for (my $i = 0; $i < @slices; $i++) {
+		my ($label, $value) = @{ $slices[$i] };
+
+		my $fraction = $value / $total;
+		my $class = "pie-" . ($i % 10 + 1);
+		my $title = "<title>" . &Header::escape($label) . ": $value ("
+			. sprintf("%.1f", $fraction * 100) . "%)</title>";
+
+		# A single slice is a circle
+		if (@slices == 1) {
+			$svg .= "<circle class='$class' r='1'>$title</circle>\n";
+			last;
+		}
+
+		my ($x1, $y1) = (cos($angle), sin($angle));
+		$angle += $fraction * 2 * $pi;
+		my ($x2, $y2) = (cos($angle), sin($angle));
+
+		my $large = ($fraction > 0.5) ? 1 : 0;
+
+		$svg .= sprintf("<path class='%s' d='M 0 0 L %.4f %.4f A 1 1 0 %d 1 %.4f %.4f Z'>%s</path>\n",
+			$class, $x1, $y1, $large, $x2, $y2, $title);
+	}
+
+	$svg .= "</svg>\n";
+
+	return $svg;
 }
 
 1;

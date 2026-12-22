@@ -21,10 +21,6 @@
 
 use strict;
 
-my $col;
-my $lines = '1';
-my $lines2 = '';
-
 require '/var/ipfire/general-functions.pl';
 require "${General::swroot}/location-functions.pl";
 require "${General::swroot}/lang.pl";
@@ -32,33 +28,33 @@ require "${General::swroot}/header.pl";
 
 require "${General::swroot}/location-functions.pl";
 
+use UI::Table;
+
 &Header::showhttpheaders();
 
 &Header::openpage(_('Countries'), 1, '');
-&Header::openbigbox('100%', 'left');
 
-&Header::openbox('100%', 'left', _('Country Codes and Flags:'));
+&Header::openbox('100%', 'left', _('Country Codes and Flags'));
 
-print<<END;
-<table class='tbl'>
-	<tr>
-		<th style='width=5%'><b>@{[ _('Flag') ]}</b></th>
-		<th style='width=5%'><b>@{[ _('Code') ]}</b></th>
-		<th style='width=40% text-align:left'><b>@{[ _('Country') ]}</b></th>
-		<th>&nbsp;</th>
-		<th style='width=5%'><b>@{[ _('Flag') ]}</b></th>
-		<th style='width=5%;'><b>@{[ _('Code') ]}</b></th>
-		<th style='width=40% text-align:left;'><b>@{[ _('Country') ]}</b></th>
-	</tr>
-END
+my $table = UI::Table->new(
+	columns => [
+		{ title => _('Flag'), html => 1 },
+		{ title => _('Code') },
+		{ title => _('Country'), align => "left" },
+		{ },
+		{ title => _('Flag'), html => 1 },
+		{ title => _('Code') },
+		{ title => _('Country'), align => "left" },
+	],
+);
 
 # Get a list of all supported country codes.
 my @countries = &Location::Functions::get_locations();
 
+my @cells = ();
+
 # Loop through whole country list.
 foreach my $country (@countries) {
-	$lines++;
-
 	# Convert country code into upper case.
 	$country = uc($country);
 
@@ -68,45 +64,37 @@ foreach my $country (@countries) {
 	# Get country name.
 	my $name = &Location::Functions::get_full_country_name($country);
 
-	if ($lines % 2) {
-		print "<td $col><a id='$country'><img src='$flag_icon' alt='$country' title='$country'/></a></td>";
-		print "<td $col>$country</td>";
-		print "<td $col>$name</td></tr>\n";
-	} else {
-		$lines2++;
-		if($lines2 % 2) {
-			$col="style='background-color:${Header::table2colour};'";
-		} else {
-			$col="style='background-color:${Header::table1colour};'";
-		}
-		print "<tr>";
-		print "<td $col><a id='$country'><img src='$flag_icon' alt='$country' title='$country'/></a></td>";
-		print "<td $col>$country</td>";
-		print "<td $col>$name</td>";
-		print "<td $col>&nbsp;</td>";
+	my $html_country = &Header::escape($country);
 
-		# Finish column when the last element in the array has passed and we have an uneven amount of items.
-		if ( $country eq $countries[-1] ) {
-			print "<td $col>&nbsp;</td>\n";
-			print "<td $col>&nbsp;</td>\n";
-			print "<td $col>&nbsp;</td></tr>\n";
-		}
+	# Separate the second country of a row
+	push(@cells, "") if (@cells);
+
+	push(@cells,
+		"<a id='$html_country'>" . &Header::icon($flag_icon, title => $country) . "</a>",
+		$country,
+		$name,
+	);
+
+	# Show two countries in each row
+	if (@cells == 7) {
+		$table->add_row([ @cells ]);
+		@cells = ();
 	}
 }
-print "</table>";
+
+# Add the last country if we have an uneven amount
+$table->add_row([ @cells ]) if (@cells);
+
+print $table->render();
+
 &Header::closebox();
 
 print <<END
-<div align='center'>
-<table width='80%'>
-<tr>
-	<td align='center'><a href='$ENV{'HTTP_REFERER'}'><img src='/images/back.png' alt='@{[ _('Back') ]}' title='@{[ _('Back') ]}' /></a></td>
-</tr>
-</table>
-</div>
+<p class='has-text-centered'>
+	<a href='@{[ &Header::escape($ENV{'HTTP_REFERER'}) ]}'>@{[ &Header::icon("back") ]}</a>
+</p>
 END
 ;
 
-&Header::closebigbox();
 
 &Header::closepage();

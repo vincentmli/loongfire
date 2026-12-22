@@ -1,0 +1,777 @@
+#!/bin/bash
+###############################################################################
+#                                                                             #
+# IPFire.org - A linux based firewall                                         #
+# Copyright (C) 2026  IPFire Team  <info@ipfire.org>                          #
+#                                                                             #
+# This program is free software: you can redistribute it and/or modify        #
+# it under the terms of the GNU General Public License as published by        #
+# the Free Software Foundation, either version 3 of the License, or           #
+# (at your option) any later version.                                         #
+#                                                                             #
+# This program is distributed in the hope that it will be useful,             #
+# but WITHOUT ANY WARRANTY; without even the implied warranty of              #
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the               #
+# GNU General Public License for more details.                                #
+#                                                                             #
+# You should have received a copy of the GNU General Public License           #
+# along with this program.  If not, see <http://www.gnu.org/licenses/>.       #
+#                                                                             #
+###############################################################################
+#
+# Migrates a system that has been installed with the old BTRFS layout (the root
+# filesystem is split into many subvolumes) to the new one (like on SUSE, the root
+# filesystem is the first snapshot in @snapshots and the default subvolume, which
+# allows snapper to roll back to any snapshot; @home and a subvolume for the modules
+# of GRUB each live next to it).
+#
+# The new system is being built next to the old one and nothing of the old one
+# is changed until the very end where the bootloader is told to boot the new one.
+# The old subvolumes are kept until "cleanup" is called, so that the system can
+# be rolled back.
+#
+# This is supposed to run early at boot, before any other filesystem than the
+# root filesystem has been mounted and before any service has been started.
+#
+# Usage: btrfs-migrate [--device DEVICE] [--root DIR] [--arch ARCH] [--log FILE] migrate|cleanup|rollback|status
+#
+# "migrate" exits with 0 if the new system has been created and has to be booted,
+# and with 3 if there was nothing to do.
+
+readonly EXIT_NOTHING_TO_DO=3
+
+# Subvolumes of the old layout that are being merged into the root subvolume
+readonly EXTRA_SUBVOLUMES=(
+	"@root:/root"
+	"@cache:/var/cache"
+	"@backups:/var/ipfire/backup"
+	"@lib:/var/lib"
+	"@logs:/var/log"
+	"@mails:/var/mail"
+	"@tmp:/var/tmp"
+)
+
+# The old root. It stays where it is, because the bootloader that has been installed
+# for the old system reads its configuration and the kernel from there. It is only
+# removed after the bootloader has been installed again.
+readonly ROOT="@"
+
+# The root of the new system is the first snapshot in the snapshots subvolume
+readonly ROOT_SNAPSHOT="1/snapshot"
+
+# The bootloader configuration of the old root, which is where the installed bootloader
+# looks for it, and the copy that is kept to roll back
+readonly GRUB_CONFIG="boot/grub/grub.cfg"
+readonly GRUB_CONFIG_ORIGINAL="boot/grub/grub.cfg.btrfs-migrate"
+
+readonly SNAPSHOTS="@snapshots"
+readonly SNAPSHOTS_NEW="@snapshots.new"
+readonly SNAPSHOTS_OLD="@snapshots-old"
+readonly SNAPSHOTS_ROLLED_BACK="@snapshots-new-rolled-back"
+
+# Asks for the migration, and is created by the Core Update. It stays in the new
+# system until everything has been done, so that the migration is resumed if the
+# system is being started after it has been interrupted
+readonly MARKER_MIGRATE=".btrfs-migrate"
+readonly MARKER_FAILED=".btrfs-migrate.failed"
+
+# Marks the subvolumes that are complete, and is being left for the new system
+readonly MARKER_COMPLETE=".btrfs-migrated"
+
+# The bootloader has to be installed again in the new system
+readonly MARKER_BOOTLOADER=".btrfs-migrate-bootloader"
+
+# The number of times that the new system has to be started before the old one is removed
+readonly MARKER_CLEANUP=".btrfs-migrate-cleanup"
+readonly BOOTS_BEFORE_CLEANUP=2
+
+# Files at the top level of the filesystem
+readonly STATE_FILE=".btrfs-migrate-state"
+readonly DEFAULT_FILE=".btrfs-migrate-default"
+
+# The mounted running system, the device that it is on, and its architecture
+ROOT_DIR="/"
+DEVICE=""
+ARCH="$(uname -m)"
+
+# The log of this run, which is kept in the new system
+LOG=""
+
+# Set while the new system is being built, which is thrown away if that fails
+BUILDING=0
+
+# The root of the new system while it is being built
+NEW_ROOT=""
+
+# The top level of the filesystem, which is mounted while the script is running
+TOP=""
+
+log() {
+	echo "btrfs-migrate: $*" >&2
+}
+
+die() {
+	log "ERROR: $*"
+	exit 1
+}
+
+# Only for the tests: Simulates a crash after a certain step
+step() {
+	log "Finished step $1"
+
+	if [ "${BTRFS_MIGRATE_FAIL_AT:-}" = "$1" ]; then
+		log "Simulating a failure"
+		exit 99
+	fi
+}
+
+###############################################################################
+# Helpers
+###############################################################################
+
+# The names of the directories with the modules of GRUB on this architecture
+grub_arches() {
+	case "${ARCH}" in
+		x86_64)
+			echo "i386-pc x86_64-efi"
+			;;
+		aarch64)
+			echo "arm64-efi"
+			;;
+		loongarch64)
+			echo "loongarch64-efi"
+			;;
+		riscv64)
+			echo "riscv64-efi"
+			;;
+	esac
+}
+
+# The names of the subvolumes that are being merged into the root
+extra_subvolumes() {
+	local entry
+
+	for entry in "${EXTRA_SUBVOLUMES[@]}"; do
+		echo "${entry%%:*}"
+	done
+}
+
+# Swaps two paths atomically. Older versions of mv cannot do this.
+exchange() {
+	mv -T --exchange "$1" "$2" 2>/dev/null && return 0
+
+	python3 -c '
+import ctypes, os, sys
+libc = ctypes.CDLL(None, use_errno=True)
+if libc.renameat2(-100, sys.argv[1].encode(), -100, sys.argv[2].encode(), 2):
+    sys.exit(os.strerror(ctypes.get_errno()))
+' "$1" "$2"
+}
+
+# Makes sure that everything that is needed works before anything is changed
+preflight() {
+	local a="${TOP}/.btrfs-migrate-a" b="${TOP}/.btrfs-migrate-b"
+
+	mkdir -p "${a}" "${b}"
+	touch "${a}/a"
+
+	if ! exchange "${a}" "${b}" || [ ! -e "${b}/a" ]; then
+		rmdir "${a}" "${b}" 2>/dev/null
+		rm -rf "${a}" "${b}"
+		die "This system cannot swap directories atomically"
+	fi
+
+	rm -rf "${a}" "${b}"
+
+	btrfs subvolume delete --help 2>&1 | grep -q -e '-R' || die "btrfs cannot delete subvolumes recursively"
+}
+
+# Finds out what the running system is mounted from: "subvolume" is the path of
+# the subvolume (e.g. /@), and "device" is the block device that it is on
+mountinfo() {
+	awk -v dir="${ROOT_DIR%/}" -v what="$1" '
+		BEGIN { if (dir == "") dir = "/" }
+
+		$5 == dir {
+			subvolume = $4
+
+			for (i = 6; i <= NF; i++)
+				if ($i == "-")
+					device = $(i + 2)
+		}
+
+		END { print (what == "subvolume") ? subvolume : device }
+	' /proc/self/mountinfo
+}
+
+# Mounts the top level of the filesystem and unmounts it when the script exits
+open_filesystem() {
+	[ -n "${DEVICE}" ] || DEVICE="$(mountinfo device)"
+	[ -b "${DEVICE}" ] || die "${DEVICE} is not a block device"
+
+	TOP="$(mktemp -d /run/btrfs-migrate.XXXXXX)" || die "Could not create a temporary directory"
+	trap close_filesystem EXIT
+
+	mount -t btrfs -o subvolid=5 "${DEVICE}" "${TOP}" || die "Could not mount ${DEVICE}"
+}
+
+close_filesystem() {
+	local exit_code=$?
+
+	[ -n "${TOP}" ] || return 0
+
+	# Throw away what has been built if that has not been finished. The tests simulate
+	# a crash (99) which does not clean up.
+	if [ "${BUILDING}" = "1" ] && [ "${exit_code}" -ne 99 ]; then
+		discard_new_system
+	fi
+
+	mountpoint -q "${TOP}" && umount "${TOP}"
+	rmdir "${TOP}"
+	TOP=""
+
+	return ${exit_code}
+}
+
+get_state() {
+	cat "${TOP}/${STATE_FILE}" 2>/dev/null
+}
+
+# The state is written atomically, so that it is never half-written after a crash
+set_state() {
+	echo "$1" > "${TOP}/${STATE_FILE}.new" && sync && mv -T -f "${TOP}/${STATE_FILE}.new" "${TOP}/${STATE_FILE}"
+}
+
+subvolume_id() {
+	btrfs inspect-internal rootid "${TOP}/$1"
+}
+
+delete_subvolume() {
+	[ -e "${TOP}/$1" ] || return 0
+
+	btrfs subvolume delete -R "${TOP}/$1" > /dev/null || die "Could not delete $1"
+}
+
+# Removes everything that has been created for the new system
+discard_new_system() {
+	local arch
+
+	# This contains the new root
+	delete_subvolume "${SNAPSHOTS_NEW}"
+
+	for arch in $(grub_arches); do
+		delete_subvolume "@grub-${arch}"
+	done
+}
+
+# Compresses everything that is being written to the directory from now on.
+# The property is only inherited by files and directories that are created
+# afterwards, so it has to be set on all of the existing directories.
+enable_compression() {
+	find "$1" -xdev -type d -print0 | xargs -0 -r setfattr -n btrfs.compression -v zstd
+}
+
+# Is there anything to migrate?
+is_old_layout() {
+	local name
+
+	for name in $(extra_subvolumes); do
+		[ -e "${TOP}/${name}" ] && return 0
+	done
+
+	return 1
+}
+
+# Nested subvolumes would be turned into empty directories by the copy
+check_no_nested_subvolumes() {
+	local path name
+	local paths=("${ROOT_DIR}")
+
+	for name in $(extra_subvolumes); do
+		[ -d "${TOP}/${name}" ] && paths+=("${TOP}/${name}")
+	done
+
+	for path in "${paths[@]}"; do
+		if [ -n "$(btrfs subvolume list -o "${path}" 2>/dev/null)" ]; then
+			die "${path} contains subvolumes of its own which is not supported"
+		fi
+	done
+}
+
+# Creates the new fstab from the old one and prints it
+make_fstab() {
+	local uuid="$1"
+	local fstab="$2"
+	local arch
+
+	[ -r "${fstab}" ] || return 1
+
+	# Everything that is not a BTRFS stays as it is. The merged subvolumes are removed, the
+	# others lose the compression, and the root is not pinned to a subvolume any more.
+	awk -v names="$(extra_subvolumes | tr '\n' ' ')" '
+		BEGIN { split(names, n, " "); for (i in n) merged[n[i]] = 1 }
+
+		/^[ \t]*(#|$)/ { print; next }
+
+		$3 != "btrfs" { print; next }
+
+		{
+			subvol = ""
+			count = split($4, opts, ",")
+			out = ""
+
+			for (i = 1; i <= count; i++) {
+				if (opts[i] ~ /^subvol=/) {
+					subvol = substr(opts[i], 8)
+					continue
+				}
+
+				if (opts[i] ~ /^compress/)
+					continue
+
+				out = (out == "") ? opts[i] : out "," opts[i]
+			}
+
+			if (subvol in merged)
+				next
+
+			if (out == "")
+				out = "defaults"
+
+			if ($2 == "/")
+				print $1, $2, $3, out, $5, $6
+			else
+				print $1, $2, $3, out ((subvol == "") ? "" : ",subvol=" subvol), $5, $6
+		}
+	' "${fstab}" || return 1
+
+	# The subvolumes for the modules of GRUB
+	for arch in $(grub_arches); do
+		[ -e "${TOP}/@grub-${arch}" ] || continue
+
+		printf "UUID=%s %-8s %-4s %-10s %d %d\n" "${uuid}" "/boot/grub/${arch}" \
+			"btrfs" "defaults,subvol=@grub-${arch}" 1 1
+	done
+}
+
+write_snapper_info_file() {
+	local directory="$1"
+	local num="$2"
+	local description="$3"
+
+	cat > "${directory}/info.xml" <<-EOF
+		<?xml version="1.0"?>
+
+		<snapshot>
+			<type>single</type>
+			<num>${num}</num>
+			<date>$(date -u "+%Y-%m-%d %H:%M:%S")</date>
+			<description>${description}</description>
+		</snapshot>
+	EOF
+}
+
+###############################################################################
+# Building the new system
+###############################################################################
+
+# Takes the running system as it is, which is going to be the first snapshot
+snapshot_root() {
+	local snapshots="${TOP}/${SNAPSHOTS_NEW}"
+
+	btrfs subvolume create "${snapshots}" > /dev/null || die "Could not create the snapshots subvolume"
+	enable_compression "${snapshots}"
+
+	mkdir -p "${snapshots}/${ROOT_SNAPSHOT%/*}" || die "Could not create the directory of the first snapshot"
+
+	NEW_ROOT="${snapshots}/${ROOT_SNAPSHOT}"
+	btrfs subvolume snapshot "${ROOT_DIR}" "${NEW_ROOT}" > /dev/null || die "Could not snapshot the root"
+
+	# The mountpoint for the snapshots
+	mkdir -p "${NEW_ROOT}/.snapshots" || die "Could not create the mountpoint for the snapshots"
+}
+
+# Merges all other subvolumes into the new root
+merge_subvolumes() {
+	local name path entry
+
+	for entry in "${EXTRA_SUBVOLUMES[@]}"; do
+		name="${entry%%:*}"
+		path="${entry#*:}"
+
+		[ -d "${TOP}/${name}" ] || continue
+
+		mkdir -p "${NEW_ROOT}${path}" || die "Could not create ${path}"
+
+		# Files that are not copy-on-write (chattr +C) cannot be cloned into files that are,
+		# so those are being copied, and they are copy-on-write afterwards
+		cp -a --reflink=auto "${TOP}/${name}/." "${NEW_ROOT}${path}/" || die "Could not copy ${name}"
+	done
+}
+
+# Moves the modules of GRUB into subvolumes of their own, so that they are not
+# being reverted by restoring a snapshot
+create_grub_subvolumes() {
+	local arch
+	local modules
+
+	for arch in $(grub_arches); do
+		modules="${NEW_ROOT}/boot/grub/${arch}"
+
+		btrfs subvolume create "${TOP}/@grub-${arch}" > /dev/null || die "Could not create @grub-${arch}"
+
+		if [ -d "${modules}" ]; then
+			# The copy in the root is kept (but hidden by the mount): A boot loader that
+			# has been installed in the old layout reads the modules from there
+			cp -a --reflink=always "${modules}/." "${TOP}/@grub-${arch}/" \
+				|| die "Could not copy the modules for ${arch}"
+		else
+			mkdir -p "${modules}"
+		fi
+	done
+}
+
+write_fstab() {
+	local fstab="${NEW_ROOT}/etc/fstab"
+	local uuid
+
+	uuid="$(btrfs filesystem show "${TOP}" | awk '/uuid:/ { print $NF; exit }')"
+	[ -n "${uuid}" ] || die "Could not determine the UUID of the filesystem"
+
+	make_fstab "${uuid}" "${fstab}" > "${fstab}.new" || die "Could not create the new fstab"
+	mv -T -f "${fstab}.new" "${fstab}"
+}
+
+# Compresses everything that is written to the new subvolumes from now on
+# and marks the new system
+finish_root() {
+	local arch
+
+	enable_compression "${NEW_ROOT}" || die "Could not enable compression"
+
+	for arch in $(grub_arches); do
+		enable_compression "${TOP}/@grub-${arch}"
+	done
+
+	# @home is shared with the old system, which will have compression, too, after a rollback
+	if [ -e "${TOP}/@home" ]; then
+		enable_compression "${TOP}/@home"
+	fi
+
+	# The new system has to install its bootloader. The migration is not marked as done
+	# before it is, so the marker that asks for it stays.
+	touch "${NEW_ROOT}/${MARKER_COMPLETE}" "${NEW_ROOT}/${MARKER_BOOTLOADER}"
+}
+
+# Makes GRUB boot the default subvolume, which is how snapshots are being booted,
+# instead of the subvolume that the system is being configured on
+configure_grub() {
+	local config="${NEW_ROOT}/etc/default/grub"
+
+	[ -e "${config}" ] || return 0
+
+	if ! grep -q '^SUSE_BTRFS_SNAPSHOT_BOOTING=' "${config}"; then
+		echo 'SUSE_BTRFS_SNAPSHOT_BOOTING="true"' >> "${config}"
+	fi
+}
+
+# Tells snapper about the new root, and creates the second snapshot which is
+# the state of the system after it has been migrated and that never changes
+create_snapshots() {
+	local snapshots="${TOP}/${SNAPSHOTS_NEW}"
+
+	write_snapper_info_file "${snapshots}/${ROOT_SNAPSHOT%/*}" 1 "Initial system"
+
+	mkdir -p "${snapshots}/2"
+	btrfs subvolume snapshot "${NEW_ROOT}" "${snapshots}/2/snapshot" > /dev/null \
+		|| die "Could not create the snapshot of the migrated system"
+
+	# The system must not ask for a migration after it has been restored from the snapshot
+	rm -f "${snapshots}/2/snapshot/${MARKER_MIGRATE}" "${snapshots}/2/snapshot/${MARKER_FAILED}"
+	btrfs property set -ts "${snapshots}/2/snapshot" ro true || die "Could not make the snapshot read-only"
+
+	write_snapper_info_file "${snapshots}/2" 2 "Factory reset"
+	touch "${snapshots}/${MARKER_COMPLETE}"
+}
+
+# Builds the new snapshots subvolume with the new root. The old ones are not touched.
+build() {
+	# Throw away anything of a previous try
+	discard_new_system
+
+	BUILDING=1
+
+	snapshot_root
+	step snapshot
+
+	merge_subvolumes
+	step merge
+
+	create_grub_subvolumes
+	step grub
+
+	write_fstab
+	step fstab
+
+	configure_grub
+	finish_root
+	step compression
+
+	create_snapshots
+	step snapshots
+
+	sync
+	BUILDING=0
+}
+
+###############################################################################
+# Switching to the new system
+###############################################################################
+
+# Replaces a subvolume by its new version. This is done in two steps that can be
+# resumed at any point: The two are swapped atomically if the new one is complete,
+# and the old one (now with the name of the new one) is renamed afterwards.
+replace_subvolume() {
+	local description="$1"
+	local current="${TOP}/$2"
+	local new="${TOP}/$3"
+	local old="${TOP}/$4"
+
+	if [ -e "${new}/${MARKER_COMPLETE}" ]; then
+		if [ -e "${current}" ]; then
+			exchange "${current}" "${new}" || die "Could not swap the ${description}"
+		else
+			mv -T "${new}" "${current}" || die "Could not rename the new ${description}"
+		fi
+	fi
+	step "exchange-${description}"
+
+	if [ -e "${new}" ]; then
+		mv -T "${new}" "${old}" || die "Could not rename the old ${description}"
+	fi
+	step "rename-${description}"
+}
+
+# Makes the new root the default subvolume. That is what is being mounted if the
+# bootloader does not ask for anything else, and how snapper boots snapshots.
+set_default_subvolume() {
+	[ -e "${TOP}/${SNAPSHOTS_NEW}/${MARKER_COMPLETE}" ] || return 0
+
+	# Remember the old default so that we can go back
+	if [ ! -e "${TOP}/${DEFAULT_FILE}" ]; then
+		btrfs subvolume get-default "${TOP}" | awk '{ print $2 }' > "${TOP}/${DEFAULT_FILE}"
+	fi
+
+	btrfs subvolume set-default "$(subvolume_id "${SNAPSHOTS_NEW}/${ROOT_SNAPSHOT}")" "${TOP}" \
+		|| die "Could not set the default subvolume"
+}
+
+# The bootloader that has been installed for the old system reads the kernel and its
+# configuration from the old root, which pins the root filesystem to the old root.
+# Therefore this removes that, so that the new root is being booted which is the default
+# subvolume. This is the point where the new system is being used, and it is one atomic
+# step. The bootloader is installed again from the new system.
+switch_bootloader() {
+	local config="${TOP}/${ROOT}/${GRUB_CONFIG}"
+	local original="${TOP}/${ROOT}/${GRUB_CONFIG_ORIGINAL}"
+
+	if [ ! -e "${config}" ]; then
+		log "The old system has no bootloader configuration"
+		return 0
+	fi
+
+	# Keep the original so that we can go back
+	[ -e "${original}" ] || cp -a "${config}" "${original}" || die "Could not back up the bootloader configuration"
+
+	sed -e 's/ rootflags=subvol=[^ ]*//g' "${original}" > "${config}.new" \
+		&& touch -r "${original}" "${config}.new" \
+		&& sync \
+		&& mv -T -f "${config}.new" "${config}" \
+		|| die "Could not change the bootloader configuration"
+}
+
+# Switches to the new system. This can be resumed at any point.
+switch() {
+	set_default_subvolume
+	step default
+
+	replace_subvolume snapshots "${SNAPSHOTS}" "${SNAPSHOTS_NEW}" "${SNAPSHOTS_OLD}"
+
+	switch_bootloader
+	step bootloader
+}
+
+###############################################################################
+# Commands
+###############################################################################
+
+migrate() {
+	local subvolume
+
+	subvolume="$(mountinfo subvolume)"
+	[ -n "${subvolume}" ] || die "Could not find the subvolume that ${ROOT_DIR} is mounted from"
+	[ "${subvolume}" = "/${ROOT}" ] || die "${ROOT_DIR} is not mounted from the old root (${subvolume})"
+	[ "${subvolume}" != "/" ] || die "The root is the top-level subvolume which is not supported"
+
+	open_filesystem
+
+	case "$(get_state)" in
+		done)
+			log "Nothing to do, the system has been migrated already"
+			return ${EXIT_NOTHING_TO_DO}
+			;;
+
+		built)
+			log "Continuing to switch to the new system"
+			;;
+
+		*)
+			if ! is_old_layout; then
+				log "The system does not have the old layout"
+				return ${EXIT_NOTHING_TO_DO}
+			fi
+
+			[ -e "${TOP}/${ROOT}" ] || die "There is no ${ROOT} subvolume"
+
+			preflight
+			check_no_nested_subvolumes
+
+			log "Building the new system next to the old one"
+			build
+			set_state built
+			step built
+			;;
+	esac
+
+	switch
+	set_state done
+
+	local root="${TOP}/${SNAPSHOTS}/${ROOT_SNAPSHOT}"
+
+	# The new system is complete, so it does not have to migrate again
+	rm -f "${root}/${MARKER_MIGRATE}" "${root}/${MARKER_FAILED}"
+
+	# The old system is removed after the new one has been started a couple of times
+	echo "${BOOTS_BEFORE_CLEANUP}" > "${root}/${MARKER_CLEANUP}"
+
+	# Keep the log in the new system
+	if [ -n "${LOG}" ] && [ -r "${LOG}" ]; then
+		cp -f "${LOG}" "${root}/var/log/btrfs-migrate.log" 2>/dev/null
+	fi
+
+	log "Migrated, reboot to use the new system"
+}
+
+# Removes the old subvolumes once the new system has proven to work
+cleanup() {
+	local name
+
+	open_filesystem
+
+	[ "$(get_state)" = "done" ] || die "The system has not been migrated"
+
+	# The bootloader that is installed reads the old root, so it must not be removed
+	# before the bootloader of the new system has been installed
+	[ "$(mountinfo subvolume)" != "/${ROOT}" ] || die "The old root is still being used"
+	[ ! -e "${ROOT_DIR}/${MARKER_BOOTLOADER}" ] || die "The bootloader has not been installed in the new system yet"
+
+	for name in "${ROOT}" "${SNAPSHOTS_OLD}" $(extra_subvolumes); do
+		delete_subvolume "${name}"
+	done
+
+	rm -f "${TOP}/${STATE_FILE}" "${TOP}/${DEFAULT_FILE}"
+	log "Removed the subvolumes of the old layout"
+}
+
+# Swaps a subvolume with the old one that it has replaced
+swap_back() {
+	local description="$1"
+	local current="${TOP}/$2"
+	local old="${TOP}/$3"
+	local rolled_back="${TOP}/$4"
+
+	exchange "${current}" "${old}" || die "Could not swap the ${description}"
+	mv -T "${old}" "${rolled_back}" || die "Could not rename the new ${description}"
+}
+
+# Switches back to the old system
+rollback() {
+	local default
+	local config
+
+	open_filesystem
+
+	[ -e "${TOP}/${SNAPSHOTS_OLD}" ] || die "There is no old system to roll back to"
+	[ -e "${TOP}/${ROOT}" ] || die "There is no old root to roll back to"
+
+	# Throw away whatever has been left by a previous rollback
+	delete_subvolume "${SNAPSHOTS_ROLLED_BACK}"
+
+	# The old system is booted again
+	config="${TOP}/${ROOT}/${GRUB_CONFIG}"
+	if [ -e "${TOP}/${ROOT}/${GRUB_CONFIG_ORIGINAL}" ]; then
+		mv -T -f "${TOP}/${ROOT}/${GRUB_CONFIG_ORIGINAL}" "${config}" || die "Could not restore the bootloader configuration"
+	fi
+
+	# The bootloader that has been installed for the new system reads its modules from
+	# the subvolumes, so the old system has to install it again if it is being updated
+	touch "${TOP}/${ROOT}/${MARKER_BOOTLOADER}"
+
+	swap_back snapshots "${SNAPSHOTS}" "${SNAPSHOTS_OLD}" "${SNAPSHOTS_ROLLED_BACK}"
+
+	default="$(cat "${TOP}/${DEFAULT_FILE}" 2>/dev/null || echo 5)"
+	btrfs subvolume set-default "${default}" "${TOP}" || die "Could not reset the default subvolume"
+
+	rm -f "${TOP}/${STATE_FILE}" "${TOP}/${DEFAULT_FILE}"
+	log "Rolled back, reboot to use the old system"
+}
+
+status() {
+	open_filesystem
+
+	echo "state: $(get_state)"
+	btrfs subvolume list "${TOP}"
+}
+
+main() {
+	local command=""
+
+	while [ $# -gt 0 ]; do
+		case "$1" in
+			--device)
+				DEVICE="$2"
+				shift 2
+				;;
+
+			--root)
+				ROOT_DIR="$2"
+				shift 2
+				;;
+
+			--arch)
+				ARCH="$2"
+				shift 2
+				;;
+
+			--log)
+				LOG="$2"
+				shift 2
+				;;
+
+			migrate|cleanup|rollback|status)
+				command="$1"
+				shift
+				;;
+
+			*)
+				die "Unknown argument: $1"
+				;;
+		esac
+	done
+
+	[ -n "${command}" ] || die "Usage: $0 [--device DEVICE] [--root DIR] [--arch ARCH] [--log FILE] migrate|cleanup|rollback|status"
+
+	"${command}"
+}
+
+main "$@"

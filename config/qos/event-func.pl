@@ -32,10 +32,8 @@ sub update_event_file($$$) {
 
     if ("$information" ne "") {
 	# Append to file
-	open( OUTPUT, ">>$filename") 
+	&General::append_file($filename, "$timestamp $information\n")
 	    or print "ERROR: Opening/updating event file $filename\n";
-	print OUTPUT "$timestamp $information\n";
-	close(OUTPUT);
     }
 }
 
@@ -44,10 +42,8 @@ sub update_info_file($$$) {
     my $information = $_[1];
     my $timestamp   = $_[2];
     # Truncate file
-    open( OUTPUT, ">$filename") 
+    &General::write_file($filename, "$timestamp $information\n")
 	or print "ERROR: Opening/updating info event file $filename\n";
-    print OUTPUT "$timestamp $information\n";
-    close(OUTPUT);
     
 }
 

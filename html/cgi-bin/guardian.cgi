@@ -30,13 +30,9 @@ require '/var/ipfire/general-functions.pl';
 require "${General::swroot}/lang.pl";
 require "${General::swroot}/header.pl";
 
-#workaround to suppress a warning when a variable is used only once
-my @dummy = (
-	${Header::colourred},
-	${Header::colourgreen}
-);
-
-undef (@dummy);
+use UI::Form;
+use UI::Table;
+use UI::Validate;
 
 my $string=();
 my $memory=();
@@ -57,18 +53,16 @@ my %module_file_locations = (
 our %netsettings = ();
 &General::readhash("${General::swroot}/ethernet/settings", \%netsettings);
 
-our %color = ();
 our %mainsettings = ();
 &General::readhash("${General::swroot}/main/settings", \%mainsettings);
-&General::readhash("/srv/web/ipfire/html/themes/ipfire/include/colors.txt", \%color);
 
 # File declarations.
 my $settingsfile = "${General::swroot}/guardian/settings";
 my $ignoredfile = "${General::swroot}/guardian/ignored";
 
 # Create empty settings and ignoredfile if they do not exist yet.
-unless (-e "$settingsfile") { &General::system("touch", "$settingsfile"); }
-unless (-e "$ignoredfile") { &General::system("touch", "$ignoredfile"); }
+unless (-e "$settingsfile") { &General::touch($settingsfile); }
+unless (-e "$ignoredfile") { &General::touch($ignoredfile); }
 
 our %settings = ();
 our %ignored  = ();
@@ -93,23 +87,68 @@ my $errormessage = '';
 # Get GUI values.
 &Header::getcgihash(\%settings);
 
+# Going back from the editor shows the main page without selecting an entry
+if ($settings{'ACTION'} eq _('Back')) {
+	$settings{'ID'} = '';
+	$settings{'ACTION'} = '';
+}
+
+# Check if a given ID is numeric and refers to an existing entry.
+if ($settings{'ID'} ne '') {
+	my %ignored = ();
+
+	# Read-in ignoredfile.
+	&General::readhasharray($ignoredfile, \%ignored);
+
+	unless (&General::is_number($settings{'ID'}) && (exists($ignored{$settings{'ID'}}))) {
+		$errormessage = _('Invalid Input');
+
+		# Don't perform any action.
+		undef($settings{'ID'});
+		$settings{'ACTION'} = '';
+	}
+}
+
+# The rules to check the settings (the last error is shown)
+my $settings_rules = [
+	"GUARDIAN_BLOCKTIME" => { type => "number", min => 1, required => 1,
+		message => _('Invalid BlockTime: Please provide a natural number higher than zero.') },
+	"GUARDIAN_BLOCKCOUNT" => { type => "number", min => 1, required => 1,
+		message => _('Invalid BlockCount: Please provide a natural number higher than zero.') },
+
+	# Only files in /var/log without ".."
+	"GUARDIAN_LOGFILE" => { type => "pattern", pattern => qr/\/var\/log\/(?!.*\.\.)[a-zA-Z0-9\.\/]+/, required => 1,
+		message => _('The provided path for the log file is not valid.') },
+
+	(map { $_ => { type => "one_of", choices => [ "on", "off" ], message => _('Invalid Input') } }
+		("GUARDIAN_ENABLED", "GUARDIAN_MONITOR_SSH", "GUARDIAN_MONITOR_HTTPD", "GUARDIAN_MONITOR_OWNCLOUD")),
+
+	"GUARDIAN_LOG_FACILITY" => { type => "one_of", choices => [ "syslog", "file", "console" ], required => 1,
+		message => _('Invalid Input') },
+	"GUARDIAN_LOGLEVEL" => { type => "one_of", choices => [ "off", "info", "debug" ], required => 1,
+		message => _('Invalid Input') },
+	"GUARDIAN_FIREWALL_ACTION" => { type => "one_of", choices => [ "DROP", "REJECT" ], required => 1,
+		message => _('Invalid Input') },
+];
+
+# The rules to check an ignored host (the last error is shown)
+my $ignore_rules = [
+	"IGNORE_ENTRY_ADDRESS" => { type => "ip_address_or_subnet", required => 1,
+		empty_message => _('Empty input: Please enter a valid host address or subnet.'),
+		message => _('Invalid host address or subnet.') },
+
+	# The remark must not contain any commas, which would break the file format
+	"IGNORE_ENTRY_REMARK" => { type => "pattern", pattern => qr/[^,\r\n]*/,
+		message => _('Invalid characters in remark.') },
+];
+
 ## Perform input checks and save settings.
 #
 if ($settings{'ACTION'} eq _('Save')) {
-	# Check for valid blocktime.
-	unless(($settings{'GUARDIAN_BLOCKTIME'} =~ /^\d+$/) && ($settings{'GUARDIAN_BLOCKTIME'} ne "0")) {
-			$errormessage = _('Invalid BlockTime: Please provide a natural number higher than zero.');
-	}
+	my @errors = &UI::Validate::check(\%settings, $settings_rules);
 
-	# Check if the blockcount is valid.
-	unless(($settings{'GUARDIAN_BLOCKCOUNT'} =~ /^\d+$/) && ($settings{'GUARDIAN_BLOCKCOUNT'} ne "0")) {
-			$errormessage = _('Invalid BlockCount: Please provide a natural number higher than zero.');
-	}
-
-	# Check Logfile.
-	unless($settings{'GUARDIAN_LOGFILE'} =~ /^[a-zA-Z0-9\.\/]+$/) {
-		$errormessage = _('The provided path for the log file is not valid.');
-	}
+	# Show the last error
+	$errormessage = $errors[-1] if (@errors);
 
 	# Only continue if no error message has been set.
 	if($errormessage eq '') {
@@ -124,16 +163,10 @@ if ($settings{'ACTION'} eq _('Save')) {
 #
 } elsif (($settings{'ACTION'} eq _('Add')) || ($settings{'ACTION'} eq _('Update'))) {
 
-	# Check if any input has been performed.
-	if ($settings{'IGNORE_ENTRY_ADDRESS'} ne '') {
+	my @errors = &UI::Validate::check(\%settings, $ignore_rules);
 
-		# Check if the given input is no valid IP-address or IP-address with subnet, display an error message.
-		if ((!&Network::check_ip_address($settings{'IGNORE_ENTRY_ADDRESS'})) && (!&Network::check_subnet($settings{'IGNORE_ENTRY_ADDRESS'}))) {
-			$errormessage = _('Invalid host address or subnet.');
-		}
-	} else {
-		$errormessage = _('Empty input: Please enter a valid host address or subnet.');
-	}
+	# Show the last error
+	$errormessage = $errors[-1] if (@errors);
 
 	# Go further if there was no error.
 	if ($errormessage eq '') {
@@ -295,6 +328,8 @@ if ($settings{'ACTION'} eq _('Save')) {
                         $errormessage = _('Invalid host address or subnet.');
 	}
 
+	&UI::Validate::mark("ADDRESS_BLOCK") if ($errormessage ne '');
+
         # Go further if there was no error.
         if ($errormessage eq '') {
                 my $block = $settings{'ADDRESS_BLOCK'};
@@ -307,16 +342,12 @@ if ($settings{'ACTION'} eq _('Save')) {
 #
 } elsif ($settings{'ACTION'} eq _('Unblock')) {
 
-	# Check if no empty input has been performed.
-	if ($settings{'ADDRESS_UNBLOCK'} ne '') {
-
-		# Check if the given input is no valid IP-address or IP-address with subnet, display an error message.
-		if ((!&Network::check_ip_address($settings{'ADDRESS_UNBLOCK'})) && (!&Network::check_subnet($settings{'ADDRESS_UNBLOCK'}))) {
-			$errormessage = _('Invalid host address or subnet.');
-		}
-
-	} else {
-		$errormessage = _('Empty input: Please enter a valid host address or subnet.');
+	if (my ($error) = &UI::Validate::check(\%settings, [
+		"ADDRESS_UNBLOCK" => { type => "ip_address_or_subnet", required => 1,
+			empty_message => _('Empty input: Please enter a valid host address or subnet.'),
+			message => _('Invalid host address or subnet.') },
+	])) {
+		$errormessage = $error;
 	}
 
 	# Go further if there was no error.
@@ -335,6 +366,9 @@ if ($settings{'ACTION'} eq _('Save')) {
 	&Guardian::Socket::Client("flush");
 }
 
+# Remember what has been submitted to show it again after an error
+my %submitted = %settings;
+
 # Load settings from files.
 &General::readhash("${General::swroot}/guardian/settings", \%settings);
 &General::readhasharray("${General::swroot}/guardian/ignored", \%ignored);
@@ -346,79 +380,10 @@ if ($settings{'ACTION'} eq _('Save')) {
 
 # Function to display the status of guardian and allow base configuration.
 sub showMainBox() {
-	my %checked = ();
-	my %selected = ();
-
-	$checked{'GUARDIAN_ENABLED'}{'on'} = '';
-	$checked{'GUARDIAN_ENABLED'}{'off'} = '';
-	$checked{'GUARDIAN_ENABLED'}{$settings{'GUARDIAN_ENABLED'}} = 'checked';
-	$checked{'GUARDIAN_MONITOR_SSH'}{'off'} = '';
-	$checked{'GUARDIAN_MONITOR_SSH'}{'on'} = '';
-	$checked{'GUARDIAN_MONITOR_SSH'}{$settings{'GUARDIAN_MONITOR_SSH'}} = "checked='checked'";
-	$checked{'GUARDIAN_MONITOR_HTTPD'}{'off'} = '';
-	$checked{'GUARDIAN_MONITOR_HTTPD'}{'on'} = '';
-	$checked{'GUARDIAN_MONITOR_HTTPD'}{$settings{'GUARDIAN_MONITOR_HTTPD'}} = "checked='checked'";
-	$checked{'GUARDIAN_MONITOR_OWNCLOUD'}{'off'} = '';
-	$checked{'GUARDIAN_MONITOR_OWNCLOUD'}{'on'} = '';
-	$checked{'GUARDIAN_MONITOR_OWNCLOUD'}{$settings{'GUARDIAN_MONITOR_OWNCLOUD'}} = "checked='checked'";
-
-	$selected{'GUARDIAN_LOG_FACILITY'}{$settings{'GUARDIAN_LOG_FACILITY'}} = 'selected';
-	$selected{'GUARDIAN_LOGLEVEL'}{$settings{'GUARDIAN_LOGLEVEL'}} = 'selected';
-	$selected{'GUARDIAN_FIREWALL_ACTION'}{$settings{'GUARDIAN_FIREWALL_ACTION'}} = 'selected';
-
 	&Header::openpage(_('Guardian Configuration'), 1, '');
-	&Header::openbigbox('100%', 'left', '', $errormessage);
 
 	# Print errormessage if there is one.
-	if ($errormessage) {
-		&Header::openbox('100%', 'left', _('Error Messages'));
-		print "<font class='base'>$errormessage&nbsp;</font>\n";
-		&Header::closebox();
-	}
-
-	### Java Script ###
-	print<<END;
-	<script>
-		var update_options = function() {
-
-			var logfacility = \$("#GUARDIAN_LOG_FACILITY").val();
-			var loglevel = \$("#GUARDIAN_LOGLEVEL").val();
-
-			if (logfacility === undefined)
-				return;
-
-			if (loglevel === undefined)
-				return;
-
-			// Show / Hide input for specifying the path to the logfile.
-			if (logfacility === "file") {
-				\$(".GUARDIAN_LOGFILE").show();
-			} else {
-				\$(".GUARDIAN_LOGFILE").hide();
-			}
-
-			// Show / Hide loglevel debug if the facility is set to syslog.
-			if (logfacility === "syslog") {
-				\$("#loglevel_debug").hide();
-			} else {
-				\$("#loglevel_debug").show();
-			}
-
-			// Show / Hide logfacility syslog if the loglevel is set to debug.
-			if (loglevel === "debug") {
-				\$("#logfacility_syslog").hide();
-			} else {
-				\$("#logfacility_syslog").show();
-			}
-		};
-
-		\$(document).ready(function() {
-			\$("#GUARDIAN_LOG_FACILITY").change(update_options);
-			\$("#GUARDIAN_LOGLEVEL").change(update_options);
-			update_options();
-		});
-	</script>
-END
+	&Header::errorbox($errormessage);
 
 	&Header::opensection();
 
@@ -433,103 +398,43 @@ END
 	# Draw elements for guardian configuration.
 	&Header::openbox('100%', 'center', _('Guardian Configuration'));
 
-	print <<END;
-		<form method='post' action='$ENV{'SCRIPT_NAME'}'>
+	# After an error in this form show what has been submitted
+	my $values = (($submitted{'ACTION'} eq _('Save')) && $errormessage) ? \%submitted : \%settings;
 
-		<table width='95%'>
-			<tr>
-				<td colspan='2' class='base' bgcolor='$color{'color20'}'><b>@{[ _('Common Settings') ]}</b></td>
-			</tr>
+	my $form = UI::Form->new(values => $values, title => _('Common Settings'),
+		rules => $settings_rules);
 
-			<tr>
-				<td width='25%' class='base'>@{[ _('Enable Guardian:') ]}</td>
-				<td><input type='checkbox' name='GUARDIAN_ENABLED' $checked{'GUARDIAN_ENABLED'}{'on'} /></td>
-			</tr>
+	$form->checkbox("GUARDIAN_ENABLED", _('Enable Guardian:'));
 
-			<tr>
-				<td colspan='2'><br></td>
-			</tr>
+	$form->radio("GUARDIAN_MONITOR_SSH", _('SSH Brute Force Detection'), inline => 1,
+		options => [ [ "on", "on" ], [ "off", "off" ] ]);
+	$form->radio("GUARDIAN_MONITOR_HTTPD", _('httpd Brute Force Detection'), inline => 1,
+		options => [ [ "on", "on" ], [ "off", "off" ] ]);
 
-			<tr>
-				<td width='25%' class='base'>@{[ _('SSH Brute Force Detection') ]}</td>
-				<td align='left'>on <input type='radio' name='GUARDIAN_MONITOR_SSH' value='on' $checked{'GUARDIAN_MONITOR_SSH'}{'on'} /> /
-				<input type='radio' name='GUARDIAN_MONITOR_SSH' value='off' $checked{'GUARDIAN_MONITOR_SSH'}{'off'} /> off</td>
-			</tr>
+	# The options are shown and hidden by the script above
+	$form->select("GUARDIAN_LOG_FACILITY", _('Log Facility:'), id => "GUARDIAN_LOG_FACILITY", options => [
+		[ "syslog",  _('System Log'), id => "logfacility_syslog" ],
+		[ "file",    _('File') ],
+		[ "console", _('Console') ],
+	]);
+	$form->select("GUARDIAN_LOGLEVEL", _('Log Level:'), id => "GUARDIAN_LOGLEVEL", options => [
+		[ "off",   _('Off') ],
+		[ "info",  _('Info') ],
+		[ "debug", _('Debug'), id => "loglevel_debug" ],
+	]);
+	# The field is hidden unless the log is written to a file
+	$form->text("GUARDIAN_LOGFILE", _('Log File:'), row_class => "GUARDIAN_LOGFILE", required => 0);
 
-			<tr>
-				<td width='25%' class='base'>@{[ _('httpd Brute Force Detection') ]}</td>
-				<td align='left'>on <input type='radio' name='GUARDIAN_MONITOR_HTTPD' value='on' $checked{'GUARDIAN_MONITOR_HTTPD'}{'on'} /> /
-				<input type='radio' name='GUARDIAN_MONITOR_HTTPD' value='off' $checked{'GUARDIAN_MONITOR_HTTPD'}{'off'} /> off</td>
-			</tr>
+	$form->select("GUARDIAN_FIREWALL_ACTION", _('Firewall Action:'), options => [
+		[ "DROP",   "Drop" ],
+		[ "REJECT", "Reject" ],
+	]);
+	$form->number("GUARDIAN_BLOCKCOUNT", _('Strike Threshold:'));
+	$form->number("GUARDIAN_BLOCKTIME", _('Block Time (seconds):'));
 
-			<tr>
-				<td colspan='2'><br></td>
-			</tr>
+	$form->submit(_('Save'));
 
-			<tr>
-				<td align='left' width='20%'>@{[ _('Log Facility:') ]}</td>
-				<td width='25%'><select id='GUARDIAN_LOG_FACILITY' name='GUARDIAN_LOG_FACILITY'>
-					<option id='logfacility_syslog' value='syslog' $selected{'GUARDIAN_LOG_FACILITY'}{'syslog'}>@{[ _('System Log') ]}</option>
-					<option id='logfacility_file' value='file' $selected{'GUARDIAN_LOG_FACILITY'}{'file'}>@{[ _('File') ]}</option>
-					<option id='logfacility_console' value='console' $selected{'GUARDIAN_LOG_FACILITY'}{'console'}>@{[ _('Console') ]}</option>
-				</select></td>
-
-				<td align='left' width='20%'>@{[ _('Log Level:') ]}</td>
-				<td width='25%'><select id='GUARDIAN_LOGLEVEL' name='GUARDIAN_LOGLEVEL'>
-					<option id='loglevel_off' value='off' $selected{'GUARDIAN_LOGLEVEL'}{'off'}>@{[ _('Off') ]}</option>
-					<option id='loglevel_info' value='info' $selected{'GUARDIAN_LOGLEVEL'}{'info'}>@{[ _('Info') ]}</option>
-					<option id='loglevel_debug' value='debug' $selected{'GUARDIAN_LOGLEVEL'}{'debug'}>@{[ _('Debug') ]}</option>
-				</select></td>
-			</tr>
-
-			<tr class="GUARDIAN_LOGFILE">
-				<td colspan='2'><br></td>
-			</tr>
-
-			<tr class="GUARDIAN_LOGFILE">
-				<td width='25%' class='base'>@{[ _('Log File:') ]}</td>
-				<td><input type='text' name='GUARDIAN_LOGFILE' value='$settings{'GUARDIAN_LOGFILE'}' size='30' /></td>
-			</tr>
-
-			<tr>
-				<td colspan='2'><br></td>
-			</tr>
-
-			<tr>
-				<td width='25%' class='base'>@{[ _('Firewall Action:') ]}</td>
-				<td><select name='GUARDIAN_FIREWALL_ACTION'>
-					<option value='DROP' $selected{'GUARDIAN_FIREWALL_ACTION'}{'DROP'}>Drop</option>
-					<option value='REJECT' $selected{'GUARDIAN_FIREWALL_ACTION'}{'REJECT'}>Reject</option>
-				</select></td>
-
-				<td width='25%' class='base'>@{[ _('Strike Threshold:') ]}</td>
-				<td><input type='text' name='GUARDIAN_BLOCKCOUNT' value='$settings{'GUARDIAN_BLOCKCOUNT'}' size='5' /></td>
-			</tr>
-
-			<tr>
-				<td colspan='2'><br></td>
-			</tr>
-
-			<tr>
-				<td width='25%' class='base'>@{[ _('Block Time (seconds):') ]}</td>
-				<td><input type='text' name='GUARDIAN_BLOCKTIME' value='$settings{'GUARDIAN_BLOCKTIME'}' size='10' /></td>
-			</tr>
-
-		</table>
-END
-
-	print <<END;
-		<hr>
-
-		<table width='95%'>
-			<tr>
-				<td>&nbsp;</td>
-				<td align='center'><input type='submit' name='ACTION' value='@{[ _('Save') ]}' /></td>
-				<td>&nbsp;</td>
-			</tr>
-		</table>
-	</form>
-END
+	print $form->render();
 
 	&Header::closebox();
 }
@@ -538,130 +443,70 @@ END
 sub showIgnoreBox() {
         &Header::openbox('100%', 'center', _('Ignored Hosts'));
 
-	print <<END;
-		<table width='80%'>
-			<tr>
-				<td class='base' bgcolor='$color{'color20'}'><b>@{[ _('IP Address') ]}</b></td>
-				<td class='base' bgcolor='$color{'color20'}'><b>@{[ _('Remark') ]}</b></td>
-				<td class='base' colspan='3' bgcolor='$color{'color20'}'></td>
-			</tr>
-END
-			# Check if some hosts have been added to be ignored.
-			if (keys (%ignored)) {
-				my $col = "";
+	my $table = UI::Table->new(
+		columns => [
+			{ title => _('IP Address') },
+			{ title => _('Remark') },
+		],
+		empty => _('No entries at the moment.'),
+	);
 
-				# Loop through all entries of the hash.
-				while( (my $key) = each %ignored)  {
-					# Assign data array positions to some nice variable names.
-					my $address = $ignored{$key}[0];
-					my $remark = $ignored{$key}[1];
-					my $status  = $ignored{$key}[2];
+	# Loop through all entries of the hash.
+	foreach my $key (sort { $a <=> $b } keys %ignored) {
+		# Assign data array positions to some nice variable names.
+		my $address = $ignored{$key}[0];
+		my $remark = $ignored{$key}[1];
+		my $status  = $ignored{$key}[2];
 
-					# Check if the key (id) number is even or not.
-					if ($settings{'ID'} eq $key) {
-						$col="bgcolor='${Header::colouryellow}'";
-					} elsif ($key % 2) {
-						$col="bgcolor='$color{'color22'}'";
-					} else {
-						$col="bgcolor='$color{'color20'}'";
-					}
+		$table->add_row([ $address, $remark ],
+			actions => [
+				{ action => _('Enable or Disable'), image => ($status eq 'enabled') ? "on" : "off", hidden => { ID => $key } },
+				{ action => _('Edit'), image => "edit", hidden => { ID => $key } },
+				{ action => _('Remove'), image => "remove", hidden => { ID => $key } },
+			],
+			highlight => ($settings{'ID'} eq $key),
+		);
+	}
 
-					# Choose icon for the checkbox.
-					my $gif;
-					my $gdesc;
-
-					# Check if the status is enabled and select the correct image and description.
-					if ($status eq 'enabled' ) {
-						$gif = 'on.gif';
-						$gdesc = _('Enabled (click to disable)');
-					} else {
-						$gif = 'off.gif';
-						$gdesc = _('Disabled (click to enable)');
-					}
-
-					print <<END;
-					<tr>
-						<td width='20%' class='base' $col>$address</td>
-						<td width='65%' class='base' $col>$remark</td>
-
-						<td align='center' $col>
-							<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-								<input type='hidden' name='ACTION' value='@{[ _('Enable or Disable') ]}' />
-								<input type='image' name='@{[ _('Enable or Disable') ]}' src='/images/$gif' alt='$gdesc' title='$gdesc' />
-								<input type='hidden' name='ID' value='$key' />
-							</form>
-						</td>
-
-						<td align='center' $col>
-							<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-								<input type='hidden' name='ACTION' value='@{[ _('Edit') ]}' />
-								<input type='image' name='@{[ _('Edit') ]}' src='/images/edit.gif' alt='@{[ _('Edit') ]}' title='@{[ _('Edit') ]}' />
-								<input type='hidden' name='ID' value='$key' />
-							</form>
-						</td>
-
-						<td align='center' $col>
-							<form method='post' name='$key' action='$ENV{'SCRIPT_NAME'}'>
-								<input type='image' name='@{[ _('Remove') ]}' src='/images/delete.gif' title='@{[ _('Remove') ]}' alt='@{[ _('Remove') ]}'>
-								<input type='hidden' name='ID' value='$key'>
-								<input type='hidden' name='ACTION' value='@{[ _('Remove') ]}'>
-							</form>
-						</td>
-					</tr>
-END
-				}
-			} else {
-				# Print notice that currently no hosts are ignored.
-				print "<tr>\n";
-				print "<td class='base' colspan='2'>@{[ _('No entries at the moment.') ]}</td>\n";
-				print "</tr>\n";
-			}
-
-		print "</table>\n";
+	print $table->render();
 
 	# Section to add new elements or edit existing ones.
-	print <<END;
-	<br>
-	<hr>
-	<br>
-
-	<div align='center'>
-		<table width='100%'>
-END
-
-	# Assign correct headline and button text.
 	my $buttontext;
+	my $title;
 	my $entry_address;
 	my $entry_remark;
 
 	# Check if an ID (key) has been given, in this case an existing entry should be edited.
 	if ($settings{'ID'} ne '') {
 		$buttontext = _('Update');
-		print "<tr><td class='boldbase' colspan='3'><b>@{[ _('Update') ]}</b></td></tr>\n";
+		$title = _('Update');
 
 		# Grab address and remark for the given key.
 		$entry_address = $ignored{$settings{'ID'}}[0];
 		$entry_remark = $ignored{$settings{'ID'}}[1];
 	} else {
 		$buttontext = _('Add');
-		print "<tr><td class='boldbase' colspan='3'><b>@{[ _('Add a New Entry') ]}</b></td></tr>\n";
+		$title = _('Add a New Entry');
 	}
 
-	print <<END;
-			<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-			<input type='hidden' name='ID' value='$settings{'ID'}'>
-			<tr>
-				<td width='30%'>@{[ _('IP Address:') ]} </td>
-				<td width='50%'><input type='text' name='IGNORE_ENTRY_ADDRESS' value='$entry_address' size='24' /></td>
+	# After an error show what has been submitted
+	if ($errormessage && (($submitted{'ACTION'} eq _('Add')) || ($submitted{'ACTION'} eq _('Update')))) {
+		$entry_address = $submitted{'IGNORE_ENTRY_ADDRESS'};
+		$entry_remark  = $submitted{'IGNORE_ENTRY_REMARK'};
+	}
 
-				<td width='30%'>@{[ _('Remark:') ]} </td>
-				<td wicth='50%'><input type='text' name=IGNORE_ENTRY_REMARK value='$entry_remark' size='24' /></td>
-				<td align='center' width='20%'><input type='submit' name='ACTION' value='$buttontext' /></td>
-			</tr>
-			</form>
-		</table>
-	</div>
-END
+	my $form = UI::Form->new(title => $title, hidden => { ID => $settings{'ID'} // '' },
+		rules => $ignore_rules);
+
+	$form->text("IGNORE_ENTRY_ADDRESS", _('IP Address:'), value => $entry_address // "", required => 1);
+	$form->text("IGNORE_ENTRY_REMARK", _('Remark:'), value => $entry_remark // "");
+
+	$form->submit($buttontext);
+
+	# Leave the editor without saving
+	$form->submit(_('Back'), formnovalidate => 1) if ($settings{'ID'} ne '');
+
+	print $form->render();
 
 	&Header::closebox();
 }
@@ -670,79 +515,45 @@ END
 sub showBlockedBox() {
 	&Header::openbox('100%', 'center', _('Currently Blocked Hosts'));
 
-	print <<END;
-	<table width='60%'>
-		<tr>
-			<td colspan='2' class='base' bgcolor='$color{'color20'}'><b>@{[ _('Currently Blocked Hosts') ]}</b></td>
-		</tr>
-END
+	my $table = UI::Table->new(
+		columns => [
+			{ title => _('Currently Blocked Hosts'), html => 1 },
+		],
+		empty  => _('No entries at the moment.'),
+		legend => 0,
+	);
 
-		# Launch function to get the currently blocked hosts.
-		my @blocked_hosts = &GetBlockedHosts();
+	# Launch function to get the currently blocked hosts.
+	my @blocked_hosts = &GetBlockedHosts();
 
-		my $id = 0;
-		my $col = "";
-
-		# Loop through our blocked hosts array.
-		foreach my $blocked_host (@blocked_hosts) {
-
-			# Increase id number for each element in the ignore file.
-			$id++;
-
-			# Check if the id number is even or not.
-			if ($id % 2) {
-				$col="bgcolor='$color{'color22'}'";
-			} else {
-				$col="bgcolor='$color{'color20'}'";
-			}
-
-			print <<END;
-			<tr>
-				<td width='80%' class='base' $col><a href='/cgi-bin/ipinfo.cgi?ip=$blocked_host'>$blocked_host</a></td>
-				<td width='20%' align='center' $col>
-					<form method='post' name='frmb$id' action='$ENV{'SCRIPT_NAME'}'>
-						<input type='image' name='@{[ _('Unblock') ]}' src='/images/delete.gif' title='@{[ _('Unblock') ]}' alt='@{[ _('Unblock') ]}'>
-						<input type='hidden' name='ADDRESS_UNBLOCK' value='$blocked_host'>
-						<input type='hidden' name='ACTION' value='@{[ _('Unblock') ]}'>
-					</form>
-				</td>
-			</tr>
-END
-		}
-
-	# If the loop only has been run once the id still is "0", which means there are no
-	# additional entries (blocked hosts) in the iptables chain.
-	if ($id == 0) {
-
-		# Print notice that currently no hosts are blocked.
-		print "<tr>\n";
-		print "<td class='base' colspan='2'>@{[ _('No entries at the moment.') ]}</td>\n";
-		print "</tr>\n";
+	# Loop through our blocked hosts array.
+	foreach my $blocked_host (@blocked_hosts) {
+		$table->add_row([
+				"<a href='/cgi-bin/ipinfo.cgi?ip=@{[ &Header::escape(URI::Escape::uri_escape($blocked_host)) ]}'>@{[ &Header::escape($blocked_host) ]}</a>",
+			],
+			actions => [
+				{ action => _('Unblock'), image => "remove", title => _('Unblock'), hidden => { ADDRESS_UNBLOCK => $blocked_host } },
+			],
+		);
 	}
 
-	print "</table>\n";
+	print $table->render();
 
-        # Section for a manual block of an IP-address.
-	print <<END;
-	<br>
-	<div align='center'>
-		<table width='60%' border='0'>
-			<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-			<tr>
-				<td width='30%'>@{[ _('Block Host:') ]} </td>
-				<td width='40%'><input type='text' name='ADDRESS_BLOCK' value='' size='24' /></td>
-				<td align='center' width='15%'><input type='submit' name='ACTION' value='@{[ _('Block') ]}'></td>
-				<td align='center' width='15%'><input type='submit' name='ACTION' value='@{[ _('Unblock All') ]}'></td>
-			</tr>
-			</form>
-		</table>
-	</div>
-END
+	# Section for a manual block of an IP-address.
+	my $form = UI::Form->new();
+
+	# After an error show what has been submitted
+	$form->text("ADDRESS_BLOCK", _('Block Host:'),
+		value => ($errormessage && ($submitted{'ACTION'} eq _('Block'))) ? $submitted{'ADDRESS_BLOCK'} : "");
+
+	$form->submit(_('Block'));
+	$form->submit(_('Unblock All'));
+
+	print $form->render();
 
 	&Header::closebox();
 }
 
-&Header::closebigbox();
 &Header::closepage();
 
 sub GetBlockedHosts() {
@@ -750,10 +561,10 @@ sub GetBlockedHosts() {
 	my @hosts;
 
 	# Launch helper to get chains from iptables.
-	open (FILE, '/usr/local/bin/getipstat | ');
+	my @output = &General::system_output({ stderr => 0 }, "/usr/local/bin/getipstat");
 
 	# Loop through the entire output.
-	while (<FILE>) {
+	foreach (@output) {
 		my $line = $_;
 
 		# Search for the guardian chain and extract
@@ -779,17 +590,8 @@ sub GetBlockedHosts() {
 		}
 	}
 
-	# Close filehandle.
-	close(FILE);
-
-	# Convert entries, sort them, write back and store the sorted entries into new array.
-	my @sorted = map  { $_->[0] }
-             sort { $a->[1] <=> $b->[1] }
-             map  { [$_, int sprintf("%03.f%03.f%03.f%03.f", split(/\./, $_))] }
-             @hosts;
-
 	# Return our sorted list.
-	return @sorted
+	return sort { &Network::compare_ip_addresses($a, $b) } @hosts;
 }
 
 sub BuildConfiguration() {
@@ -799,40 +601,39 @@ sub BuildConfiguration() {
 	my $configfile = "${General::swroot}/guardian/guardian.conf";
 
 	# Create the configfile if none exists yet.
-	unless (-e "$configfile") { &General::system("touch", "$configfile"); }
+	unless (-e "$configfile") { &General::touch($configfile); }
 
-	# Open configfile for writing.
-	open(FILE, ">$configfile");
+	my @content = ();
 
 	# Config file header.
-	print FILE "# Autogenerated configuration file.\n";
-	print FILE "# All user modifications will be overwritten.\n\n";
+	push(@content, "# Autogenerated configuration file.\n");
+	push(@content, "# All user modifications will be overwritten.\n\n");
 
 	# Settings for the logging mechanism.
-	print FILE "# Log settings.\n";
-	print FILE "LogFacility = $settings{'GUARDIAN_LOG_FACILITY'}\n";
+	push(@content, "# Log settings.\n");
+	push(@content, "LogFacility = $settings{'GUARDIAN_LOG_FACILITY'}\n");
 
 	if ($settings{'GUARDIAN_LOG_FACILITY'} eq "file") {
-		print FILE "LogFile = $settings{'GUARDIAN_LOGFILE'}\n";
+		push(@content, "LogFile = $settings{'GUARDIAN_LOGFILE'}\n");
 	}
 
-	print FILE "LogLevel = $settings{'GUARDIAN_LOGLEVEL'}\n\n";
+	push(@content, "LogLevel = $settings{'GUARDIAN_LOGLEVEL'}\n\n");
 
 	# IPFire related static settings.
-	print FILE "# IPFire related settings.\n";
-	print FILE "FirewallEngine = IPtables\n";
-	print FILE "SocketOwner = nobody:nobody\n";
-	print FILE "IgnoreFile = $ignorefile\n\n";
+	push(@content, "# IPFire related settings.\n");
+	push(@content, "FirewallEngine = IPtables\n");
+	push(@content, "SocketOwner = nobody:nobody\n");
+	push(@content, "IgnoreFile = $ignorefile\n\n");
 
 	# Configured block values.
-	print FILE "# Configured block settings.\n";
-	print FILE "BlockCount = $settings{'GUARDIAN_BLOCKCOUNT'}\n";
-	print FILE "BlockTime = $settings{'GUARDIAN_BLOCKTIME'}\n";
-	print FILE "FirewallAction = $settings{'GUARDIAN_FIREWALL_ACTION'}\n\n";
+	push(@content, "# Configured block settings.\n");
+	push(@content, "BlockCount = $settings{'GUARDIAN_BLOCKCOUNT'}\n");
+	push(@content, "BlockTime = $settings{'GUARDIAN_BLOCKTIME'}\n");
+	push(@content, "FirewallAction = $settings{'GUARDIAN_FIREWALL_ACTION'}\n\n");
 
 	# Enabled modules.
 	# Loop through whole settings hash.
-	print FILE "# Enabled modules.\n";
+	push(@content, "# Enabled modules.\n");
 	foreach my $option (keys %settings) {
 		# Search for enabled modules.
 		if ($option =~ /GUARDIAN_MONITOR_(.*)/) {
@@ -843,13 +644,15 @@ sub BuildConfiguration() {
 			next unless(exists($module_file_locations{$1}));
 
 			# Add enabled module and defined path to the config file.
-			print FILE "Monitor_$1 = $module_file_locations{$1}\n";
+			push(@content, "Monitor_$1 = $module_file_locations{$1}\n");
 		}
 	}
 
 	# Module settings.
-	print FILE "\n# Module settings.\n";
-	close(FILE);
+	push(@content, "\n# Module settings.\n");
+
+	# Write configfile.
+	&General::write_file($configfile, @content);
 
 	# Generate ignore file.
 	&GenerateIgnoreFile();
@@ -870,14 +673,13 @@ sub GenerateIgnoreFile() {
 	&General::readhasharray($ignoredfile, \%ignored);
 
 	# Create the guardian.ignore file if not exist yet.
-	unless (-e "$ignorefile") { &General::system("touch", "$ignorefile"); }
+	unless (-e "$ignorefile") { &General::touch($ignorefile); }
 
-	# Open ignorefile for writing.
-	open(FILE, ">$ignorefile");
+	my @content = ();
 
 	# Config file header.
-	print FILE "# Autogenerated configuration file.\n";
-	print FILE "# All user modifications will be overwritten.\n\n";
+	push(@content, "# Autogenerated configuration file.\n");
+	push(@content, "# All user modifications will be overwritten.\n\n");
 
 	# Add IFPire interfaces and gateway to the ignore file.
 	#
@@ -891,32 +693,32 @@ sub GenerateIgnoreFile() {
 	my $gatewayfile = "${General::swroot}/red/remote-ipaddress";
 
 	# Write the obtained addresses to the ignore file.
-	print FILE "# IPFire local interfaces.\n";
-	print FILE "$green\n";
+	push(@content, "# IPFire local interfaces.\n");
+	push(@content, "$green\n");
 
 	# Check if a blue interface exists.
 	if ($blue) {
 		# Add blue address.
-		print FILE "$blue\n";
+		push(@content, "$blue\n");
 	}
 
 	# Check if an orange interface exists.
 	if ($orange) {
 		# Add orange address.
-		print FILE "$orange\n";
+		push(@content, "$orange\n");
 	}
 
-	print FILE "\n# IPFire red interface, gateway and used DNS-servers.\n";
-	print FILE "# Include the corresponding files to obtain the addresses.\n";
-	print FILE "Include_File = $public_address_file\n";
-	print FILE "Include_File = $gatewayfile\n";
+	push(@content, "\n# IPFire red interface, gateway and used DNS-servers.\n");
+	push(@content, "# Include the corresponding files to obtain the addresses.\n");
+	push(@content, "Include_File = $public_address_file\n");
+	push(@content, "Include_File = $gatewayfile\n");
 
 	# Add all user defined hosts and networks to the ignore file.
 	#
 	# Check if the hash contains any elements.
 	if (keys (%ignored)) {
 		# Write headline.
-		print FILE "\n# User defined hosts/networks.\n";
+		push(@content, "\n# User defined hosts/networks.\n");
 
 		# Loop through the entire hash and write the host/network
 		# and remark to the ignore file.
@@ -928,16 +730,17 @@ sub GenerateIgnoreFile() {
 			# Check if the status of the entry is "enabled".
 			if ($status eq "enabled") {
 				# Check if the address/network is valid.
-				if ((&Network::check_ip_address($address)) || (&Network::check_subnet($address))) {
+				if (&Network::check_ip_address_or_subnet($address)) {
 					# Write the remark to the file.
-					print FILE "# $remark\n";
+					push(@content, "# $remark\n");
 
 					# Write the address/network to the ignore file.
-					print FILE "$address\n\n";
+					push(@content, "$address\n\n");
 				}
 			}
                 }
 	}
 
-	close(FILE);
+	# Write ignorefile.
+	&General::write_file($ignorefile, @content);
 }

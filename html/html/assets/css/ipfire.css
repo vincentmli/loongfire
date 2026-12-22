@@ -1,0 +1,2338 @@
+/*
+	IPFire Web User Interface
+
+	This stylesheet is organised as follows:
+
+		1. Reset
+		2. Variables
+		3. Fonts
+		4. Base
+		5. Layout (header, navigation bar, main area, footer)
+		6. Elements (tables, forms, buttons, tags, icons, ...)
+		7. Components (boxes, graphs, ...)
+		8. States of entries in tables (status, zones, policies, ...)
+		9. Helpers
+
+	Classes are named like Bulma's: elements and components have a name
+	(e.g. .table, .box), modifiers start with is- (e.g. .is-hidden) and
+	helpers with has- (e.g. .has-text-centered).
+*/
+
+/*
+	1. Reset
+
+	minireset.css v0.0.6 | MIT License | github.com/jgthms/minireset.css
+*/
+
+html, body, p, ol, ul, li, dl, dt, dd, blockquote, figure, fieldset, legend,
+textarea, pre, iframe, hr, h1, h2, h3, h4, h5, h6 {
+	margin: 0;
+	padding: 0;
+}
+
+h1, h2, h3, h4, h5, h6 {
+	font-size: 100%;
+	font-weight: normal;
+}
+
+ul {
+	list-style: none;
+}
+
+button, input, select {
+	margin: 0;
+}
+
+html {
+	box-sizing: border-box;
+}
+
+*, *::before, *::after {
+	box-sizing: inherit;
+}
+
+img, video {
+	height: auto;
+	max-width: 100%;
+}
+
+iframe {
+	border: 0;
+}
+
+table {
+	border-collapse: collapse;
+	border-spacing: 0;
+}
+
+td, th {
+	padding: 0;
+}
+
+/*
+	2. Variables
+*/
+
+:root {
+	/* Follow the setting of the system unless the user has chosen a theme */
+	color-scheme: light dark;
+
+	/* The brand: the red of IPFire is used for accents */
+	--color-primary        : #ff2e52;
+	--color-primary-strong : #d8173d;
+	--color-primary-dark   : #b3132f;
+	--color-primary-invert : #ffffff;
+
+	--color-link           : light-dark(#c8102e, #ff7a92);
+
+	--color-text           : light-dark(#1f2933, #e6e9ef);
+	--color-text-muted     : light-dark(#5b6573, #9aa3b2);
+	--color-text-invert    : #ffffff;
+
+	/* The page, the surfaces on it and their borders */
+	--color-page           : light-dark(#ececee, #15181e);
+	--color-background     : light-dark(#ffffff, #1e222a);
+	--color-border         : light-dark(#d9dde3, #343a46);
+	--color-border-strong  : light-dark(#b8bfc9, #4b5363);
+	--color-stripe         : light-dark(#f6f7f9, #242933);
+	--color-line           : light-dark(#e8ebf0, #2b303b);
+	--color-table-head     : light-dark(#e9edf2, #2a303b);
+	--color-field          : light-dark(#ffffff, #14171c);
+	--color-rule           : light-dark(#000000, #4b5363);
+
+	/* The navigation */
+	--color-header         : light-dark(#d8173d, #b3132f);
+	--color-header-text    : #ffffff;
+	--color-header-hover   : light-dark(#b3132f, #8f0f26);
+
+	/* The zones of the firewall */
+	--color-green          : #1a7f45;
+	--color-red            : #b83232;
+	--color-blue           : #2d4fbf;
+	--color-orange         : #b85c00;
+	--color-purple         : #7d3c98;
+	--color-teal           : #17807f;
+	--color-pink           : #d6246e;
+	--color-black          : light-dark(#1c2331, #0c0f14);
+
+	/* The same colours for text, which need more light on a dark page */
+	--color-green-text     : light-dark(#1a7f45, #4cc38a);
+	--color-red-text       : light-dark(#b83232, #ff7b7b);
+	--color-blue-text      : light-dark(#2d4fbf, #8aa9ff);
+	--color-orange-text    : light-dark(#b85c00, #ffa24d);
+	--color-purple-text    : light-dark(#7d3c98, #c58bf0);
+	--color-teal-text      : light-dark(#17807f, #4fd1c5);
+	--color-pink-text      : light-dark(#d6246e, #ff7ab8);
+	--color-black-text     : light-dark(#1c2331, #e6e9ef);
+
+	/* Success, errors, warnings and information (the text colours are for the tints) */
+	--color-success        : light-dark(#1a7f45, #3ecf8e);
+	--color-success-tint   : light-dark(#e3f4ea, #16352a);
+	--color-success-text   : light-dark(#14633a, #7ee2a8);
+	--color-danger         : light-dark(#b3132f, #ff6b81);
+	--color-danger-tint    : light-dark(#fde8ea, #3b1d24);
+	--color-danger-text    : light-dark(#9b1c2c, #ff9aa8);
+	--color-warning        : light-dark(#e0a800, #f0b429);
+	--color-warning-tint   : light-dark(#fff4cc, #3a3215);
+	--color-warning-text   : light-dark(#6b5000, #ffd666);
+	--color-info           : light-dark(#2d4fbf, #8aa9ff);
+	--color-info-tint      : light-dark(#e5ebfb, #1c2a52);
+	--color-info-text      : light-dark(#223b94, #9db4ff);
+
+	--color-grey           : light-dark(#d9dde3, #343a46);
+	--color-light-grey     : light-dark(#f6f7f9, #242933);
+	--color-dark-grey      : light-dark(#4a5568, #667085);
+
+	/* The colours of the slices of pie charts */
+	--color-pie-1          : #cd5b45;
+	--color-pie-2          : #ee6a50;
+	--color-pie-3          : #ff7256;
+	--color-pie-4          : #ee9572;
+	--color-pie-5          : #ffa07a;
+	--color-pie-6          : #cdaf95;
+	--color-pie-7          : #eecbad;
+	--color-pie-8          : #ffdab9;
+	--color-pie-9          : #ffe4c4;
+	--color-pie-10         : #ffcccc;
+
+	/* The width of the page */
+	--width                : 1140px;
+}
+
+/* The theme can be chosen (see the settings of the GUI) */
+:root[data-theme="light"] {
+	color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+	color-scheme: dark;
+}
+
+/*
+	3. Fonts
+*/
+
+@font-face {
+	font-family: "Prompt";
+	font-style: normal;
+	font-weight: 400;
+	src: local("Prompt Regular"), local("Prompt-Regular"), url(../fonts/Prompt-Regular.ttf) format("truetype");
+}
+
+@font-face {
+	font-family: "Prompt";
+	font-style: normal;
+	font-weight: 500;
+	src: local("Prompt Medium"), local("Prompt-Medium"), url(../fonts/Prompt-Medium.ttf) format("truetype");
+}
+
+@font-face {
+	font-family: "Prompt";
+	font-style: normal;
+	font-weight: 700;
+	src: local("Prompt Bold"), local("Prompt-Bold"), url(../fonts/Prompt-Bold.ttf) format("truetype");
+}
+
+/*
+	4. Base
+*/
+
+/* All sizes (rem) are relative to the size of the text */
+html {
+	min-height: 100vh;
+
+	font-size: 15px;
+
+	/* Checkboxes, radio buttons and bars have the colour of the brand */
+	accent-color: var(--color-primary-strong);
+}
+
+body {
+	min-height: 100vh;
+
+	background-color: var(--color-page);
+
+	font-family: "Prompt", sans-serif;
+	line-height: 1.5;
+	color: var(--color-text);
+}
+
+a {
+	color: var(--color-link);
+	text-decoration: underline;
+}
+
+a:hover {
+	text-decoration: none;
+}
+
+strong, b {
+	font-weight: 700;
+}
+
+h1, h2 {
+	font-size: 1.4rem;
+	font-weight: 700;
+}
+
+h3, h4, h5 {
+	font-weight: 700;
+}
+
+/* Titles of sections in forms */
+h6 {
+	margin: 1.5rem 0 0.4rem;
+
+	color: var(--color-text-muted);
+	font-size: 0.8rem;
+	font-weight: 700;
+	letter-spacing: 0.05em;
+	text-transform: uppercase;
+}
+
+p {
+	line-height: 1.8;
+}
+
+hr {
+	margin: 0.5rem 0;
+	border: 0;
+	border-top: 1px solid var(--color-grey);
+}
+
+pre {
+	overflow-x: auto;
+}
+
+/*
+	5. Layout
+*/
+
+/* Everything has the same width and is centred */
+.container {
+	width: min(var(--width), calc(100% - 2rem));
+	margin: 0 auto;
+}
+
+/* The header with the logo */
+.header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0 1.5rem;
+
+	padding-top: 1rem;
+}
+
+.header .logo {
+	margin-bottom: 0.25rem;
+
+	color: var(--color-primary);
+	font-size: clamp(1.6rem, 6vw, 2.8rem);
+	font-weight: 700;
+	line-height: 1.2;
+}
+
+.header .logo a {
+	color: inherit;
+	text-decoration: none;
+}
+
+/* The navigation bar with the menu */
+.navbar {
+	min-height: 2.4rem;
+	margin-top: 0.5rem;
+	padding: 0 1rem;
+
+	background-color: var(--color-header);
+	border-radius: 6px;
+
+	font-weight: 500;
+	line-height: 2.4rem;
+}
+
+.navbar a {
+	display: inline-block;
+	padding: 0 1em;
+
+	color: var(--color-header-text);
+	text-decoration: none;
+}
+
+.navbar a:focus-visible {
+	outline: 2px solid var(--color-text-invert);
+	outline-offset: -2px;
+}
+
+.navbar-menu > li {
+	display: inline-block;
+	position: relative;
+}
+
+/* The link to the manual is at the far right */
+.navbar-menu > .navbar-help {
+	float: right;
+}
+
+.navbar-menu > .navbar-help > a {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 3.2rem;
+	height: 2.4rem;
+	padding: 0;
+}
+
+.navbar-menu > .navbar-help > a > svg.icon {
+	width: 1.2rem;
+	height: 1.2rem;
+	margin: 0;
+	padding: 0;
+	flex: none;
+
+	color: inherit;
+}
+
+/* The entry that the mouse is on, that has been opened and the section of the page that is shown */
+.navbar-menu > li:hover > a,
+.navbar-menu > li.is-open > a,
+.navbar-menu > li.is-active > a {
+	color: var(--color-text-invert);
+	background-color: var(--color-header-hover);
+	box-shadow: inset 0 -3px 0 var(--color-text-invert);
+}
+
+/* Entries with a drop-down menu have an arrow */
+.navbar-menu > .has-dropdown > a::after {
+	content: "";
+	display: inline-block;
+	margin-left: 0.5em;
+	padding: 2.5px;
+
+	border: solid currentColor;
+	border-width: 0 2px 2px 0;
+	transform: rotate(45deg) translateY(-2px);
+}
+
+/* Drop-down menus */
+.navbar-dropdown {
+	display: none;
+	position: absolute;
+
+	/* Stay above the time range selector of the graphs */
+	z-index: 2;
+
+	background-color: var(--color-background);
+	border: 1px solid var(--color-border);
+	border-radius: 6px;
+	box-shadow: 0 6px 16px rgba(16, 24, 40, 0.18);
+}
+
+.has-dropdown:hover > .navbar-dropdown,
+.has-dropdown:focus-within > .navbar-dropdown,
+.has-dropdown.is-open > .navbar-dropdown {
+	display: block;
+}
+
+.navbar-dropdown .navbar-dropdown {
+	top: 0;
+	left: 100%;
+}
+
+.navbar-dropdown li {
+	position: relative;
+}
+
+.navbar-dropdown a {
+	display: block;
+	min-width: 12em;
+	padding: 0.3em 0.9em;
+
+	color: var(--color-text);
+	background-color: var(--color-background);
+
+	line-height: 1.5;
+	white-space: nowrap;
+}
+
+.navbar-dropdown li:first-child > a {
+	border-radius: 5px 5px 0 0;
+}
+
+.navbar-dropdown li:last-child > a {
+	border-radius: 0 0 5px 5px;
+}
+
+.navbar-dropdown li:hover > a,
+.navbar-dropdown li:focus-within > a {
+	color: var(--color-text-invert);
+	background-color: var(--color-header);
+}
+
+/* The page that is shown */
+.navbar-dropdown li.is-active > a {
+	font-weight: 700;
+	box-shadow: inset 3px 0 0 var(--color-primary);
+}
+
+.navbar-dropdown li.is-active:hover > a {
+	box-shadow: inset 3px 0 0 var(--color-text-invert);
+}
+
+/* Entries with a submenu have an arrow */
+.navbar-dropdown .has-dropdown > a::after {
+	content: "\203A";
+	float: right;
+	margin-left: 1em;
+}
+
+/* The traffic on RED is in the top right corner of the page */
+.header-traffic {
+	color: var(--color-text-muted);
+	white-space: nowrap;
+}
+
+.header-traffic > strong {
+	color: var(--color-text);
+}
+
+.header-traffic > span {
+	margin-left: 0.75em;
+}
+
+.header-traffic svg.icon {
+	width: 1.1em;
+	height: 1.1em;
+	padding: 0;
+
+	color: var(--color-text-muted);
+	vertical-align: -0.2em;
+}
+
+/* The button that shows the menu on small screens */
+.navbar-burger {
+	display: none;
+
+	width: 2.4rem;
+	height: 2.4rem;
+	padding: 0;
+
+	color: var(--color-header-text);
+	background: none;
+	border: 0;
+
+	cursor: pointer;
+}
+
+.navbar-burger:hover {
+	background: none;
+}
+
+.navbar-burger span:not(.is-sr-only) {
+	display: block;
+	width: 1.3rem;
+	height: 2px;
+	margin: 5px auto;
+
+	background-color: currentColor;
+}
+
+/* On small screens the menu has the whole width and is shown with the button */
+@media (max-width: 700px) {
+	.navbar {
+		padding: 0 0.5rem;
+	}
+
+	.navbar-burger {
+		display: block;
+	}
+
+	.navbar-menu {
+		display: none;
+		padding-bottom: 0.5rem;
+	}
+
+	.navbar.is-open .navbar-menu {
+		display: block;
+	}
+
+	.navbar-menu > li {
+		display: block;
+	}
+
+	.navbar-menu > .navbar-help {
+		float: none;
+	}
+
+	.navbar-menu > li:hover > a,
+	.navbar-menu > li.is-open > a,
+	.navbar-menu > li.is-active > a {
+		box-shadow: inset 3px 0 0 var(--color-text-invert);
+	}
+
+	.navbar-menu > li > a {
+		display: block;
+	}
+
+	/* The drop-downs are lists below their entries */
+	.navbar-dropdown,
+	.navbar-dropdown .navbar-dropdown {
+		position: static;
+
+		background: none;
+		border: 0;
+		border-radius: 0;
+		box-shadow: none;
+	}
+
+	.navbar-dropdown .navbar-dropdown {
+		display: block;
+		padding-left: 1rem;
+	}
+
+	.navbar-dropdown a {
+		color: var(--color-header-text);
+		background: none;
+		border-radius: 0;
+	}
+
+	.navbar-dropdown li:hover > a,
+	.navbar-dropdown li:focus-within > a {
+		background-color: var(--color-header-hover);
+	}
+
+	.navbar-dropdown li.is-active > a {
+		box-shadow: inset 3px 0 0 var(--color-text-invert);
+	}
+
+	.navbar-dropdown .has-dropdown > a::after {
+		content: none;
+	}
+
+	.section, .footer {
+		padding-right: 1rem;
+		padding-left: 1rem;
+	}
+
+	/* The labels of fields are above them */
+	table.form tr, table.form td, table.form td:first-child {
+		display: block;
+		width: auto;
+	}
+
+	table.form td input[type=text],
+	table.form td input[type=number],
+	table.form td input[type=password],
+	table.form td input[type=email],
+	table.form td select {
+		max-width: none;
+	}
+}
+
+/* The main area */
+.main {
+	margin-top: 1rem;
+}
+
+.main p, .main ol, .main pre {
+	margin-bottom: 1rem;
+}
+
+/* The last thing in a card does not need room below it (the card has padding) */
+.section > pre:last-child, .section > p:last-child {
+	margin-bottom: 0;
+}
+
+/* Lists in texts have bullets (but not lists in navigations) */
+.main :not(nav) > ul:not([class]) {
+	margin-bottom: 1rem;
+	padding-left: 1.5rem;
+}
+
+.main :not(nav) > ul:not([class]) > li {
+	list-style: disc;
+}
+
+/* The title of the page with a link to the documentation */
+.page-header {
+	display: flex;
+	align-items: center;
+	gap: 0.75rem;
+
+	margin-bottom: 1rem;
+}
+
+.page-header .title {
+	font-size: 1.8em;
+}
+
+/* The footer */
+.footer {
+	margin-top: 1rem;
+	margin-bottom: 1.5rem;
+	padding: 0.5rem 2rem;
+
+	color: var(--color-text-muted);
+	background-color: var(--color-background);
+	border: 1px solid var(--color-border);
+	border-radius: 6px;
+	box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06);
+}
+
+.footer a {
+	color: inherit;
+	text-decoration: none;
+}
+
+.footer a:hover {
+	text-decoration: underline;
+}
+
+/*
+	6. Elements
+*/
+
+/* Tables with entries (e.g. lists of hosts) */
+.table {
+	width: 100%;
+	margin-bottom: 1rem;
+	border: 1px solid var(--color-border);
+}
+
+.table th {
+	padding: 0.125em 0.5em;
+
+	color: var(--color-text);
+	background-color: var(--color-table-head);
+
+	font-weight: 700;
+	text-align: center;
+}
+
+/* The row with the titles of the columns */
+.table thead th {
+	border-bottom: 2px solid var(--color-primary-strong);
+}
+
+/* Headers of rows (e.g. the keys of a key/value table) */
+.table th[scope=row] {
+	background-color: transparent;
+	text-align: left;
+}
+
+.table td {
+	padding: 0.3em 0.6em;
+}
+
+/*
+	Rows are striped
+
+	The striping has no specificity so that cells with a colour of their
+	own (zones, policies, status, ...) are not overwritten.
+*/
+:where(.table tbody tr:nth-child(odd)) {
+	background-color: var(--color-stripe);
+}
+
+:where(.table tbody tr:nth-child(even)) {
+	background-color: var(--color-background);
+}
+
+/* Rows with details are striped together with their details */
+:where(.table tbody tr.is-odd) {
+	background-color: var(--color-stripe);
+}
+
+:where(.table tbody tr.is-even) {
+	background-color: var(--color-background);
+}
+
+/* Cells with actions (buttons) */
+.table th.action, .table td.action {
+	text-align: center;
+}
+
+/* ... which are not wider than their icons */
+.table td.action {
+	width: 1%;
+	padding-right: 0.3rem;
+	padding-left: 0.3rem;
+	white-space: nowrap;
+}
+
+.table td.action form {
+	display: inline;
+}
+
+/* Buttons to sort the table look like the title of their column */
+.table th form {
+	display: inline;
+}
+
+.table th button.sort {
+	padding: 0;
+	border: 0;
+	background: none;
+
+	color: var(--color-link);
+	font: inherit;
+	text-decoration: underline;
+	cursor: pointer;
+}
+
+.table th button.sort:hover {
+	text-decoration: none;
+}
+
+/* Tables with the fields of forms (label on the left, field on the right) */
+table.form {
+	width: 100%;
+	margin: 0.5rem 0;
+}
+
+table.form:last-child {
+	margin-bottom: 0;
+}
+
+/* Every row has a line below it */
+table.form td {
+	padding: 0.5rem 0.5rem;
+
+	border-bottom: 1px solid var(--color-line);
+	vertical-align: middle;
+}
+
+table.form tr:last-child > td {
+	border-bottom: 0;
+}
+
+/* The labels all have the same width and wrap if they are too long */
+table.form td:first-child {
+	width: 21rem;
+	padding-right: 1rem;
+}
+
+/* The label of fields with many lines is at their top */
+table.form tr:has(textarea, select[multiple]) > td {
+	vertical-align: top;
+}
+
+table.form tr:has(textarea, select[multiple]) > td:first-child {
+	padding-top: 0.75rem;
+}
+
+/* Fields have the width of their size or are not wider than 28 rem */
+table.form td input[type=text],
+table.form td input[type=number],
+table.form td input[type=password],
+table.form td input[type=email],
+table.form td select {
+	width: 100%;
+	max-width: 28rem;
+}
+
+table.form td input[size] {
+	width: auto;
+}
+
+table.form td textarea {
+	width: 100%;
+}
+
+/* ... but next to a label they are not wider than the other fields */
+table.form td:first-child + td textarea {
+	max-width: 28rem;
+}
+
+/* Fields that are shown next to each other (e.g. hours and minutes) */
+table.form td input.inline,
+table.form td select.inline {
+	width: auto;
+}
+
+/* A field with a help next to it (the help moves below if there is no room) */
+.field {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.25rem 0.5rem;
+}
+
+/* The help of a checkbox is next to it and wraps there */
+.field:has(> input[type=checkbox]) {
+	flex-wrap: nowrap;
+	align-items: flex-start;
+}
+
+.field:has(> input[type=checkbox]) > input[type=checkbox] {
+	margin-top: 0.15rem;
+	flex: none;
+}
+
+.field > input:not([size]), .field > select {
+	flex: 0 1 28rem;
+}
+
+.field > textarea {
+	flex: 1 1 100%;
+}
+
+.field .help {
+	color: var(--color-text-muted);
+}
+
+/* Checkboxes and radio buttons are as large as the text */
+input[type=checkbox], input[type=radio] {
+	width: 1.2rem;
+	height: 1.2rem;
+	margin: 0 0.35em 0 0;
+
+	vertical-align: middle;
+	cursor: pointer;
+}
+
+/* Radio buttons in one line have room between them */
+label:has(> input[type=radio]) {
+	display: inline-block;
+}
+
+label:has(> input[type=radio]):has(+ label) {
+	margin-right: 1.5rem;
+}
+
+/* Headings inside a table of fields */
+table.form tr.header td {
+	padding-top: 1.25rem;
+	border-bottom: 0;
+	font-weight: 700;
+}
+
+/* The row with the buttons at the end of a form */
+table.form tr.action td {
+	padding-top: 1rem;
+	border-bottom: 0;
+	text-align: right;
+}
+
+/* ... without a gap if there is nothing above it (e.g. only buttons in a box) */
+table.form tr.action:first-child td {
+	padding-top: 0;
+}
+
+table.form tr.action td form {
+	display: inline;
+}
+
+/* Buttons */
+button, input[type=submit], input[type=button], input[type=reset] {
+	padding: 0.25em 0.9em;
+
+	color: var(--color-text);
+	background-color: var(--color-background);
+	border: 1px solid var(--color-border-strong);
+	border-radius: 4px;
+
+	font: inherit;
+	cursor: pointer;
+}
+
+button:hover, input[type=submit]:hover, input[type=button]:hover, input[type=reset]:hover {
+	background-color: var(--color-stripe);
+	border-color: var(--color-text-muted);
+}
+
+/* Buttons with an icon, and the colours of the main button and of dangerous ones */
+.button svg.icon {
+	width: 1.15em;
+	height: 1.15em;
+	margin-right: 0.45em;
+	padding: 0;
+
+	color: inherit;
+	vertical-align: -0.2em;
+}
+
+.button.is-primary {
+	color: var(--color-primary-invert);
+	background-color: var(--color-primary-strong);
+	border-color: var(--color-primary-strong);
+}
+
+.button.is-primary:hover {
+	background-color: var(--color-primary-dark);
+	border-color: var(--color-primary-dark);
+}
+
+.button.is-danger {
+	color: var(--color-danger);
+	border-color: var(--color-danger);
+}
+
+.button.is-danger:hover {
+	background-color: var(--color-danger-tint);
+	border-color: var(--color-danger);
+}
+
+button:disabled, input:disabled {
+	opacity: 0.5;
+	cursor: default;
+}
+
+/* Fields */
+input[type=text], input[type=number], input[type=password], input[type=email],
+input[type=search], input[type=file], select, textarea {
+	padding: 0.2em 0.4em;
+
+	color: var(--color-text);
+	background-color: var(--color-field);
+	border: 1px solid var(--color-border-strong);
+	border-radius: 4px;
+
+	font: inherit;
+}
+
+/* Fields with invalid content (see UI::Validate) */
+input.is-invalid, select.is-invalid, textarea.is-invalid {
+	border-color: var(--color-danger);
+	box-shadow: 0 0 0 1px var(--color-danger);
+}
+
+input:focus-visible, select:focus-visible, textarea:focus-visible,
+button:focus-visible, a:focus-visible {
+	outline: 2px solid var(--color-primary);
+	outline-offset: 1px;
+}
+
+/*
+	Icons (see Header::icon())
+
+	The icons of the icon file are drawn with lines in the colour of the text.
+	Others are images and are aligned with the text around them.
+*/
+img.icon {
+	padding: 3px;
+	border: 0;
+	vertical-align: middle;
+}
+
+img.icon.is-small {
+	width: 18px;
+	height: 18px;
+}
+
+svg.icon {
+	width: 1.35em;
+	height: 1.35em;
+	padding: 0.1em;
+
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+
+	color: var(--color-text-muted);
+	vertical-align: middle;
+}
+
+svg.icon.is-small {
+	width: 1.2em;
+	height: 1.2em;
+}
+
+/* The meaning of some icons */
+svg.icon-on     { color: var(--color-success); }
+svg.icon-delete, svg.icon-remove { color: var(--color-danger); }
+svg.icon-warning { color: var(--color-warning); }
+
+svg.icon-busy {
+	animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	svg.icon-busy {
+		animation: none;
+	}
+}
+
+/* Buttons with an icon */
+.icon-button {
+	padding: 0.1em;
+
+	color: var(--color-text);
+	background: none;
+	border: 0;
+	border-radius: 4px;
+
+	line-height: 0;
+	vertical-align: middle;
+}
+
+.icon-button:hover {
+	background-color: var(--color-table-head);
+	border: 0;
+}
+
+.icon-button:hover svg.icon {
+	color: var(--color-text);
+}
+
+.icon-button:hover svg.icon-delete, .icon-button:hover svg.icon-remove {
+	color: var(--color-danger);
+}
+
+/* Small labels (e.g. for the features of WiFi clients) */
+.tag {
+	display: inline-block;
+	margin: 0.125rem;
+	padding: 0.125rem 0.5rem;
+
+	/* Only draw an outline so that tags are visible on any background */
+	border: 1px solid var(--color-text);
+	border-radius: 0.25rem;
+	background-color: transparent;
+	color: var(--color-text);
+
+	font-size: 0.8rem;
+	white-space: nowrap;
+}
+
+.tag.is-warning {
+	border-color: var(--color-warning);
+	background-color: var(--color-warning-tint);
+	color: var(--color-warning-text);
+}
+
+/* Bars that show a percentage (see Header::percentbar()) */
+progress.progress {
+	width: 100px;
+	height: 0.6em;
+
+	vertical-align: middle;
+
+	appearance: none;
+	border: 0;
+	border-radius: 0.3em;
+	background-color: var(--color-border);
+	overflow: hidden;
+}
+
+progress.progress::-webkit-progress-bar {
+	background-color: var(--color-border);
+}
+
+progress.progress::-webkit-progress-value {
+	background-color: var(--color-primary-strong);
+}
+
+progress.progress::-moz-progress-bar {
+	background-color: var(--color-primary-strong);
+}
+
+/* Buttons that need attention (e.g. to apply changes) */
+input[type=submit].is-success {
+	font-weight: 700;
+	color: var(--color-success);
+}
+
+/* Pie charts (see Graphs::pie_chart()) */
+.pie-chart {
+	display: block;
+	width: 20rem;
+	height: 20rem;
+	margin: 0 auto 1rem;
+}
+
+/*
+	7. Components
+*/
+
+/*
+	Sections of the page
+
+	Every section is a card on the page, so that it is clear what belongs
+	together.
+*/
+.section {
+	margin-bottom: 1rem;
+	padding: 1.25rem 1.5rem;
+
+	background-color: var(--color-background);
+	border: 1px solid var(--color-border);
+	border-radius: 8px;
+	box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06);
+}
+
+/* Sections in sections are not cards of their own */
+.section .section {
+	margin-bottom: 0;
+	padding: 0;
+
+	background: none;
+	border: 0;
+	border-radius: 0;
+	box-shadow: none;
+}
+
+.section .title {
+	margin-bottom: 0.9rem;
+	padding-left: 0.6rem;
+
+	border-left: 4px solid var(--color-primary);
+
+	font-size: 1.2rem;
+	line-height: 1.2;
+}
+
+/* Boxes with errors and warnings */
+.box.is-danger, .box.is-warning, .box.is-info {
+	padding: 0.75rem 1rem;
+
+	border: 1px solid var(--color-border);
+	box-shadow: none;
+}
+
+.box.is-danger .title, .box.is-warning .title, .box.is-info .title {
+	margin-bottom: 0.4rem;
+}
+
+.box.is-danger {
+	color: var(--color-danger-text);
+	background-color: var(--color-danger-tint);
+	border-color: var(--color-danger);
+}
+
+.box.is-warning {
+	color: var(--color-warning-text);
+	background-color: var(--color-warning-tint);
+	border-color: var(--color-warning);
+}
+
+.box.is-info {
+	color: var(--color-info-text);
+	background-color: var(--color-info-tint);
+	border-color: var(--color-info);
+}
+
+.box.is-danger .title {
+	border-left-color: var(--color-danger);
+}
+
+.box.is-warning .title {
+	border-left-color: var(--color-warning);
+}
+
+.box.is-info .title {
+	border-left-color: var(--color-info);
+}
+
+.box.is-danger a, .box.is-warning a, .box.is-info a {
+	color: inherit;
+}
+
+.main .box.is-danger ul:not([class]), .main .box.is-warning ul:not([class]), .main .box.is-info ul:not([class]) {
+	margin-bottom: 0;
+	padding: 0;
+	line-height: 1.4;
+}
+
+.main .box.is-danger ul:not([class]) > li, .main .box.is-warning ul:not([class]) > li, .main .box.is-info ul:not([class]) > li {
+	list-style: none;
+}
+
+.graph-downloads svg.icon {
+	width: 1em;
+	height: 1em;
+	padding: 0;
+
+	color: inherit;
+}
+
+/* The cards of the home page are next to each other if there is room */
+.dashboard {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(26rem, 100%), 1fr));
+	align-items: start;
+	gap: 0 1rem;
+}
+
+.dashboard > div > .section:last-child {
+	margin-bottom: 1rem;
+}
+
+/* Radio buttons that look like one bar (e.g. the action of a firewall rule) */
+.segmented {
+	display: flex;
+	margin-bottom: 1rem;
+
+	background-color: var(--color-background);
+	border: 1px solid var(--color-border-strong);
+	border-radius: 8px;
+	overflow: hidden;
+}
+
+/* The radio button itself is not shown, its label is the button */
+.segmented input {
+	position: absolute;
+	opacity: 0;
+	pointer-events: none;
+}
+
+.segmented label {
+	flex: 1;
+	padding: 0.6rem 1rem;
+
+	font-weight: 700;
+	text-align: center;
+	cursor: pointer;
+}
+
+.segmented label + input + label {
+	border-left: 1px solid var(--color-border-strong);
+}
+
+.segmented label.is-allowed  { --color-segment: var(--color-green);  --color-segment-text: var(--color-green-text); }
+.segmented label.is-blocked  { --color-segment: var(--color-red);    --color-segment-text: var(--color-red-text); }
+.segmented label.is-rejected { --color-segment: var(--color-black);  --color-segment-text: var(--color-black-text); }
+
+.segmented label { color: var(--color-segment-text); }
+
+.segmented label:hover {
+	background-color: var(--color-stripe);
+}
+
+/* The chosen action is filled */
+.segmented input:checked + label {
+	background-color: var(--color-segment);
+	color: var(--color-text-invert);
+}
+
+.segmented input:focus-visible + label {
+	outline: 2px solid var(--color-primary);
+	outline-offset: -4px;
+}
+
+.segmented input:disabled + label {
+	opacity: 0.4;
+	cursor: not-allowed;
+}
+
+.segmented.is-invalid {
+	border-color: var(--color-danger);
+}
+
+/* Source and destination of a firewall rule are next to each other if there is room */
+.fw-sides {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(26rem, 100%), 1fr));
+	gap: 0 1rem;
+}
+
+/* The select boxes with all objects are as wide as their cards */
+.fw-side table.form td select, .fw-side table.form td input[type=text] {
+	max-width: none;
+}
+
+/* The protocol is on the left, its ports on the right */
+.fw-protocol {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(26rem, 100%), 1fr));
+	gap: 0 2rem;
+}
+
+.fw-protocol table.form td:first-child {
+	width: 12rem;
+}
+
+.fw-protocol table.form td:only-child {
+	width: auto;
+}
+
+/* Settings that cannot be changed (e.g. NAT while it is not used) are muted */
+#fw-rule table.form tr:has(:disabled) {
+	color: var(--color-text-muted);
+}
+
+/* The options of a firewall rule are in two columns */
+.fw-options {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(26rem, 100%), 1fr));
+	gap: 0 2rem;
+}
+
+.fw-options table.form td:first-child {
+	width: 14rem;
+}
+
+.fw-options table.form td:only-child {
+	width: auto;
+}
+
+/* Fields of an option that has been enabled are indented */
+.fw-options table.form tr:is(.TIME_CONSTRAINTS, .LIMIT_CON, .RATELIMIT) > td:first-child {
+	padding-left: 2.2rem;
+}
+
+/* A list of facts: the label is on the left and the value on the right (see Header::facts()) */
+.facts {
+	display: grid;
+	grid-template-columns: max-content 1fr;
+	gap: 0.5rem 1.5rem;
+
+	margin: 0.75rem 0 0;
+}
+
+.facts dt {
+	color: var(--color-text-muted);
+}
+
+.facts dd {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.facts progress.progress {
+	width: 8rem;
+	margin-right: 0.5rem;
+}
+
+/* The status of a connection is the most important thing on a card */
+.status.is-large {
+	padding: 1rem;
+
+	border-radius: 8px;
+	font-size: 1.4rem;
+}
+
+.status.is-large::before {
+	width: 1.4em;
+	height: 1.4em;
+	margin-right: 0.5em;
+
+	vertical-align: -0.3em;
+}
+
+/* A page without anything to show (see UI::Empty) */
+.empty {
+	padding: 3rem 1.5rem;
+	text-align: center;
+}
+
+.empty svg.icon {
+	width: 3rem;
+	height: 3rem;
+	padding: 0;
+
+	color: var(--color-border-strong);
+	stroke-width: 1.5;
+}
+
+.empty-title {
+	margin: 0.75rem 0 0.25rem;
+	font-size: 1.2rem;
+}
+
+.empty p {
+	max-width: 38rem;
+	margin: 0 auto;
+
+	color: var(--color-text-muted);
+}
+
+/* Links to page through a log (Header::oldernewer()) */
+.pagination {
+	display: flex;
+	margin-bottom: 1rem;
+}
+
+.pagination-previous, .pagination-next {
+	flex: 1;
+	text-align: center;
+}
+
+/* Legends explain the icons and colours of a table */
+.legend {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.25rem 1rem;
+
+	margin-bottom: 1rem;
+}
+
+.legend-title {
+	font-weight: 700;
+}
+
+.legend-swatch {
+	display: inline-block;
+	width: 1em;
+	height: 1em;
+	vertical-align: middle;
+}
+
+/* Graphs */
+.graph {
+	position: relative;
+
+	padding: 0.125rem;
+}
+
+/*
+	The size of the image is defined here and the graph will be rendered
+	in exactly this size
+*/
+.graph img {
+	display: block;
+
+	width: 100%;
+	aspect-ratio: 2 / 1;
+	min-height: 18rem;
+
+	/* Don't stretch any graphs that have been rendered in a different size */
+	object-fit: contain;
+
+	margin-bottom: 0.25rem;
+	border: 1px solid var(--color-grey);
+
+	/* rrdtool only leaves a few pixels around the graph, which is tight for larger text */
+	padding: 0.375rem;
+
+	cursor: zoom-in;
+}
+
+/* Graphs are drawn on a white background and are made dark on dark pages */
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) .graph img,
+	:root:not([data-theme="light"]) .graph-lightbox img {
+		filter: invert(0.9) hue-rotate(180deg);
+	}
+}
+
+:root[data-theme="dark"] .graph img,
+:root[data-theme="dark"] .graph-lightbox img {
+	filter: invert(0.9) hue-rotate(180deg);
+}
+
+/* Overlay that shows a graph as large as the window */
+.graph-lightbox {
+	padding: 0;
+	border: 0;
+	background: transparent;
+
+	/* The dialog gets the focus when it is being opened */
+	outline: none;
+
+	max-width: none;
+	max-height: none;
+}
+
+/* The overlay is as large as it will be while the graph is loading */
+.graph-lightbox.is-loading {
+	width: 94vw;
+	height: 94vh;
+}
+
+.graph-lightbox.is-loading::after {
+	inset: 0;
+	aspect-ratio: auto;
+	min-height: 0;
+}
+
+.graph-lightbox.is-loading img {
+	display: none;
+}
+
+.graph-lightbox::backdrop {
+	background: rgba(0, 0, 0, 0.75);
+}
+
+.graph-lightbox img {
+	display: block;
+
+	padding: 0.375rem;
+	box-sizing: border-box;
+
+	max-width: 94vw;
+	max-height: 94vh;
+
+	background: #fff;
+	cursor: zoom-out;
+}
+
+/* A small spinner in the middle of the graph while it is being loaded */
+.graph.is-loading img {
+	opacity: 0.6;
+}
+
+.graph.is-loading::after,
+.graph-lightbox.is-loading::after {
+	content: "";
+
+	position: absolute;
+	top: 0.125rem;
+	left: 0.125rem;
+	right: 0.125rem;
+
+	aspect-ratio: 2 / 1;
+	min-height: 18rem;
+
+	pointer-events: none;
+
+	background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3a9 9 0 0 1 9 9' fill='none' stroke='%23999' stroke-width='2' stroke-linecap='round'%3E%3CanimateTransform attributeName='transform' type='rotate' from='0 12 12' to='360 12 12' dur='0.9s' repeatCount='indefinite'/%3E%3C/path%3E%3C/svg%3E") center / 1.75rem no-repeat;
+}
+
+/* A short explanation of what a graph shows (right below the graph) */
+.graph-description {
+	margin-top: 0.25rem;
+	margin-bottom: 0;
+
+	font-size: 0.9rem;
+	opacity: 0.8;
+}
+
+/* The downloads are the last thing in the card of a graph, which needs less room below */
+.section:has(> .graph:last-child) {
+	padding-bottom: 0.75rem;
+}
+
+/* Small downloads at the bottom of each graph */
+.graph-downloads {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: 0.75rem;
+
+	margin-top: 0.5rem;
+
+	color: var(--color-text-muted);
+	font-size: 0.7rem;
+}
+
+/* The title of a graph links to the graph on its own page */
+a.graph-title {
+	color: inherit;
+	text-decoration: none;
+}
+
+a.graph-title:hover {
+	text-decoration: underline;
+}
+
+/* The time range of all graphs on the page */
+.graph-ranges {
+	position: sticky;
+	top: -1px;
+	z-index: 1;
+
+	margin-bottom: 1rem;
+	padding: 0.5rem 0;
+}
+
+/* The bar has a background of its own when it sticks to the top (see ipfire.js) */
+.graph-ranges.is-docked {
+	background-color: var(--color-background);
+	border: 1px solid var(--color-border);
+	border-radius: 8px;
+	box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06);
+}
+
+.graph-ranges ul {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 0.25rem;
+}
+
+.graph-ranges button.is-active {
+	background-color: var(--color-primary);
+	border-color: var(--color-primary);
+	color: var(--color-primary-invert);
+}
+
+/* Links to the time ranges of a graph in a frame look like the buttons */
+.graph-ranges a {
+	display: block;
+	padding: 0.25em 0.9em;
+
+	background-color: var(--color-background);
+	border: 1px solid var(--color-border-strong);
+	border-radius: 4px;
+	color: var(--color-text);
+	text-decoration: none;
+}
+
+/* Images of fixed size (e.g. from vnstat) are in the middle of the card */
+.section figure {
+	margin-bottom: 0.5rem;
+	text-align: center;
+}
+
+/* Tabs (see Header::tabs()) */
+.tabs {
+	margin-bottom: 1rem;
+}
+
+.tabs ul {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem;
+
+	border-bottom: 1px solid var(--color-border-strong);
+}
+
+.tabs a {
+	display: block;
+	margin-bottom: -1px;
+	padding: 0.5rem 1rem;
+
+	border-bottom: 3px solid transparent;
+	border-radius: 6px 6px 0 0;
+	color: var(--color-text-muted);
+	text-decoration: none;
+}
+
+.tabs a:hover {
+	background-color: var(--color-stripe);
+	color: var(--color-text);
+}
+
+.tabs a.is-active {
+	border-bottom-color: var(--color-primary);
+	color: var(--color-text);
+	font-weight: 600;
+}
+
+/* Graphs that are only shown on request */
+details.graphs > summary {
+	margin-bottom: 1rem;
+	padding: 0.75rem 1.5rem;
+
+	background-color: var(--color-background);
+	border: 1px solid var(--color-border);
+	border-radius: 8px;
+	box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06);
+
+	font-weight: 600;
+	cursor: pointer;
+}
+
+details.graphs > summary:hover {
+	background-color: var(--color-stripe);
+}
+
+/* Groups of graphs (e.g. one for each zone or disk) */
+.graphs-group {
+	margin-bottom: 3rem;
+}
+
+.graphs-group > .title {
+	margin-bottom: 0.75rem;
+
+	font-size: 1.5rem;
+}
+
+/* The assignment of network interfaces to zones (see zoneconf.cgi) */
+table.zoneconf {
+	width: 100%;
+	border-collapse: collapse;
+	border-style: hidden;
+	table-layout: fixed;
+}
+
+table.zoneconf tr {
+	height: 4em;
+	background-color: var(--color-background);
+}
+
+table.zoneconf tr.half-height {
+	height: 2em;
+}
+
+table.zoneconf tr.half-height > td {
+	padding: 2px 10px;
+}
+
+/* Section separators */
+table.zoneconf tr.divider-top {
+	border-top: 2px solid var(--color-rule);
+}
+
+table.zoneconf tr.divider-bottom {
+	border-bottom: 2px solid var(--color-rule);
+}
+
+table.zoneconf td {
+	padding: 5px 10px;
+	border-left: 0.5px solid var(--color-rule);
+	text-align: center;
+}
+
+/* Grey header cells */
+table.zoneconf td.heading {
+	background-color: var(--color-grey);
+	color: var(--color-text-invert);
+}
+
+table.zoneconf td.heading.bold::first-line {
+	font-weight: 700;
+	line-height: 1.6;
+}
+
+/* Narrow left column with a background colour */
+table.zoneconf tr > td:first-child {
+	width: 11em;
+}
+
+table.zoneconf tr.nic-row > td:first-child {
+	background-color: var(--color-text-muted);
+	color: var(--color-text-invert);
+}
+
+table.zoneconf tr.nic-row {
+	border-bottom: 0.5px solid var(--color-rule);
+}
+
+table.zoneconf tr.option-row > td:first-child {
+	background-color: var(--color-dark-grey);
+	color: var(--color-text-invert);
+}
+
+/* Alternating row background colour */
+table.zoneconf tr:nth-child(2n+3) {
+	background-color: var(--color-stripe);
+}
+
+/* Cells of interfaces that are assigned to a zone */
+table.zoneconf td.green {
+	background-color: var(--color-green);
+}
+
+table.zoneconf td.red {
+	background-color: var(--color-red);
+}
+
+table.zoneconf td.blue {
+	background-color: var(--color-blue);
+}
+
+table.zoneconf td.orange {
+	background-color: var(--color-orange);
+}
+
+table.zoneconf td.topleft {
+	background-color: var(--color-background);
+}
+
+table.zoneconf input.vlanid {
+	width: 4em;
+}
+
+table.zoneconf input.stp-priority {
+	width: 5em;
+}
+
+.zoneconf-submit {
+	width: 100%;
+	padding-top: 20px;
+	text-align: right;
+	color: red;
+}
+
+/* The log of Pakfire while it is running */
+.pakfire-log-header {
+	display: flex;
+	align-items: center;
+	column-gap: 20px;
+
+	width: 100%;
+	text-align: left;
+}
+
+.pakfire-log-header > div:last-child {
+	margin-left: auto;
+	margin-right: 20px;
+}
+
+.pakfire-log-header span {
+	line-height: 1.3em;
+}
+
+.pakfire-log-header span:empty::before {
+	content: "\200b"; /* zero width space */
+}
+
+pre.pakfire-log {
+	min-height: 15em;
+	margin-top: 0.7em;
+	padding-top: 0.7em;
+	overflow-x: auto;
+
+	border-top: 0.5px solid var(--color-rule);
+	text-align: left;
+}
+
+/* Addresses of the proxy accounting next to each other */
+.accounting-addresses {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	align-items: start;
+	column-gap: 1rem;
+}
+
+.accounting-addresses.is-customers {
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/*
+	The rules of a ruleset of the intrusion prevention system (see ids.cgi)
+
+	Long descriptions without spaces are wrapped anywhere so that they do
+	not make the list wider than the page.
+*/
+.table td.ids-rule {
+	width: 50%;
+	overflow-wrap: anywhere;
+}
+
+/*
+	Standalone pages without the layout of the web user interface
+	(chpasswd.cgi and webaccess.cgi for the users of the proxy)
+*/
+body.chpasswd, body.webaccess {
+	background: var(--color-background);
+	font-size: medium;
+	line-height: normal;
+	text-align: center;
+}
+
+.chpasswd table, .webaccess table {
+	border-collapse: separate;
+}
+
+/* Change the password of the web proxy (chpasswd.cgi) */
+body.chpasswd {
+	color: var(--color-text-muted);
+	font-family: "trebuchet ms", helvetica, sans-serif;
+}
+
+.chpasswd .panel {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+
+	width: 80%;
+	margin: 15px auto;
+	padding: 10px;
+	border: 1px solid var(--color-border-strong);
+}
+
+.chpasswd .panel > div {
+	padding: 10px;
+	border: 1px solid var(--color-border-strong);
+	text-align: center;
+}
+
+.chpasswd .title, .chpasswd .error, .chpasswd .success {
+	color: var(--color-text-invert);
+	white-space: nowrap;
+}
+
+.chpasswd .title {
+	background-color: var(--color-red);
+	font-size: large;
+	font-weight: bold;
+}
+
+.chpasswd .error {
+	background-color: var(--color-red);
+	font-size: small;
+}
+
+.chpasswd .success {
+	background-color: var(--color-green);
+	font-size: small;
+}
+
+.chpasswd table.fields {
+	width: 50%;
+	margin: 0 auto;
+	border-spacing: 7px;
+}
+
+.chpasswd table.fields th, .chpasswd table.fields td {
+	padding: 7px;
+}
+
+.chpasswd table.fields th {
+	font-size: small;
+	text-align: left;
+	white-space: nowrap;
+}
+
+.chpasswd p.action {
+	margin-top: 2em;
+}
+
+/* Allow and deny access to the web proxy for groups (webaccess.cgi) */
+body.webaccess {
+	color: var(--color-text);
+	font-family: verdana, arial, helvetica;
+}
+
+.webaccess a {
+	color: var(--color-text-invert);
+	font-weight: bold;
+	text-decoration: none;
+}
+
+.webaccess a:hover, .webaccess a:active {
+	color: var(--color-text);
+}
+
+.webaccess .page {
+	width: 720px;
+	margin: 0 auto;
+}
+
+.webaccess .bar {
+	height: 20px;
+	background-color: var(--color-border-strong);
+}
+
+.webaccess .inner {
+	padding: 5px;
+	background-color: var(--color-stripe);
+}
+
+.webaccess .inner > div {
+	padding: 10px;
+}
+
+.webaccess .foot {
+	padding: 5px;
+	background-color: var(--color-dark-grey);
+	color: var(--color-text-invert);
+	font-size: x-small;
+	text-align: right;
+}
+
+.webaccess .banner {
+	background-color: var(--color-background);
+	white-space: nowrap;
+}
+
+.webaccess .message {
+	font-size: small;
+}
+
+.webaccess .password {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+
+	width: 70%;
+	margin: 0 auto 1em;
+	padding: 2px;
+	font-size: small;
+}
+
+/* Groups with their status (and buttons to change it) */
+.webaccess .group {
+	display: flex;
+
+	width: 50%;
+	margin: 0 auto 6px;
+}
+
+.webaccess .group > span {
+	display: flex;
+	align-items: center;
+	padding: 6px;
+}
+
+.webaccess .group.supervisor {
+	width: 65%;
+}
+
+.webaccess .group.supervisor > span {
+	padding: 2px;
+}
+
+.webaccess .denied, .webaccess .allowed {
+	color: var(--color-text-invert);
+	font-size: small;
+}
+
+.webaccess .group > .denied:first-child, .webaccess .group > .allowed:first-child {
+	flex: 1;
+}
+
+.webaccess .denied {
+	background-color: var(--color-red);
+}
+
+.webaccess .allowed {
+	background-color: var(--color-green);
+}
+
+.webaccess .group > .action {
+	flex: 0 0 120px;
+}
+
+.webaccess .group > .marker {
+	flex: 0 0 16px;
+}
+
+/*
+	8. States of entries in tables
+*/
+
+/* Entries that need attention (e.g. the entry that is being edited) */
+.table tbody tr.is-warning td {
+	background-color: var(--color-warning-tint);
+	color: var(--color-warning-text);
+}
+
+/* Entries that are in use (e.g. the snapshot that is running) */
+.table tbody tr.is-success td {
+	background-color: var(--color-success-tint);
+	color: var(--color-success-text);
+}
+
+/* Entries that are invalid (e.g. of an unsupported provider) */
+.table tbody tr.is-danger td {
+	background-color: var(--color-danger-tint);
+	color: var(--color-danger-text);
+}
+
+/* Expired entries (e.g. DHCP leases) are struck through */
+.table tbody tr.is-expired td {
+	font-style: italic;
+	text-decoration: line-through;
+}
+
+/* Separate expired entries from the active ones above */
+.table tbody tr:not(.is-expired) + tr.is-expired td {
+	border-top: 2px solid var(--color-border-strong);
+}
+
+/* The status of a service, connection, ... */
+.status {
+	font-weight: 700;
+	text-align: center;
+}
+
+.status.is-running, .status.is-connected, .status.is-not-affected {
+	background-color: var(--color-success-tint);
+	color: var(--color-success-text);
+}
+
+.status.is-stopped, .status.is-disconnected, .status.is-vulnerable {
+	background-color: var(--color-danger-tint);
+	color: var(--color-danger-text);
+}
+
+.status.is-connecting {
+	background-color: var(--color-warning-tint);
+	color: var(--color-warning-text);
+}
+
+.status.is-mitigation, .status.is-disabled {
+	background-color: var(--color-info-tint);
+	color: var(--color-info-text);
+}
+
+.status.is-fixed {
+	width: 33%;
+}
+
+/* Interfaces */
+.intf {
+	font-weight: 700;
+	text-align: center;
+	color: var(--color-text-invert);
+}
+
+.intf.green  { background-color: var(--color-green); }
+.intf.red    { background-color: var(--color-red); }
+.intf.orange { background-color: var(--color-orange); }
+.intf.blue   { background-color: var(--color-blue); }
+
+/* Policies of the firewall */
+.policy {
+	font-weight: 700;
+	text-align: center;
+	color: var(--color-text-invert);
+}
+
+.policy.is-allowed  { background-color: var(--color-green); }
+.policy.is-blocked  { background-color: var(--color-red); }
+.policy.is-rejected { background-color: var(--color-black); }
+
+
+/*
+	Zones
+
+	Cells (or anything else) with the zone class are coloured like the
+	zone the content belongs to.
+*/
+.zone {
+	--zone-color: var(--color-red);
+
+	color: var(--color-text-invert);
+	background-color: var(--zone-color);
+}
+
+.zone.green     { --zone-color: var(--color-green); }
+.zone.red       { --zone-color: var(--color-red); }
+.zone.orange    { --zone-color: var(--color-orange); }
+.zone.blue      { --zone-color: var(--color-blue); }
+.zone.firewall  { --zone-color: var(--color-black); }
+.zone.ipsec     { --zone-color: var(--color-purple); }
+.zone.wireguard { --zone-color: var(--color-pink); }
+.zone.openvpn   { --zone-color: var(--color-teal); }
+.zone.multicast { --zone-color: var(--color-dark-grey); }
+
+.zone a, .zone a:hover {
+	color: inherit;
+}
+
+/*
+	Icons in front of the status of an entry and the title of errors and
+	warnings. They are drawn with the colour of the text, so that they are
+	not part of the pages (the shapes are from Lucide, see lfs/lucide).
+*/
+.status.is-running::before, .status.is-connected::before, .status.is-not-affected::before,
+.status.is-stopped::before, .status.is-disconnected::before, .status.is-vulnerable::before,
+.status.is-connecting::before, .status.is-mitigation::before, .status.is-disabled::before,
+.box.is-danger .title::before,
+.box.is-warning .title::before,
+.box.is-info .title::before {
+	content: "";
+	display: inline-block;
+	width: 1.1em;
+	height: 1.1em;
+	margin-right: 0.4em;
+
+	background-color: currentColor;
+	vertical-align: -0.2em;
+
+	-webkit-mask: var(--icon) center / contain no-repeat;
+	mask: var(--icon) center / contain no-repeat;
+}
+
+.status.is-running, .status.is-connected, .status.is-not-affected {
+	--icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='m16 9-5.5 5.5L8 12'/%3E%3C/svg%3E");
+}
+
+.status.is-stopped, .status.is-disconnected, .status.is-vulnerable {
+	--icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='m15 9-6 6'/%3E%3Cpath d='m9 9 6 6'/%3E%3C/svg%3E");
+}
+
+.status.is-connecting {
+	--icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 12a9 9 0 1 1-6.219-8.56'/%3E%3C/svg%3E");
+}
+
+.status.is-mitigation, .status.is-disabled {
+	--icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M8 12h8'/%3E%3C/svg%3E");
+}
+
+.box.is-danger .title {
+	--icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cline x1='12' x2='12' y1='8' y2='12'/%3E%3Cline x1='12' x2='12.01' y1='16' y2='16'/%3E%3C/svg%3E");
+}
+
+.box.is-info .title {
+	--icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 16v-4'/%3E%3Cpath d='M12 8h.01'/%3E%3C/svg%3E");
+}
+
+.box.is-warning .title {
+	--icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3'/%3E%3Cpath d='M12 9v4'/%3E%3Cpath d='M12 17h.01'/%3E%3C/svg%3E");
+}
+
+/* Status lights (see Header::icon("led-green")) have the colour of their state */
+svg.icon-led-blue, svg.icon-led-gray, svg.icon-led-green, svg.icon-led-red, svg.icon-led-yellow {
+	fill: currentColor;
+}
+
+svg.icon-led-blue   { color: var(--color-info); }
+svg.icon-led-gray   { color: var(--color-border-strong); }
+svg.icon-led-green  { color: var(--color-success); }
+svg.icon-led-red    { color: var(--color-danger); }
+svg.icon-led-yellow { color: var(--color-warning); }
+
+/* The mark of required fields */
+svg.icon-required {
+	width: 0.8em;
+	height: 0.8em;
+	padding: 0;
+
+	color: var(--color-danger);
+	stroke-width: 3;
+	vertical-align: 0;
+}
+
+/* Icons in the navigation and the footer have the colour of their text */
+.navbar svg.icon {
+	width: 1.1em;
+	height: 1.1em;
+	padding: 0;
+
+	color: inherit;
+	vertical-align: -0.2em;
+}
+
+.navbar-menu > li > a > svg.icon {
+	margin-right: 0.45em;
+}
+
+.footer svg.icon-heart {
+	width: 1em;
+	height: 1em;
+	margin-right: 0.3em;
+	padding: 0;
+
+	color: var(--color-primary);
+	fill: currentColor;
+	vertical-align: -0.15em;
+}
+
+/* Slices of pie charts and the rows of their entries */
+.pie-1  { --pie-color: var(--color-pie-1); }
+.pie-2  { --pie-color: var(--color-pie-2); }
+.pie-3  { --pie-color: var(--color-pie-3); }
+.pie-4  { --pie-color: var(--color-pie-4); }
+.pie-5  { --pie-color: var(--color-pie-5); }
+.pie-6  { --pie-color: var(--color-pie-6); }
+.pie-7  { --pie-color: var(--color-pie-7); }
+.pie-8  { --pie-color: var(--color-pie-8); }
+.pie-9  { --pie-color: var(--color-pie-9); }
+.pie-10 { --pie-color: var(--color-pie-10); }
+
+.pie-chart path, .pie-chart circle {
+	fill: var(--pie-color);
+	stroke: var(--color-background);
+	stroke-width: 0.01;
+}
+
+.table tbody tr[class*="pie-"] td {
+	background-color: var(--pie-color);
+
+	/* The slices are light on every page */
+	color: #1f2933;
+}
+
+/*
+	9. Helpers
+*/
+
+.has-text-left     { text-align: left; }
+.has-text-centered { text-align: center; }
+.has-text-right    { text-align: right; }
+
+.has-text-danger   { color: var(--color-danger); }
+.has-text-success  { color: var(--color-success); }
+.has-text-info     { color: var(--color-info); }
+.has-text-muted    { color: var(--color-text-muted); }
+
+/* Text in the colour of a zone (e.g. "Activated on GREEN") */
+.has-text-zone.green     { color: var(--color-green-text); }
+.has-text-zone.red       { color: var(--color-red-text); }
+.has-text-zone.orange    { color: var(--color-orange-text); }
+.has-text-zone.blue      { color: var(--color-blue-text); }
+.has-text-zone.firewall  { color: var(--color-black-text); }
+.has-text-zone.ipsec     { color: var(--color-purple-text); }
+.has-text-zone.wireguard { color: var(--color-pink-text); }
+.has-text-zone.openvpn   { color: var(--color-teal-text); }
+
+.is-pulled-right {
+	float: right;
+}
+
+/* Text that is only for screen readers */
+.is-sr-only {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+/* Elements that are not shown, but keep their room */
+.is-invisible {
+	visibility: hidden;
+}
+
+/* Elements that are hidden until JavaScript shows them */
+.is-hidden {
+	display: none;
+}

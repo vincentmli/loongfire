@@ -22,6 +22,11 @@
 . /etc/sysconfig/rc
 . ${rc_functions}
 
+RAMDIR="/run/.overlays"
+
+# Get the type of the root filesystem
+root_fs_type=$(volume_fs_type "/")
+
 case "${1}" in
 	start)
 		boot_mesg -n "Mounting ramdisk file systems:" ${INFO}
@@ -30,6 +35,26 @@ case "${1}" in
 			boot_mesg -n " /var/lock" ${NORMAL}
 			mount -n -t tmpfs -o nosuid,nodev,size=8M /var/lock /var/lock || failed=1
 		fi
+
+		case "$root_fs_type" in
+			btrfs)
+				# Check if the btrfs root file system is set to read-only.
+				if [[ $(is_btrfs_read_only) -eq 0 ]]; then
+					# Create the directory for tmpfs.
+					mkdir -p "${RAMDIR}"
+
+					# Mount and create a tmpfs (ramdisk) on the directory.
+					mount -t tmpfs ramdisk "${RAMDIR}" || failed=1
+
+					# Create directory layout for the overlays
+					mkdir -p "${RAMDIR}"/{etc-upper,etc-work,var-upper,var-work}
+
+					# Mount the overlays
+					mount -t overlay -o lowerdir=/etc,upperdir="${RAMDIR}"/etc-upper,workdir="${RAMDIR}"/etc-work etc-overlay /etc || failed=1
+					mount -t overlay -o lowerdir=/var,upperdir="${RAMDIR}"/var-upper,workdir="${RAMDIR}"/var-work var-overlay /var || failed=1
+				fi
+			;;
+		esac
 
 		boot_mesg "" ${NORMAL}
 

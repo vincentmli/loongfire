@@ -32,6 +32,7 @@
 							<h4><TMPL_VAR NAME="L_HEADING"></h4>
 
 							<form action="" method="POST">
+								<input type="hidden" name="CSRF_TOKEN" value="<TMPL_VAR NAME="CSRF_TOKEN">">
 								<input type="hidden" name="ACTION" value="SUBMIT">
 								<input type="hidden" name="redirect" value="<TMPL_VAR NAME="REDIRECT">">
 

@@ -26,7 +26,7 @@ include Config
 
 SUMMARY    = An AirPlay audio player
 
-VER        = 5.6.3
+VER        = 5.8.1
 
 THISAPP    = shairport-sync-$(VER)
 DL_FILE    = $(THISAPP).tar.gz
@@ -34,7 +34,7 @@ DL_FROM    = $(URL_IPFIRE)
 DIR_APP    = $(DIR_SRC)/$(THISAPP)
 TARGET     = $(DIR_INFO)/$(THISAPP)
 PROG       = shairport-sync
-PAK_VER    = 23
+PAK_VER    = 24
 
 DEPS       = alsa avahi ffmpeg libdaemon libplist nqptp soxr
 
@@ -48,7 +48,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = 1c86e3b97d3f41f1e6adb59796f943e9e390f2928fe7f2fe45144cf9112ce6c040b74c1f0a8bb1e766b97dcf70e876cbe50ad3dc86b506e5a57e799e2488e33b
+$(DL_FILE)_BLAKE2 = 36d376ba3fde21a1f980851a714475d321b431f709ebe8a4e5c6f297c718fb20349c9f8945eb20f042e8a029b31f443433d16a5ddb11291721f49af97b34e366
 
 install : $(TARGET)
 

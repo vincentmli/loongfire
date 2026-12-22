@@ -21,6 +21,9 @@
 
 use RRDs;
 use strict;
+use UI::Form;
+use UI::Table;
+use UI::Validate;
 # enable only the following on debugging purpose
 # use warnings;
 # use CGI::Carp 'fatalsToBrowser';
@@ -31,7 +34,6 @@ require "${General::swroot}/header.pl";
 require "${General::swroot}/graphs.pl";
 
 my %qossettings = ();
-my %checked = ();
 my %netsettings = ();
 my $message = '';
 my $errormessage = "";
@@ -52,8 +54,9 @@ my @l7ruleline = ();
 my @portruleline = ();
 my @tosruleline = ();
 my @proto = ();
-my %selected= ();
-my @checked = ();
+
+# The type of the rule (level7, port or tos) whose form is shown again after an error
+my $rule_error = '';
 my $classfile = "/var/ipfire/qos/classes";
 my $level7file = "/var/ipfire/qos/level7config";
 my $portfile = "/var/ipfire/qos/portconfig";
@@ -75,8 +78,6 @@ $qossettings{'VALID'} = 'yes';
 $qossettings{'ACTION'} = '';
 $qossettings{'ACTIONDEF'} = '';
 $qossettings{'ACTIONBW'} = '';
-$qossettings{'RED_DEV_SEL'} = '';
-$qossettings{'IMQ_DEV_SEL'} = '';
 $qossettings{'PRIO'} = '';
 $qossettings{'SPD'} = '';
 $qossettings{'CLASS'} = '';
@@ -123,53 +124,110 @@ my %CAKE_PROFILES = (
 
 $qossettings{'RED_DEV'} = &Network::get_red_interface();
 
-my %color = ();
+# The IMQ device is fixed and must not be taken from the submitted form because
+# it is written into the QoS script which is run as root
+$qossettings{'IMQ_DEV'} = 'imq0';
+
+# The settings are written into the generated QoS shell script
+my @settings_rules = (
+	"ENABLED"      => { type => "one_of", choices => [ "on", "off" ], required => 1, message => _('Invalid Input') },
+	"OUT_SPD"      => { type => "number", message => _('Invalid Input') },
+	"INC_SPD"      => { type => "number", message => _('Invalid Input') },
+	"DEF_OUT_SPD"  => { type => "number", message => _('Invalid Input') },
+	"DEF_INC_SPD"  => { type => "number", message => _('Invalid Input') },
+	"DEFCLASS_OUT" => { type => "number", min => 100, max => 120, message => _('Invalid Input') },
+	"DEFCLASS_INC" => { type => "number", min => 200, max => 220, message => _('Invalid Input') },
+	"CAKE_PROFILE" => { type => "one_of", choices => [ keys %CAKE_PROFILES ], required => 1,
+		message => _('Invalid Input') },
+);
+
+# All values which are written into the generated QoS script for a class
+my @class_rules = (
+	"DEVICE"   => { type => "one_of", choices => [ $qossettings{'RED_DEV'}, $qossettings{'IMQ_DEV'} ], required => 1,
+		message => _('Invalid Input') },
+	"CLASS"    => { type => "number", required => 1, message => _('Invalid Input') },
+	"PRIO"     => { type => "one_of", choices => [ 1 .. 7 ], required => 1, message => _('Invalid Input') },
+	"MINBWDTH" => { type => "number", required => 1, message => _('Invalid Input') },
+	"MAXBWDTH" => { type => "number", required => 1, message => _('Invalid Input') },
+	"BURST"    => { type => "number", message => _('Invalid Input') },
+	"CBURST"   => { type => "number", message => _('Invalid Input') },
+	"TOS"      => { type => "number", message => _('Invalid Input') },
+	"REMARK"   => { type => "pattern", pattern => '[^;\r\n]*', message => _('Invalid characters in remark.') },
+);
+
+# The addresses of level7 and port rules
+my @address_rules = (
+	"QIP" => { type => "ip_address_or_subnet", message => _('The source IP address is invalid.') },
+	"DIP" => { type => "ip_address_or_subnet", message => _('The destination IP address is invalid.') },
+);
+
+# Going back shows the main page without checking what has been entered
+my @errors = &UI::Validate::check(\%qossettings, \@settings_rules);
+if (@errors && $qossettings{'ACTION'} ne _('Back')) {
+	$errormessage = $errors[0];
+
+	my $action = $qossettings{'ACTION'};
+
+	# Don't perform any action
+	foreach my $key ("ACTION", "ACTIONBW", "ACTIONDEF", "DOCLASS", "DOLEVEL7", "DOPORT", "DOTOS") {
+		$qossettings{$key} = '';
+	}
+
+	# Show the form that has been submitted again
+	if ($action eq _('Save') || $action eq _('Preset')) {
+		if (&UI::Validate::invalid("DEFCLASS_INC") || &UI::Validate::invalid("DEFCLASS_OUT")) {
+			$qossettings{'ACTIONDEF'} = _('Change Standard Classes');
+		} else {
+			$qossettings{'ACTIONBW'} = _('Change Speeds');
+		}
+	}
+}
+
 my %mainsettings = ();
 &General::readhash("${General::swroot}/main/settings", \%mainsettings);
-&General::readhash("/srv/web/ipfire/html/themes/ipfire/include/colors.txt", \%color);
-
-$selected{'CAKE_PROFILE'} = ();
-foreach my $key (keys %CAKE_PROFILES) {
-	$selected{'CAKE_PROFILE'}{$key} = '';
-}
-$selected{'CAKE_PROFILE'}{$qossettings{'CAKE_PROFILE'}} = 'selected';
 
 &Header::showhttpheaders();
 
 &Header::openpage('QoS', 1, '');
-&Header::openbigbox('100%', 'left', '', $errormessage);
 
 ############################################################################################################################
 ############################################################################################################################
 
 if ($qossettings{'DOCLASS'} eq _('Save'))
 {
+	# Check all values which are written into the generated QoS script
+	my @errors = &UI::Validate::check(\%qossettings, \@class_rules);
+	if (@errors) {
+		$qossettings{'VALID'} = 'no';
+		$message = $errors[0];
+	}
+
 	&validclass();
 	&validminbwdth();
 	&validmaxbwdth();
 	if ( $qossettings{'VALID'} eq 'yes' ) {
-		open( FILE, ">> $classfile" ) or die "Unable to write $classfile";
-		print FILE <<END
-$qossettings{'DEVICE'};$qossettings{'CLASS'};$qossettings{'PRIO'};$qossettings{'MINBWDTH'};$qossettings{'MAXBWDTH'};$qossettings{'BURST'};$qossettings{'CBURST'};$qossettings{'TOS'};$qossettings{'REMARK'};
-END
-;
-		close FILE;
+		my $line = "$qossettings{'DEVICE'};$qossettings{'CLASS'};$qossettings{'PRIO'};$qossettings{'MINBWDTH'};$qossettings{'MAXBWDTH'};$qossettings{'BURST'};$qossettings{'CBURST'};$qossettings{'TOS'};$qossettings{'REMARK'};\n";
+
+		if ( $qossettings{'EDIT'} eq 'yes' ) {
+			# Replace the edited class
+			my @lines = grep { (split(/\;/, $_))[1] ne $qossettings{'CLASS'} } &General::read_file($classfile, { keep_newlines => 1 });
+
+			&General::write_file($classfile, @lines, $line) or die "Unable to write $classfile";
+		} else {
+			&General::append_file($classfile, $line) or die "Unable to write $classfile";
+		}
 	} else {
 		$qossettings{'ACTION'} = _('Add Parent Class');
 	}
 }
 elsif ($qossettings{'DOCLASS'} eq _('Edit'))
 {
-	open( FILE, "< $classfile" ) or die "Unable to read $classfile";
-	@classes = <FILE>;
-	close FILE;
-	open( FILE, "> $classfile" ) or die "Unable to write $classfile";
+	-e $classfile or die "Unable to read $classfile";
+	@classes = &General::read_file($classfile, { keep_newlines => 1 });
 	foreach $classentry (sort @classes)
 	{
 		@classline = split( /\;/, $classentry );
-		if ( $classline[1] ne $qossettings{'CLASS'} ) {
-			print FILE $classentry;
-		} else {
+		if ( $classline[1] eq $qossettings{'CLASS'} ) {
 			$qossettings{'DEVICE'} = $classline[0];
 			$qossettings{'PRIO'} = $classline[2];
 			$qossettings{'MINBWDTH'} = $classline[3];
@@ -181,28 +239,25 @@ elsif ($qossettings{'DOCLASS'} eq _('Edit'))
 			$qossettings{'EDIT'} = 'yes';
 		}
 	}
-	close FILE;
 	&parentclass();
-	&Header::closebigbox();
 	&Header::closepage();
 	exit
 }
 elsif ($qossettings{'DOCLASS'} eq _('Delete'))
 {
-	open( FILE, "< $classfile" ) or die "Unable to read $classfile";
-	@tmp = <FILE>;
-	close FILE;
-	open( FILE, "> $classfile" ) or die "Unable to write $classfile";
+	-e $classfile or die "Unable to read $classfile";
+	@tmp = &General::read_file($classfile, { keep_newlines => 1 });
+	my @lines = ();
 	foreach $classentry (sort @tmp)
 	{
 		@tmpline = split( /\;/, $classentry );
 		if ( $tmpline[1] ne $qossettings{'CLASS'} )
 		{
-			print FILE $classentry;
+			push(@lines, $classentry);
 		}
 	}
-	close FILE;
-	$message = sprintf(_('Class %s with potential subclasses was deleted'), $qossettings{'CLASS'});
+	&General::write_file($classfile, @lines) or die "Unable to write $classfile";
+	$message = sprintf(_('Class %s with potential subclasses was deleted'), &Header::escape($qossettings{'CLASS'}));
 }
 
 ############################################################################################################################
@@ -210,17 +265,10 @@ elsif ($qossettings{'DOCLASS'} eq _('Delete'))
 
 if ($qossettings{'DOLEVEL7'} eq _('Save'))
 {
-	if ( $qossettings{'QIP'} ne '' ) {
-		if ((!&Network::check_subnet($qossettings{'QIP'})) && (!&Network::check_ip_address($qossettings{'QIP'}))) {
-			$qossettings{'VALID'} = 'no';
-			$message = _('The source IP address is invalid.');
-		}
-	}
-	if ( $qossettings{'DIP'} ne '' ) {
-		if ((!&Network::check_subnet($qossettings{'DIP'})) && (!&Network::check_ip_address($qossettings{'DIP'}))) {
-			$qossettings{'VALID'} = 'no';
-			$message = _('The destination IP address is invalid.');
-		}
+	my @errors = &UI::Validate::check(\%qossettings, \@address_rules);
+	if (@errors) {
+		$qossettings{'VALID'} = 'no';
+		$message = $errors[-1];
 	}
 	if ($qossettings{'CLASS'} >= 100 && $qossettings{'CLASS'} < 121) {
 		$qossettings{'DEVICE'} = $qossettings{'RED_DEV'};
@@ -231,53 +279,50 @@ if ($qossettings{'DOLEVEL7'} eq _('Save'))
 	} elsif ($qossettings{'CLASS'} >= 2000 && $qossettings{'CLASS'} < 2021) {
 		$qossettings{'DEVICE'} = $qossettings{'IMQ_DEV'};
 	}
+	&validruleclass();
+	if (($qossettings{'L7PROT'} !~ /^[A-Za-z0-9_\-]+\z/) || (! -e "/etc/l7-protocols/protocols/$qossettings{'L7PROT'}.pat")) {
+		$qossettings{'VALID'} = 'no';
+		$message = _('Invalid Input');
+		&UI::Validate::mark("L7PROT");
+	}
 	if ( $qossettings{'VALID'} eq 'yes' ) {
-		open( FILE, ">> $level7file" ) or die "Unable to write $level7file";
-		print FILE <<END
+		&General::append_file($level7file, <<END) or die "Unable to write $level7file";
 $qossettings{'CLASS'};$qossettings{'DEVICE'};$qossettings{'L7PROT'};$qossettings{'QIP'};$qossettings{'DIP'};
 END
-;
-		close FILE;
 	} else {
-		$qossettings{'ACTION'} = _('Add Level7 Rule');
+		$qossettings{'ACTION'} = _('Add Rule');
+		$rule_error = 'level7';
 	}
 } elsif ($qossettings{'DOLEVEL7'} eq _('Delete'))
 {
-	open( FILE, "< $level7file" ) or die "Unable to read $level7file";
-	@l7rules = <FILE>;
-	close FILE;
-	&General::system("rm", "$level7file");
+	-e $level7file or die "Unable to read $level7file";
+	@l7rules = &General::read_file($level7file, { keep_newlines => 1 });
+	my @lines = ();
   	foreach $l7ruleentry (sort @l7rules)
   	{
   		@l7ruleline = split( /\;/, $l7ruleentry );
   		if ( ($l7ruleline[0] eq $qossettings{'CLASS'}) && ($l7ruleline[2] eq $qossettings{'L7PROT'}))
-            {$message = sprintf(_('Level7 rule (%s) was deleted.'), "$qossettings{'CLASS'} - $qossettings{'L7PROT'}");}
+            {$message = sprintf(_('Level7 rule (%s) was deleted.'), &Header::escape("$qossettings{'CLASS'} - $qossettings{'L7PROT'}"));}
       else
-        { open( FILE, ">> $level7file" ) or die "Unable to read $level7file";
-          print FILE $l7ruleentry;
-	        close FILE;
-        }
+        { push(@lines, $l7ruleentry); }
 	  }
-	open( FILE, "< $level7file" ) or &General::system("touch", "$level7file");close FILE;
+	&General::write_file($level7file, @lines) or die "Unable to read $level7file";
 	} elsif ($qossettings{'DOLEVEL7'} eq _('Edit'))
 {
-	open( FILE, "< $level7file" ) or die "Unable to read $level7file";
-	@l7rules = <FILE>;
-	close FILE;
-	&General::system("rm", "$level7file");
+	-e $level7file or die "Unable to read $level7file";
+	@l7rules = &General::read_file($level7file, { keep_newlines => 1 });
+	my @lines = ();
   	foreach $l7ruleentry (sort @l7rules)
   	{
   		@l7ruleline = split( /\;/, $l7ruleentry );
   		if ( ($l7ruleline[0] eq $qossettings{'CLASS'}) && ($l7ruleline[2] eq $qossettings{'L7PROT'}))
   		        {$qossettings{'QIP'} = $l7ruleline[3];$qossettings{'DIP'} = $l7ruleline[4];}
   	  else {
-		        open( FILE, ">> $level7file" ) or die "Unable to write $level7file";
-		        print FILE $l7ruleentry;
-		        close FILE;
+		        push(@lines, $l7ruleentry);
       }
     }
+  &General::write_file($level7file, @lines) or die "Unable to write $level7file";
   &level7rule;
-  open( FILE, "< $level7file" ) or &General::system("touch", "$level7file");close FILE;
  }
 
 ############################################################################################################################
@@ -285,17 +330,10 @@ END
 
 if ($qossettings{'DOPORT'} eq _('Save'))
 {
-	if ( $qossettings{'QIP'} ne '' ) {
-		if ((!&Network::check_subnet($qossettings{'QIP'})) && (!&Network::check_ip_address($qossettings{'QIP'}))) {
-			$qossettings{'VALID'} = 'no';
-			$message = _('The source IP address is invalid.');
-		}
-	}
-	if ( $qossettings{'DIP'} ne '' ) {
-		if ((!&Network::check_subnet($qossettings{'DIP'})) && (!&Network::check_ip_address($qossettings{'DIP'}))) {
-			$qossettings{'VALID'} = 'no';
-			$message = _('The destination IP address is invalid.');
-		}
+	my @errors = &UI::Validate::check(\%qossettings, \@address_rules);
+	if (@errors) {
+		$qossettings{'VALID'} = 'no';
+		$message = $errors[-1];
 	}
 	if ($qossettings{'CLASS'} >= 100 && $qossettings{'CLASS'} < 121) {
 		$qossettings{'DEVICE'} = $qossettings{'RED_DEV'};
@@ -306,51 +344,67 @@ if ($qossettings{'DOPORT'} eq _('Save'))
 	} elsif ($qossettings{'CLASS'} >= 2000 && $qossettings{'CLASS'} < 2021) {
 		$qossettings{'DEVICE'} = $qossettings{'IMQ_DEV'};
 	}
+	&validruleclass();
+	if (($qossettings{'PPROT'} =~ /[\s;]/) || !(grep { $_ eq $qossettings{'PPROT'} } &getprotocols())) {
+		$qossettings{'VALID'} = 'no';
+		$message = _('Invalid Input');
+		&UI::Validate::mark("PPROT");
+	}
+	if ($qossettings{'QPORT'} ne '') {
+		my $error = &General::validportrange($qossettings{'QPORT'}, 'src');
+		if ($error) {
+			$qossettings{'VALID'} = 'no';
+			$message = $error;
+			&UI::Validate::mark("QPORT");
+		}
+	}
+	if ($qossettings{'DPORT'} ne '') {
+		my $error = &General::validportrange($qossettings{'DPORT'}, 'dst');
+		if ($error) {
+			$qossettings{'VALID'} = 'no';
+			$message = $error;
+			&UI::Validate::mark("DPORT");
+		}
+	}
 	if ( $qossettings{'VALID'} eq 'yes' ) {
-		open( FILE, ">> $portfile" ) or die "Unable to write $portfile";
-		print FILE <<END
+		&General::append_file($portfile, <<END) or die "Unable to write $portfile";
 $qossettings{'CLASS'};$qossettings{'DEVICE'};$qossettings{'PPROT'};$qossettings{'QIP'};$qossettings{'QPORT'};$qossettings{'DIP'};$qossettings{'DPORT'};
 END
-;
-		close FILE;
 	} else {
-		$qossettings{'ACTION'} = _('Add Port Rule');
+		$qossettings{'ACTION'} = _('Add Rule');
+		$rule_error = 'port';
 	}
 } elsif ($qossettings{'DOPORT'} eq _('Delete'))
 {
-	open( FILE, "< $portfile" ) or die "Unable to read $portfile";
-	@portrules = <FILE>;
-	close FILE;
-	open( FILE, "> $portfile" ) or die "Unable to read $portfile";
+	-e $portfile or die "Unable to read $portfile";
+	@portrules = &General::read_file($portfile, { keep_newlines => 1 });
+	my @lines = ();
   	foreach $portruleentry (sort @portrules)
   	{
   		@portruleline = split( /\;/, $portruleentry );
   		unless ( ($portruleline[0] eq $qossettings{'CLASS'}) && ($portruleline[2] eq $qossettings{'PPROT'}) && ($portruleline[3] eq $qossettings{'QIP'}) && ($portruleline[4] eq $qossettings{'QPORT'}) && ($portruleline[5] eq $qossettings{'DIP'}) && ($portruleline[6] eq $qossettings{'DPORT'}))
   		{
-			print FILE $portruleentry;
+			push(@lines, $portruleentry);
 		}
 	}
-	close FILE;
-	$message = sprintf(_('Port rule (%s) was deleted.'), "$qossettings{'CLASS'} - $qossettings{'PPROT'}");
+	&General::write_file($portfile, @lines) or die "Unable to read $portfile";
+	$message = sprintf(_('Port rule (%s) was deleted.'), &Header::escape("$qossettings{'CLASS'} - $qossettings{'PPROT'}"));
 }  elsif ($qossettings{'DOPORT'} eq _('Edit'))
 {
-	open( FILE, "< $portfile" ) or die "Unable to read $portfile";
-	@portrules = <FILE>;
-	close FILE;
-	&General::system("rm", "$portfile");
+	-e $portfile or die "Unable to read $portfile";
+	@portrules = &General::read_file($portfile, { keep_newlines => 1 });
+	my @lines = ();
   	foreach $portruleentry (sort @portrules)
   	{
   		@portruleline = split( /\;/, $portruleentry );
   		if ( ($portruleline[0] eq $qossettings{'CLASS'}) && ($portruleline[2] eq $qossettings{'PPROT'}) && ($portruleline[3] eq $qossettings{'QIP'}) && ($portruleline[4] eq $qossettings{'QPORT'}) && ($portruleline[5] eq $qossettings{'DIP'}) && ($portruleline[6] eq $qossettings{'DPORT'}))
   		        {$qossettings{'CLASS'}=$portruleline[0];$qossettings{'PPROT'}=$portruleline[2];$qossettings{'QIP'}=$portruleline[3];$qossettings{'QPORT'}=$portruleline[4];$qossettings{'DIP'}=$portruleline[5];$qossettings{'DPORT'}=$portruleline[6];}
   	  else {
-		        open( FILE, ">> $portfile" ) or die "Unable to write $portfile";
-		        print FILE $portruleentry;
-		        close FILE;
+		        push(@lines, $portruleentry);
       }
     }
+   &General::write_file($portfile, @lines) or die "Unable to write $portfile";
    &portrule;
-  open( FILE, "< $portfile" ) or &General::system("touch", "$portfile");close FILE;
  }
 
 ############################################################################################################################
@@ -367,35 +421,43 @@ if ($qossettings{'DOTOS'} eq _('Save'))
 	} elsif ($qossettings{'CLASS'} >= 2000 && $qossettings{'CLASS'} < 2021) {
 		$qossettings{'DEVICE'} = $qossettings{'IMQ_DEV'};
 	}
-	open( FILE, ">> $tosfile" ) or die "Unable to write $tosfile";
-	print FILE <<END
+	&validruleclass();
+	my @errors = &UI::Validate::check(\%qossettings, [
+		"TOS" => { type => "one_of", choices => [ 1, 2, 4, 8 ], required => 1, message => _('Invalid Input') },
+	]);
+	if (@errors) {
+		$qossettings{'VALID'} = 'no';
+		$message = $errors[0];
+	}
+	if ( $qossettings{'VALID'} eq 'yes' ) {
+		&General::append_file($tosfile, <<END) or die "Unable to write $tosfile";
 $qossettings{'CLASS'};$qossettings{'DEVICE'};$qossettings{'TOS'};
 END
-;
-	close FILE;
+	} else {
+		$qossettings{'ACTION'} = _('Add Rule');
+		$rule_error = 'tos';
+	}
 }
 elsif ($qossettings{'DOTOS'} eq _('Delete'))
 {
-	open( FILE, "< $tosfile" ) or die "Unable to read $tosfile";
-	@tosrules = <FILE>;
-	close FILE;
-	open( FILE, "> $tosfile" ) or die "Unable to read $tosfile";
+	-e $tosfile or die "Unable to read $tosfile";
+	@tosrules = &General::read_file($tosfile, { keep_newlines => 1 });
+	my @lines = ();
   	foreach $tosruleentry (sort @tosrules)
   	{
   		@tosruleline = split( /\;/, $tosruleentry );
   		unless ( ($tosruleline[0] eq $qossettings{'CLASS'}) && ($tosruleline[2] eq $qossettings{'TOS'}))
   		{
-			print FILE $tosruleentry;
+			push(@lines, $tosruleentry);
 		}
 	}
-	close FILE;
-	$message = sprintf(_('TOS rule (%s) was deleted.'), "$qossettings{'CLASS'} - $qossettings{'TOS'}");
+	&General::write_file($tosfile, @lines) or die "Unable to read $tosfile";
+	$message = sprintf(_('TOS rule (%s) was deleted.'), &Header::escape("$qossettings{'CLASS'} - $qossettings{'TOS'}"));
 } elsif ($qossettings{'DOTOS'} eq _('Edit'))
 {
-	open( FILE, "< $tosfile" ) or die "Unable to read $tosfile";
-	@tosrules = <FILE>;
-	close FILE;
-	open( FILE, "> $tosfile" ) or die "Unable to write $tosfile";
+	-e $tosfile or die "Unable to read $tosfile";
+	@tosrules = &General::read_file($tosfile, { keep_newlines => 1 });
+	my @lines = ();
 	foreach $tosruleentry (sort @tosrules)
 	{
 		@tosruleline = split( /\;/, $tosruleentry );
@@ -405,12 +467,11 @@ elsif ($qossettings{'DOTOS'} eq _('Delete'))
 			$qossettings{'TOS'} = $tosruleline[2];
 			$qossettings{'EDIT'} = 'yes';
 		} else {
-			print FILE $tosruleentry;
+			push(@lines, $tosruleentry);
 		}
 	}
-	close FILE;
+	&General::write_file($tosfile, @lines) or die "Unable to write $tosfile";
 	&tosrule();
-	&Header::closebigbox();
 	&Header::closepage();
 	exit
 }
@@ -424,7 +485,7 @@ if ($qossettings{'ACTION'} eq _('Start'))
 	&General::writehash("${General::swroot}/qos/settings", \%qossettings);
 	&General::system("/usr/local/bin/qosctrl", "generate");
 	&General::system("/usr/local/bin/qosctrl", "start");
-	&General::system("logger", "-t", "ipfire", "QoS started");
+	&General::log("ipfire", "QoS started");
 }
 elsif ($qossettings{'ACTION'} eq _('Stop'))
 {
@@ -432,7 +493,7 @@ elsif ($qossettings{'ACTION'} eq _('Stop'))
 	&General::writehash("${General::swroot}/qos/settings", \%qossettings);
 	&General::system("/usr/local/bin/qosctrl", "stop");
 	&General::system("/usr/local/bin/qosctrl", "generate");
-	&General::system("logger", "-t", "ipfire", "QoS stopped");
+	&General::log("ipfire", "QoS stopped");
 }
 elsif ($qossettings{'ACTION'} eq _('Restart'))
 {
@@ -440,7 +501,7 @@ elsif ($qossettings{'ACTION'} eq _('Restart'))
 		&General::system("/usr/local/bin/qosctrl", "stop");
 		&General::system("/usr/local/bin/qosctrl", "generate");
 		&General::system("/usr/local/bin/qosctrl", "start");
-		&General::system("logger", "-t", "ipfire", "QoS restarted");
+		&General::log("ipfire", "QoS restarted");
 	}
 }
 elsif ($qossettings{'ACTION'} eq _('Save'))
@@ -468,8 +529,7 @@ elsif ($qossettings{'ACTION'} eq _('Preset') )
 		$DOWN[$i] = int($qossettings{'INC_SPD'} / $i);
 		#print $i."=".$DOWN[$i]." ";
 		}
-		open( FILE, "> $classfile" ) or die "Unable to write $classfile";
-		print FILE <<END
+		&General::write_file($classfile, <<END) or die "Unable to write $classfile";
 imq0;200;1;$DOWN[20];$DOWN[1];;;8;VoIP;
 imq0;203;4;$DOWN[20];$DOWN[1];;;0;VPN;
 imq0;204;5;$DOWN[20];$DOWN[1];;;8;Webtraffic;
@@ -482,10 +542,7 @@ $qossettings{'RED_DEV'};104;5;$UP[10];$UP[1];;;8;Webtraffic;
 $qossettings{'RED_DEV'};110;6;1;$UP[1];;;0;Default;
 $qossettings{'RED_DEV'};120;7;1;$UP[1];;;1;P2P;
 END
-;
-		close FILE;
-		open( FILE, "> $level7file" ) or die "Unable to write $level7file";
-		print FILE <<END
+		&General::write_file($level7file, <<END) or die "Unable to write $level7file";
 102;$qossettings{'RED_DEV'};dns;;;
 102;$qossettings{'RED_DEV'};rtp;;;
 102;$qossettings{'RED_DEV'};skypetoskype;;;
@@ -506,10 +563,7 @@ END
 220;imq0;applejuice;;;
 220;imq0;bittorrent;;;
 END
-;
-		close FILE;
-		open( FILE, "> $portfile" ) or die "Unable to write $portfile";
-		print FILE <<END
+		&General::write_file($portfile, <<END) or die "Unable to write $portfile";
 101;$qossettings{'RED_DEV'};icmp;;;;;
 102;$qossettings{'RED_DEV'};tcp;;;;53;
 102;$qossettings{'RED_DEV'};udp;;;;53;
@@ -531,8 +585,6 @@ END
 203;imq0;udp;;500;;500;
 204;imq0;tcp;;80;;;
 END
-;
-		close FILE;
 		if ($qossettings{'DEF_INC_SPD'} eq '') {
 			$qossettings{'DEF_INC_SPD'} = int($qossettings{'INC_SPD'} * 0.9);
 		}
@@ -545,29 +597,25 @@ END
 		&General::writehash("${General::swroot}/qos/settings", \%qossettings);
 		&General::system("/usr/local/bin/qosctrl", "generate");
 		&General::system("/usr/local/bin/qosctrl", "start");
-		&General::system("logger", "-t", "ipfire", "QoS started");
+		&General::log("ipfire", "QoS started");
 	} else {
 		$message = _('You will need to enter your downstream and upstream bandwidth!');
 	}
 }
 elsif ($qossettings{'ACTION'} eq _('Status') )
 {
-	&Header::openbox('100%', 'left', 'QoS Status');
+	&Header::openbox('100%', 'left', _('QoS Status'));
 	if ($qossettings{'ENABLED'} eq 'on'){
-		my $output = "";
 		my @output = &General::system_output("/usr/local/bin/qosctrl", "status");
-		$output = &Header::escape(join("", @output));
-		print "<pre>$output</pre>\n";
+		&Header::pre(join("", @output));
 	} else { print _('QoS is not enabled!'); }
 	&Header::closebox();
-	&Header::closebigbox();
 	&Header::closepage();
 	exit
 }
 elsif ($qossettings{'ACTION'} eq _('Add Parent Class') )
 {
 	&parentclass();
-	&Header::closebigbox();
 	&Header::closepage();
 	exit
 }
@@ -575,30 +623,32 @@ elsif ($qossettings{'ACTION'} eq _('Add Rule'))
 {
 	&Header::openbox('100%', 'center', _('Add Rule'));
 	print <<END
-		<table>
-		<tr><td align='center'>@{[ _('Choose <u>one</u> of the following rules.') ]}
-		<tr><td align='center'>
-			<input type="button" onClick="swapVisibility('l7rule')" value='@{[ _('Level7-Rule') ]}' />
-			<input type="button" onClick="swapVisibility('portrule')" value='@{[ _('Port-Rule') ]}' />
-			<input type="button" onClick="swapVisibility('tosrule')" value='@{[ _('TOS Rule') ]}' />
-		</table>
+		<p class='has-text-centered'>@{[ _('Choose <strong>one</strong> of the following rules.') ]}</p>
+		<p class='has-text-centered'>
+			<input type="button" data-toggle="#l7rule" value='@{[ _('Level7-Rule') ]}' />
+			<input type="button" data-toggle="#portrule" value='@{[ _('Port-Rule') ]}' />
+			<input type="button" data-toggle="#tosrule" value='@{[ _('TOS Rule') ]}' />
+		</p>
 END
 ;
+	print UI::Form::button_bar(
+		{ label => _('Back') },
+	);
 	&Header::closebox();
 	print <<END
-		<div id='l7rule' style='display: none'>
+		<div id='l7rule'@{[ $rule_error eq 'level7' ? '' : " class='is-hidden'" ]}>
 END
 ;
 		&level7rule();
 	print <<END
 		</div>
-		<div id='portrule' style='display: none'>
+		<div id='portrule'@{[ $rule_error eq 'port' ? '' : " class='is-hidden'" ]}>
 END
 ;
 		&portrule();
 	print <<END
 		</div>
-		<div id='tosrule' style='display: none'>
+		<div id='tosrule'@{[ $rule_error eq 'tos' ? '' : " class='is-hidden'" ]}>
 END
 ;
 		&tosrule();
@@ -606,21 +656,20 @@ END
 		</div>
 END
 ;
-	&Header::closebigbox();
 	&Header::closepage();
 	exit
 }
-if ($qossettings{'ACTIONBW'} eq _('Modify') )
+if ($qossettings{'ACTIONBW'} eq _('Change Speeds') )
 {
+	&Header::errorbox($errormessage);
 	&changebandwidth();
-	&Header::closebigbox();
 	&Header::closepage();
 	exit
 }
-if ($qossettings{'ACTIONDEF'} eq _('Modify') )
+if ($qossettings{'ACTIONDEF'} eq _('Change Standard Classes') )
 {
+	&Header::errorbox($errormessage);
 	&changedefclasses();
-	&Header::closebigbox();
 	&Header::closepage();
 	exit
 }
@@ -628,98 +677,78 @@ if ($qossettings{'ACTIONDEF'} eq _('Modify') )
 &General::readhash("${General::swroot}/qos/settings", \%qossettings);
 
 my $status = _('STOPPED');
-my $statuscolor = '#993333';
 if ( $qossettings{'ENABLED'} eq 'on' ) {
   $status = _('RUNNING');
-  $statuscolor = '#339933';
 }
 
 if ( $netsettings{'RED_TYPE'} ne 'PPPOE' ) {
 	$qossettings{'RED_DEV'} = $netsettings{'RED_DEV'};
 }
 
-if ($errormessage) {
-	&Header::openbox('100%', 'left', _('Error Messages'));
-	print "<class name='base'>$errormessage\n";
-	print "&nbsp;</class>\n";
-	&Header::closebox();
+&Header::errorbox($errormessage);
+
+############################################################################################################################
+############################################################################################################################
+
+&Header::opensection(&Header::escape(_('Quality of Service')));
+
+if ( $message ne "" ) {
+	print "<p class='has-text-danger'>$message</p>\n";
 }
 
-############################################################################################################################
-############################################################################################################################
+print "<div class='status is-large " . (($qossettings{'ENABLED'} eq 'on') ? "is-running" : "is-stopped") . "'>"
+	. &Header::escape($status) . "</div>\n";
 
-&Header::openbox('100%', 'center', );
+# Only the buttons that make sense are shown
+print UI::Form::button_bar(
+	($qossettings{'ENABLED'} eq 'on')
+		? ( { label => _('Stop') }, { label => _('Restart') } )
+		: ( { label => _('Start') } ),
+);
 
-print <<END
-  <form method='post' action='$ENV{'SCRIPT_NAME'}'>
-	<table width='100%'>
-END
-;
-	if ( $message ne "" ) {
-		print "<tr><td colspan='2' align='center'><font color='red'>$message</font></tr>";
-	}
-	print <<END
-		<tr><td width='50%' align='left'><b>Quality of Service:</b></td>
-		    <td width='50%' align='center' bgcolor='$statuscolor'><font color='white'>$status</font></td></tr>
-		    <tr>
-				<td colspan='2'><br></td>
-			</tr>
-		<tr><td width='100%' align='right' colspan='2'>
-		<input type='submit' name='ACTION' value="@{[ _('Start') ]}">
-		<input type='submit' name='ACTION' value="@{[ _('Stop') ]}">
-		<input type='submit' name='ACTION' value="@{[ _('Restart') ]}" ></td></tr></table></form>
-END
-;
-	if (($qossettings{'OUT_SPD'} ne '') && ($qossettings{'INC_SPD'} ne '')) {
-		$qossettings{'OUT_SPD'} = &Header::escape($qossettings{'OUT_SPD'});
-		$qossettings{'INC_SPD'} = &Header::escape($qossettings{'INC_SPD'});
-		print <<END
-    <form method='post' action='$ENV{'SCRIPT_NAME'}'>
-	  <table width='100%'>
-		<tr><td colspan='3'>&nbsp;
-		<tr><td width='50%' align='right'>@{[ _('Downlink Speed (kbit/sec):') ]} 	<td width='30%' align='left'>$qossettings{'INC_SPD'}
-		    <td width='20%' rowspan='2' align='center' valign='middle'><input type='submit' name='ACTIONBW' value='@{[ _('Modify') ]}' />
-		<tr><td width='50%' align='right'>@{[ _('Uplink Speed (kbit/sec):') ]} 	<td width='30%' align='left'>$qossettings{'OUT_SPD'}
-		</table></form>
-END
-;
-	}
-	if (($qossettings{'DEFCLASS_OUT'} ne '') && ($qossettings{'DEFCLASS_INC'} ne '')) {
-		$qossettings{'DEFCLASS_OUT'} = &Header::escape($qossettings{'DEFCLASS_OUT'});
-		$qossettings{'DEFCLASS_INC'} = &Header::escape($qossettings{'DEFCLASS_INC'});
-		print <<END
-		<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-		<table width='100%'>
-		<tr><td colspan='3'><hr />
-		<tr><td width='50%' align='right'>@{[ _('Downlink Standard Class:') ]} 	<td width='30%' align='left'>$qossettings{'DEFCLASS_INC'}
-		    <td width='20%' rowspan='3' align='center' valign='middle'><input type='submit' name='ACTIONDEF' value='@{[ _('Modify') ]}' />
-		<tr><td width='50%' align='right'>@{[ _('Uplink Standard Class:') ]} 	<td width='30%' align='left'>$qossettings{'DEFCLASS_OUT'}
-	 	<tr><td colspan='3' width='100%'><hr />
-		<tr><td colspan='3' width='100%' align='center'>
-		</table>
-		</form>
-		<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-		<table width='100%' border='0'>
-			<tr><td width='100%' align='center'>
-			     <input type='submit' name='ACTION' value='@{[ _('Add Parent Class') ]}' />
-			     <input type='submit' name='ACTION' value='@{[ _('Status') ]}' />
-			</td></tr></table>
-	</form>
-END
-;
-	}
-&Header::closebox();
+my @facts = ();
+
+if (($qossettings{'OUT_SPD'} ne '') && ($qossettings{'INC_SPD'} ne '')) {
+	push(@facts,
+		[ _('Downlink Speed'), &Header::escape("$qossettings{'INC_SPD'} kbit/s") ],
+		[ _('Uplink Speed'),   &Header::escape("$qossettings{'OUT_SPD'} kbit/s") ],
+	);
+}
+
+if (($qossettings{'DEFCLASS_OUT'} ne '') && ($qossettings{'DEFCLASS_INC'} ne '')) {
+	push(@facts,
+		[ _('Downlink Standard Class'), &Header::escape($qossettings{'DEFCLASS_INC'}) ],
+		[ _('Uplink Standard Class'),   &Header::escape($qossettings{'DEFCLASS_OUT'}) ],
+	);
+}
+
+print &Header::facts(@facts);
+
+my @buttons = ();
+
+push(@buttons, { label => _('Change Speeds'), name => "ACTIONBW" })
+	if (($qossettings{'OUT_SPD'} ne '') && ($qossettings{'INC_SPD'} ne ''));
+
+if (($qossettings{'DEFCLASS_OUT'} ne '') && ($qossettings{'DEFCLASS_INC'} ne '')) {
+	push(@buttons,
+		{ label => _('Change Standard Classes'), name => "ACTIONDEF" },
+		{ label => _('Add Parent Class') },
+		{ label => _('Status') },
+	);
+}
+
+print UI::Form::button_bar(@buttons) if (@buttons);
+
+&Header::closesection();
 
 if ( ($qossettings{'OUT_SPD'} eq '') || ($qossettings{'INC_SPD'} eq '') ) {
 	&changebandwidth();
-	&Header::closebigbox();
 	&Header::closepage();
 	exit
 }
 
 if ( ($qossettings{'DEFCLASS_INC'} eq '') || ($qossettings{'DEFCLASS_OUT'} eq '') ) {
 	&changedefclasses();
-	&Header::closebigbox();
 	&Header::closepage();
 	exit
 }
@@ -734,7 +763,6 @@ if ( ($qossettings{'DEFCLASS_INC'} eq '') || ($qossettings{'DEFCLASS_OUT'} eq ''
 &showclasses($qossettings{'RED_DEV'});
 &showclasses($qossettings{'IMQ_DEV'});
 
-&Header::closebigbox();
 &Header::closepage();
 
 ############################################################################################################################
@@ -742,102 +770,45 @@ if ( ($qossettings{'DEFCLASS_INC'} eq '') || ($qossettings{'DEFCLASS_OUT'} eq ''
 
 sub changedefclasses {
 	&Header::openbox('100%', 'center', _('Standard Classes'));
-	print <<END
-		<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-		<table width='100%'>
-		<tr><td width='100%' colspan='3'>@{[ _('Enter the standard class for non-filtered packets.') ]}
-		<tr><td width='33%' align='right'>@{[ _('Download:') ]}<td width='33%' align='left'><select name='DEFCLASS_INC'>
-END
-;
-		for ( $c = 200 ; $c <= 220 ; $c++ )
-		{
-			if ( $qossettings{'DEFCLASS_INC'} ne $c )
-			{ print "<option value='$c'>$c</option>\n"; }
-			else	{ print "<option selected value='$c'>$c</option>\n"; }
-		}
-		print <<END
-		</select><td width='33%' align='center'>&nbsp;
-		<tr><td width='33%' align='right'>@{[ _('Upload:') ]}<td width='33%' align='left'><select name='DEFCLASS_OUT'>
-END
-;
-		for ( $c = 100 ; $c <= 120 ; $c++ )
-		{
-			if ( $qossettings{'DEFCLASS_OUT'} ne $c )
-			{ print "<option value='$c'>$c</option>\n"; }
-			else { print "<option selected value='$c'>$c</option>\n"; }
-		}
-		print <<END
-		</select><td width='33%' align='center'><input type='submit' name='ACTION' value="@{[ _('Save') ]}" />
-		</table>
-		</form>
-END
-;
-		&Header::closebox();
+
+	my $form = UI::Form->new(values => \%qossettings);
+
+	$form->row(undef, &Header::escape(_('Enter the standard class for non-filtered packets.')));
+	$form->select("DEFCLASS_INC", _('Download:'), options => [ 200 .. 220 ]);
+	$form->select("DEFCLASS_OUT", _('Upload:'), options => [ 100 .. 120 ]);
+
+	$form->submit(_('Save'));
+	$form->submit(_('Back'), formnovalidate => 1) if ($qossettings{'ACTIONDEF'} eq _('Change Standard Classes'));
+
+	print $form->render();
+
+	&Header::closebox();
 }
 
 sub changebandwidth {
 	&Header::openbox('100%', 'center', _('Bandwidth Settings'));
 
 	if ($qossettings{'ENABLED'} eq 'on') {
-		print _('You cannot change the bandwidthsettings, with Qos being enabled. First disable Qos.<p>');
-		print "<table width='100%'><tr><td align='center'><a href='/cgi-bin/qos.cgi'><img src='/images/back.png' alt='@{[ _('Back') ]}' title='@{[ _('Back') ]}' /></a></td></tr></table>";
+		print _('You cannot change the bandwidth settings while QoS is enabled. Disable QoS first.');
+		print "<p class='has-text-centered'><a href='/cgi-bin/qos.cgi'>" . &Header::icon("back") . "</a></p>";
 	} else {
-		print <<END;
-			<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-				<input type='hidden' name='DEF_OUT_SPD' value='' /><input type='hidden' name='DEF_INC_SPD' value='' />
-				<table width='100%'>
-					<tr>
-						<td width='100%' colspan='2'>@{[ _('Enter your Down- and Uplink-Speed <br /> and then press <i>Save</i>.') ]}</td>
-					</tr>
-					<tr>
-						<td width='50%' align='right'>@{[ _('Downlink Speed (kbit/sec):') ]}</td>
-						<td width='50%' align='left'>
-							<input type='text' name='INC_SPD' maxlength='8' value="$qossettings{'INC_SPD'}" />
-						</td>
-					</tr>
-					<tr>
-						<td width='50%' align='right'>@{[ _('Uplink Speed (kbit/sec):') ]}</td>
-						<td width='50%' align='left'>
-							<input type='text' name='OUT_SPD' maxlength='8' value="$qossettings{'OUT_SPD'}" />
-						</td>
-					</tr>
+		my $form = UI::Form->new(values => \%qossettings, hidden => { DEF_OUT_SPD => "", DEF_INC_SPD => "" });
 
-					<tr>
-						<td colspan="2">&nbsp;</td>
-					</tr>
+		$form->row(undef, _('Enter your Down- and Uplink-Speed <br> and then press <em>Save</em>.'));
+		$form->text("INC_SPD", _('Downlink Speed (kbit/sec):'), maxlength => 8);
+		$form->text("OUT_SPD", _('Uplink Speed (kbit/sec):'), maxlength => 8);
+		$form->select("CAKE_PROFILE", _('Link-Layer Encapsulation:'), options => [
+			map { [ $_, $CAKE_PROFILES{$_} ] } sort { $CAKE_PROFILES{$a} cmp $CAKE_PROFILES{$b} } keys %CAKE_PROFILES
+		]);
 
-					<tr>
-						<td width='50%' align='right'>@{[ _('Link-Layer Encapsulation:') ]}</td>
-						<td width='50%' align='left'>
-							<select name="CAKE_PROFILE">
-END
+		$form->submit(_('Preset'));
+		$form->submit(_('Save'));
+		$form->submit(_('Back'), formnovalidate => 1) if ($qossettings{'ACTIONBW'} eq _('Change Speeds'));
+		$form->submit(_('Reset'), type => "reset", name => "ACTION");
 
-		foreach my $key (sort { $CAKE_PROFILES{$a} cmp $CAKE_PROFILES{$b} } keys %CAKE_PROFILES) {
-			print <<END;
-								<option value="$key" $selected{'CAKE_PROFILE'}{$key}>$CAKE_PROFILES{$key}</option>
-END
-		}
+		print $form->render();
 
-		print <<END;
-							</select>
-						</td>
-					</tr>
-
-					<tr>
-						<td colspan="2">&nbsp;</td>
-					</tr>
-
-					<tr>
-						<td width='100%' align='center' colspan="2">
-							<input type='submit' name='ACTION' value="@{[ _('Preset') ]}" />
-							<input type='submit' name='ACTION' value="@{[ _('Save') ]}" />
-							<input type='reset' name='ACTION' value="@{[ _('Reset') ]}" />
-						</td>
-					</tr>
-				</table>
-			</form>
-			<font color='red'>@{[ _('You have two options to set up Qos. The First, you press the save button and generate the classes and rules on your own. The second, you press the preset button and classes and rules will be set up by a template.') ]}</font>
-END
+		print "<p class='has-text-danger'>" . &Header::escape(_('You have two options to set up QoS: Either you press the Save button and create the classes and rules on your own, or you press the Preset button and the classes and rules are created from a template.')) . "</p>\n";
 	}
 
 	&Header::closebox();
@@ -845,442 +816,259 @@ END
 
 sub parentclass {
 	&Header::openbox('100%', 'center', _('Parent Class'));
-	print <<END
-		<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-		<table width='100%'>
-END
-;
+
+	my $form = UI::Form->new(values => \%qossettings, rules => \@class_rules);
+
 	if ( $message ne "" ) {
-		print "<tr><td colspan='3' align='center'>$message";
+		$form->row(undef, $message);
 	}
-	if ( $qossettings{'EDIT'} eq 'yes' ) {
-		print "<input type='hidden' name='CLASS' value='$qossettings{'CLASS'}' />";
-		print "<input type='hidden' name='DEVICE' value='$qossettings{'DEVICE'}' />";
+
+	# The interface and the class cannot be changed when editing a class
+	my $edit = ( $qossettings{'EDIT'} eq 'yes' );
+
+	if ($edit) {
+		$form->hidden("EDIT", "yes");
+		$form->hidden("CLASS", $qossettings{'CLASS'});
+		$form->hidden("DEVICE", $qossettings{'DEVICE'});
+		$form->hidden("TOS", $qossettings{'TOS'});
 	}
-	print <<END
-		<tr><td width='100%' colspan='3'>@{[ _('Enter your settings <br /> and then press <i>Save</i>.') ]}
-		<tr><td width='33%' align='right'>@{[ _('Interface:') ]}
-		    <td width='33%' align='left'>
-END
-;
-		if ( $qossettings{'EDIT'} eq 'yes' ) {
-			print "<select name='DEVICE' disabled>";
-		} else {
-			print "<select name='DEVICE'>";
-		}
-		if ( $qossettings{'DEVICE'} eq $qossettings{'RED_DEV'} ) {
-			$qossettings{'RED_DEV_SEL'} = 'selected';
-		} elsif ( $qossettings{'DEVICE'} eq $qossettings{'IMQ_DEV'} ) {
-			$qossettings{'IMQ_DEV_SEL'} = 'selected';
-		}
-		print <<END
-			<option value='$qossettings{'RED_DEV'}' $qossettings{'RED_DEV_SEL'}>$qossettings{'RED_DEV'}</option>
-			<option value='$qossettings{'IMQ_DEV'}' $qossettings{'IMQ_DEV_SEL'}>$qossettings{'IMQ_DEV'}</option></select>
-		    <td width='33%' align='center'>&nbsp;
-		<tr><td width='33%' align='right'>@{[ _('Class:') ]}<td width='33%' align='left'>
-END
-;
-		if ( $qossettings{'EDIT'} eq 'yes' ) {
-			print "<select name='CLASS' disabled>";
-		} else {
-			print "<select name='CLASS'>";
-		}
-		for ( $c = 100 ; $c <= 120 ; $c++ )
-		{
-			if ( $qossettings{'CLASS'} ne $c )
-			{ print "<option value='$c'>$c</option>\n"; }
-			else { print "<option selected value='$c'>$c</option>\n"; }
-		}
-		for ( $c = 200 ; $c <= 220 ; $c++ )
-		{
-			if ( $qossettings{'CLASS'} ne $c )
-			{ print "<option value='$c'>$c</option>\n"; }
-			else { print "<option selected value='$c'>$c</option>\n"; }
-		}
-		print <<END
-		</select>
-		<td width='33%' align='center'>&nbsp;
-		<tr><td width='33%' align='right'>@{[ _('Priority:') ]}<td width='33%' align='left'><select name='PRIO'>
-END
-;
-		for ( $c = 1 ; $c <= 7 ; $c++ )
-		{
-			if ( $qossettings{'PRIO'} ne $c )
-			{ print "<option value='$c'>$c</option>\n"; }
-			else { print "<option selected value='$c'>$c</option>\n"; }
-		}
-		if ($qossettings{'MINBWDTH'} eq "") { $qossettings{'MINBWDTH'} = "1"; }
-		print <<END
-		</select>
-		<td width='33%' align='center'>&nbsp;
-		<tr><td width='33%' align='right'>@{[ _('Guaranteed Bandwidth:') ]}
-		    <td width='33%' align='left'><input type='text' size='20' name='MINBWDTH' maxlength='8' required='1' value="$qossettings{'MINBWDTH'}" />
-		    <td width='33%' align='center'>&nbsp;
-		<tr><td width='33%' align='right'>@{[ _('Maximum Bandwidth') ]}&nbsp;<img src='/blob.gif' alt='*' />:
-		    <td width='33%' align='left'><input type='text' size='20' name='MAXBWDTH' maxlength='8' required='1' value="$qossettings{'MAXBWDTH'}" />
-		    <td width='33%' align='center'>&nbsp;
-		<tr><td width='33%' align='right'>Burst:
-		    <td width='33%' align='left'><input type='text' size='20' name='BURST' maxlength='8' value="$qossettings{'BURST'}" />
-		    <td width='33%' align='center'>&nbsp;
-		<tr><td width='33%' align='right'>Ceilburst:
-		    <td width='33%' align='left'><input type='text' size='20' name='CBURST' maxlength='8' value="$qossettings{'CBURST'}" />
-		    <td width='33%' align='center'>&nbsp;
-		<tr><td width='33%' align='right'>@{[ _('Remark:') ]}
-		    <td width='66%' colspan='2' align='left'><input type='text' name='REMARK' size='40' maxlength='40' value="$qossettings{'REMARK'}" />
-		<tr><td width='33%' align='right'><img src='/blob.gif' alt='*' />&nbsp;@{[ _('Required Field') ]}
-		    <td width='33%' align='left'>&nbsp;
-		    <td width='33%' align='center'><input type='submit' name='DOCLASS' value='@{[ _('Save') ]}' />&nbsp;<input type='reset' value='@{[ _('Reset') ]}' />
-		</table></form>
-END
-;
+
+	if ($qossettings{'MINBWDTH'} eq "") { $qossettings{'MINBWDTH'} = "1"; }
+
+	$form->row(undef, _('Enter your settings <br> and then press <em>Save</em>.'));
+	$form->select("DEVICE", _('Interface:'), disabled => $edit, options => [
+		$qossettings{'RED_DEV'},
+		$qossettings{'IMQ_DEV'},
+	]);
+	$form->select("CLASS", _('Class:'), disabled => $edit, options => [ 100 .. 120, 200 .. 220 ]);
+	$form->select("PRIO", _('Priority:'), options => [ 1 .. 7 ]);
+	$form->text("MINBWDTH", _('Guaranteed Bandwidth:'), size => 20, maxlength => 8);
+	$form->text("MAXBWDTH", _('Maximum Bandwidth') . ":", size => 20, maxlength => 8);
+	$form->text("BURST", "Burst:", size => 20, maxlength => 8);
+	$form->text("CBURST", "Ceilburst:", size => 20, maxlength => 8);
+	$form->text("REMARK", _('Remark:'), size => 40, maxlength => 40);
+
+	$form->submit(_('Save'), name => "DOCLASS");
+	$form->submit(_('Back'), formnovalidate => 1);
+	$form->submit(_('Reset'), type => "reset");
+
+	print $form->render();
+
 	&Header::closebox();
 }
 
 sub level7rule {
 	&Header::openbox('100%', 'center', _('Level7-Rule'));
-	print <<END
-		<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-		<table width='100%'>
-END
-;
+
+	my $form = UI::Form->new(values => \%qossettings, hidden => { CLASS => $qossettings{'CLASS'} });
+
 	if ( $message ne "" ) {
-		print "<tr><td colspan='3' align='center'><font color='red'>$message</font>";
+		$form->row(undef, "<span class='has-text-danger'>$message</span>");
 	}
-	print <<END
-		<tr><td colspan='3' width='100%'>@{[ _('Current Class:') ]} $qossettings{'CLASS'}
-		<tr><td width='100%' colspan='3'>@{[ _('Enter your settings <br /> and then press <i>Save</i>.') ]}
-		<tr><td width='33%' align='right'>@{[ _('Protocol:') ]}
-		    <td width='33%' align='left'><select name='L7PROT'>
-END
-;
-		opendir( DIR, "/etc/l7-protocols/protocols" );
-		foreach $direntry ( sort readdir(DIR) )
-		{
-			next if $direntry eq ".";
-			next if $direntry eq "..";
-			next if -d "/etc/l7-protocols/protocols/$direntry";
-			@proto = split( /\./, $direntry );
-			if ( $proto[0] eq $qossettings{'L7PROT'} ) {
-				print "<option value='$proto[0]' selected>$proto[0]</option>\n";
-			} else {
-				print "<option value='$proto[0]'>$proto[0]</option>\n";
-			}
-		}
-		closedir DIR;
-	print <<END
-		    </select><td width='33%' align='center'>&nbsp;
-		<tr><td width='33%' align='right'>@{[ _('Source IP:') ]}
-		    <td width='33%' align='left'><input type='text' name='QIP' maxlength='31' value='$qossettings{'QIP'}' />
-		    <td width='33%' align='center'>&nbsp;
-		<tr><td width='33%' align='right'>@{[ _('Destination IP:') ]}
-		    <td width='33%' align='left'><input type='text' name='DIP' maxlength='31' value='$qossettings{'DIP'}' />
-		    <td width='33%' align='center'><input type='hidden' name='CLASS' value='$qossettings{'CLASS'}' /><input type='submit' name='DOLEVEL7' value='@{[ _('Save') ]}' />
-		<tr><td colspan="3" align='center'><font color="red"><em>@{[ _('The rule <strong>must</strong> be saved, otherwise it will be discarded!') ]}</em></font>
-		</table></form>
-END
-;
+
+	$form->row(undef, &Header::escape(_('Current Class:') . " " . $qossettings{'CLASS'}));
+	$form->row(undef, _('Enter your settings <br> and then press <em>Save</em>.'));
+
+	my @protocols = ();
+
+	foreach $direntry (&General::list_directory("/etc/l7-protocols/protocols"))
+	{
+		next if -d "/etc/l7-protocols/protocols/$direntry";
+		@proto = split( /\./, $direntry );
+		push(@protocols, $proto[0]);
+	}
+
+	$form->select("L7PROT", _('Protocol:'), options => \@protocols);
+	$form->text("QIP", _('Source IP:'), maxlength => 31);
+	$form->text("DIP", _('Destination IP:'), maxlength => 31);
+
+	$form->submit(_('Save'), name => "DOLEVEL7");
+
+	print $form->render();
+
+	print "<p class='has-text-danger'><em>" . _('The rule <strong>must</strong> be saved, otherwise it will be discarded!') . "</em></p>\n";
+
 	&Header::closebox();
 }
 
 sub portrule {
 	&Header::openbox('100%', 'center', _('Add Port Rule'));
-	print <<END
-		<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-		<table width='100%'>
-		<tr><td width='100%' colspan='3'>@{[ _('Enter your settings <br /> and then press <i>Save</i>.') ]}
-		<tr><td width='33%' align='right'>@{[ _('Protocol:') ]}
-		    <td width='33%' align='left'><select name='PPROT'>
-END
-;
-			open( FILE, "< /etc/protocols" );
-			@proto = <FILE>;
-			close FILE;
-			foreach $direntry (sort @proto)
-			{
-				@tmpline = split( /\ /, $direntry );
-				next if $tmpline[0] =~ "#";
-				if ( $tmpline[0] eq $qossettings{'PPROT'} ) {
-					print "<option value='$tmpline[0]' selected>$tmpline[0]</option>\n";
-				} else {
-					print "<option value='$tmpline[0]'>$tmpline[0]</option>\n";
-				}
-			}
-	print <<END
-		    </select><td width='33%' align='center'>&nbsp;
-		<tr><td width='33%' align='right'>@{[ _('Source Port:') ]}
-		    <td width='33%' align='left'><input type='text' name='QPORT' maxlength='11' value='$qossettings{'QPORT'}' />
-		    <td width='33%' align='center'>&nbsp;
-		<tr><td width='33%' align='right'>@{[ _('Destination Port:') ]}
-		    <td width='33%' align='left'><input type='text' name='DPORT' maxlength='11' value='$qossettings{'DPORT'}' />
-		    <td width='33%' align='center'>&nbsp;
-		<tr><td width='33%' align='right'>@{[ _('Source IP:') ]}
-		    <td width='33%' align='left'><input type='text' name='QIP' maxlength='31' value='$qossettings{'QIP'}' />
-		    <td width='33%' align='center'>&nbsp;
-		<tr><td width='33%' align='right'>@{[ _('Destination IP:') ]}
-		    <td width='33%' align='left'><input type='text' name='DIP' maxlength='31' value='$qossettings{'DIP'}' />
-		    <td width='33%' align='center'><input type='hidden' name='CLASS' value='$qossettings{'CLASS'}' /><input type='submit' name='DOPORT' value='@{[ _('Save') ]}' />
-		</table></form>
-END
-;
+
+	my $form = UI::Form->new(values => \%qossettings, hidden => { CLASS => $qossettings{'CLASS'} });
+
+	if ( $message ne "" ) {
+		$form->row(undef, "<span class='has-text-danger'>$message</span>");
+	}
+
+	$form->row(undef, _('Enter your settings <br> and then press <em>Save</em>.'));
+	$form->select("PPROT", _('Protocol:'), options => [ sort { $a cmp $b } &getprotocols() ]);
+	$form->text("QPORT", _('Source Port:'), maxlength => 11);
+	$form->text("DPORT", _('Destination Port:'), maxlength => 11);
+	$form->text("QIP", _('Source IP:'), maxlength => 31);
+	$form->text("DIP", _('Destination IP:'), maxlength => 31);
+
+	$form->submit(_('Save'), name => "DOPORT");
+
+	print $form->render();
+
 	&Header::closebox();
 }
 
 sub tosrule {
 	&Header::openbox('100%', 'center', _('TOS-Rule'));
-	if ($qossettings{'TOS'}) {
-		$checked{$qossettings{'TOS'}} = "checked";
-	}
-	print <<END
-		<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-		<table width='100%'>
-END
-;
+
+	my $form = UI::Form->new(values => \%qossettings, hidden => { CLASS => $qossettings{'CLASS'} });
+
 	if ( $message ne "" ) {
-		print "<tr><td colspan='3' align='center'><font color='red'>$message</font>";
+		$form->row(undef, "<span class='has-text-danger'>$message</span>");
 	}
-	print <<END
-		<tr><td colspan='2' width='100%'>@{[ _('Current Class:') ]} $qossettings{'CLASS'}
-		<tr><td width='100%' colspan='2'>@{[ _('Activate or deactivate TOS-bits <br /> and then press <i>Save</i>.') ]}
-		<tr><td width='50%' align='left'>@{[ _('Minimum Delay') ]} (8)		<td width='50%'><input type="radio" name="TOS" value="8" $checked[8] />
-		<tr><td width='50%' align='left'>@{[ _('Maximum Throughput') ]} (4)		<td width='50%'><input type="radio" name="TOS" value="4" $checked[4] />
-		<tr><td width='50%' align='left'>@{[ _('Maximum Reliability') ]} (2)	<td width='50%'><input type="radio" name="TOS" value="2" $checked[2] />
-		<tr><td width='50%' align='left'>@{[ _('Minimum Costs') ]} (1)			<td width='50%'><input type="radio" name="TOS" value="1" $checked[1] />
-		<tr><td width='100%' align='right' colspan='2'><input type='hidden' name='CLASS' value='$qossettings{'CLASS'}' /><input type='submit' name='DOTOS' value='@{[ _('Save') ]}' />
-		</table></form>
-END
-;
+
+	$form->row(undef, &Header::escape(_('Current Class:') . " " . $qossettings{'CLASS'}));
+	$form->row(undef, _('Activate or deactivate TOS-bits <br> and then press <em>Save</em>.'));
+	$form->radio("TOS", undef, options => [
+		[ "8", _('Minimum Delay') . " (8)" ],
+		[ "4", _('Maximum Throughput') . " (4)" ],
+		[ "2", _('Maximum Reliability') . " (2)" ],
+		[ "1", _('Minimum Costs') . " (1)" ],
+	]);
+
+	$form->submit(_('Save'), name => "DOTOS");
+
+	print $form->render();
+
 	&Header::closebox();
 }
 
 sub showclasses {
 	$qossettings{'DEV'} = shift;
-	open( FILE, "< $classfile" ) or die "Unable to read $classfile";
-	@classes = <FILE>;
-	close FILE;
+	-e $classfile or die "Unable to read $classfile";
+	@classes = &General::read_file($classfile, { keep_newlines => 1 });
 	if (@classes) {
-		open( FILE, "< $level7file" ) or die "Unable to read $level7file";
-		@l7rules = <FILE>;
-		close FILE;
-		open( FILE, "< $tosfile" ) or die "Unable to read $tosfile";
-		@tosrules = <FILE>;
-		close FILE;
-		open( FILE, "< $portfile" ) or die "Unable to read $portfile";
-		@portrules = <FILE>;
-		close FILE;
-	  	foreach $classentry (sort @classes)
-	  	{
-	  		@classline = split( /\;/, $classentry );
-	  		if ( $classline[0] eq $qossettings{'DEV'} )
-	  		{
-	  		  &Header::openbox('100%', 'center', "@{[ _('Class:') ]} $classline[1] $classline[8]");
-	  			print <<END
-				<table border='0' width='100%' cellspacing='0'>
-				<tr><td bgcolor='$color{'color20'}' width='10%' align='center'><b>@{[ _('Interface') ]}</b>
-				    <td bgcolor='$color{'color20'}' width='10%' align='center'><b>@{[ _('Class') ]}</b>
-				    <td bgcolor='$color{'color20'}' width='10%' align='center'>@{[ _('Priority') ]}
-				    <td bgcolor='$color{'color20'}' width='10%' align='center'>@{[ _('Guaranteed Bandwidth') ]}
-				    <td bgcolor='$color{'color20'}' width='10%' align='center'>@{[ _('Maximum Bandwidth') ]}
-				    <td bgcolor='$color{'color20'}' width='10%' align='center'>Burst
-				    <td bgcolor='$color{'color20'}' width='10%' align='center'>Ceil Burst
-				    <td bgcolor='$color{'color20'}' width='10%' align='center'>TOS
-				    <td bgcolor='$color{'color20'}' width='20%' align='center'>@{[ _('Action') ]}
-				<tr><td align='center' bgcolor='$color{'color22'}'>$classline[0]</td>
-				    <td align='center' bgcolor='$color{'color22'}'>$classline[1]</td>
-				    <td align='center' bgcolor='$color{'color22'}'>$classline[2]</td>
-				    <td align='center' bgcolor='$color{'color22'}'>$classline[3]</td>
-				    <td align='center' bgcolor='$color{'color22'}'>$classline[4]</td>
-				    <td align='center' bgcolor='$color{'color22'}'>$classline[5]</td>
-				    <td align='center' bgcolor='$color{'color22'}'>$classline[6]</td>
-				    <td align='center' bgcolor='$color{'color22'}'>$classline[7]</td>
-				    <td align='right'  bgcolor='$color{'color22'}'>
-					<table border='0'><tr>
-					<td><form method='post' action='$ENV{'SCRIPT_NAME'}'>
-						<input type='hidden' name='CLASS' value='$classline[1]' />
-						<input type='hidden' name='ACTION' value='@{[ _('Add Rule') ]}' />
-						<input type='image' alt='@{[ _('Add Rule') ]}' title='@{[ _('Add Rule') ]}' src='/images/addgreen.gif' />
-					</form>
-					<td><form method='post' action='$ENV{'SCRIPT_NAME'}'>
-						<input type='hidden' name='CLASS' value='$classline[1]' />
-						<input type='hidden' name='DOCLASS' value='@{[ _('Edit') ]}' />
-						<input type='image' alt='@{[ _('Edit') ]}' title='@{[ _('Edit') ]}' src='/images/edit.gif' />
-					</form>
-					<td><form method='post' action='$ENV{'SCRIPT_NAME'}'>
-						<input type='hidden' name='CLASS' value='$classline[1]' />
-						<input type='hidden' name='DOCLASS' value='@{[ _('Delete') ]}' />
-						<input type='image' alt='@{[ _('Delete') ]}' title='@{[ _('Delete') ]}' src='/images/delete.gif' />
-					</form>
-					</table>
-				    </td>
-				<tr><td align='right' colspan='2'><b>@{[ _('Remark:') ]}</b>
-				    <td align='center' colspan='6'> $classline[8]
-				    <td align='right'><b>Queueing:</b> $classline[9]
-END
-;
+		-e $level7file or die "Unable to read $level7file";
+		@l7rules = &General::read_file($level7file, { keep_newlines => 1 });
+		-e $tosfile or die "Unable to read $tosfile";
+		@tosrules = &General::read_file($tosfile, { keep_newlines => 1 });
+		-e $portfile or die "Unable to read $portfile";
+		@portrules = &General::read_file($portfile, { keep_newlines => 1 });
+		foreach $classentry (sort @classes)
+		{
+			@classline = split( /\;/, $classentry );
+			if ( $classline[0] eq $qossettings{'DEV'} )
+			{
+				&Header::openbox('100%', 'center', "@{[ _('Class:') ]} $classline[1] $classline[8]");
 
-				if (@l7rules) {
-	  				foreach $l7ruleentry (sort @l7rules)
-	  				{
-	  					@l7ruleline = split( /\;/, $l7ruleentry );
-	  					if ( $l7ruleline[0] eq $classline[1] )
-	  					{
-	  						print <<END
-				<tr><td align='right' colspan='2'><b>@{[ _('Level7-Protocol:') ]}</b>
-				    <td align='center' colspan='6'>$l7ruleline[2]
-				    <td align='right' >
-					<table border='0'><tr>
-					<td><form method='post' action='$ENV{'SCRIPT_NAME'}'>
-						<input type='hidden' name='CLASS' value='$l7ruleline[0]' />
-						<input type='hidden' name='L7PROT' value='$l7ruleline[2]' />
-						<input type='hidden' name='DOLEVEL7' value='@{[ _('Edit') ]}' />
-						<input type='image' alt='@{[ _('Edit') ]}' title='@{[ _('Edit') ]}' src='/images/edit.gif' />
-					</form>
-					<td><form method='post' action='$ENV{'SCRIPT_NAME'}'>
-						<input type='hidden' name='CLASS' value='$l7ruleline[0]' />
-						<input type='hidden' name='L7PROT' value='$l7ruleline[2]' />
-						<input type='hidden' name='DOLEVEL7' value='@{[ _('Delete') ]}' />
-						<input type='image' alt='@{[ _('Delete') ]}' title='@{[ _('Delete') ]}' src='/images/delete.gif' />
-					</form>
-					</table>
-END
-;
-							if (($l7ruleline[3] ne "") || ($l7ruleline[4] ne "")){
-								print <<END
-				<tr><td align='center'>&nbsp;
-				    <td align='right' colspan='3'><b>@{[ _('Source IP:') ]}</b> $l7ruleline[3]
-				    <td align='right' colspan='3'><b>@{[ _('Destination IP:') ]}</b> $l7ruleline[4]
-END
-;
-							}
+				my $table = UI::Table->new(
+					columns => [
+						{ title => _('Interface'), align => "center" },
+						{ title => _('Class'), align => "center" },
+						{ title => _('Priority'), align => "center" },
+						{ title => _('Guaranteed Bandwidth'), align => "center" },
+						{ title => _('Maximum Bandwidth'), align => "center" },
+						{ title => "Burst", align => "center" },
+						{ title => "Ceil Burst", align => "center" },
+						{ title => "TOS", align => "center" },
+					],
+					legend => 0,
+				);
 
+				$table->add_row([ @classline[0 .. 7] ], actions => [
+					{ action => _('Add Rule'), image => "add", hidden => { CLASS => $classline[1] } },
+					{ field => "DOCLASS", action => _('Edit'), image => "edit", hidden => { CLASS => $classline[1] } },
+					{ field => "DOCLASS", action => _('Delete'), image => "delete", hidden => { CLASS => $classline[1] } },
+				]);
 
-END
-;
-	  					}
-	  				}
+				$table->add_row([
+					{ html => "<strong>" . &Header::escape(_('Remark:')) . "</strong>", class => "has-text-right", colspan => 2 }, undef,
+					{ text => $classline[8], colspan => 4 }, undef, undef, undef,
+					{ html => "<strong>Queueing:</strong> " . &Header::escape($classline[9]), class => "has-text-right", colspan => 2 }, undef,
+				]);
+
+				foreach $l7ruleentry (sort @l7rules)
+				{
+					@l7ruleline = split( /\;/, $l7ruleentry );
+					next unless ( $l7ruleline[0] eq $classline[1] );
+
+					$table->add_row([
+						{ html => "<strong>" . &Header::escape(_('Level7-Protocol:')) . "</strong>", class => "has-text-right", colspan => 2 }, undef,
+						{ text => $l7ruleline[2], colspan => 6 }, (undef) x 5,
+					], actions => [
+						{ field => "DOLEVEL7", action => _('Edit'), image => "edit", hidden => { CLASS => $l7ruleline[0], L7PROT => $l7ruleline[2] } },
+						{ field => "DOLEVEL7", action => _('Delete'), image => "delete", hidden => { CLASS => $l7ruleline[0], L7PROT => $l7ruleline[2] } },
+					]);
+
+					if (($l7ruleline[3] ne "") || ($l7ruleline[4] ne "")) {
+						$table->add_row([
+							"",
+							{ html => "<strong>" . &Header::escape(_('Source IP:')) . "</strong> " . &Header::escape($l7ruleline[3]), class => "has-text-right", colspan => 3 }, undef, undef,
+							{ html => "<strong>" . &Header::escape(_('Destination IP:')) . "</strong> " . &Header::escape($l7ruleline[4]), class => "has-text-right", colspan => 3 }, undef, undef,
+							"",
+						]);
+					}
 				}
 
+				foreach $portruleentry (sort @portrules)
+				{
+					@portruleline = split( /\;/, $portruleentry );
+					next unless ( $portruleline[0] eq $classline[1] );
 
-				if (@portrules) {
-				  	foreach $portruleentry (sort @portrules)
-				  	{
-				  		@portruleline = split( /\;/, $portruleentry );
-				  		if ( $portruleline[0] eq $classline[1] )
-				  		{
-				  			print <<END
-				<tr><td align='right' colspan='2'><b>@{[ _('Port-Rule:') ]}</b>
-				    <td align='center'>($portruleline[2])
-				    <td align='center' colspan='2'>
-END
-;
-						if ($portruleline[4]) {
-							print <<END
-				    <i>@{[ _('Source Port:') ]}</i> $portruleline[4]
-END
-;
-						}
-						print "<td align='center' colspan='2'>";
-						if ($portruleline[6]) {
-							print <<END
-				    <i>@{[ _('Destination Port:') ]}</i> $portruleline[6]
-END
-;
-						}
-						print <<END
-				    <td>&nbsp;
-				    <td align='right'>
-				    <table border='0'><tr>
-					<td><form method='post' action='$ENV{'SCRIPT_NAME'}'>
-						<input type='hidden' name='CLASS' value='$portruleline[0]' />
-						<input type='hidden' name='PPROT' value='$portruleline[2]' />
-						<input type='hidden' name='QIP' value='$portruleline[3]' />
-						<input type='hidden' name='QPORT' value='$portruleline[4]' />
-						<input type='hidden' name='DIP' value='$portruleline[5]' />
-						<input type='hidden' name='DPORT' value='$portruleline[6]' />
-						<input type='hidden' name='DOPORT' value='@{[ _('Edit') ]}' />
-						<input type='image' alt='@{[ _('Edit') ]}' title='@{[ _('Edit') ]}' src='/images/edit.gif' />
-					</form>
-					<td><form method='post' action='$ENV{'SCRIPT_NAME'}'>
-						<input type='hidden' name='CLASS' value='$portruleline[0]' />
-						<input type='hidden' name='PPROT' value='$portruleline[2]' />
-						<input type='hidden' name='QIP' value='$portruleline[3]' />
-						<input type='hidden' name='QPORT' value='$portruleline[4]' />
-						<input type='hidden' name='DIP' value='$portruleline[5]' />
-						<input type='hidden' name='DPORT' value='$portruleline[6]' />
-						<input type='hidden' name='DOPORT' value='@{[ _('Delete') ]}' />
-						<input type='image' alt='@{[ _('Delete') ]}' title='@{[ _('Delete') ]}' src='/images/delete.gif' />
-					</form>
-				    </table>
-END
-;
-							if (($portruleline[3] ne "") || ($portruleline[5] ne "")){
-								print <<END
-				<tr><td align='center'>&nbsp;
-				    <td align='right' colspan='3'><b>@{[ _('Source IP:') ]}</b> $portruleline[3]
-				    <td align='right' colspan='3'><b>@{[ _('Destination IP:') ]}</b> $portruleline[5]
-END
-;
-							}
-				  		}
-				  	}
+					my %rule = (
+						CLASS => $portruleline[0],
+						PPROT => $portruleline[2],
+						QIP   => $portruleline[3],
+						QPORT => $portruleline[4],
+						DIP   => $portruleline[5],
+						DPORT => $portruleline[6],
+					);
+
+					$table->add_row([
+						{ html => "<strong>" . &Header::escape(_('Port-Rule:')) . "</strong>", class => "has-text-right", colspan => 2 }, undef,
+						"(" . $portruleline[2] . ")",
+						{ html => $portruleline[4] ? "<em>" . &Header::escape(_('Source Port:')) . "</em> " . &Header::escape($portruleline[4]) : "", colspan => 2 }, undef,
+						{ html => $portruleline[6] ? "<em>" . &Header::escape(_('Destination Port:')) . "</em> " . &Header::escape($portruleline[6]) : "", colspan => 2 }, undef,
+						"",
+					], actions => [
+						{ field => "DOPORT", action => _('Edit'), image => "edit", hidden => { %rule } },
+						{ field => "DOPORT", action => _('Delete'), image => "delete", hidden => { %rule } },
+					]);
+
+					if (($portruleline[3] ne "") || ($portruleline[5] ne "")) {
+						$table->add_row([
+							"",
+							{ html => "<strong>" . &Header::escape(_('Source IP:')) . "</strong> " . &Header::escape($portruleline[3]), class => "has-text-right", colspan => 3 }, undef, undef,
+							{ html => "<strong>" . &Header::escape(_('Destination IP:')) . "</strong> " . &Header::escape($portruleline[5]), class => "has-text-right", colspan => 3 }, undef, undef,
+							"",
+						]);
+					}
 				}
 
-				if (@tosrules) {
-				  	foreach $tosruleentry (sort @tosrules)
-				  	{
-				  		@tosruleline = split( /\;/, $tosruleentry );
-				  		if ( $tosruleline[0] eq $classline[1] )
-				  		{
-							print <<END
-					<tr><td align='right' colspan='2'>
-						<b>TOS Bit matches:</b>
-					    <td colspan='6' align='center'>
-END
-;
-							if ( $tosruleline[2] eq "8") {
-								print "@{[ _('Minimum Delay') ]}\n";
-							} elsif ( $tosruleline[2] eq "4") {
-								print "@{[ _('Maximum Throughput') ]}\n";
-							} elsif ( $tosruleline[2] eq "2") {
-								print "@{[ _('Maximum Reliability') ]}\n";
-							} elsif ( $tosruleline[2] eq "1") {
-								print "@{[ _('Minimum Costs') ]}\n";
-							} else { print "&nbsp;\n"; }
+				foreach $tosruleentry (sort @tosrules)
+				{
+					@tosruleline = split( /\;/, $tosruleentry );
+					next unless ( $tosruleline[0] eq $classline[1] );
 
-							print <<END
-						($tosruleline[2])
-					    <td align='right'>
-				  		  <table border='0'><tr>
-							<td><form method='post' action='$ENV{'SCRIPT_NAME'}'>
-								<input type='hidden' name='CLASS' value='$tosruleline[0]' />
-								<input type='hidden' name='DEV' value='$tosruleline[1]' />
-								<input type='hidden' name='TOS' value='$tosruleline[2]' />
-								<input type='hidden' name='DOTOS' value='@{[ _('Edit') ]}' />
-								<input type='image' alt='@{[ _('Edit') ]}' title='@{[ _('Edit') ]}' src='/images/edit.gif' />
-							</form>
-							<td><form method='post' action='$ENV{'SCRIPT_NAME'}'>
-								<input type='hidden' name='CLASS' value='$tosruleline[0]' />
-								<input type='hidden' name='DEV' value='$tosruleline[1]' />
-								<input type='hidden' name='TOS' value='$tosruleline[2]' />
-								<input type='hidden' name='DOTOS' value='@{[ _('Delete') ]}' />
-								<input type='image' alt='@{[ _('Delete') ]}' title='@{[ _('Delete') ]}' src='/images/delete.gif' />
-							</form>
-				    		</table>
-END
-;
-	  					}
-	  				}
+					my %names = (
+						"8" => _('Minimum Delay'),
+						"4" => _('Maximum Throughput'),
+						"2" => _('Maximum Reliability'),
+						"1" => _('Minimum Costs'),
+					);
+
+					$table->add_row([
+						{ html => "<strong>TOS Bit matches:</strong>", class => "has-text-right", colspan => 2 }, undef,
+						{ text => join(" ", grep { defined } ($names{$tosruleline[2]}, "($tosruleline[2])")), colspan => 6 }, (undef) x 5,
+					], actions => [
+						{ field => "DOTOS", action => _('Edit'), image => "edit", hidden => { CLASS => $tosruleline[0], DEV => $tosruleline[1], TOS => $tosruleline[2] } },
+						{ field => "DOTOS", action => _('Delete'), image => "delete", hidden => { CLASS => $tosruleline[0], DEV => $tosruleline[1], TOS => $tosruleline[2] } },
+					]);
 				}
-END
-;
-			print <<END
-			</table>
-END
-;
-	          &Header::closebox();
-	  		}
+
+				print $table->render();
+
+				&Header::closebox();
 			}
-  	}
+		}
 	}
+}
 sub validminbwdth {
 	if ( $qossettings{'VALID'} eq 'yes' ) {
 		if ( $qossettings{'DEVICE'} eq $qossettings{'RED_DEV'} ) {
@@ -1291,6 +1079,7 @@ sub validminbwdth {
 		unless ( ( $qossettings{'MINBWDTH'} >= 1 ) && ( $qossettings{'MINBWDTH'} <= $qossettings{'SPD'} ) ) {
 			$qossettings{'VALID'} = 'no';
 			$message = _('Minimum bandwidth is false.');
+			&UI::Validate::mark("MINBWDTH");
 		}
 		$qossettings{'SPD'} = '';
 	}
@@ -1303,37 +1092,67 @@ sub validmaxbwdth {
 		} elsif ( $qossettings{'DEVICE'} eq $qossettings{'IMQ_DEV'} ) {
 			$qossettings{'SPD'} = $qossettings{'INC_SPD'};
 		}
-		unless ( ( $qossettings{'MAXBDWTH'} >= 0 ) && ($qossettings{'MAXBDWTH'} >= $qossettings{'MINBDWTH'}) &&( $qossettings{'MAXBDWTH'} <= $qossettings{'SPD'} ) ) {
+		unless ( ( $qossettings{'MAXBWDTH'} >= 0 ) && ($qossettings{'MAXBWDTH'} >= $qossettings{'MINBWDTH'}) &&( $qossettings{'MAXBWDTH'} <= $qossettings{'SPD'} ) ) {
 			$qossettings{'VALID'} = 'no';
 			$message = _('Maximum bandwidth is false.');
+			&UI::Validate::mark("MAXBWDTH");
 		}
 		$qossettings{'SPD'} = '';
 	}
 }
 
+sub validruleclass {
+	# Rules can only be added to the classes of both interfaces
+	unless (&General::is_number($qossettings{'CLASS'}, 100, 120) ||
+			&General::is_number($qossettings{'CLASS'}, 1000, 1020) ||
+			&General::is_number($qossettings{'CLASS'}, 200, 220) ||
+			&General::is_number($qossettings{'CLASS'}, 2000, 2020)) {
+		$qossettings{'VALID'} = 'no';
+		$message = _('Invalid Input');
+		&UI::Validate::mark("CLASS");
+	}
+}
+
+sub getprotocols {
+	my @protocols = ();
+
+	# Read the protocol names
+	foreach my $line (&General::read_file("/etc/protocols", { keep_newlines => 1 })) {
+		my @line = split( /\ /, $line );
+		next if $line[0] =~ "#";
+		push(@protocols, $line[0]);
+	}
+
+	return @protocols;
+}
+
 sub validclass {
 	if ( $qossettings{'VALID'} eq 'yes' ) {
 		if ( $qossettings{'DEVICE'} eq $qossettings{'RED_DEV'} ) {
-			if ($qossettings{'CLASS'} lt 100 || $qossettings{'CLASS'} ge 121) {
+			if ($qossettings{'CLASS'} < 100 || $qossettings{'CLASS'} >= 121) {
 				$qossettings{'VALID'} = 'no';
 				$message = _('The Class-Number does not match the interface.');
+				&UI::Validate::mark("CLASS");
 			}
 		} elsif ( $qossettings{'DEVICE'} eq $qossettings{'IMQ_DEV'} ) {
-			if ($qossettings{'CLASS'} lt 200 || $qossettings{'CLASS'} ge 221) {
+			if ($qossettings{'CLASS'} < 200 || $qossettings{'CLASS'} >= 221) {
 				$qossettings{'VALID'} = 'no';
 				$message = _('The class number does not match the specified interface.');
+				&UI::Validate::mark("CLASS");
 			}
 		}
-		open( FILE, "< $classfile" ) or die "Unable to read $classfile";
-		@tmp = <FILE>;
-		close FILE;
+		-e $classfile or die "Unable to read $classfile";
+		@tmp = &General::read_file($classfile, { keep_newlines => 1 });
 		foreach $classentry (sort @tmp)
 	  	{
 	  		@tmpline = split( /\;/, $classentry );
-	  		if ( $tmpline[1] eq $qossettings{'CLASS'} )
+
+			# The edited class may exist (it will be replaced)
+	  		if ( ( $tmpline[1] eq $qossettings{'CLASS'} ) && ( $qossettings{'EDIT'} ne 'yes' ) )
   			{
 				$qossettings{'VALID'} = 'no';
 				$message = _('The Class-Number does not match the interface.');
+				&UI::Validate::mark("CLASS");
 				last
 			}
 		}

@@ -24,7 +24,7 @@
 
 include Config
 
-VER        = 6.0.0
+VER        = 7.1.1
 
 THISAPP    = watchdog-$(VER)
 DL_FILE    = $(THISAPP).tar.gz
@@ -40,7 +40,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = 739568453f437d70ec401437b1fdfe76f4ef9155a98f5d1e885f9371999b1d5b5a31f1d0e8a5f3bfd0558009e655da1055cbc203e4bbeff4b5af9ed56c4d8302
+$(DL_FILE)_BLAKE2 = 43172bd716b41bc7eedfc773883edd1af05d635888f7cd4b9fe59168fadc8f13b032858b277ae0c524e54e93a2bb6207de0de0eca8776992a58d44155af22593
 
 install : $(TARGET)
 
@@ -74,6 +74,6 @@ $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
 	@$(PREBUILD)
 	@rm -rf $(DIR_APP) && cd $(DIR_SRC) && tar zxf $(DIR_DL)/$(DL_FILE)
 	cd $(DIR_APP) && python3 -m build --wheel --no-isolation
-	cd $(DIR_APP) && python3 -m install --destdir=/ dist/*.whl
+	cd $(DIR_APP) && python3 -m installer dist/*.whl
 	@rm -rf $(DIR_APP)
 	@$(POSTBUILD)

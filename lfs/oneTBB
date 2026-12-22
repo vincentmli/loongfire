@@ -73,6 +73,8 @@ $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
 	cd $(DIR_APP) && mkdir -pv build
 	cd $(DIR_APP)/build && $(CMAKE) \
 				-D CMAKE_INSTALL_PREFIX=$(TOOLS_DIR) \
+				-D CMAKE_BUILD_TYPE=Release \
+				-D TBB_STRICT=FALSE \
 				-D TBB_TEST=FALSE \
 				..
 	cd $(DIR_APP)/build && make $(MAKETUNING) VERBOSE=1

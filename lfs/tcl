@@ -33,11 +33,7 @@ DL_FILE    = $(THISAPP)-src.tar.gz
 DL_FROM    = $(URL_IPFIRE)
 DIR_APP    = $(DIR_SRC)/$(THISAPP)
 
-ifneq "$(ROOT)" ""
-TARGET     = $(DIR_INFO)/$(THISAPP)-tools
-else
 TARGET     = $(DIR_INFO)/$(THISAPP)
-endif
 
 ###############################################################################
 # Top-level Rules
@@ -78,13 +74,10 @@ $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
 	@$(PREBUILD)
 	@rm -rf $(DIR_APP) && cd $(DIR_SRC) && tar zxf $(DIR_DL)/$(DL_FILE)
 	cd $(DIR_APP)/unix && ./configure --prefix=$(PREFIX)
-	cd $(DIR_APP)/unix && make $(MAKETUNING)
+	# Link libm explicitly into the bundled packages, too (sqlite uses it)
+	cd $(DIR_APP)/unix && make $(MAKETUNING) LDFLAGS="$(LDFLAGS) -lm"
 	cd $(DIR_APP)/unix && make install
 	cd $(DIR_APP)/unix && make install-private-headers
-ifneq "$(ROOT)" ""
-	ln -sf tclsh8.6 $(TOOLS_DIR)/bin/tclsh
-else
 	ln -sf tclsh8.6 /usr/bin/tclsh
-endif
 	@rm -rf $(DIR_APP)
 	@$(POSTBUILD)

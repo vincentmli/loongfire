@@ -59,7 +59,8 @@ CONFIGURE_OPTIONS = \
 	link=shared \
 	runtime-link=shared \
 	cflags="$(CFLAGS)" \
-	cxxflags="$(CXXFLAGS)"
+	cxxflags="$(CXXFLAGS)" \
+	linkflags="$(LDFLAGS)"
 
 ###############################################################################
 # Top-level Rules

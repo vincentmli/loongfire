@@ -29,6 +29,10 @@ use JSON::PP;
 require "/var/ipfire/general-functions.pl";
 require "${General::swroot}/header.pl";
 
+use UI::Form;
+use UI::Validate;
+use UI::Table;
+
 my %cgiparams = ();
 my @errormessages = ();
 
@@ -42,23 +46,25 @@ my %settings = ();
 # Hash which will contain any discovered peers.
 my %peerhash = ();
 
+my @rules = (
+	"DESCRIPTION" => { label => _('Description'), type => "pattern", pattern => qr/[A-Za-z0-9_\-]+/,
+		message => _('Invalid description. Allowed characters are A-Z, a-z, numbers, hyphen and underscores.') },
+);
+
 # Save on main page
 if ($cgiparams{"ACTION"} eq _('Save')) {
 	# Store whether enabled or not
-	if ($cgiparams{'ENABLED'} =~ m/^(on|off)?$/) {
+	if (($cgiparams{'ENABLED'} eq "") || &General::is_one_of($cgiparams{'ENABLED'}, "on", "off")) {
 		$settings{'ENABLED'} = $cgiparams{'ENABLED'};
 	}
 
 	# Validate the description
-	if (($cgiparams{"DESCRIPTION"} eq "") || ($cgiparams{"DESCRIPTION"} =~ /^[A-Za-z0-9_\-]+$/)) {
-		$settings{"DESCRIPTION"} = $cgiparams{"DESCRIPTION"};
-	} else {
-		# Add error message about invalid characters in description.
-		push(@errormessages, _('Invalid description. Allowed characters are A-Z, a-z, numbers, hyphen and underscores.'));
-	}
+	push(@errormessages, &UI::Validate::check(\%cgiparams, \@rules));
 
 	# Don't continue on error
 	goto MAIN if (scalar @errormessages);
+
+	$settings{"DESCRIPTION"} = $cgiparams{"DESCRIPTION"};
 
 	# Store the configuration file
 	&General::writehash("${General::swroot}/lldp/settings", \%settings);
@@ -85,38 +91,18 @@ MAIN:
 	# Open a box for Global Settings
 	&Header::openbox('100%', '', _('Global Settings'));
 
-	my %checked = (
-		"ENABLED" => ($settings{"ENABLED"} eq "on") ? "checked" : "",
-	);
-
 	# Description field, defaults to CGI input otherwise use configured description.
 	my $description = $cgiparams{'DESCRIPTION'} // $settings{'DESCRIPTION'};
 
-	print <<END;
-		<form method="POST" action="">
-			<table class="form">
-				<tr>
-					<td>@{[ _('Enabled:') ]}</td>
-					<td>
-						<input type="checkbox" name="ENABLED" $checked{'ENABLED'} />
-					</td>
-				</tr>
+	my $form = UI::Form->new(values => \%settings, rules => \@rules);
 
-				<tr>
-					<td>@{[ _('Description') ]}</td>
-					<td>
-						<input type="text" name="DESCRIPTION" value="$description" />
-					</td>
-				</tr>
+	$form->checkbox("ENABLED", _('Enabled:'));
+	$form->text("DESCRIPTION", _('Description'), value => $description);
 
-				<tr class="action">
-					<td colspan="2">
-						<input type='submit' name='ACTION' value='@{[ _('Save') ]}' />
-					</td>
-				</tr>
-			</table>
-		</form>
-END
+	$form->submit(_('Save'));
+
+	print $form->render();
+
 	&Header::closebox();
 
 	# Show a list with all peers if the service is enabled
@@ -147,34 +133,17 @@ END
 			$peerhash{$name} = $peer;
 		}
 
-		print <<END;
-			<table class='tbl'>
-				<tr>
-					<th>
-						@{[ _('Name') ]}
-					</th>
-
-					<th>
-						@{[ _('Interface') ]}
-					</th>
-
-					<th>
-						@{[ _('Port') ]}
-					</th>
-
-					<th style="text-align: right;">
-						@{[ _('VLAN') ]}
-					</th>
-
-					<th>
-						@{[ _('Protocol') ]}
-					</th>
-
-					<th>
-						@{[ _('Description') ]}
-					</th>
-				</tr>
-END
+		my $table = UI::Table->new(
+			columns => [
+				{ title => _('Name'), row_header => 1 },
+				{ title => _('Interface') },
+				{ title => _('Port') },
+				{ title => _('VLAN'), align => "right" },
+				{ title => _('Protocol') },
+				{ title => _('Description'), html => 1 },
+			],
+			empty => _('There are currently no neighbors'),
+		);
 
 				# Sort the detected peers alphabetically and loop over them.
 				foreach my $peer (sort { $a cmp $b } keys %peerhash) {
@@ -187,9 +156,7 @@ END
 
 					# Fetch the chassis
 					foreach my $chassis (@{ $peerhash{$peer}{"chassis"} }) {
-						$name = &Header::escape(
-							$chassis->{"name"}[0]->{"value"}
-						);;
+						$name = $chassis->{"name"}[0]->{"value"};
 						$descr = &Header::escape(
 							$chassis->{"descr"}[0]->{"value"}
 						);
@@ -208,49 +175,10 @@ END
 						$vlan_id = $vlan->{"vlan-id"};
 					}
 
-					print <<END;
-						<tr>
-							<th scope="row">
-								$name
-							</th>
-
-							<td>
-								$intf
-							</td>
-
-							<td>
-								$port_name
-							</td>
-
-							<td style="text-align: right;">
-								$vlan_id
-							</td>
-
-							<td>
-								$proto
-							</td>
-
-							<td>
-								$descr
-							</td>
-						</tr>
-END
+					$table->add_row([ $name, $intf, $port_name, $vlan_id, $proto, $descr ]);
 				}
 
-				# Show a message if there are no neighbors
-				unless (keys %peerhash) {
-					print <<END;
-						<tr>
-							<td colspan="6" style="text-align: center;">
-								@{[ _('There are currently no neighbors') ]}
-							</td>
-						</tr>
-END
-				}
-
-		print <<END;
-			</table>
-END
+		print $table->render();
 
 		&Header::closesection();
 	}

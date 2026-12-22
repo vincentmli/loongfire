@@ -1,5 +1,6 @@
     $subipfire->{'35.apcupsd'} = {'caption' => _('APC-UPS Status'),
 				  'uri' => '/cgi-bin/apcupsd.cgi',
 				  'title' => _('APC-UPS Status'),
+				  'target' => '_blank',
 				  'enabled' => 1,
 				  };

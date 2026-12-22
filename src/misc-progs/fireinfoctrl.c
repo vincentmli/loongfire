@@ -17,7 +17,7 @@ int main(void)
 	if (!(initsetuid()))
 		exit(1);
 
-	safe_system("/usr/bin/sendprofile");
+	run("/usr/bin/sendprofile", NULL);
 
 	return 0;
 }

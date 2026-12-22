@@ -62,6 +62,10 @@ ZONES="RED GREEN ORANGE BLUE INTF0 INTF1 INTF2 INTF3"
 # Determine the address of INTERFACE
 ADDRESS="$(</sys/class/net/${INTERFACE}/address)"
 
+# Interfaces without an address (e.g. WireGuard) cannot match any zone.
+# Without this, they would match zones that have an empty MAC address.
+[ -n "${ADDRESS}" ] || exit 0
+
 # Walk through all zones and find the matching interface
 for zone in ${ZONES}; do
 	address="${zone}_MACADDR"

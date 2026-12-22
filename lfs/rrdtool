@@ -83,7 +83,7 @@ $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
 	cd $(DIR_APP) && make install
 
 	# Move the Python module to where Python is looking for it
-	mv -v /usr/lib/python3/site-packages/rrdtool* /usr/lib/python3.10/site-packages/
+	mv -v /usr/lib/python3/site-packages/rrdtool* /usr/lib/python3.14/site-packages/
 	rm -rf /usr/lib/python3
 	-mkdir -p /srv/web/ipfire/html/graphs/
 	chmod 777 /srv/web/ipfire/html/graphs/

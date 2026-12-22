@@ -31,11 +31,12 @@ require "${General::swroot}/header.pl";
 require "${General::swroot}/graphs.pl";
 require "${General::swroot}/disk-functions.pl";
 
+use UI::Table;
+
 # Read the usage of all filesystems
 my @filesystems = ();
 
-open(DF, "/bin/df -PT -B 1 -x rootfs|");
-while (<DF>) {
+foreach (&General::system_output({ stderr => 0 }, "/bin/df", "-PT", "-B", "1", "-x", "rootfs")) {
 	next if ($_ =~ m/^Filesystem/);
 
 	my ($device, $type, $size, $used, $free, $percent, $mount) = split;
@@ -50,11 +51,9 @@ while (<DF>) {
 		"mount"   => $mount,
 	});
 }
-close(DF);
 
 &Header::showhttpheaders();
 &Header::openpage(_('Storage'), 1, '');
-&Header::openbigbox('100%', 'left');
 
 # Show a section for each disk
 foreach my $disk (&Disk::list()) {
@@ -94,7 +93,6 @@ foreach my $disk (&Disk::list()) {
 	\&disk_usage,
 );
 
-&Header::closebigbox();
 &Header::closepage();
 
 # Returns the object that telemetryd uses for a mountpoint
@@ -119,7 +117,7 @@ sub has_graphs($) {
 	my $fs = shift;
 
 	return 0 unless ($fs->{'device'} =~ m/^\//);
-	return 0 if ($fs->{'type'} =~ m/^(devtmpfs|ramfs|tmpfs)$/);
+	return 0 if (&General::is_one_of($fs->{'type'}, "devtmpfs", "ramfs", "tmpfs"));
 
 	return 1;
 }
@@ -128,71 +126,31 @@ sub has_graphs($) {
 sub disk_usage() {
 	&Header::openbox('100%', 'center', _('Disk Usage'));
 
-	print <<END;
-<table width='95%' cellspacing='5'>
-<tr>
-	<td align='center' class='boldbase'><b>@{[ _('Device') ]}</b></td>
-	<td align='center' class='boldbase'><b>@{[ _('Mounted On') ]}</b></td>
-	<td align='center' class='boldbase'><b>@{[ _('Size') ]}</b></td>
-	<td align='center' class='boldbase'><b>@{[ _('Used') ]}</b></td>
-	<td align='center' class='boldbase'><b>@{[ _('Free') ]}</b></td>
-	<td align='left' class='boldbase' colspan='2'><b>@{[ _('Percentage') ]}</b></td>
-</tr>
-END
+	my $table = UI::Table->new(
+		columns => [
+			{ title => _('Device'), align => "center" },
+			{ title => _('Mounted On'), align => "center" },
+			{ title => _('Size'), align => "center" },
+			{ title => _('Used'), align => "center" },
+			{ title => _('Free'), align => "center" },
+			{ title => _('Percentage'), align => "left", header_span => 2, html => 1 },
+			{ },
+		],
+	);
 
 	foreach my $fs (@filesystems) {
-		# Format the sizes
-		my $size = &General::format_bytes($fs->{'size'});
-		my $used = &General::format_bytes($fs->{'used'});
-		my $free = &General::format_bytes($fs->{'free'});
-
-		print <<END;
-<tr>
-	<td align='center'>$fs->{'device'}</td>
-	<td align='center'>$fs->{'mount'}</td>
-	<td align='center'>$size</td>
-	<td align='center'>$used</td>
-	<td align='center'>$free</td>
-	<td align='left'>
-END
-
-		&percentbar($fs->{'percent'});
-
-		print <<END;
-	</td>
-	<td align='left'>$fs->{'percent'}</td>
-</tr>
-END
+		$table->add_row([
+			$fs->{'device'},
+			$fs->{'mount'},
+			&General::format_bytes($fs->{'size'}),
+			&General::format_bytes($fs->{'used'}),
+			&General::format_bytes($fs->{'free'}),
+			&Header::percentbar($fs->{'percent'}) // "",
+			$fs->{'percent'},
+		]);
 	}
 
-	print "</table>\n";
+	print $table->render();
 
 	&Header::closebox();
-}
-
-sub percentbar
-{
-  my $percent = $_[0];
-  my $fg = '#a0a0a0';
-  my $bg = '#e2e2e2';
-
-  if ($percent =~ m/^(\d+)%$/ )
-  {
-    print <<END
-<table width='100' border='1' cellspacing='0' cellpadding='0' style='border-width:1px;border-style:solid;border-color:$fg;width:100px;height:10px;'>
-<tr>
-END
-;
-    if ($percent eq "100%") {
-      print "<td width='100%' bgcolor='$fg' style='background-color:$fg;border-style:solid;border-width:1px;border-color:$bg'>"
-    } elsif ($percent eq "0%") {
-      print "<td width='100%' bgcolor='$bg' style='background-color:$bg;border-style:solid;border-width:1px;border-color:$bg'>"
-    } else {
-      print "<td width='$percent' bgcolor='$fg' style='background-color:$fg;border-style:solid;border-width:1px;border-color:$bg'></td><td width='" . (100-$1) . "%' bgcolor='$bg' style='background-color:$bg;border-style:solid;border-width:1px;border-color:$bg'>"
-    }
-    print <<END
-<img src='/images/null.gif' width='1' height='1' alt='' /></td></tr></table>
-END
-;
-  }
 }

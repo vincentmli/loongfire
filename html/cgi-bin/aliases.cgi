@@ -36,18 +36,16 @@ require "${General::swroot}/header.pl";
 require "${General::swroot}/ids-functions.pl";
 require "${General::swroot}/network-functions.pl";
 
+use UI::Form;
+use UI::Table;
+use UI::Validate;
+
 my $configfwdfw		= "${General::swroot}/firewall/config";
 my $configinput		= "${General::swroot}/firewall/input";
 my $configoutgoing	= "${General::swroot}/firewall/outgoing";
 my %input=();
 my %forward=();
 my %output=();
-
-#workaround to suppress a warning when a variable is used only once
-my @dummy = ( ${Header::colouryellow} );
-   @dummy = ( ${Header::table1colour} );
-   @dummy = ( ${Header::table2colour} );
-undef (@dummy);
 
 # Files used
 my $setting = "${General::swroot}/ethernet/settings";
@@ -74,7 +72,7 @@ $settings{'ACTION'} = '';		# add/edit/remove
 $settings{'KEY1'} = '';			# point record for ACTION
 
 #Define each field that can be used to sort columns
-my $sortstring='^IP|^NAME';
+my $sortstring='^(IP|NAME)\z';
 my $errormessage = '';
 my $warnmessage = '';
 
@@ -88,11 +86,19 @@ $netsettings{'SORT_ALIASES'} = 'NAME'; 	# default sort
 #Get GUI values
 &Header::getcgihash(\%settings);
 
+# The column to sort by (never stored with the settings)
+my $sort_column = delete $settings{'SORT_COLUMN'} // "";
+
 # Load multiline data
-our @current = ();
-if (open(FILE, "$datafile")) {
-    @current = <FILE>;
-    close (FILE);
+our @current = &General::read_file($datafile, { keep_newlines => 1 });
+
+# KEY1 is the index of an existing line in @current
+if ((($settings{'ACTION'} eq _('Enable or Disable')) || ($settings{'ACTION'} eq _('Edit'))
+	|| ($settings{'ACTION'} eq _('Remove')) || (($settings{'ACTION'} eq _('Add')) && ($settings{'KEY1'} ne '')))
+	&& !&General::is_number($settings{'KEY1'}, 0, scalar(@current) - 1)) {
+    $errormessage = _('Invalid Input');
+    $settings{'ACTION'} = '';
+    $settings{'KEY1'} = '';
 }
 
 #
@@ -144,9 +150,7 @@ if ($settings{'ACTION'} eq _('Enable or Disable')) {
     &General::log(_('External IP Alias Changed'));
 
     #Save current
-    open(FILE, ">$datafile") or die 'Unable to open aliases file.';
-    print FILE @current;
-    close(FILE);
+    &General::write_file($datafile, @current) or die 'Unable to open aliases file.';
 
     # Rebuild configuration file
     &BuildConfiguration;
@@ -157,21 +161,26 @@ if ($settings{'ACTION'} eq _('Enable or Disable')) {
 
 if ($settings{'ACTION'} eq _('Add')) {
     # Validate inputs
-    if (! &Network::check_ip_address($settings{'IP'})) {$errormessage = "invalid ip"};
-    $settings{'NAME'} = &Header::escape($settings{'NAME'});
+    my @errors = &UI::Validate::check(\%settings, [
+	"IP"        => { type => "ip_address", required => 1, message => "invalid ip" },
+	"ENABLED"   => { type => "one_of", choices => [ "on", "off" ], required => 1, message => _('Invalid Input') },
+	"INTERFACE" => { type => "one_of", choices => \@RED_INTERFACES, message => _('Invalid Input') },
+    ]);
+    $errormessage = $errors[-1] if (@errors);
 
     # Make sure we haven't duplicated an alias or RED
     my $spacer='';
     if ($settings{'IP'} eq $netsettings{'RED_ADDRESS'}) {
 	$errormessage = _('Duplicate IP Address Entered') . ' (RED)';
+	&UI::Validate::mark("IP");
         $spacer=" & ";
     }
-    #Check if we have an emtpy name
-    if (!$settings{'NAME'}){
-		$errormessage=_('Empty name.');
-	}elsif(! &Network::check_fqdn($settings{'NAME'}) && ! &Network::check_hostname($settings{'NAME'})){
-		$errormessage=_('Invalid hostname.');
-	}
+    # Check the name (a hostname or an FQDN)
+    my ($name_error) = &UI::Validate::check(\%settings, [
+	"NAME" => { type => "hostname_or_fqdn", required => 1, zero_is_empty => 1,
+		empty_message => _('Empty name.'), message => _('Invalid hostname.') },
+    ]);
+    $errormessage = $name_error if ($name_error);
     my $idx=0;
     foreach my $line (@current) {
         chomp ($line);
@@ -179,17 +188,28 @@ if ($settings{'ACTION'} eq _('Add')) {
         if ( ($settings{'KEY1'} eq '')||(($settings{'KEY1'} ne '') && ($settings{'KEY1'} != $idx))) { # update
 	    if ($temp[0] eq $settings{'IP'}) {
 	        $errormessage .= $spacer._('Duplicate IP Address Entered');
+		&UI::Validate::mark("IP");
 	        $spacer=" & ";
 	    }
 	    if ($temp[2] eq $settings{'NAME'} && $temp[2] ne '') {
 		$errormessage .= $spacer._('That name is already being used, please choose another.');
+		&UI::Validate::mark("NAME");
 		$spacer=" & ";
 		}
 	}
 	$idx++;
     }
+	#Take the old name and IP address from the alias that is being edited
+	if ($settings{'KEY1'} ne '') {
+		my @old = split(/\,/, $current[$settings{'KEY1'}]);
+		$settings{'OLDNAME'} = $old[2];
+		$settings{'OLDIP'} = $old[0];
+	} else {
+		$settings{'OLDNAME'} = '';
+		$settings{'OLDIP'} = '';
+	}
 	#Update firewallrules if aliasname is changed
-	if ($settings{'OLDNAME'} ne $settings {'NAME'}){
+	if (!$errormessage && $settings{'OLDNAME'} ne $settings {'NAME'}){
 		&General::readhasharray("$configfwdfw", \%forward);
 		&General::readhasharray("$configinput", \%input);
 		&General::readhasharray("$configoutgoing", \%output);
@@ -217,7 +237,7 @@ if ($settings{'ACTION'} eq _('Add')) {
 		&General::firewall_config_changed;
 	}
 	#If Alias IP has changed, set firewall_config_changed
-	if($settings{'OLDIP'} ne $settings{'IP'} && $settings{'OLDIP'}){
+	if(!$errormessage && $settings{'OLDIP'} ne $settings{'IP'} && $settings{'OLDIP'}){
 		&General::firewall_config_changed;
 	}
     unless ($errormessage) {
@@ -230,8 +250,8 @@ if ($settings{'ACTION'} eq _('Add')) {
 	    &General::log(_('External IP Alias Changed'));
 	}
 
-	# Write changes to config file.
-	&SortDataFile;				# sort newly added/modified entry
+	# Sort the entries and write them to the config file
+	@current = &General::sort_csv_file($datafile, \@current, [ "IP", "ENABLED", "NAME", "INTERFACE" ], $netsettings{'SORT_ALIASES'}, { "ip_column" => "IP" });
 
 	&BuildConfiguration;			# then re-build conf which use new data
 
@@ -262,9 +282,7 @@ if ($settings{'ACTION'} eq _('Edit')) {
 
 if ($settings{'ACTION'} eq _('Remove')) {
     splice (@current,$settings{'KEY1'},1);		# Delete line
-    open(FILE, ">$datafile") or die 'Unable to open aliases file.';
-    print FILE @current;
-    close(FILE);
+    &General::write_file($datafile, @current) or die 'Unable to open aliases file.';
     $settings{'KEY1'} = '';				# End remove mode
     &General::log(_('External IP Alias Removed'));
 
@@ -278,8 +296,8 @@ if ($settings{'ACTION'} eq _('Remove')) {
 
 ##  Check if sorting is asked
 # If same column clicked, reverse the sort.
-if ($ENV{'QUERY_STRING'} =~ /$sortstring/ ) {
-    my $newsort=$ENV{'QUERY_STRING'};
+if ($sort_column =~ /$sortstring/ ) {
+    my $newsort=$sort_column;
     my $actual=$netsettings{'SORT_ALIASES'};
     #Reverse actual sort ?
     if ($actual =~ $newsort) {
@@ -291,7 +309,7 @@ if ($ENV{'QUERY_STRING'} =~ /$sortstring/ ) {
     }
     $netsettings{'SORT_ALIASES'}=$newsort;
     &General::writehash($setting, \%netsettings);
-    &SortDataFile;
+    @current = &General::sort_csv_file($datafile, \@current, [ "IP", "ENABLED", "NAME", "INTERFACE" ], $netsettings{'SORT_ALIASES'}, { "ip_column" => "IP" });
     $settings{'ACTION'} = 'SORT';			# Recreate  'ACTION'
 }
 
@@ -301,37 +319,53 @@ if ($settings{'ACTION'} eq '' ) { # First launch from GUI
 }
 
 &Header::openpage(_('External Aliases Configuration'), 1, '');
-&Header::openbigbox('100%', 'left', '', $errormessage);
-my %checked =();     # Checkbox manipulations
-my %selected = ();
 
-if ($errormessage) {
-    &Header::openbox('100%', 'left', _('Error Messages'));
-    print "$errormessage&nbsp;";
-    &Header::closebox();
-}
-unless (( $netsettings{'CONFIG_TYPE'} =~ /^(1|2|3|4)$/ ) && ($netsettings{'RED_TYPE'} eq 'STATIC'))
+&Header::errorbox($errormessage);
+
+unless (&General::is_one_of($netsettings{'CONFIG_TYPE'}, 1, 2, 3, 4) && ($netsettings{'RED_TYPE'} eq 'STATIC'))
 {
-    &Header::openbox('100%', 'left', _('WARNING'));
-    print <<END
-    <table style='width:100%;'>
-    <tr>
-    <td class='boldbase' style='color:${Header::colourred};'><b>@{[ _('Aliases will not be active unless your RED interface is STATIC') ]}</b></td>
-    </tr>
-    </table>
-END
-;
-    &Header::closebox();
+    &Header::warningbox(_('Aliases will not be active unless your RED interface is STATIC'));
 }
 
 #
-# Second check box is for editing the list
+# The first box shows the list, in columns
 #
-$checked{'ENABLED'}{'on'} = ($settings{'ENABLED'} eq 'on') ? "checked='checked'" : '' ;
+my $table = UI::Table->new(
+	columns => [
+		{ title => _('Name'),     sort => "NAME", align => "center" },
+		{ title => _('Alias IP'), sort => "IP",   align => "center" },
+	],
+	sorted_by => $netsettings{'SORT_ALIASES'},
+);
 
-$selected{'INTERFACE'} = ();
-foreach my $intf (@RED_INTERFACES) {
-	$selected{'INTERFACE'}{$intf} = ($settings{'INTERFACE'} eq $intf) ? "selected" : "";
+my $key = 0;
+foreach my $line (@current) {
+	chomp($line);
+	my @temp = split(/\,/, $line);
+
+	my $address = $temp[0];
+
+	if (($temp[3] // "") ne "") {
+		$address .= " @ $temp[3]";
+	}
+
+	$table->add_row([ $temp[2], $address ],
+		actions => [
+			{ action => _('Enable or Disable'), image => (($temp[1] eq "on") ? "on" : "off"), hidden => { KEY1 => $key } },
+			{ action => _('Edit'),   image => "edit",   hidden => { KEY1 => $key } },
+			{ action => _('Remove'), image => "remove", hidden => { KEY1 => $key } },
+		],
+		highlight => ($settings{'KEY1'} eq $key),
+	);
+
+	$key++;
+}
+
+# Do not show an empty box if nothing has been configured
+if ($table->rows()) {
+	&Header::openbox('100%', 'left', _('Current Aliases'));
+	print $table->render();
+	&Header::closebox();
 }
 
 my $buttontext = _('Add');
@@ -343,271 +377,48 @@ if ($settings{'KEY1'} ne '') {
 }
 
 #Edited line number (KEY1) passed until cleared by 'save' or 'remove' or 'new sort order'
-print <<END;
-<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-<input type='hidden' name='KEY1' value='$settings{'KEY1'}' />
-<input type='hidden' name='OLDNAME' value='$settings{'NAME'}' />
-<input type='hidden' name='OLDIP' value='$settings{'IP'}' />
-<table style='width:100%;'>
-<tr>
-<td class='base' style='color:${Header::colourred};'>@{[ _('Name:') ]}</td>
-<td><input type='text' name='NAME' value='$settings{'NAME'}' size='32' /></td>
-<td class='base' style='text-align:right; color:${Header::colourred};'>@{[ _('Alias IP:') ]}&nbsp;</td>
-<td><input type='text' name='IP' value='$settings{'IP'}' size='16' /></td>
-END
+my $form = UI::Form->new(
+	values => \%settings,
+	hidden => {
+		KEY1    => $settings{'KEY1'},
+		OLDNAME => $settings{'NAME'},
+		OLDIP   => $settings{'IP'},
+		ACTION  => _('Add'),
+	},
+);
+
+$form->checkbox("ENABLED", _('Enabled:'));
+$form->text("NAME", _('Name:'), size => 32, required => 1);
+$form->text("IP", _('Alias IP:'), size => 16, required => 1);
 
 if (scalar @RED_INTERFACES >= 2) {
-	print <<END;
-		<td class='base' style='color:${Header::colourred};'>@{[ _('Interface:') ]}</td>
-		<td>
-			<select name="INTERFACE">
-				<option value="">@{[ _('- Default Interface -') ]}</option>
-END
-
-	# Print an option for each RED interface
-	foreach my $intf (@RED_INTERFACES) {
-		# Skip the default one
-		next if ($RED_INTERFACE eq $intf);
-
-		print <<END;
-				<option value="$intf" $selected{'INTERFACE'}{$intf}>$intf</option>
-END
-	}
-
-	print <<END;
-			</select>
-		</td>
-END
+	# An option for each RED interface except the default one
+	$form->select("INTERFACE", _('Interface:'), options => [
+		[ "", _('- Default Interface -') ],
+		grep { $_ ne $RED_INTERFACE } @RED_INTERFACES,
+	]);
 }
 
-print <<END;
-<td class='base' style='text-align:right;'>@{[ _('Enabled:') ]}&nbsp;</td>
-<td><input type='checkbox' name='ENABLED' $checked{'ENABLED'}{'on'} /></td>
-</tr>
-</table>
-<br>
-<hr />
-<table style='width:100%;'>
-<tr>
-    <td style='text-align:right;'><input type='hidden' name='ACTION' value='@{[ _('Add') ]}' /><input type='submit' name='SUBMIT' value='$buttontext' /></td>
-</tr>
-</table>
-</form>
-END
+$form->submit($buttontext, name => "SUBMIT");
 
-&Header::closebox();
-
-# Add visual indicators to column headings to show sort order - EO
-my $sortarrow1 = '';
-my $sortarrow2 = '';
-
-if ($netsettings{'SORT_ALIASES'} eq 'NAMERev') {
-	$sortarrow1 = $Header::sortdn;
-} elsif ($netsettings{'SORT_ALIASES'} eq 'NAME') {
-	$sortarrow1 = $Header::sortup;
-} elsif ($netsettings{'SORT_ALIASES'} eq 'IPRev') {
-	$sortarrow2 = $Header::sortdn;
-} else {
-	$sortarrow2 = $Header::sortup;
+# The Back button submits its own form to return to the list
+if ($settings{'KEY1'} ne '') {
+	$form->submit_html(UI::Form->button(_('Back'), name => undef, form => "back", formnovalidate => 1));
 }
 
-#
-# Third box shows the list, in columns
-#
-# Columns headers may content a link. In this case it must be named in $sortstring
-#
-&Header::openbox('100%', 'left', _('Current Aliases'));
-print <<END
-<table class='tbl' style='width:100%;'>
-<tr>
-    <th style='width:55%; text-align:center;'><a href='$ENV{'SCRIPT_NAME'}?NAME'><b>@{[ _('Name') ]}</b></a> $sortarrow1</th>
-    <th style='width:45%; text-align:center;'><a href='$ENV{'SCRIPT_NAME'}?IP'><b>@{[ _('Alias IP') ]}</b></a> $sortarrow2</th>
-    <th colspan='3' class='boldbase' style='width:5%; text-align:center;'><b>@{[ _('Action') ]}</b></th>
-</tr>
-END
-;
+print $form->render();
 
-#
-# Print each line of @current list
-#
-# each data line is splitted into @temp.
-#
-
-my $key = 0;
-my $col="";
-foreach my $line (@current) {
-    chomp($line);
-    my @temp = split(/\,/,$line);
-
-    #Choose icon for checkbox
-    my $gif = '';
-    my $gdesc = '';
-    if ($temp[1] eq "on") {
-	$gif = 'on.gif';
-	$gdesc = _('Enabled (click to disable)');
-    } else {
-	$gif = 'off.gif';
-	$gdesc = _('Disabled (click to enable)');
-    }
-
-    #Colorize each line
-    if ($settings{'KEY1'} eq $key) {
-        $col="background-color:${Header::colouryellow};";
-    } elsif ($key % 2) {
-        $col="background-color:${Header::table2colour};";
-    } else {
-        $col="background-color:${Header::table1colour};";
-    }
-    print "<tr style='$col'>";
-
-	my $address = $temp[0];
-
-	if ($temp[3] ne "") {
-		$address .= " @ $temp[3]";
-	}
-
-    print <<END
-<td style='text-align:center; $col'>$temp[2]</td>
-<td style='text-align:center; $col'>$address</td>
-
-<td style='text-align:center; $col'>
-<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-<input type='hidden' name='ACTION' value='@{[ _('Enable or Disable') ]}' />
-<input type='image' name='@{[ _('Enable or Disable') ]}' src='/images/$gif' alt='$gdesc' title='$gdesc' />
-<input type='hidden' name='KEY1' value='$key' />
-</form>
-</td>
-
-<td style='text-align:center; $col'>
-<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-<input type='hidden' name='ACTION' value='@{[ _('Edit') ]}' />
-<input type='image' name='@{[ _('Edit') ]}' src='/images/edit.gif' alt='@{[ _('Edit') ]}' title='@{[ _('Edit') ]}' />
-<input type='hidden' name='KEY1' value='$key' />
-</form>
-</td>
-
-<td style='text-align:center; $col'>
-<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-<input type='hidden' name='ACTION' value='@{[ _('Remove') ]}' />
-<input type='image' name='@{[ _('Remove') ]}' src='/images/delete.gif' alt='@{[ _('Remove') ]}' title='@{[ _('Remove') ]}' />
-<input type='hidden' name='KEY1' value='$key' />
-</form>
-</td>
-</tr>
-END
-;
-    $key++;
-}
-print "</table>";
-
-# If table contains entries, print 'Key to action icons'
-if ($key) {
-print <<END
-<table>
-<tr>
-    <td class='boldbase'>&nbsp;<b>@{[ _('Legend:') ]}&nbsp;</b></td>
-    <td><img src='/images/on.gif' alt='@{[ _('Enabled (click to disable)') ]}' /></td>
-    <td class='base'>@{[ _('Enabled (click to disable)') ]}</td>
-    <td>&nbsp;&nbsp;</td>
-    <td><img src='/images/off.gif' alt='@{[ _('Disabled (click to enable)') ]}' /></td>
-    <td class='base'>@{[ _('Disabled (click to enable)') ]}</td>
-    <td>&nbsp;&nbsp;</td>
-    <td><img src='/images/edit.gif' alt='@{[ _('Edit') ]}' /></td>
-    <td class='base'>@{[ _('Edit') ]}</td>
-    <td>&nbsp;&nbsp;</td>
-    <td><img src='/images/delete.gif' alt='@{[ _('Remove') ]}' /></td>
-    <td class='base'>@{[ _('Remove') ]}</td>
-</tr>
-</table>
-END
-;
+if ($settings{'KEY1'} ne '') {
+	print "<form method='post' id='back'>@{[ &Header::csrf_field() ]}</form>\n";
 }
 
 &Header::closebox();
-&Header::closebigbox();
+
 &Header::closepage();
 
 ## Ouf it's the end !
 
 
-
-# Sort the "current" array according to choices
-sub SortDataFile
-{
-    our %entries = ();
-
-    # Sort pair of record received in $a $b special vars.
-    # When IP is specified use numeric sort else alpha.
-    # If sortname ends with 'Rev', do reverse sort.
-    #
-    sub fixedleasesort {
-	my $qs='';             # The sort field specified minus 'Rev'
-	if (rindex ($netsettings{'SORT_ALIASES'},'Rev') != -1) {
-	    $qs=substr ($netsettings{'SORT_ALIASES'},0,length($netsettings{'SORT_ALIASES'})-3);
-	    if ($qs eq 'IP') {
-		my @a = split(/\./,$entries{$a}->{$qs});
-		my @b = split(/\./,$entries{$b}->{$qs});
-		($b[0]<=>$a[0]) ||
-		($b[1]<=>$a[1]) ||
-		($b[2]<=>$a[2]) ||
-		($b[3]<=>$a[3]);
-	    } else {
-		$entries{$b}->{$qs} cmp $entries{$a}->{$qs};
-	    }
-	} else { #not reverse
-	    $qs=$netsettings{'SORT_ALIASES'};
-	    if ($qs eq 'IP') {
-		my @a = split(/\./,$entries{$a}->{$qs});
-		my @b = split(/\./,$entries{$b}->{$qs});
-		($a[0]<=>$b[0]) ||
-		($a[1]<=>$b[1]) ||
-		($a[2]<=>$b[2]) ||
-		($a[3]<=>$b[3]);
-	    } else {
-		$entries{$a}->{$qs} cmp $entries{$b}->{$qs};
-	    }
-	}
-    }
-
-    #Use an associative array (%entries)
-    my $key = 0;
-    foreach my $line (@current) {
-	chomp( $line); #remove newline because can be on field 5 or 6 (addition of REMARK)
-	my @temp = split (',',$line);
-
-	# Build a pair 'Field Name',value for each of the data dataline.
-	# Each SORTABLE field must have is pair.
-	# Other data fields (non sortable) can be grouped in one
-
-	# Exemple
-	# F1,F2,F3,F4,F5       only F1 F2 for sorting
-	# my @record = ('KEY',$key++,
-	#		'F1',$temp[0],
-	#		'F2',$temp[1],
-	#		'DATA',join(',',@temp[2..4])	);  #group remainning values, with separator (,)
-
-	# The KEY,key record permits doublons. If removed, then F1 becomes the key without doublon permitted.
-
-
-	my @record = ('KEY',$key++,'IP',$temp[0],'ENABLED',$temp[1],'NAME',$temp[2],'INTERFACE',$temp[3]);
-	my $record = {};                        	# create a reference to empty hash
-	%{$record} = @record;                		# populate that hash with @record
-	$entries{$record->{KEY}} = $record; 		# add this to a hash of hashes
-    }
-
-    open(FILE, ">$datafile") or die 'Unable to open aliases file.';
-
-    # Each field value is printed , with the newline ! Don't forget separator and order of them.
-    foreach my $entry (sort fixedleasesort keys %entries) {
-	print FILE "$entries{$entry}->{IP},$entries{$entry}->{ENABLED},$entries{$entry}->{NAME},$entries{$entry}->{INTERFACE}\n";
-    }
-
-    close(FILE);
-    # Reload sorted  @current
-    open (FILE, "$datafile");
-    @current = <FILE>;
-    close (FILE);
-}
 
 #
 # Build the configuration file for application aliases

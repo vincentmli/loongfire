@@ -24,7 +24,7 @@
 
 include Config
 
-VER        = 2.1.1
+VER        = 2.4.0
 
 THISAPP    = icu_collections-$(VER)
 DL_FILE    = $(THISAPP).tar.gz
@@ -40,7 +40,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = 7c627fab991ad55a6033adccae72306a3116a3611fc2e4a9553cc5690a4e6b88d6180527c9032451f89568a73b019749f3e4d4f49ea5e83558612e0671d318ab
+$(DL_FILE)_BLAKE2 = ca202e5369695b65c4cc947ef3f32cacb5edaeda31b2a04b07a3fbf5756a7172f625646bb647ed00b68f7d3350fe7a05a7a7d01d15699ce624567c257d925c5a
 
 install : $(TARGET)
 

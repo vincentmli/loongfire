@@ -94,6 +94,10 @@ restore_backup() {
 	# to prevent any clashes between symlinks and files
 	rm -Rf /var/ipfire/urlfilter/blacklists/*
 
+	# Remove the marker that values have been decoded, so that values
+	# in older backups will be decoded again
+	rm -f /var/ipfire/main/html-entities-decoded
+
 	# Extract backup
 	if ! tar xvzpf "${filename}" -C / \
 			--exclude-from="/var/ipfire/backup/exclude" \
@@ -111,207 +115,14 @@ restore_backup() {
 	# remove wrong vnstat tag file
 	rm -f /var/log/vnstat/tag
 
-	# create dhcpcd user
-	groupadd -g 52 dhcpcd
-	useradd -c 'dhcpcd privsep user'	\
-		-d /run/dhcpcd/chroot		\
-		-g dhcpcd			\
-		-s /bin/false			\
-		-u 52 dhcpcd
-
-	# Remove any unbound directory that is restored
-	rm -Rf /etc/unbound/
-
-	# Create Knot Resolver group
-	if ! getent group knot-resolver &>/dev/null; then
-		groupadd -g 120 knot-resolver
-	fi
-
-	# Create Knot Resolver user
-	if ! getent passwd knot-resolver &>/dev/null; then
-		useradd \
-			-c "Knot Resolver User" \
-			-d /var/empty \
-			-g knot-resolver \
-			-s /bin/false \
-			-u 120 \
-			knot-resolver
-	fi
-
-	# Create the telemetry group
-	if ! getent group telemetry &>/dev/null; then
-		groupadd -g 121 telemetry
-	fi
-
-	# Create the telemetry user
-	if ! getent passwd telemetry &>/dev/null; then
-		useradd \
-			-c "Telemetry Daemon" \
-			-d /var/lib/telemetry \
-			-g telemetry \
-			-s /bin/false \
-			-u 121 \
-			telemetry
-	fi
-
-	# Create the ipsec group which can talk to charon
-	if ! getent group ipsec &>/dev/null; then
-		groupadd -g 122 ipsec
-	fi
-
-	# Create the openvpn group which can talk to the management sockets
-	if ! getent group openvpn &>/dev/null; then
-		groupadd -g 123 openvpn
-	fi
-
-	# Allow telemetryd to talk to the daemons that it collects data from
-	for group in ipsec suricata knot-resolver openvpn; do
-		usermod -a -G "${group}" telemetry
-	done
-
-	# Run converters
-
-	# Outgoing Firewall
-	if [ -d "/var/ipfire/outgoing" ]; then
-		# Reset files
-		local file
-		for file in /var/ipfire/firewall/{config,outgoing} \
-				/var/ipfire/fwhosts/custom{hosts,groups,networks}; do
-			: > "${file}"
-			chown nobody:nobody "${file}"
-		done
-
-		# Run converter
-		convert-outgoingfw
-
-		# Remove old configuration
-		rm -rf "/var/ipfire/outgoing"
-	fi
-
-	# External Access
-	if [ -d "/var/ipfire/xtaccess" ]; then
-		: > /var/ipfire/firewall/config
-		chown nobody:nobody "/var/ipfire/firewall/config"
-
-		# Run converter
-		convert-xtaccess
-
-		# Remove old configuration
-		rm -rf "/var/ipfire/xtaccess"
-	fi
-
-	# DMZ Holes
-	if [ -d "/var/ipfire/dmzholes" ] || [ -d "/var/ipfire/portfw" ]; then
-		: > /var/ipfire/firewall/config
-		chown nobody:nobody "/var/ipfire/firewall/config"
-
-		# Run converter
-		convert-dmz
-
-		# Remove old configuration
-		rm -rf "/var/ipfire/dmzholes"
-	fi
-
-	# Port Forwardings
-	if [ -d "/var/ipfire/portfw" ]; then
-		# Run converter
-		convert-portfw
-
-		# Remove old configuration
-		rm -rf "/var/ipfire/portfw"
-	fi
-
-	# Convert location
-	convert-to-location
+	# Migrate the restored configuration
+	/usr/local/bin/migrate
 
 	# Reload firewall
 	firewallctrl
 
-	# Snort to suricata converter.
-	if [ -d "/var/ipfire/snort" ]; then
-		# Run converter
-		convert-snort
-
-		# Remove old configuration directory.
-		rm -rf "/var/ipfire/snort"
-	fi
-
-	# IDS multiple providers converter.
-	if [ -e "/var/ipfire/suricata/rules-settings" ]; then
-		# Run the converter
-		convert-ids-multiple-providers
-	fi
-
-	# IDS backend converter.
-	if [ -e "/var/ipfire/suricata/oinkmaster.conf" ]; then
-		# Run the converter
-		convert-ids-backend-files
-	fi
-
-	# Convert DNS settings
-	convert-dns-settings
-
-	# move nobeeps if exist
-	[ -e "/var/ipfire/ppp/nobeeps" ] && mv /var/ipfire/ppp/nobeeps /var/ipfire/red/nobeeps
-
-	# Replace previously used OpenVPN Diffie-Hellman parameter by ffdhe4096
-	sed -i 's|/var/ipfire/ovpn/ca/dh1024.pem|/etc/ssl/ffdhe4096.pem|' /var/ipfire/ovpn/server.conf /var/ipfire/ovpn/n2nconf/*/*.conf
-
-	# Move the management interface of all OpenVPN N2N connections from a TCP
-	# port to a UNIX socket and remove the status file which is no longer used
-	for config in /var/ipfire/ovpn/n2nconf/*/*.conf; do
-		[ -f "${config}" ] || continue
-
-		name="$(basename "${config}" .conf)"
-
-		sed -i "${config}" \
-			-e "/^#.*Logfile/d" \
-			-e "/^status\(-version\)\? /d" \
-			-e "s|^# Activate Management Interface and Port\$|# Activate the Management Interface|" \
-			-e "s|^management localhost .*|management /var/run/openvpn/${name}-n2n.sock unix|"
-	done
-
 	# Update OpenVPN CRL
 	/etc/fcron.daily/openvpn-crl-updater
-
-	# Update OpenVPN N2N Client Configs
-	## Add providers legacy default line to n2n client config files
-	# Check if ovpnconfig exists and is not empty
-	if [ -s /var/ipfire/ovpn/ovpnconfig ]; then
-	       # Identify all n2n connections
-	       for y in $(awk -F',' '/net/ { print $3 }' /var/ipfire/ovpn/ovpnconfig); do
-	           # Add the legacy option to all N2N client conf files if it does not already exist
-			if [ $(grep -c "Open VPN Client Config" /var/ipfire/ovpn/n2nconf/${y}/${y}.conf) -eq 1 ] ; then
-				if [ $(grep -c "providers legacy default" /var/ipfire/ovpn/n2nconf/${y}/${y}.conf) -eq 0 ] ; then
-					echo "providers legacy default" >> /var/ipfire/ovpn/n2nconf/${y}/${y}.conf
-				fi
-			fi
-	       done
-	fi
-
-	#Update ovpnconfig to include pass or no-pass for old backup versions missing the entry
-	# Check if ovpnconfig exists and is not empty
-	if [ -s /var/ipfire/ovpn/ovpnconfig ]; then
-       	# Add blank line at top of ovpnconfig otherwise the first roadwarrior entry is treated like a blank line and missed out from update
-       	awk 'NR==1{print ""}1' /var/ipfire/ovpn/ovpnconfig > /var/ipfire/ovpn/tmp_file && mv /var/ipfire/ovpn/tmp_file /var/ipfire/ovpn/ovpnconfig
-       	# Make all N2N connections 'no-pass' since they do not use encryption
-       	awk '{FS=OFS=","} {if($5=="net") {$43="no-pass"; print $0}}' /var/ipfire/ovpn/ovpnconfig >> /var/ipfire/ovpn/ovpnconfig.new
-		# Evaluate roadwarrior connection names for *.p12 files
-       	for y in $(awk -F',' '/host/ { print $3 }' /var/ipfire/ovpn/ovpnconfig); do
-       	    # Sort all unencrypted roadwarriors out and set 'no-pass' in [43] index
-       	        if [[ -n $(openssl pkcs12 -info -in /var/ipfire/ovpn/certs/${y}.p12 -noout -password pass:'' 2>&1 | grep 'Encrypted data') ]]; then
-       	                awk -v var="$y" '{FS=OFS=","} {if($3==var) {$43="no-pass"; print $0}}' /var/ipfire/ovpn/ovpnconfig >> /var/ipfire/ovpn/ovpnconfig.new
-       	        fi
-       	    # Sort all encrypted roadwarriors out and set 'pass' in [43] index
-       	        if [[ -n $(openssl pkcs12 -info -in /var/ipfire/ovpn/certs/${y}.p12 -noout -password pass:'' 2>&1 | grep 'verify error')  ]]; then
-       	                awk -v var="$y" '{FS=OFS=","} {if($3==var) {$43="pass"; print $0}}' /var/ipfire/ovpn/ovpnconfig >> /var/ipfire/ovpn/ovpnconfig.new
-			 fi
-	       done
-	fi
-	# Replace existing ovpnconfig with updated index
-	mv /var/ipfire/ovpn/ovpnconfig.new /var/ipfire/ovpn/ovpnconfig
-	# Set correct ownership
-	chown nobody:nobody /var/ipfire/ovpn/ovpnconfig
 
 	# Generate new HTTPS RSA key if the existing is too small
 	KEYSIZE=$(openssl rsa -in /etc/httpd/server.key -text -noout | sed -n 's/Private-Key:\ (\(.*\)\ bit.*/\1/p')
@@ -327,40 +138,6 @@ restore_backup() {
 			-out /etc/httpd/server.crt &>/dev/null
 	fi
 
-	# Remove any entry for ALIENVAULT, SPAMHAUS_EDROP, ABUSECH_BOTNETC2 or 3CORESEC from the ipblocklist modified file
-	# and the associated ipblocklist files from the /var/lib/ipblocklist directory
-	sed -i '/ALIENVAULT=/d' /var/ipfire/ipblocklist/modified
-	sed -i '/SPAMHAUS_EDROP=/d' /var/ipfire/ipblocklist/modified
-	sed -i '/ABUSECH_BOTNETC2=/d' /var/ipfire/ipblocklist/modified
-	sed -i '/3CORESEC_SSH=/d' /var/ipfire/ipblocklist/modified
-	sed -i '/3CORESEC_SCAN=/d' /var/ipfire/ipblocklist/modified
-	sed -i '/3CORESEC_WEB=/d' /var/ipfire/ipblocklist/modified
-	if [ -e /var/lib/ipblocklist/ALIENVAULT.conf ]; then
-		rm /var/lib/ipblocklist/ALIENVAULT.conf
-	fi
-	if [ -e /var/lib/ipblocklist/SPAMHAUS_EDROP.conf ]; then
-		rm /var/lib/ipblocklist/SPAMHAUS_EDROP.conf
-	fi
-	if [ -e /var/lib/ipblocklist/ABUSECH_BOTNETC2.conf ]; then
-		rm /var/lib/ipblocklist/ABUSECH_BOTNETC2.conf
-	fi
-	if [ -e /var/lib/ipblocklist/3CORESEC_SSH.conf ]; then
-		rm /var/lib/ipblocklist/3CORESEC_SSH.conf
-	fi
-	if [ -e /var/lib/ipblocklist/3CORESEC_SCAN.conf ]; then
-		rm /var/lib/ipblocklist/3CORESEC_SCAN.conf
-	fi
-	if [ -e /var/lib/ipblocklist/3CORESEC_WEB.conf ]; then
-		rm /var/lib/ipblocklist/3CORESEC_WEB.conf
-	fi
-
-	# Migrate the databases of collectd from older backups to telemetryd
-	if [ -d "/var/log/rrd/collectd" ]; then
-		if /usr/lib/telemetry/collectd-migrate; then
-			rm -rf "/var/log/rrd/collectd"
-		fi
-	fi
-
 	# mount the rrd ramdisk again after restore
 	/etc/rc.d/init.d/rrd start
 
@@ -370,26 +147,6 @@ restore_backup() {
 
 	# start telemetryd after restore
 	/etc/rc.d/init.d/telemetryd start
-
-	# Check if ipsec hosctcert.pem serial number is 1 and if the serial file does not contain 02
-	# In this case set the serial file to 02 and empty the index.txt file
-	ARR=()
-	while IFS= read -r line; do
-		ARR+=("$line")
-	done <<< "$(openssl x509 -in /var/ipfire/certs/hostcert.pem -noout -text)"
-       if [ $(echo ${ARR[3]} | sed -E 's,^[^0-9]*([0-9]+).*$,\1,') = 1 ] && \
-			[ $(expr $(cat "/var/ipfire/certs/serial") + 0) != 2 ]; then
-		sed -i "s/.*/02/" /var/ipfire/certs/serial
-		sed -i 'd' /var/ipfire/certs/index.txt
-	fi
-
-	# Update MLKEM to only be used in combination with x25519
-	if ! grep -q "x25519-ke1_mlkem" /var/ipfire/vpn/config; then
-		sed -i -e "s@mlkem@x25519-ke1_mlkem@g" /var/ipfire/vpn/config
-
-		# Regenerate /etc/ipsec.conf
-		sudo -u nobody /srv/web/ipfire/cgi-bin/vpnmain.cgi
-	fi
 
         # Restart ipsec if enabled
         # This will ensure that the restored certs and secrets etc are loaded and used
@@ -406,16 +163,11 @@ restore_backup() {
 	/etc/init.d/openvpn-n2n restart
 	/etc/init.d/openvpn-rw restart
 
-	#
-	# Core Update 198
-	#
-
-	# Add the suricata user to the mail group
-	usermod -a -G mail suricata
-
-	# Change ownership & permissions of auth.conf
-	chmod 640 /var/ipfire/dma/auth.conf
-	chown nobody:mail /var/ipfire/dma/auth.conf
+	# Create the links to start and stop the DHCP server. They are not part of
+	# the backup, and without them it is not started after a restore (#12757).
+	if [ -e "/var/ipfire/dhcp/enable_green" ] || [ -e "/var/ipfire/dhcp/enable_blue" ]; then
+		/usr/local/bin/dhcpctrl enable
+	fi
 
 	return 0
 }

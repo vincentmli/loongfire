@@ -21,6 +21,7 @@
 
 use strict;
 use experimental 'smartmatch';
+use POSIX ();
 
 require '/var/ipfire/general-functions.pl';
 require "${General::swroot}/lang.pl";
@@ -31,7 +32,7 @@ require "${General::swroot}/ipblocklist-functions.pl";
 # Set to one to enable debugging mode.
 my $DEBUG = 0;
 
-my $IPTABLES = "iptables --wait";
+my @IPTABLES = ("iptables", "--wait");
 my $IPSET = "ipset";
 
 # iptables chains
@@ -173,21 +174,24 @@ sub main {
 
 	#Reload firewall.local if present
 	if ( -f '/etc/sysconfig/firewall.local'){
-		run("/etc/sysconfig/firewall.local reload");
+		run("/etc/sysconfig/firewall.local", "reload");
 	}
 }
 
 sub run {
-	# Executes or prints the given shell command.
-	my $command = shift;
+	# Executes or prints the given command (without launching a shell).
+	my @command = @_;
+
+	# Quote any arguments that contain whitespace for printing
+	my $printable = join(" ", map { ($_ =~ m/\s/) ? "'$_'" : $_ } @command);
 
 	if ($DEBUG) {
-		print "$command\n";
+		print "$printable\n";
 	} else {
-		system "$command";
+		system { $command[0] } @command;
 
 		if ($?) {
-			print_error("ERROR: $command");
+			print_error("ERROR: $printable");
 		}
 	}
 }
@@ -217,15 +221,15 @@ sub count_elements {
 }
 
 sub flush {
-	run("$IPTABLES -F $CHAIN_INPUT");
-	run("$IPTABLES -F $CHAIN_FORWARD");
-	run("$IPTABLES -F $CHAIN_OUTPUT");
-	run("$IPTABLES -t nat -F $CHAIN_NAT_SOURCE");
-	run("$IPTABLES -t nat -F $CHAIN_NAT_DESTINATION");
-	run("$IPTABLES -t mangle -F $CHAIN_MANGLE_NAT_DESTINATION_FIX");
-	run("$IPTABLES -t raw -F SYN_FLOOD_PROTECT");
-	run("$IPTABLES -F $CHAIN_XDP_SYNPROXY");
-	run("$IPTABLES -t raw -F $CHAIN_XDP_SYNPROXY");
+	run(@IPTABLES, "-F", $CHAIN_INPUT);
+	run(@IPTABLES, "-F", $CHAIN_FORWARD);
+	run(@IPTABLES, "-F", $CHAIN_OUTPUT);
+	run(@IPTABLES, "-t", "nat", "-F", $CHAIN_NAT_SOURCE);
+	run(@IPTABLES, "-t", "nat", "-F", $CHAIN_NAT_DESTINATION);
+	run(@IPTABLES, "-t", "mangle", "-F", $CHAIN_MANGLE_NAT_DESTINATION_FIX);
+	run(@IPTABLES, "-t", "raw", "-F", "SYN_FLOOD_PROTECT");
+	run(@IPTABLES, "-F", $CHAIN_XDP_SYNPROXY);
+	run(@IPTABLES, "-t", "raw", "-F", $CHAIN_XDP_SYNPROXY);
 }
 
 sub buildrules {
@@ -315,41 +319,44 @@ sub buildrules {
 
 			# Select all days of the week this match is active.
 			my @weekdays = ();
-			if ($$hash{$key}[19] ne '') {
-				push (@weekdays, "Mon");
-			}
-			if ($$hash{$key}[20] ne '') {
-				push (@weekdays, "Tue");
-			}
-			if ($$hash{$key}[21] ne '') {
-				push (@weekdays, "Wed");
-			}
-			if ($$hash{$key}[22] ne '') {
-				push (@weekdays, "Thu");
-			}
-			if ($$hash{$key}[23] ne '') {
-				push (@weekdays, "Fri");
-			}
-			if ($$hash{$key}[24] ne '') {
-				push (@weekdays, "Sat");
-			}
-			if ($$hash{$key}[25] ne '') {
-				push (@weekdays, "Sun");
-			}
-			if (@weekdays) {
-				push(@time_options, ("--weekdays", join(",", @weekdays)));
+			my @weekday_names = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun");
+
+			foreach my $i (0 .. $#weekday_names) {
+				if ($$hash{$key}[19 + $i] ne '') {
+					push(@weekdays, $i);
+				}
 			}
 
-			# Convert start time.
-			my $time_start = &format_time($$hash{$key}[26]);
+			my $time_start = $$hash{$key}[26];
+			my $time_stop  = $$hash{$key}[27];
+
+			# The days and the times are in local time, but the kernel matches in UTC. If only
+			# one of them is given, the other one is the start or end of the local day.
+			if (@weekdays || $time_start || $time_stop) {
+				$time_start = "00:00" unless ($time_start);
+				$time_stop  = "23:59" unless ($time_stop);
+			}
+
+			# Convert start time and find out if that moved it to another day.
+			my $day_shift = 0;
 			if ($time_start) {
+				($time_start, $day_shift) = &format_time($time_start);
 				push(@time_options, ("--timestart", $time_start));
 			}
 
 			# Convert end time.
-			my $time_stop = &format_time($$hash{$key}[27]);
 			if ($time_stop) {
+				($time_stop) = &format_time($time_stop);
 				push(@time_options, ("--timestop", $time_stop));
+			}
+
+			# The weekdays are those of the day on which the period starts, which has to be
+			# the day in UTC, even if the period ends on the next day.
+			if (@weekdays) {
+				my @names = map { $weekday_names[($_ + $day_shift) % 7] } @weekdays;
+
+				push(@time_options, ("--weekdays", join(",", @names)));
+				push(@time_options, "--contiguous");
 			}
 		}
 
@@ -399,7 +406,22 @@ sub buildrules {
 			next;
 		}
 
+		# Service groups with too many ports for one rule are split into
+		# multiple rules which match the same protocol
+		my @protocol_chunks = ();
 		foreach my $protocol (@protocols) {
+			my $chunks = 1;
+
+			if (($protocol ~~ @PROTOCOLS_WITH_PORTS) && ($$hash{$key}[11] eq "ON") && ($$hash{$key}[14] eq "cust_srvgrp")) {
+				$chunks = scalar(&fwlib::get_srvgrp_port_chunks($$hash{$key}[15], uc($protocol)));
+			}
+
+			push(@protocol_chunks, map { [ $protocol, $_ ] } (0 .. $chunks - 1));
+		}
+
+		foreach my $protocol_chunk (@protocol_chunks) {
+			my ($protocol, $chunk) = @$protocol_chunk;
+
 			# Check if the given protocol is supported.
 			if (($protocol ne "all") && (!$protocol ~~ @PROTOCOLS)) {
 				print_error("Protocol $protocol is not supported (rule $key)");
@@ -407,7 +429,7 @@ sub buildrules {
 			}
 
 			# Prepare protocol options (like ICMP types, ports, etc...).
-			my @protocol_options = &get_protocol_options($hash, $key, $protocol, 0);
+			my @protocol_options = &get_protocol_options($hash, $key, $protocol, 0, $chunk);
 
 			# Check if this protocol knows ports.
 			my $protocol_has_ports = ($protocol ~~ @PROTOCOLS_WITH_PORTS);
@@ -452,7 +474,7 @@ sub buildrules {
 					# Prepare source options.
 					my @source_options = ();
 					if ($source =~ /mac/) {
-						push(@source_options, $source);
+						push(@source_options, split(/ /, $source));
 					} elsif ($source =~ /-m set/) {
 						# Split given arguments into single chunks to
 						# obtain the set name.
@@ -461,7 +483,7 @@ sub buildrules {
 						# Call function to load the networks list for this country.
 						&ipset_restore($loc_src);
 
-						push(@source_options, $source);
+						push(@source_options, split(/ /, $source));
 					} elsif($source) {
 						push(@source_options, ("-s", $source));
 					}
@@ -476,7 +498,7 @@ sub buildrules {
 						# Call function to load the networks list for this country.
 						&ipset_restore($loc_dst);
 
-						push(@destination_options,  $destination);
+						push(@destination_options, split(/ /, $destination));
 					} elsif ($destination) {
 						push(@destination_options, ("-d", $destination));
 					}
@@ -522,7 +544,7 @@ sub buildrules {
 						if ($NAT_MODE eq "DNAT") {
 							my @nat_options = ();
 							if ($protocol ne "all") {
-								my @nat_protocol_options = &get_protocol_options($hash, $key, $protocol, 1);
+								my @nat_protocol_options = &get_protocol_options($hash, $key, $protocol, 1, $chunk);
 								push(@nat_options, @nat_protocol_options);
 							}
 
@@ -586,9 +608,9 @@ sub buildrules {
 							}
 
 							if ($LOG) {
-								run("$IPTABLES -t nat -A $CHAIN_NAT_DESTINATION @nat_options @log_limit_options -j LOG --log-prefix 'DNAT '");
+								run(@IPTABLES, "-t", "nat", "-A", $CHAIN_NAT_DESTINATION, @nat_options, @log_limit_options, "-j", "LOG", "--log-prefix", "DNAT ");
 							}
-							run("$IPTABLES -t nat -A $CHAIN_NAT_DESTINATION @nat_options @nat_action_options");
+							run(@IPTABLES, "-t", "nat", "-A", $CHAIN_NAT_DESTINATION, @nat_options, @nat_action_options);
 
 						# Source NAT
 						} elsif ($NAT_MODE eq "SNAT") {
@@ -614,9 +636,9 @@ sub buildrules {
 							push(@nat_options, @destination_options);
 
 							if ($LOG) {
-								run("$IPTABLES -t nat -A $CHAIN_NAT_SOURCE @nat_options @snat_options @log_limit_options -j LOG --log-prefix 'SNAT '");
+								run(@IPTABLES, "-t", "nat", "-A", $CHAIN_NAT_SOURCE, @nat_options, @snat_options, @log_limit_options, "-j", "LOG", "--log-prefix", "SNAT ");
 							}
-							run("$IPTABLES -t nat -A $CHAIN_NAT_SOURCE @nat_options @snat_options -j SNAT --to-source $nat_address");
+							run(@IPTABLES, "-t", "nat", "-A", $CHAIN_NAT_SOURCE, @nat_options, @snat_options, "-j", "SNAT", "--to-source", $nat_address);
 						}
 					}
 
@@ -625,12 +647,12 @@ sub buildrules {
 
 					# Insert firewall rule.
 					if ($LOG) {
-						run("$IPTABLES -A $chain @options @source_intf_options @destination_intf_options @log_limit_options -j LOG --log-prefix '$chain '");
+						run(@IPTABLES, "-A", $chain, @options, @source_intf_options, @destination_intf_options, @log_limit_options, "-j", "LOG", "--log-prefix", "$chain ");
 					}
-					run("$IPTABLES -A $chain @options @source_intf_options @destination_intf_options -j $target");
+					run(@IPTABLES, "-A", $chain, @options, @source_intf_options, @destination_intf_options, "-j", $target);
 
 					if ($SYN_FLOOD_PROTECTION && ($protocol eq "tcp")) {
-						run("$IPTABLES -t raw -A SYN_FLOOD_PROTECT @options -j CT --notrack");
+						run(@IPTABLES, "-t", "raw", "-A", "SYN_FLOOD_PROTECT", @options, "-j", "CT", "--notrack");
 					}
 
 					if ($XDP_SYNPROXY_ACCELERATION && ($protocol eq "tcp")) {
@@ -641,13 +663,13 @@ sub buildrules {
                                                 push(@raw_options, "--dport", "$dport");
                                                 push(@in_options, "--dport", "$dport", "-m", "state", "--state", "INVALID,UNTRACKED");
                                                 if ($LOG) {
-                                                        run("$IPTABLES -t raw -A  $CHAIN_XDP_SYNPROXY -i $RED_DEV @raw_options -j LOG --log-prefix '$CHAIN_XDP_SYNPROXY '");
+                                                        run(@IPTABLES, "-t", "raw", "-A", $CHAIN_XDP_SYNPROXY, "-i", $RED_DEV, @raw_options, "-j", "LOG", "--log-prefix", "$CHAIN_XDP_SYNPROXY ");
                                                 }
-                                                run("$IPTABLES -t raw -A $CHAIN_XDP_SYNPROXY -i $RED_DEV @raw_options -j CT --notrack");
+                                                run(@IPTABLES, "-t", "raw", "-A", $CHAIN_XDP_SYNPROXY, "-i", $RED_DEV, @raw_options, "-j", "CT", "--notrack");
                                                 if ($LOG) {
-                                                        run("$IPTABLES -A  $CHAIN_XDP_SYNPROXY -i $RED_DEV @in_options -j LOG --log-prefix '$CHAIN_XDP_SYNPROXY ' @options");
+                                                        run(@IPTABLES, "-A", $CHAIN_XDP_SYNPROXY, "-i", $RED_DEV, @in_options, "-j", "LOG", "--log-prefix", "$CHAIN_XDP_SYNPROXY ", @options);
                                                 }
-                                                run("$IPTABLES -A $CHAIN_XDP_SYNPROXY -i $RED_DEV @in_options -j SYNPROXY @options");
+                                                run(@IPTABLES, "-A", $CHAIN_XDP_SYNPROXY, "-i", $RED_DEV, @in_options, "-j", "SYNPROXY", @options);
 					}
 
 					# Handle forwarding rules and add corresponding rules for firewall access.
@@ -657,17 +679,17 @@ sub buildrules {
 						# for the firewall, too.
 						if ($firewall_is_in_destination_subnet && ($target ~~ @special_input_targets)) {
 							if ($LOG) {
-								run("$IPTABLES -A $CHAIN_INPUT @options @source_intf_options @log_limit_options -j LOG --log-prefix '$CHAIN_INPUT '");
+								run(@IPTABLES, "-A", $CHAIN_INPUT, @options, @source_intf_options, @log_limit_options, "-j", "LOG", "--log-prefix", "$CHAIN_INPUT ");
 							}
-							run("$IPTABLES -A $CHAIN_INPUT @options @source_intf_options -j $target");
+							run(@IPTABLES, "-A", $CHAIN_INPUT, @options, @source_intf_options, "-j", $target);
 						}
 
 						# Likewise.
 						if ($firewall_is_in_source_subnet && ($target ~~ @special_output_targets)) {
 							if ($LOG) {
-								run("$IPTABLES -A $CHAIN_OUTPUT @options @destination_intf_options @log_limit_options -j LOG --log-prefix '$CHAIN_OUTPUT '");
+								run(@IPTABLES, "-A", $CHAIN_OUTPUT, @options, @destination_intf_options, @log_limit_options, "-j", "LOG", "--log-prefix", "$CHAIN_OUTPUT ");
 							}
-							run("$IPTABLES -A $CHAIN_OUTPUT @options @destination_intf_options -j $target");
+							run(@IPTABLES, "-A", $CHAIN_OUTPUT, @options, @destination_intf_options, "-j", $target);
 						}
 					}
 				}
@@ -684,27 +706,32 @@ sub format_time {
 	my $minutes = &time_convert_to_minutes($val);
 
 	# Move the timestamp into UTC.
-	$minutes += &time_utc_offset();
+	$minutes -= &time_utc_offset();
 
-	# Make sure $minutes is between 00:00 and 23:59.
-	if ($minutes < 0) {
+	# Make sure $minutes is between 00:00 and 23:59 and count the days
+	# that the time has moved (-1 for yesterday, 1 for tomorrow).
+	my $days = 0;
+
+	while ($minutes < 0) {
 		$minutes += 1440;
+		$days--;
 	}
 
-	if ($minutes > 1440) {
+	while ($minutes >= 1440) {
 		$minutes -= 1440;
+		$days++;
 	}
 
 	# Format as hh:mm.
-	return sprintf("%02d:%02d", $minutes / 60, $minutes % 60);
+	return (sprintf("%02d:%02d", $minutes / 60, $minutes % 60), $days);
 }
 
-# Calculates the offsets in minutes from the local timezone to UTC.
+# Calculates the offset in minutes of the local timezone to UTC (positive in the east).
 sub time_utc_offset {
-	my @localtime = localtime(time);
-	my @gmtime = gmtime(time);
+	# The offset is formatted like +0200 or -0530
+	my ($sign, $hours, $minutes) = (POSIX::strftime("%z", localtime(time)) =~ m/^([+-])(\d\d)(\d\d)$/);
 
-	return ($gmtime[2] * 60 + $gmtime[1] % 60) - ($localtime[2] * 60 + $localtime[1] % 60);
+	return (($sign eq "-") ? -1 : 1) * (($hours * 60) + $minutes);
 }
 
 # Takes a timestamp like "14:00" and converts it into minutes since midnight.
@@ -716,7 +743,7 @@ sub time_convert_to_minutes {
 
 sub locationblock {
 	# Flush LOCATIONBLOCK chain.
-	run("$IPTABLES -F LOCATIONBLOCK");
+	run(@IPTABLES, "-F", "LOCATIONBLOCK");
 
 	# If location blocking is not enabled, we are finished here.
 	if ($locationsettings{'LOCATIONBLOCK_ENABLED'} ne "on") {
@@ -727,14 +754,14 @@ sub locationblock {
 	# Only check the RED interface, which is ppp0 in case of RED_TYPE being
 	# set to "PPPOE", and red0 in case of RED_TYPE not being empty otherwise.
 	if ($defaultNetworks{'RED_TYPE'} eq "PPPOE") {
-		run("$IPTABLES -A LOCATIONBLOCK ! -i ppp0 -j RETURN");
+		run(@IPTABLES, "-A", "LOCATIONBLOCK", "!", "-i", "ppp0", "-j", "RETURN");
 	} elsif ($defaultNetworks{'RED_DEV'} ne "") {
-		run("$IPTABLES -A LOCATIONBLOCK ! -i $defaultNetworks{'RED_DEV'} -j RETURN");
+		run(@IPTABLES, "-A", "LOCATIONBLOCK", "!", "-i", $defaultNetworks{'RED_DEV'}, "-j", "RETURN");
 	}
 
 	# Do not check any private address space
 	foreach my $network (@PRIVATE_NETWORKS) {
-		run("$IPTABLES -A LOCATIONBLOCK -s $network -j RETURN");
+		run(@IPTABLES, "-A", "LOCATIONBLOCK", "-s", $network, "-j", "RETURN");
 	}
 
 	# Loop through all supported locations and
@@ -746,14 +773,14 @@ sub locationblock {
 			&ipset_restore($location);
 
 			# Call iptables and create rule to use the loaded ipset list.
-			run("$IPTABLES -A LOCATIONBLOCK -m set --match-set $location src -j DROP");
+			run(@IPTABLES, "-A", "LOCATIONBLOCK", "-m", "set", "--match-set", $location, "src", "-j", "DROP");
 		}
 	}
 }
 
 sub drop_hostile_networks () {
 	# Flush the HOSTILE firewall chain.
-	run("$IPTABLES -F HOSTILE");
+	run(@IPTABLES, "-F", "HOSTILE");
 
 	# If dropping hostile networks is not enabled, we are finished here.
 	if ($fwoptions{'DROPHOSTILE'} ne "on") {
@@ -768,140 +795,103 @@ sub drop_hostile_networks () {
 	&ipset_restore($HOSTILE_CCODE);
 
 	# Check traffic in incoming/outgoing direction and drop if it matches
-	run("$IPTABLES -A HOSTILE -i $RED_DEV -m set --match-set $HOSTILE_CCODE src -j HOSTILE_DROP_IN");
-	run("$IPTABLES -A HOSTILE -o $RED_DEV -m set --match-set $HOSTILE_CCODE dst -j HOSTILE_DROP_OUT");
+	run(@IPTABLES, "-A", "HOSTILE", "-i", $RED_DEV, "-m", "set", "--match-set", $HOSTILE_CCODE, "src", "-j", "HOSTILE_DROP_IN");
+	run(@IPTABLES, "-A", "HOSTILE", "-o", $RED_DEV, "-m", "set", "--match-set", $HOSTILE_CCODE, "dst", "-j", "HOSTILE_DROP_OUT");
 }
 
 sub ipblocklist () {
-    # NEW: Check if XDP acceleration is enabled
-    # If XDP is handling blocking, skip iptables rules entirely
-    if($blocklistsettings{'ENABLE'} eq "on" && $blocklistsettings{'XDP_ACCEL'} eq "on") {
-        &General::log("IP Blocklist: XDP acceleration active, skipping iptables/ipset rules");
+	# If XDP acceleration is enabled, skip iptables/ipset rules entirely.
+	if(($blocklistsettings{'ENABLE'} eq "on") && ($blocklistsettings{'XDP_ACCEL'} eq "on")) {
+		&General::log("IP Blocklist: XDP acceleration active, skipping iptables/ipset rules");
 
-        # Clean up any existing iptables chains
-        # Only flush/delete if chains exist
-        if(&firewall_chain_exists("BLOCKLISTIN") == 0) {
-            run("$IPTABLES -F BLOCKLISTIN");
-            # Try to delete but suppress error if it fails
-            system("$IPTABLES -X BLOCKLISTIN 2>/dev/null");
-        }
-        if(&firewall_chain_exists("BLOCKLISTOUT") == 0) {
-            run("$IPTABLES -F BLOCKLISTOUT");
-            # Try to delete but suppress error if it fails
-            system("$IPTABLES -X BLOCKLISTOUT 2>/dev/null");
-        }
+		my $iptables = join(" ", @IPTABLES);
 
-        # Flush and delete blocklist-specific chains
-        foreach my $blocklist (@blocklists) {
-            if(&firewall_chain_exists("${blocklist}_DROP") == 0) {
-                run("$IPTABLES -F ${blocklist}_DROP");
-                # Try to delete but suppress error if it fails
-                system("$IPTABLES -X ${blocklist}_DROP 2>/dev/null");
-            }
+		# Clean up any existing iptables chains.
+		# Only flush/delete if chains exist.
+		if(&firewall_chain_exists("BLOCKLISTIN") == 0) {
+			run(@IPTABLES, "-F", "BLOCKLISTIN");
+			# Try to delete but suppress error if it fails
+			system("$iptables -X BLOCKLISTIN 2>/dev/null");
+		}
+		if(&firewall_chain_exists("BLOCKLISTOUT") == 0) {
+			run(@IPTABLES, "-F", "BLOCKLISTOUT");
+			# Try to delete but suppress error if it fails
+			system("$iptables -X BLOCKLISTOUT 2>/dev/null");
+		}
 
-            # Also destroy ipsets
-            my $exit_code = &General::system("ipset", "list", "$blocklist");
-            if ($exit_code == 0) {
-                run("ipset destroy $blocklist");
-            }
-        }
+		# Flush and delete blocklist-specific chains
+		foreach my $blocklist (@blocklists) {
+			if(&firewall_chain_exists("${blocklist}_DROP") == 0) {
+				run(@IPTABLES, "-F", "${blocklist}_DROP");
+				# Try to delete but suppress error if it fails
+				system("$iptables -X ${blocklist}_DROP 2>/dev/null");
+			}
 
-        return;
-    }
+			# Also destroy ipsets
+			my $exit_code = &General::system("ipset", "list", "$blocklist");
+			if ($exit_code == 0) {
+				run($IPSET, "destroy", $blocklist);
+			}
+		}
 
-    # Check if the blocklist feature is enabled FIRST
-    if($blocklistsettings{'ENABLE'} eq "on") {
-        # Feature is ENABLED - set up chains
-        
-        # Flush the ipblocklist chains (only if they exist)
-        if(&firewall_chain_exists("BLOCKLISTIN") == 0) {
-            run("$IPTABLES -F BLOCKLISTIN");
-        } else {
-            # Create the chain if it doesn't exist
-            run("$IPTABLES -N BLOCKLISTIN");
-        }
-        
-        if(&firewall_chain_exists("BLOCKLISTOUT") == 0) {
-            run("$IPTABLES -F BLOCKLISTOUT");
-        } else {
-            # Create the chain if it doesn't exist
-            run("$IPTABLES -N BLOCKLISTOUT");
-        }
-        
-        # Loop through private networks to create exception rules
-        foreach my $private_network (@PRIVATE_NETWORKS) {
-            run("$IPTABLES -A BLOCKLISTIN -p ALL -i $RED_DEV -s $private_network -j RETURN");
-            run("$IPTABLES -A BLOCKLISTOUT -p ALL -o $RED_DEV -d $private_network -j RETURN");
-        }
-        
-        # Loop through blocklists
-        foreach my $blocklist (@blocklists) {
-            if(($blocklistsettings{$blocklist}) && ($blocklistsettings{$blocklist} eq "on")) {
-                # Blocklist is enabled - set it up
-                &ipset_restore($blocklist);
-                
-                # Create or flush drop chain
-                if(&firewall_chain_exists("${blocklist}_DROP") != 0) {
-                    run("$IPTABLES -N ${blocklist}_DROP");
-                } else {
-                    run("$IPTABLES -F ${blocklist}_DROP");
-                }
-                
-                # Add logging if enabled
-                if(($blocklistsettings{'LOGGING'}) && ($blocklistsettings{'LOGGING'} eq "on")) {
-                    run("$IPTABLES -A ${blocklist}_DROP -j LOG -m limit --limit 10/second --log-prefix \"BLKLST_$blocklist \"");
-                }
-                
-                # Add drop rule
-                run("$IPTABLES -A ${blocklist}_DROP -j DROP");
-                
-                # Add match rules
-                run("$IPTABLES -A BLOCKLISTIN -p ALL -i $RED_DEV -m set --match-set $blocklist src -j ${blocklist}_DROP");
-                run("$IPTABLES -A BLOCKLISTOUT -p ALL -o $RED_DEV -m set --match-set $blocklist dst -j ${blocklist}_DROP");
-            } else {
-                # Blocklist is disabled - clean up if exists
-                if(&firewall_chain_exists("${blocklist}_DROP") == 0) {
-                    run("$IPTABLES -F ${blocklist}_DROP");
-                    # Try to delete but suppress error if it fails
-                    system("$IPTABLES -X ${blocklist}_DROP 2>/dev/null");
-                }
-                
-                # Destroy ipset if exists
-                my $exit_code = &General::system("ipset", "list", "$blocklist");
-                if ($exit_code == 0) {
-                    run("ipset destroy $blocklist");
-                }
-            }
-        }
-        
-    } else {
-        # Feature is DISABLED - just flush the chains if they exist
-        # Don't try to delete them as they might be referenced elsewhere
-        
-        if(&firewall_chain_exists("BLOCKLISTIN") == 0) {
-            run("$IPTABLES -F BLOCKLISTIN");
-            # Don't delete - just leave empty chain to avoid "too many links" error
-        }
-        if(&firewall_chain_exists("BLOCKLISTOUT") == 0) {
-            run("$IPTABLES -F BLOCKLISTOUT");
-            # Don't delete - just leave empty chain to avoid "too many links" error
-        }
-        
-        # Clean up blocklist-specific chains (these should be safe to delete)
-        foreach my $blocklist (@blocklists) {
-            if(&firewall_chain_exists("${blocklist}_DROP") == 0) {
-                run("$IPTABLES -F ${blocklist}_DROP");
-                # Try to delete but suppress error if it fails
-                system("$IPTABLES -X ${blocklist}_DROP 2>/dev/null");
-            }
-            
-            # Destroy ipset if exists
-            my $exit_code = &General::system("ipset", "list", "$blocklist");
-            if ($exit_code == 0) {
-                run("ipset destroy $blocklist");
-            }
-        }
-    }
+		return;
+	}
+
+	# Flush the ipblocklist chains.
+	run(@IPTABLES, "-F", "BLOCKLISTIN");
+	run(@IPTABLES, "-F", "BLOCKLISTOUT");
+
+	# Check if the blocklist feature is enabled.
+	if($blocklistsettings{'ENABLE'} eq "on") {
+		# Loop through the array of private networks.
+		foreach my $private_network (@PRIVATE_NETWORKS) {
+			# Create firewall rules to never block private networks.
+			run(@IPTABLES, "-A", "BLOCKLISTIN", "-p", "ALL", "-i", $RED_DEV, "-s", $private_network, "-j", "RETURN");
+			run(@IPTABLES, "-A", "BLOCKLISTOUT", "-p", "ALL", "-o", $RED_DEV, "-d", $private_network, "-j", "RETURN");
+		}
+	}
+
+	# Loop through the array of blocklists.
+	foreach my $blocklist (@blocklists) {
+		# Check if the blocklist feature and the current processed blocklist is enabled.
+		if(($blocklistsettings{'ENABLE'} eq "on") && ($blocklistsettings{$blocklist}) && ($blocklistsettings{$blocklist} eq "on")) {
+			# Call function to load the blocklist.
+			&ipset_restore($blocklist);
+
+			# Call function to check if the corresponding iptables drop chain already has been created.
+			if(&firewall_chain_exists("${blocklist}_DROP")) {
+				# Create iptables chain.
+				run(@IPTABLES, "-N", "${blocklist}_DROP");
+			} else {
+				# Flush the chain.
+				run(@IPTABLES, "-F", "${blocklist}_DROP");
+			}
+
+			# Check if logging is enabled.
+			if(($blocklistsettings{'LOGGING'}) && ($blocklistsettings{'LOGGING'} eq "on")) {
+				# Create logging rule.
+				run(@IPTABLES, "-A", "${blocklist}_DROP", "-j", "LOG", "-m", "limit", "--limit", "10/second", "--log-prefix", "BLKLST_$blocklist ");
+			}
+
+			# Create Drop rule.
+			run(@IPTABLES, "-A", "${blocklist}_DROP", "-j", "DROP");
+
+			# Add the rules to check against the set
+			run(@IPTABLES, "-A", "BLOCKLISTIN", "-p", "ALL", "-i", $RED_DEV, "-m", "set", "--match-set", $blocklist, "src", "-j", "${blocklist}_DROP");
+			run(@IPTABLES, "-A", "BLOCKLISTOUT", "-p", "ALL", "-o", $RED_DEV, "-m", "set", "--match-set", $blocklist, "dst", "-j", "${blocklist}_DROP");
+
+		# IP blocklist or the blocklist is disabled.
+		} else {
+			# Check if the blocklist related iptables drop chain exits.
+			unless(&firewall_chain_exists("${blocklist}_DROP")) {
+				# Flush the chain.
+				run(@IPTABLES, "-F", "${blocklist}_DROP");
+
+				# Drop the chain.
+				run(@IPTABLES, "-X", "${blocklist}_DROP");
+			}
+		}
+	}
 }
 
 sub get_protocols {
@@ -964,6 +954,7 @@ sub get_protocol_options {
 	my $key  = shift;
 	my $protocol = shift;
 	my $nat_options_wanted = shift;
+	my $chunk = shift || 0;
 	my @options = ();
 
 	# Nothing to do if no protocol is specified.
@@ -1005,7 +996,7 @@ sub get_protocol_options {
 				}
 
 			} elsif ($dst_ports_mode eq "cust_srvgrp") {
-				push(@options, &fwlib::get_srvgrp_port($dst_ports, uc($protocol)));
+				push(@options, split(/ /, &fwlib::get_srvgrp_port($dst_ports, uc($protocol), $chunk)));
 			}
 		}
 	}
@@ -1104,7 +1095,7 @@ sub add_dnat_mangle_rules {
 		push(@mangle_options, ("-s", $netaddress, "-d", $nat_address));
 		push(@mangle_options, ("-j", "MARK", "--set-xmark", "$mark/$NAT_MASK"));
 
-		run("$IPTABLES -t mangle -A $CHAIN_MANGLE_NAT_DESTINATION_FIX @mangle_options");
+		run(@IPTABLES, "-t", "mangle", "-A", $CHAIN_MANGLE_NAT_DESTINATION_FIX, @mangle_options);
 
 		$mark <<= 1;
 	}
@@ -1151,7 +1142,9 @@ sub ipset_get_sets () {
 	my @sets;
 
 	# Get all currently used ipset lists and store them in an array.
-	my @output = `$IPSET -n list`;
+	open(my $fh, "-|", $IPSET, "-n", "list") or return @sets;
+	my @output = <$fh>;
+	close($fh);
 
 	# Loop through the temporary array.
 	foreach my $set (@output) {
@@ -1207,10 +1200,10 @@ sub ipset_restore ($) {
 			# The sets contains the IP type (v4 or v6) as part of the name.
 			# The firewall rules matches against sets without that extension. So we safely
 			# can swap or rename the sets to use the new ones.
-			run("$IPSET swap $loc_set $set");
+			run($IPSET, "swap", $loc_set, $set);
 		} else {
 			# If the set is not loaded, we have to rename it to proper use it.
-			run("$IPSET rename $loc_set $set");
+			run($IPSET, "rename", $loc_set, $set);
 		}
 
 	# Check if the given set name is a blocklist.
@@ -1227,10 +1220,10 @@ sub ipset_restore ($) {
 		# Check if the set is already loaded (has been used before).
 		if ($set ~~ @ipset_used_sets) {
 			# Swap the sets.
-			run("$IPSET swap $set_name $set");
+			run($IPSET, "swap", $set_name, $set);
 		} else {
 			# Rename the set to proper use it.
-			run("$IPSET rename $set_name $set");
+			run($IPSET, "rename", $set_name, $set);
 		}
 	}
 
@@ -1244,7 +1237,7 @@ sub ipset_call_restore ($) {
 	# Check if the requested file exists.
 	if (-f $file) {
 		# Run ipset and restore the given set.
-		run("$IPSET restore -f $file");
+		run($IPSET, "restore", "-f", $file);
 	}
 }
 
@@ -1254,13 +1247,17 @@ sub ipset_cleanup () {
 
 	# Loop through the array of used sets.
 	foreach my $set (@ipset_used_sets) {
+		# Only handle the sets that are created by this script (locations, the hostile
+		# networks and blocklists). Any other set belongs to someone else, e.g. firewall.local.
+		next unless (($set ~~ @locations) || ($set eq $HOSTILE_CCODE) || ($set ~~ @blocklists));
+
 		# Check if this set is still in use.
 		#
 		# In this case an entry in the loaded sets hash exists.
 		unless($ipset_loaded_sets{$set}) {
 			# Entry does not exist, so this set is not longer
 			# used and can be destroyed.
-			run("$IPSET destroy $set");
+			run($IPSET, "destroy", $set);
 		}
 	}
 }

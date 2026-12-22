@@ -21,6 +21,7 @@
 
 require "/opt/pakfire/etc/pakfire.conf";
 require "/var/ipfire/general-functions.pl";
+require "${General::swroot}/filesystem-functions.pl";
 
 use File::Basename;
 use File::Copy;
@@ -34,7 +35,6 @@ use HTTP::Request;
 use Net::Ping;
 use URI;
 
-use Switch;
 
 package Pakfire;
 
@@ -76,9 +76,21 @@ my $download_window_start;
 my $download_window_size;
 my $total_size;
 my $bfile;
+my $has_snapshots;
+my $root_is_read_only;
+
+# Snapshot settings.
+my $create_pre_snapshots = "True";
+my $create_post_snapshots = "True";
 
 my %pakfiresettings = ();
 &General::readhash("${General::swroot}/pakfire/settings", \%pakfiresettings);
+
+# Snapshots are being created unless they have been disabled
+if (($pakfiresettings{'SNAPSHOTS'} // "on") eq "off") {
+	$create_pre_snapshots = "False";
+	$create_post_snapshots = "False";
+}
 
 # Make version
 $Conf::version = &make_version();
@@ -105,6 +117,27 @@ sub is_locked {
 	close($fh);
 
 	return $locked ? 1 : 0;
+}
+
+# Snapshots are only supported on systems with the new layout of BTRFS.
+$has_snapshots = &Filesystem::has_snapshots();
+
+# Check if the root filesystem is a read-only snapshot, which only systems
+# that support snapshots can be
+if ($has_snapshots) {
+	# Get active subvolume.
+        my $active_subvol = &Filesystem::btrfs_get_active_subvolume();
+
+	# Check if the active subvolume is in read-only mode.
+	if (&Filesystem::btrfs_is_subvolume_read_only($active_subvol)) {
+		# Set the read-only value to "True".
+		$root_is_read_only = "True";
+	}
+}
+
+# Returns true if the root filesystem is a read-only BTRFS snapshot.
+sub root_is_read_only {
+	return $root_is_read_only;
 }
 
 sub message {
@@ -237,13 +270,12 @@ sub fetchfile {
 		}
 
 		my $url;
-		switch ($proto) {
-			case "HTTPS" { $url = "https://$host/$file"; }
-			else {
-				# skip all lines with unknown protocols
-				logger("DOWNLOAD WARNING: Skipping Host: $host due to unknown protocol ($proto) in mirror database");
-				next;
-			}
+		if ($proto eq "HTTPS") {
+			$url = "https://$host/$file";
+		} else {
+			# skip all lines with unknown protocols
+			logger("DOWNLOAD WARNING: Skipping Host: $host due to unknown protocol ($proto) in mirror database");
+			next;
 		}
 
 		my $result = $ua->head($url);
@@ -1036,7 +1068,42 @@ sub installcore($$) {
 	}
 
 	getpak($pak);
+
+	# Value to store the id of the taken pre-snapshot.
+	my $pre_snapshot_id;
+
+	# Check if snapshots are supported and pre-snapshots should be created.
+	if (($has_snapshots) && ($create_pre_snapshots eq "True")) {
+		# Generate snapshot name.
+		my $comment = "Before upgrade to " . "$release";
+
+		# Call snapper and create a snapshot of the type pre.
+		message("CORE UPGR: Creating automatic pre-snapshot...");
+		$pre_snapshot_id = &Filesystem::btrfs_create_snapshot($comment, "pre");
+
+		# Log a message if the snapshot could not be created.
+		unless ($pre_snapshot_id) {
+			message("CORE WARN: Could not create the pre-snapshot");
+		}
+	}
+
+	# Install the core update.
 	upgradepak($pak);
+
+	# Check if snapshots are supported and post-snapshots should be created.
+	if (($has_snapshots) && ($create_post_snapshots eq "True") && ($pre_snapshot_id)) {
+		# Generate snapshot name.
+		my $comment = "After upgrade to " . "$release";
+
+		# Call snapper and create a snapshot of the type post.
+		message("CORE UPGR: Creating automatic post-snapshot...");
+		my $post_snapshot_id = &Filesystem::btrfs_create_snapshot($comment, "post", $pre_snapshot_id);
+
+		# Log a message if the snapshot could not be created.
+		unless ($post_snapshot_id) {
+			message("CORE WARN: Could not create the post-snapshot");
+		}
+	}
 
 	# Remember which release we are on now
 	if (open(my $fh, ">", "$Conf::coredir/mine")) {

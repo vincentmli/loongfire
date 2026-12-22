@@ -22,123 +22,12 @@
 use strict;
 use Scalar::Util qw(looks_like_number);
 
+use UI::Form;
+
 require '/var/ipfire/general-functions.pl';
 require "${General::swroot}/lang.pl";
 require "${General::swroot}/header.pl";
 require "${General::swroot}/network-functions.pl";
-
-###--- HTML HEAD ---###
-my $extraHead = <<END
-<style>
-	table#zoneconf {
-		width: 100%;
-		border-collapse: collapse;
-		border-style: hidden;
-		table-layout: fixed;
-	}
-
-	/* row height */
-	#zoneconf tr {
-		height: 4em;
-	}
-	#zoneconf tr.half-height {
-		height: 2em;
-	}
-	#zoneconf tr.half-height > td {
-		padding: 2px 10px;
-	}
-
-	/* section separators */
-	#zoneconf tr.divider-top {
-			border-top: 2px solid $Header::bordercolour;
-	}
-	#zoneconf tr.divider-bottom {
-			border-bottom: 2px solid $Header::bordercolour;
-	}
-
-	/* table cells */
-	#zoneconf td {
-		padding: 5px 10px;
-		border-left: 0.5px solid $Header::bordercolour;
-		text-align: center;
-	}
-
-	/* grey header cells */
-	#zoneconf td.heading {
-		background-color: lightgrey;
-		color: white;
-	}
-	#zoneconf td.heading.bold::first-line {
-		font-weight: bold;
-		line-height: 1.6;
-	}
-
-	/* narrow left column with background color */
-	#zoneconf tr > td:first-child {
-		width: 11em;
-	}
-	#zoneconf tr.nic-row > td:first-child {
-			background-color: darkgray;
-	}
-	#zoneconf tr.nic-row {
-		border-bottom: 0.5px solid $Header::bordercolour;
-	}
-	#zoneconf tr.option-row > td:first-child {
-			background-color: gray;
-	}
-
-	/* alternating row background color */
-	#zoneconf tr {
-		background-color: $Header::table2colour;
-	}
-	#zoneconf tr:nth-child(2n+3) {
-		background-color: $Header::table1colour;
-	}
-
-	/* special cell colors */
-	#zoneconf td.green {
-		background-color: $Header::colourgreen;
-	}
-
-	#zoneconf td.red {
-		background-color: $Header::colourred;
-	}
-
-	#zoneconf td.blue {
-		background-color: $Header::colourblue;
-	}
-
-	#zoneconf td.orange {
-		background-color: $Header::colourorange;
-	}
-
-	#zoneconf td.topleft {
-		background-color: $Header::pagecolour;
-	}
-
-	input.vlanid {
-		width: 4em;
-	}
-	input.stp-priority {
-		width: 5em;
-	}
-
-	#submit-container {
-		width: 100%;
-		padding-top: 20px;
-		text-align: right;
-		color: red;
-	}
-
-	#submit-container.input {
-		margin-left: auto;
-	}
-</style>
-
-<script src="/include/zoneconf.js"></script>
-END
-;
-###--- END HTML HEAD ---###
 
 ### Read configuration ###
 my %ethsettings = ();
@@ -157,16 +46,13 @@ my $restart_notice = "";
 my @zones = Network::get_available_network_zones();
 
 # Get all physical NICs present
-opendir(my $dh, "/sys/class/net/");
 my @nics = ();
 
-while (my $nic = readdir($dh)) {
+foreach my $nic (&General::list_directory("/sys/class/net")) {
 	if (-e "/sys/class/net/$nic/device") { # Indicates that the NIC is physical
 		push(@nics, [&Network::get_nic_property($nic, "address"), $nic, 0]);
 	}
 }
-
-closedir($dh);
 
 @nics = sort {$a->[0] cmp $b->[0]} @nics; # Sort nics by their MAC address
 
@@ -189,8 +75,7 @@ foreach (@nics) {
 }
 
 ### START PAGE ###
-&Header::openpage(_('Zone Configuration'), 1, $extraHead);
-&Header::openbigbox('100%', 'center');
+&Header::openpage(_('Zone Configuration'), 1);
 
 ### Evaluate POST parameters ###
 
@@ -312,7 +197,7 @@ if ($cgiparams{"ACTION"} eq _('Save')) {
 				$VALIDATE_nic_check{"VLAN $mac $vlan_tag"} = 1;
 
 				# check VLAN tag range: 1..4094 (0, 4095 are reserved)
-				unless (looks_like_number($vlan_tag) && ($vlan_tag >= 1) && ($vlan_tag <= 4094)) {
+				unless (&General::is_number($vlan_tag, 1, 4094)) {
 					$VALIDATE_error = _('VLAN tag must be in the range of 1-4094.');
 					last;
 				}
@@ -358,7 +243,7 @@ if ($cgiparams{"ACTION"} eq _('Save')) {
 				$VALIDATE_error = _('STP can only be enabled if the zone is in bridge mode');
 				last;
 			}
-			unless (looks_like_number($stp_priority) && ($stp_priority >= 1) && ($stp_priority <= 65535)) { # STP bridge priority range: 1..65535
+			unless (&General::is_number($stp_priority, 1, 65535)) { # STP bridge priority range: 1..65535
 				$VALIDATE_error = _('STP bridge priority must be in the range of 1-65535');
 				last;
 			}
@@ -371,10 +256,10 @@ if ($cgiparams{"ACTION"} eq _('Save')) {
 	if ($VALIDATE_error) {
 		&Header::openbox('100%', 'left', _('Error'));
 
-		print "$VALIDATE_error<br><br><a href='$ENV{'SCRIPT_NAME'}'>@{[ _('Back') ]}</a>\n";
+		print "<p>$VALIDATE_error</p>\n";
+		print "<p><a href='$ENV{'SCRIPT_NAME'}'>@{[ _('Back') ]}</a></p>\n";
 
 		&Header::closebox();
-		&Header::closebigbox();
 		&Header::closepage();
 
 		exit 0;
@@ -393,7 +278,8 @@ if ($cgiparams{"ACTION"} eq _('Save')) {
 
 print <<END
 <form method='post' enctype='multipart/form-data'>
-	<table id="zoneconf">
+	@{[ &Header::csrf_field() ]}
+	<table class="zoneconf">
 	<tr class="divider-bottom">
 		<td class="topleft"></td>
 END
@@ -408,26 +294,19 @@ foreach (@zones) {
 		my $red_type = $ethsettings{"RED_TYPE"};
 
 		unless (Network::is_red_mode_ip()) {
-			print "\t\t<td class='heading bold $_'>$uc ($red_type)</td>\n";
+			print "\t\t<td class='heading bold $_'>$uc (@{[ &Header::escape($red_type) ]})</td>\n";
 
 			next; # We're done here
 		}
 	}
 
-	my %mode_selected = ();
 	my $zone_mode = $ethsettings{"${uc}_MODE"};
-
-	if ($zone_mode eq "") {
-		$mode_selected{"DEFAULT"} = "selected";
-	} elsif ($zone_mode eq "bridge") {
-		$mode_selected{"BRIDGE"} = "selected";
-	}
 
 	print <<END
 		<td class='heading bold $_'>$uc<br>
-			<select name="MODE $uc" data-zone="$uc" onchange="changeZoneMode(this)">
-				<option value="DEFAULT" $mode_selected{"DEFAULT"}>@{[ _('Default') ]}</option>
-				<option value="BRIDGE" $mode_selected{"BRIDGE"}>@{[ _('Bridge', 'network interface') ]}</option>
+			<select name="MODE $uc" data-zone="$uc">
+				<option value="DEFAULT" @{[ &Header::selected($zone_mode eq "") ]}>@{[ _('Default') ]}</option>
+				<option value="BRIDGE" @{[ &Header::selected($zone_mode eq "bridge") ]}>@{[ _('Bridge', 'network interface') ]}</option>
 			</select>
 		</td>
 END
@@ -453,16 +332,15 @@ foreach (@nics) {
 		if ($uc eq "RED") {
 			# VLANs/Bridging is not possible if the RED interface is set to PPP, PPPoE, VDSL, ...
 			unless (Network::is_red_mode_ip()) {
-				my $checked = "";
+				my $checked = ($mac eq $ethsettings{"${uc}_MACADDR"});
 
-				if ($mac eq $ethsettings{"${uc}_MACADDR"}) {
-					$checked = "checked";
+				if ($checked) {
 					$highlight = $_;
 				}
 
 				print <<END
 		<td class="$highlight">
-			<input type="radio" name="PPPACCESS" value="$mac" data-zone="RED" data-mac="$mac" onchange="highlightAccess(this)" $checked>
+			<input type="radio" name="PPPACCESS" value="$mac" data-zone="RED" data-mac="$mac" @{[ &Header::checked($checked) ]}>
 		</td>
 END
 ;
@@ -470,7 +348,7 @@ END
 			}
 		}
 
-		my %access_selected = ();
+		my $access = "NONE";
 		my $zone_mode = $ethsettings{"${uc}_MODE"};
 		my $zone_parent_dev = $vlansettings{"${uc}_PARENT_DEV"};  # ZONE_PARENT_DEV is set if this zone accesses any interface via a VLAN
 		my $field_disabled = "disabled"; # Only enable the VLAN ID input field if the current access mode is VLAN
@@ -481,7 +359,7 @@ END
 
 		# If the current NIC is accessed by the current zone via a VLAN, the ZONE_PARENT_DEV option corresponds to the current NIC
 		if ($mac eq $zone_parent_dev) {
-			$access_selected{"VLAN"} = "selected";
+			$access = "VLAN";
 			$field_disabled = "";
 			$zone_vlan_id = $vlansettings{"${uc}_VLAN_ID"};
 		} elsif ($zone_mode eq "bridge") { # If the current zone is in bridge mode, all corresponding NICs (Native as well as VLAN) are set via the ZONE_SLAVES option
@@ -492,30 +370,29 @@ END
 				$_ = &Network::get_mac_by_name($_);
 
 				if ($_ eq $mac) {
-					$access_selected{"NATIVE"} = "selected";
+					$access = "NATIVE";
 					last;
 				}
 			}
 		} elsif ($mac eq $ethsettings{"${uc}_MACADDR"}) { # Native access via ZONE_MACADDR is only set if the zone does not access a NIC via a VLAN and the zone is not in bridge mode
-			$access_selected{"NATIVE"} = "selected";
+			$access = "NATIVE";
 		}
 
-		$access_selected{"NONE"} = ($access_selected{"NATIVE"} eq "") && ($access_selected{"VLAN"} eq "") ? "selected" : "";
 		my $vlan_disabled = ($wlan) ? "disabled" : "";
 
 		# If the interface is assigned, hightlight table cell
-		if ($access_selected{"NONE"} eq "") {
+		if ($access ne "NONE") {
 			$highlight = $_;
 		}
 
 		print <<END
 		<td class="$highlight">
-			<select name="ACCESS $uc $mac" data-zone="$uc" data-mac="$mac" onchange="highlightAccess(this)">
-				<option value="NONE" $access_selected{"NONE"}>- @{[ _('None') ]} -</option>
-				<option value="NATIVE" $access_selected{"NATIVE"}>@{[ _('Native') ]}</option>
-				<option value="VLAN" $access_selected{"VLAN"} $vlan_disabled>@{[ _('VLAN') ]}</option>
+			<select name="ACCESS $uc $mac" data-zone="$uc" data-mac="$mac">
+				<option value="NONE" @{[ &Header::selected($access eq "NONE") ]}>- @{[ _('None') ]} -</option>
+				<option value="NATIVE" @{[ &Header::selected($access eq "NATIVE") ]}>@{[ _('Native') ]}</option>
+				<option value="VLAN" @{[ &Header::selected($access eq "VLAN") ]} $vlan_disabled>@{[ _('VLAN') ]}</option>
 			</select>
-			<input type="number" class="vlanid" id="TAG-$uc-$mac" name="TAG $uc $mac" min="1" max="4094" value="$zone_vlan_id" required $field_disabled>
+			<input type="number" class="vlanid" id="TAG-$uc-$mac" name="TAG $uc $mac" min="1" max="4094" value="@{[ &Header::escape($zone_vlan_id) ]}" required $field_disabled>
 		</td>
 END
 ;
@@ -547,15 +424,13 @@ foreach (@zones) { # load settings and prepare form elements for each zone
 	$stp_priority = 32768 unless looks_like_number($stp_priority);
 
 	# form element modifiers
-	my $checked = "";
 	my $disabled = "";
-	$checked = "checked" if ($stp_available && $stp_enabled);
 	$disabled = "disabled" unless $stp_available;
 
 	# enable checkbox HTML
 	my $row_1 = <<END
 		<td>
-			<input type="checkbox" id="STP-$uc" name="STP-$uc" data-zone="$uc" onchange="changeEnableSTP(this)" $disabled $checked>
+			<input type="checkbox" id="STP-$uc" name="STP-$uc" data-zone="$uc" $disabled @{[ &Header::checked($stp_available && $stp_enabled) ]}>
 		</td>
 END
 ;
@@ -596,9 +471,9 @@ print "\t</tr>\n";
 print <<END
 	</table>
 
-	<div id="submit-container">
+	<div class="zoneconf-submit">
 		$restart_notice
-		<input type="submit" name="ACTION" value="@{[ _('Save') ]}">
+		@{[ UI::Form->button(_('Save')) ]}
 	</div>
 </form>
 END
@@ -607,5 +482,4 @@ END
 ### END OF TABLE ###
 
 &Header::closebox();
-&Header::closebigbox();
 &Header::closepage();

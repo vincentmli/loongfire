@@ -1,0 +1,424 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR The IPFire Project (www.ipfire.org)
+# This file is distributed under the same license as the setup package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: setup\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-11-23 17:28+0000\n"
+"PO-Revision-Date: 2026-12-05 14:15+0000\n"
+"Last-Translator: fang xn <fxneng@gmail.com>\n"
+"Language-Team: Chinese (Traditional Han script) <https://"
+"translate.ipfire.org/projects/ipfire-2/setup/zh_Hant/>\n"
+"Language: zh_Hant\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+"X-Generator: Weblate 2026.12\n"
+
+msgid "Start address:"
+msgstr "開始地址："
+
+msgid "End address:"
+msgstr "結束地址："
+
+msgid "Primary DNS:"
+msgstr "首選DNS伺服器："
+
+msgid "Secondary DNS:"
+msgstr "備用DNS伺服器："
+
+msgid "Default lease (mins):"
+msgstr "默認租約(分鐘)："
+
+msgid "Max lease (mins):"
+msgstr "最大租約(分鐘)："
+
+msgid "Domain name suffix:"
+msgstr "域名後綴："
+
+msgid "Unable to open settings file"
+msgstr "無法打開配置文件"
+
+msgid "DHCP server configuration"
+msgstr "DHCP伺服器配置"
+
+msgid "Configure the DHCP server by entering the settings information."
+msgstr "DHCP伺服器配置信息。"
+
+msgid "Enabled"
+msgstr "應用"
+
+msgid "OK"
+msgstr "確定"
+
+msgid "Cancel"
+msgstr "取消"
+
+msgid ""
+"The following fields are invalid:\n"
+"\n"
+msgstr ""
+"以下欄位無效：\n"
+"\n"
+
+msgid "Start address"
+msgstr "起始地址"
+
+msgid "End address"
+msgstr "結束地址"
+
+msgid "Primary DNS"
+msgstr "首選DNS伺服器"
+
+msgid "Secondary DNS"
+msgstr "備用DNS伺服器"
+
+msgid "Default lease time"
+msgstr "默認租用時間"
+
+msgid "Max. lease time"
+msgstr "最大租用時間"
+
+msgid "Domain name"
+msgstr "域名"
+
+msgid "Enter Domain name"
+msgstr "輸入域名"
+
+msgid "Domain name cannot be empty."
+msgstr "域名不能為空。"
+
+msgid "Domain name cannot contain spaces."
+msgstr "域名不能包含空格。"
+
+msgid "Domain name may only contain letters, numbers, hyphens and periods."
+msgstr "域名只能包含字母、數字、連字符和句點。"
+
+msgid "Hostname"
+msgstr "主機名"
+
+msgid "Enter the machine's hostname."
+msgstr "輸入設備的主機名。"
+
+msgid "Hostname cannot be empty."
+msgstr "主機名不能為空。"
+
+msgid "Hostname cannot contain spaces."
+msgstr "主機名不能包含空格。"
+
+msgid "Hostname may only contain letters, numbers and hyphens."
+msgstr "主機名只能包含字母、數字和連字符。"
+
+msgid "Keyboard mapping"
+msgstr "鍵盤映射"
+
+msgid "Choose the type of keyboard you are using from the list below."
+msgstr "從下面的列表中選擇您正在使用的鍵盤類型。"
+
+msgid "Timezone"
+msgstr "時區"
+
+msgid "Networking"
+msgstr "網絡"
+
+msgid "'root' password"
+msgstr "'root' 密碼"
+
+msgid "'admin' password"
+msgstr "'admin'密碼"
+
+msgid "              <Tab>/<Alt-Tab> between elements   |  <Space> selects"
+msgstr "              <Tab>/<Alt-Tab>切換選項 | <Space>選擇"
+
+msgid "Section menu"
+msgstr "分區菜單"
+
+msgid "Select the item you wish to configure."
+msgstr "選擇要配置的項目。"
+
+msgid "Quit"
+msgstr "退出"
+
+msgid "Setup is complete."
+msgstr "安裝完成。"
+
+msgid "Warning"
+msgstr "警告"
+
+msgid ""
+"Initial setup was not entirely complete. You must ensure that Setup is "
+"properly finished by running setup again at the shell."
+msgstr ""
+"初始設置尚未完全完成。必須通過在 shell 中再次運行安裝程序來確保安裝程序正確完"
+"成。"
+
+msgid "Unable to set hostname."
+msgstr "無法設置主機名。"
+
+#, c-format
+msgid "Interface - %s"
+msgstr "接口-%s"
+
+#, c-format
+msgid "Enter the IP address information for the %s interface."
+msgstr "輸入 %s 接口的 IP 地址信息。"
+
+msgid "Static"
+msgstr "靜態"
+
+msgid "DHCP"
+msgstr "DHCP"
+
+msgid "PPP DIALUP (PPPoE, modem, ATM ...)"
+msgstr "PPP 撥號（PPPoE、數據機、ATM...）"
+
+msgid "DHCP Hostname:"
+msgstr "DHCP 主機名："
+
+msgid "Force DHCP MTU:"
+msgstr "強制 DHCP MTU："
+
+msgid "Rapid Commit:"
+msgstr "快速提交："
+
+msgid "IP address:"
+msgstr "IP 地址："
+
+msgid "Network mask:"
+msgstr "掩碼："
+
+msgid "Gateway:"
+msgstr "閘道："
+
+msgid "The following fields are invalid:"
+msgstr "以下欄位無效："
+
+msgid "IP address"
+msgstr "IP 地址："
+
+msgid "Network mask"
+msgstr "掩碼"
+
+msgid "Gateway"
+msgstr "閘道"
+
+msgid "DHCP hostname"
+msgstr "DHCP主機名"
+
+msgid "Unset"
+msgstr "取消設置"
+
+#, c-format
+msgid "Please choose a networkcard for the following interface - %s."
+msgstr "請為以下接口選擇網卡-%s。"
+
+msgid "Extended Network Menu"
+msgstr "擴展網絡菜單"
+
+msgid "Select"
+msgstr "選擇"
+
+msgid "Identify"
+msgstr "識別"
+
+msgid "Device Identification"
+msgstr "設備識別"
+
+msgid "The lights on the selected port should flash now for 10 seconds..."
+msgstr "所選埠上的指示燈現在應閃爍 10 秒鐘..."
+
+msgid "Identification is not supported by this interface."
+msgstr "此接口不支持識別。"
+
+msgid "There are no unassigned interfaces on your system."
+msgstr "您的系統上沒有未分配的接口。"
+
+#, c-format
+msgid "Do you really want to remove the assigned %s interface?"
+msgstr "你真的想刪除分配的 %s 接口嗎？"
+
+msgid "Select network driver"
+msgstr "選擇網絡驅動程序"
+
+msgid "Set additional module parameters"
+msgstr "設置其他模塊參數"
+
+msgid "Loading module..."
+msgstr "正在加載模塊..."
+
+msgid "Unable to load driver module."
+msgstr "無法加載驅動程序模塊。"
+
+msgid "Module name cannot be blank."
+msgstr "模塊名稱不能為空。"
+
+msgid "Stopping network..."
+msgstr "正在停止網絡..."
+
+msgid "Restarting network..."
+msgstr "正在重啟網絡..."
+
+msgid "Error"
+msgstr "錯誤"
+
+msgid "Ignore"
+msgstr "忽略"
+
+msgid "No GREEN interface assigned."
+msgstr "未分配綠色接口。"
+
+msgid "Missing an IP address on GREEN."
+msgstr "綠色上缺少 IP 地址。"
+
+msgid "No RED interface assigned."
+msgstr "未分配紅色接口。"
+
+msgid "Missing an IP address on RED."
+msgstr "紅色接口缺少 IP 地址。"
+
+msgid "No ORANGE interface assigned."
+msgstr "未分配任何橙色接口。"
+
+msgid "Missing an IP address on ORANGE."
+msgstr "橙色接口缺少 IP 地址。"
+
+msgid "No BLUE interface assigned."
+msgstr "未指定藍色接口。"
+
+msgid "Missing an IP address on BLUE."
+msgstr "藍色接口缺少 IP 地址。"
+
+msgid "Network configuration type"
+msgstr "網絡配置類型"
+
+msgid "Drivers and card assignments"
+msgstr "設備和網卡分配"
+
+msgid "Address settings"
+msgstr "地址設置"
+
+msgid "When configuration is complete, a network restart will be required."
+msgstr "配置完成後，將需要重新啟動網絡。"
+
+#, c-format
+msgid ""
+"Current config: %s\n"
+"\n"
+"%s"
+msgstr ""
+"當前配置：%s\n"
+"\n"
+"%s"
+
+msgid "Network configuration menu"
+msgstr "網絡配置菜單"
+
+msgid "Done"
+msgstr "完成"
+
+#, c-format
+msgid ""
+"Select the network configuration for %s. The following configuration types "
+"list those interfaces which have ethernet attached. If you change this "
+"setting, a network restart will be required, and you will have to "
+"reconfigure the network driver assignments."
+msgstr ""
+"選擇 %s 的網絡配置。以下配置類型列出了那些連接了乙太網的接口。如果更改此設置"
+"，則需要重新啟動網絡，並且必須重新配置網絡驅動程序分配。"
+
+#, c-format
+msgid ""
+"Not enough netcards for your choice.\n"
+"\n"
+"Needed: %d - Available: %d\n"
+msgstr ""
+"沒有足夠的網卡供您選擇。\n"
+"\n"
+"需要：%d-可用：%d\n"
+
+msgid ""
+"Configure network drivers, and which interface each card is assigned to. The "
+"current configuration is as follows:\n"
+"\n"
+msgstr ""
+"配置網絡驅動程序，以及每張網卡分配給哪個接口。當前配置如下所示：\n"
+"\n"
+
+msgid "Do you wish to change these settings?"
+msgstr "你想更改這些設置嗎？"
+
+msgid ""
+"Please choose the interface you wish to change.\n"
+"\n"
+msgstr ""
+"請選擇您要更改的接口。\n"
+"\n"
+
+msgid "Assigned Cards"
+msgstr "分配的網卡"
+
+msgid "Remove"
+msgstr "移除"
+
+#, c-format
+msgid ""
+"If you change this IP address, and you are logged in remotely, your "
+"connection to the %s machine will be broken, and you will have to reconnect "
+"on the new IP. This is a risky operation, and should only be attempted if "
+"you have physical access to the machine, should something go wrong."
+msgstr ""
+"如果您更改此 IP 地址並以遠程方式登錄，則與 %s 計算機的連接將中斷，並且必須使"
+"用新 IP 重新連接。這是一項有風險的操作，只有在出現問題時才能嘗試進行物理訪問"
+"。"
+
+msgid "Select the interface you wish to reconfigure."
+msgstr "選擇要重新配置的接口。"
+
+msgid ""
+"Enter the 'root' user password. Login as this user for commandline access."
+msgstr "輸入 「root」 用戶密碼。以此用戶身份登錄以獲得命令行訪問權限。"
+
+msgid "Setting password"
+msgstr "設置密碼"
+
+msgid "Setting 'root' password...."
+msgstr "正在設置 「root」 密碼..."
+
+msgid "Problem setting 'root' password."
+msgstr "設置 「root」 密碼時出現問題。"
+
+#, c-format
+msgid ""
+"Enter %s 'admin' user password. This is the user to use for logging into the "
+"%s web administration pages."
+msgstr "輸入 %s 「admin」 用戶密碼。這是用於登錄 %s Web 管理頁面的用戶。"
+
+#, c-format
+msgid "Setting %s 'admin' user password..."
+msgstr "正在設置 %s 「admin」 用戶密碼..."
+
+#, c-format
+msgid "Problem setting %s 'admin' user password."
+msgstr "設置 %s 「admin」 用戶密碼時出現問題。"
+
+msgid "Password:"
+msgstr "密碼："
+
+msgid "Again:"
+msgstr "再輸入一遍："
+
+msgid "Password cannot be blank."
+msgstr "密碼不能為空。"
+
+msgid "Passwords do not match."
+msgstr "兩次輸入的密碼不匹配。"
+
+msgid "Password cannot contain spaces."
+msgstr "密碼不能包含空格。"
+
+msgid "Choose the timezone you are in from the list below."
+msgstr "從下面的列表中選擇您所在的時區。"

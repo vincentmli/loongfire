@@ -24,7 +24,7 @@
 
 include Config
 
-VER        = 23.2.0
+VER        = 26.1.0
 
 THISAPP    = attrs-$(VER)
 DL_FILE    = $(THISAPP).tar.gz
@@ -40,7 +40,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = a06f4f17a81fc173c37661bcf518367a1cdc9a333d2783bd2cd1ac5f0a72bd20ec1afdd964e10255624bcfa027e3a152375cd21472c177428d29bd06b29984a1
+$(DL_FILE)_BLAKE2 = d03f39e5c47775e0c19aaf12ba9df4c2765c61d918f8cecd0d2f9107396259c3af90c4a1ba367845e20efd610a5807676f6209e926166a336c65b12097bb08ff
 
 install : $(TARGET)
 
@@ -73,13 +73,6 @@ $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
 	cd $(DIR_APP) && python3 -m build \
 				--no-isolation \
 				--wheel
-	cd $(DIR_APP) && pip3 install \
-				--no-build-isolation \
-				--root="/" \
-				--no-deps \
-				--ignore-installed \
-				dist/*.whl
-	# remove temp build files in /root/.cache from rootfile
-	cd $(DIR_APP) && rm -R /root/.cache/
+	cd $(DIR_APP) && python3 -m installer dist/*.whl
 	@rm -rf $(DIR_APP)
 	@$(POSTBUILD)

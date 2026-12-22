@@ -1,0 +1,63 @@
+###############################################################################
+#                                                                             #
+# IPFire.org - A linux based firewall                                         #
+# Copyright (C) 2007-2026  IPFire Team  <info@ipfire.org>                     #
+#                                                                             #
+# This program is free software: you can redistribute it and/or modify        #
+# it under the terms of the GNU General Public License as published by        #
+# the Free Software Foundation, either version 3 of the License, or           #
+# (at your option) any later version.                                         #
+#                                                                             #
+# This program is distributed in the hope that it will be useful,             #
+# but WITHOUT ANY WARRANTY; without even the implied warranty of              #
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the               #
+# GNU General Public License for more details.                                #
+#                                                                             #
+# You should have received a copy of the GNU General Public License           #
+# along with this program.  If not, see <http://www.gnu.org/licenses/>.       #
+#                                                                             #
+###############################################################################
+
+###############################################################################
+# Definitions
+###############################################################################
+
+include Config
+
+VER        = ipfire
+
+THISAPP    = btrfs-default-subvolume
+TARGET     = $(DIR_INFO)/$(THISAPP)
+
+# Link against libbtrfsutil
+LDFLAGS += -lbtrfsutil
+
+###############################################################################
+# Top-level Rules
+###############################################################################
+
+install : $(TARGET)
+
+check :
+
+download :
+
+b2 :
+
+###############################################################################
+# Installation Details
+###############################################################################
+
+$(TARGET) :
+	@$(PREBUILD)
+
+	# Copy source code into temporary directory.
+	cp -avf $(DIR_SRC)/src/misc-progs/$(THISAPP).c /tmp
+
+	# Build the helper binary.
+	cd /tmp && gcc $(THISAPP).c $(CFLAGS) $(LDFLAGS) -o $(THISAPP)
+
+	# Install the helper binary.
+	cd /tmp && install -v -m 755 $(THISAPP) /usr/sbin/$(THISAPP)
+
+	@$(POSTBUILD)

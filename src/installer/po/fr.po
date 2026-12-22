@@ -11,8 +11,8 @@ msgstr ""
 "Project-Id-Version: IPFire Project\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-10-06 16:28+0000\n"
-"PO-Revision-Date: 2026-10-07 08:59+0000\n"
-"Last-Translator: Anonymous <noreply@weblate.org>\n"
+"PO-Revision-Date: 2026-11-25 23:54+0000\n"
+"Last-Translator: D s <krankytoday-IPFIRE@yahoo.com>\n"
 "Language-Team: French <https://translate.ipfire.org/projects/ipfire-2/"
 "installer/fr/>\n"
 "Language: fr\n"
@@ -20,7 +20,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n > 1;\n"
-"X-Generator: Weblate 2026.9.1\n"
+"X-Generator: Weblate 2026.11.2\n"
 
 #: main.c:79 main.c:404 main.c:662 main.c:688 main.c:895
 msgid "OK"
@@ -107,7 +107,7 @@ msgid ""
 "\n"
 "Please connect your machine to a network with a DHCP server and retry."
 msgstr ""
-"Une connexion réseau ne peut être initiée et est nécessaire afin de "
+"Une connexion réseau ne peut être initiée mais est nécessaire afin de "
 "poursuivre l'installation.\n"
 "\n"
 "Merci de connecter votre machine à un serveur DHCP et réessayer."
@@ -235,7 +235,7 @@ msgstr "Système de fichier XFS"
 
 #: main.c:647
 msgid "BTRFS Filesystem (EXPERIMENTAL)"
-msgstr ""
+msgstr "Système de fichiers BTRFS (EXPÉRIMENTAL)"
 
 #: main.c:661
 msgid "Filesystem Selection"
@@ -273,7 +273,7 @@ msgstr "Impossible de partitionner le disque."
 
 #: main.c:725
 msgid "Creating filesystems..."
-msgstr "Création des systèmes de fichiers"
+msgstr "Création des systèmes de fichiers…"
 
 #: main.c:729
 msgid "Unable to create filesystems."
@@ -293,11 +293,11 @@ msgstr "Impossible d'installer le système."
 
 #: main.c:763
 msgid "Trigger udev to redetect partitions..."
-msgstr ""
+msgstr "Déclenchez udev pour redétecter les partitions..."
 
 #: main.c:764
 msgid "Error triggering udev to redetect partitions."
-msgstr ""
+msgstr "Erreur lors du déclenchement de udev pour redétecter les partitions."
 
 #: main.c:769
 msgid "Installing the bootloader..."
@@ -343,23 +343,25 @@ msgid "Post-install script failed."
 msgstr "Echec du script de post installation."
 
 #: main.c:841
-#, fuzzy
 msgid "Umounting filesystems..."
-msgstr "Création des systèmes de fichiers"
+msgstr "Démontage des systèmes de fichiers…"
 
 #: main.c:847
-#, fuzzy, c-format
+#, c-format
 msgid ""
 "Could not umount all filesystems successfully:\n"
 "\n"
 "  %s"
 msgstr ""
-"Impossible de monter %s vers %s:\n"
-"%s\n"
+"Impossible de démonter tous les systèmes de fichiers :\n"
+"\n"
+"..%s"
 
 #: main.c:875
 msgid "Unattended installation has finished. The system will be shutting down in a moment..."
 msgstr ""
+"L'installation non surveillée est terminée. Le système va s'arrêter dans un "
+"instant..."
 
 #: main.c:879
 #, c-format
@@ -386,4 +388,4 @@ msgstr "Redémarrer"
 
 #: main.c:895
 msgid "Setup has failed. Press Ok to reboot."
-msgstr "La configuration a échoué. Appuyez sur OK pour redémarrer."
+msgstr "La configuration a échoué. Appuyez sur Ok pour redémarrer."

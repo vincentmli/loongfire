@@ -618,6 +618,8 @@ int addressesmenu(void)
 		{
 			if (strcmp(sections[choice], "GREEN") == 0)
 			{
+				/* There is no address yet after a backup has been restored */
+				strcpy(oldgreenaddress, "");
 				findkey(kv, "GREEN_ADDRESS", oldgreenaddress);
 				sprintf(message, _("If you change this IP address, and you are logged in remotely, "
 					"your connection to the %s machine will be broken, and you will have to reconnect "
@@ -632,10 +634,16 @@ int addressesmenu(void)
 						writekeyvalues(kv, CONFIG_ROOT "/ethernet/settings");
 						writehostsfiles();
 						findkey(kv, "GREEN_ADDRESS", greenaddress);
-						snprintf(temp, STRING_SIZE-1, "option routers %s", oldgreenaddress);
-						snprintf(temp2, STRING_SIZE-1, "option routers %s", greenaddress);
-						replace (CONFIG_ROOT "/dhcp/dhcpd.conf", temp, temp2);
-						chown  (CONFIG_ROOT "/dhcp/dhcpd.conf", 99, 99);
+
+						/* Without the old address, the search string would match every
+						 * routers line and the new address would be put in front of it */
+						if (strlen(oldgreenaddress) > 0)
+						{
+							snprintf(temp, STRING_SIZE-1, "option routers %s;", oldgreenaddress);
+							snprintf(temp2, STRING_SIZE-1, "option routers %s;", greenaddress);
+							replace (CONFIG_ROOT "/dhcp/dhcpd.conf", temp, temp2);
+							chown  (CONFIG_ROOT "/dhcp/dhcpd.conf", 99, 99);
+						}
 					}
 				}
 			}

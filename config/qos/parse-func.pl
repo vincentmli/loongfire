@@ -76,7 +76,7 @@ sub parse_class($) {
     my $return_val = 1;
 
     my $timestamp = time;
-    my @tc_output = `$tc_command -statistics class show dev $device`;
+    my @tc_output = &General::system_output({ stderr => 0 }, $tc_command, "-statistics", "class", "show", "dev", $device);
 #    my @tc_output = @input_hfsc;
 #    my @tc_output = @input_htb;
     my $result = $?;

@@ -19,6 +19,7 @@
 #include <fcntl.h>
 #include <signal.h>
 #include <errno.h>
+#include <regex.h>
 
 #include "libsmooth.h"
 #include "setuid.h"
@@ -30,11 +31,76 @@
 #define ERR_CONFIG 4      /* error updating syslogd config */
 #define ERR_SYSLOG 5      /* error restarting syslogd */
 
+/* Copies /etc/syslog.conf to out and enables/disables the remote logging
+ * line ("*.* @host" or "*.* @@host" for TCP) */
+static int write_config(FILE *out, int enable, const char *hostname, const char *protocol)
+{
+   char *line = NULL;
+   size_t size = 0;
+   ssize_t length;
+   regex_t regex;
+   regmatch_t match[2];
+   int newline, rc = 0;
+
+   FILE *in = fopen("/etc/syslog.conf", "r");
+   if (!in)
+   {
+      perror("Unable to open /etc/syslog.conf");
+      return 1;
+   }
+
+   if (enable)
+      rc = regcomp(&regex, "^#?(\\*\\.\\*[[:blank:]]+)@@?.+$", REG_EXTENDED);
+   else
+      rc = regcomp(&regex, "^#?(\\*\\.\\*[[:blank:]]+@@?.+)$", REG_EXTENDED);
+
+   if (rc)
+   {
+      fprintf(stderr, "Unable to compile regular expression\n");
+      fclose(in);
+      return 1;
+   }
+
+   while ((length = getline(&line, &size, in)) != -1)
+   {
+      /* strip the newline */
+      newline = (length > 0 && line[length - 1] == '\n');
+      if (newline)
+         line[length - 1] = '\0';
+
+      if (regexec(&regex, line, 2, match, 0) == 0)
+      {
+         if (enable)
+            fprintf(out, "%.*s%s%s", (int)(match[1].rm_eo - match[1].rm_so),
+               line + match[1].rm_so,
+               (strcmp(protocol, "tcp") == 0) ? "@@" : "@", hostname);
+         else
+            fprintf(out, "#%.*s", (int)(match[1].rm_eo - match[1].rm_so),
+               line + match[1].rm_so);
+      }
+      else
+         fputs(line, out);
+
+      if (newline)
+         fputc('\n', out);
+   }
+
+   if (ferror(in) || ferror(out))
+      rc = 1;
+
+   free(line);
+   regfree(&regex);
+   fclose(in);
+
+   return rc;
+}
+
 int main(void)
 {
-   char buffer[STRING_SIZE], command[STRING_SIZE], hostname[STRING_SIZE], protocol[STRING_SIZE];
+   char buffer[STRING_SIZE], hostname[STRING_SIZE], protocol[STRING_SIZE];
    char varmessages[STRING_SIZE], asynclog[STRING_SIZE];
    int config_fd,rc,fd,pid;
+   FILE *config;
    struct stat st;
    struct keyvalue *kv = NULL;
    memset(buffer, 0, STRING_SIZE);
@@ -112,35 +178,24 @@ int main(void)
       exit(ERR_CONFIG);
    }
 
-   if (!strcmp(buffer,"on"))
+   if (!(config = fdopen(config_fd, "w")))
    {
-      /* check which transmission protocol was given */
-      if (strcmp(protocol, "tcp") == 0)
-      {
-         /* write line for TCP */
-         snprintf(buffer, STRING_SIZE - 1, "/bin/sed -e 's/^#\\?\\(\\*\\.\\*[[:blank:]]\\+\\)@@\\?.\\+$/\\1@@%s/' /etc/syslog.conf >&%d", hostname, config_fd);
-      }
-      else
-      {
-         /* write line for UDP */
-         snprintf(buffer, STRING_SIZE - 1, "/bin/sed -e 's/^#\\?\\(\\*\\.\\*[[:blank:]]\\+\\)@@\\?.\\+$/\\1@%s/' /etc/syslog.conf >&%d", hostname, config_fd);
-      }
-   }
-   else
-   {
-      /* if remote syslog has been disabled */
-      snprintf(buffer, STRING_SIZE - 1, "/bin/sed -e 's/^#\\?\\(\\*\\.\\*[[:blank:]]\\+@@\\?.\\+\\)$/#\\1/' /etc/syslog.conf >&%d", config_fd );
-   }
-
-     /* if the return code isn't 0 failsafe */
-   if ((rc = unpriv_system(buffer,99,99)) != 0)
-   {
-      fprintf(stderr, "sed returned bad exit code: %d\n", rc);
+      perror("Unable to open new config file");
       close(config_fd);
       unlink("/etc/syslog.conf.new");
       exit(ERR_CONFIG);
    }
-   close(config_fd);
+
+   /* write the new configuration, enabling remote logging if requested */
+   rc = write_config(config, !strcmp(buffer,"on"), hostname, protocol);
+
+   /* if writing the new file failed, failsafe */
+   if (fclose(config) || rc)
+   {
+      fprintf(stderr, "Unable to write new config file\n");
+      unlink("/etc/syslog.conf.new");
+      exit(ERR_CONFIG);
+   }
 
    if (rename("/etc/syslog.conf.new", "/etc/syslog.conf") == -1)
    {
@@ -156,7 +211,9 @@ int main(void)
       if(errno == ENOENT)
       {
          /* pid file doesn't exists.. restart syslog */
-         if((rc = safe_system("/usr/sbin/syslogd u syslogd -m 0")) == 0 )
+         char *args[] = { "u", "syslogd", "-m", "0", NULL };
+
+         if((rc = run("/usr/sbin/syslogd", args)) == 0 )
             return 0;
          else
          {

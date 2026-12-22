@@ -15,6 +15,7 @@ usr/bin/swtpm_setup
 usr/lib/swtpm/libswtpm_libtpms.so
 usr/lib/swtpm/libswtpm_libtpms.so.0
 usr/lib/swtpm/libswtpm_libtpms.so.0.0.0
+#usr/libexec/installed-tests
 #usr/libexec/installed-tests/swtpm
 #usr/libexec/installed-tests/swtpm/_test_encrypted_state
 #usr/libexec/installed-tests/swtpm/_test_getcap

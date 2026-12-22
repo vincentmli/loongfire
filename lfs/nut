@@ -34,7 +34,7 @@ DL_FROM    = $(URL_IPFIRE)
 DIR_APP    = $(DIR_SRC)/$(THISAPP)
 TARGET     = $(DIR_INFO)/$(THISAPP)
 PROG       = nut
-PAK_VER    = 16
+PAK_VER    = 17
 
 DEPS       =
 
@@ -99,6 +99,10 @@ $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
 				--with-dev
 	cd $(DIR_APP) && make #$(MAKETUNING)
 	cd $(DIR_APP) && make install
+
+	# Byte-compile the Python modules
+	$(PYTHON_COMPILE) /usr/lib/python3.14/site-packages/PyNUT.py \
+		/usr/lib/python3.14/site-packages/test_nutclient.py
 #	sed -i -e "s|ATTR{|SYSFS{|g" /etc/udev/rules.d/52-nut-usbups.rules
 	mkdir -p /var/state/ups
 

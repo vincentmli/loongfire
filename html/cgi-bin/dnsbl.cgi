@@ -32,7 +32,10 @@ require "${General::swroot}/lang.pl";
 require "${General::swroot}/header.pl";
 require "${General::swroot}/network-functions.pl";
 
-my %color = ();
+use UI::Form;
+use UI::Table;
+use UI::Validate;
+
 my %mainsettings = ();
 my %settings = ();
 my %cgiparams = ();
@@ -46,7 +49,6 @@ my @custom_blocked_domains = ();
 
 # Arrays for informational and error messages
 my @infomessages = ();
-my @errormessages = ();
 
 # File which contains the available filtering categories.
 my $dnsbl_json_file = "${General::swroot}/dns/dnsbl.json";
@@ -60,9 +62,8 @@ my $custom_domains_file = "${General::swroot}/dns/custom_domains";
 # Global settings file (already exists with format KEY=VALUE)
 my $global_settings_file = "${General::swroot}/dns/settings";
 
-# Read-in main settings, for language, theme and colors.
+# Read-in main settings, for language and theme.
 &General::readhash("${General::swroot}/main/settings", \%mainsettings);
-&General::readhash("/srv/web/ipfire/html/themes/ipfire/include/colors.txt", \%color);
 
 # Read global settings (existing format)
 &read_global_settings() if (-f "$global_settings_file");
@@ -73,19 +74,15 @@ my @network_zones = &Network::get_available_network_zones();
 
 # Get the available filter categories.
 #
-# Open the JSON file.
-open(DNSBL, $dnsbl_json_file);
-
-# Read-in the dnsbl.json file content and append the lines to a string.
-my $json_file = join("\n", <DNSBL>);
-
-# Close file handle.
-close(DNSBL);
+# Read-in the dnsbl.json file content.
+my $json_file = &General::read_file($dnsbl_json_file);
 
 # Call the JSON parser to parse the dnsbl.json file content.
 if ($json_file) {
 	$dnsbl = decode_json($json_file);
 }
+
+my @errormessages = ();
 
 &Header::showhttpheaders();
 
@@ -146,13 +143,17 @@ if ($cgiparams{'ACTION'} eq _('Save')) {
 	my %tmphash;
 
 	# Read-in settings file.
-	&readsettings("$settings_file", \%settings);
+	&General::readhasharray("$settings_file", \%settings, 1);
 
 	# Loop through the list of known blocklists.
 	foreach my $list (@{ $dnsbl }) {
 		# Assign stored or default values.
 		my $zone = $list->{'zone'};
 		my $enabled = $cgiparams{$zone} || "";
+
+		# Treat anything else than "on" as disabled.
+		$enabled = "" unless ($enabled eq "on");
+
 		my $comment = $settings{$zone}[1] || "";
 		my $enabled_zones = $settings{$zone}[2] || "";
 		my $custom_acl = $settings{$zone}[3] || "";
@@ -163,7 +164,7 @@ if ($cgiparams{'ACTION'} eq _('Save')) {
 	}
 
 	# Write config hash.
-	&writesettings("$settings_file", \%tmphash);
+	&General::writehasharray("$settings_file", \%tmphash, 1);
 
 	# Sync RPZs - this will update the list files
 	&General::system_background("/usr/local/bin/dnsctrl", "sync-rpzs");
@@ -185,15 +186,22 @@ if ($cgiparams{'ACTION'} eq _('Save')) {
 	my @enabled_zones = split(/\|/, $cgiparams{'ENABLED_ZONES'});
 	my @custom_acl = split(/\s+/, $cgiparams{'CUSTOM_ACL'});
 
+	# Check if the list is known.
+	unless (defined(&get_list($cgiparams{'ZONE'}))) {
+		push(@errormessages, _('Invalid Input'));
+		&UI::Validate::mark("ZONE");
+	}
+
 	# Check if the given network zones are valid.
 	foreach my $enabled_zone (@enabled_zones) {
 		# Convert the current processed enabled zone into lower case format.
 		my $enabled_zone_lc = lc($enabled_zone);
 
-		# Check if the zone is known.
-		unless (grep(/$enabled_zone_lc/, @network_zones)) {
+		# Check if the zone is known (red cannot be selected).
+		unless (($enabled_zone_lc ne "red") && (grep { $_ eq $enabled_zone_lc } @network_zones)) {
 			# Display error message about unknown network zone.
-			push(@errormessages, "$enabled_zone - @{[ _('Unknown Network Zone') ]}");
+			push(@errormessages, "@{[ &Header::escape($enabled_zone) ]} - @{[ _('Unknown Network Zone') ]}");
+			&UI::Validate::mark("ENABLED_ZONES");
 		}
 	}
 
@@ -201,8 +209,9 @@ if ($cgiparams{'ACTION'} eq _('Save')) {
 	foreach my $address (@custom_acl) {
 		next unless($address);
 
-		if ((!&Network::check_ip_address($address)) && (!&Network::check_subnet($address))) {
-			push(@errormessages, "$address - @{[ _('Invalid host address or subnet.') ]}");
+		if (!&Network::check_ip_address_or_subnet($address)) {
+			push(@errormessages, "@{[ &Header::escape($address) ]} - @{[ _('Invalid host address or subnet.') ]}");
+			&UI::Validate::mark("CUSTOM_ACL");
 		}
 	}
 
@@ -212,7 +221,7 @@ if ($cgiparams{'ACTION'} eq _('Save')) {
 	# Only go further, if there was no error message.
 	unless (scalar @errormessages) {
 		# Read-in settings file.
-		&readsettings("$settings_file", \%settings);
+		&General::readhasharray("$settings_file", \%settings, 1);
 
 		# Assign nice human read-able variables.
 		my $zone = $cgiparams{'ZONE'};
@@ -229,7 +238,7 @@ if ($cgiparams{'ACTION'} eq _('Save')) {
 		$tmphash{$zone} = [ "$enabled", "$comment", "$enabled_zones", "$custom_acl", "$rest" ];
 
 		# Write the new ACL settings to settings file.
-		&writesettings("$settings_file", \%tmphash);
+		&General::writehasharray("$settings_file", \%tmphash, 1);
 
 		if (exists($global_settings{'ENABLE_XDP'}) && $global_settings{'ENABLE_XDP'} eq "on") {
 			# XDP is enabled - sync the BPF maps
@@ -248,7 +257,7 @@ if ($cgiparams{'ACTION'} eq _('Save')) {
 	my @ascii_blocked_domains;
 
 	# Get the current configured custom domains to allow or block
-	&readsettings("$custom_domains_file", \%custom_domains) if (-f "$custom_domains_file");
+	&General::readhasharray("$custom_domains_file", \%custom_domains, 1) if (-f "$custom_domains_file");
 
 	# Grab custom configured domains and assign them to the corresponding arrays.
 	@custom_allowed_domains = @{ $custom_domains{"CUSTOM_ALLOWED_DOMAINS"} } if ($custom_domains{"CUSTOM_ALLOWED_DOMAINS"});
@@ -263,8 +272,13 @@ if ($cgiparams{'ACTION'} eq _('Save')) {
 	@cgi_blocked_domains = &General::uniq(@cgi_blocked_domains);
 
 	# Check domains and convert into ascii format.
+	my $errors = scalar @errormessages;
 	@ascii_allowed_domains = &format_domains(\@cgi_allowed_domains, "ascii");
+	&UI::Validate::mark("CUSTOM_ALLOWED_DOMAINS") if (scalar @errormessages > $errors);
+
+	$errors = scalar @errormessages;
 	@ascii_blocked_domains = &format_domains(\@cgi_blocked_domains, "ascii");
+	&UI::Validate::mark("CUSTOM_BLOCKED_DOMAINS") if (scalar @errormessages > $errors);
 
 	# Merge temporary merge both arrays for duplicate and valid check.
 	my @ascii_merged = (@ascii_allowed_domains, @ascii_blocked_domains);
@@ -275,20 +289,23 @@ if ($cgiparams{'ACTION'} eq _('Save')) {
 
 	# If a duplicate has been found, raise an error
 	if ($dup) {
-		push(@errormessages, "$dup - @{[ _('The domain cannot be allowed and blocked at the same time.') ]}");
+		push(@errormessages, "@{[ &Header::escape($dup) ]} - @{[ _('The domain cannot be allowed and blocked at the same time.') ]}");
+		&UI::Validate::mark("CUSTOM_ALLOWED_DOMAINS", "CUSTOM_BLOCKED_DOMAINS");
 	}
 
 	# Check allowed domains
 	foreach my $domain (@ascii_allowed_domains) {
 		unless (&Network::check_fqdn($domain)) {
-			push(@errormessages, "@{[ _('Invalid domain name.') ]}: ${domain}");
+			push(@errormessages, "@{[ _('Invalid domain name.') ]}: @{[ &Header::escape($domain) ]}");
+			&UI::Validate::mark("CUSTOM_ALLOWED_DOMAINS");
 		}
 	}
 
 	# Check blocked domains
 	foreach my $domain (@ascii_blocked_domains) {
 		unless (&Network::check_fqdn($domain)) {
-			push(@errormessages, "@{[ _('Invalid domain name.') ]}: ${domain}");
+			push(@errormessages, "@{[ _('Invalid domain name.') ]}: @{[ &Header::escape($domain) ]}");
+			&UI::Validate::mark("CUSTOM_BLOCKED_DOMAINS");
 		}
 	}
 
@@ -296,14 +313,16 @@ if ($cgiparams{'ACTION'} eq _('Save')) {
 	# the saved allowed domains array
 	$dup = &compare_arrays(\@custom_allowed_domains, \@ascii_blocked_domains);
 	if ($dup) {
-		push(@errormessages, "$dup - @{[ _('The domain cannot be allowed and blocked at the same time.') ]}");
+		push(@errormessages, "@{[ &Header::escape($dup) ]} - @{[ _('The domain cannot be allowed and blocked at the same time.') ]}");
+		&UI::Validate::mark("CUSTOM_BLOCKED_DOMAINS");
 	}
 
 	# Check if a domain from the posted allowed domains array is allready part of
 	# the saved blocked domains array.
 	$dup = &compare_arrays(\@custom_blocked_domains, \@ascii_allowed_domains);
 	if ($dup) {
-		push(@errormessages, "$dup - @{[ _('The domain cannot be allowed and blocked at the same time.') ]}");
+		push(@errormessages, "@{[ &Header::escape($dup) ]} - @{[ _('The domain cannot be allowed and blocked at the same time.') ]}");
+		&UI::Validate::mark("CUSTOM_ALLOWED_DOMAINS");
 	}
 
 	unless (scalar @errormessages) {
@@ -319,7 +338,7 @@ if ($cgiparams{'ACTION'} eq _('Save')) {
 		}
 
 		# Save the domains
-		&writesettings("$custom_domains_file", \%tmp);
+		&General::writehasharray("$custom_domains_file", \%tmp, 1);
 
 		if (exists($global_settings{'ENABLE_XDP'}) && $global_settings{'ENABLE_XDP'} eq "on") {
 			# XDP is enabled - sync custom domains to BPF maps
@@ -333,7 +352,6 @@ if ($cgiparams{'ACTION'} eq _('Save')) {
 
 &Header::openpage(_('DNS Firewall'), 1, '');
 
-&Header::openbigbox('100%', 'left');
 
 # Display info messages (green box)
 if (@infomessages) {
@@ -347,14 +365,14 @@ if (@infomessages) {
 # Display error messages (red box)
 &Header::errorbox(@errormessages);
 
-# Decide which page should be displayed.
-if ($cgiparams{'ACTION'} eq _('Edit')) {
+# Decide which page should be displayed (the editor is shown again after an error)
+if (($cgiparams{'ACTION'} eq _('Edit')) ||
+		(($cgiparams{'ACTION'} eq _('Update')) && scalar @errormessages && defined(&get_list($cgiparams{'ZONE'})))) {
 	&show_edit_zone();
 } else {
 	&show_mainpage();
 }
 
-&Header::closebigbox();
 &Header::closepage();
 
 #
@@ -424,17 +442,14 @@ sub set_rpz_state() {
 ## Function to display the main page.
 #
 sub show_mainpage() {
+	# Show what has been submitted if the custom domains were rejected
+	my $domains_rejected = (($cgiparams{'CUSTOM_DOMAINS'} eq _('Save')) && scalar @errormessages);
+
 	# Read-in settings file
-	&readsettings("$settings_file", \%settings);
-	
-	# Get current XDP setting (default to off if not set)
-	my $xdp_checked = "";
-	if (exists($global_settings{'ENABLE_XDP'}) && $global_settings{'ENABLE_XDP'} eq "on") {
-		$xdp_checked = "checked='checked'";
-	}
+	&General::readhasharray("$settings_file", \%settings, 1);
 
 	# Read-in custom allow and blocklist file.
-	&readsettings("$custom_domains_file", \%custom_domains) if (-f "$custom_domains_file");
+	&General::readhasharray("$custom_domains_file", \%custom_domains, 1) if (-f "$custom_domains_file");
 
 	# Grab the list elements and assign them to the corresponding arrays
 	if (%custom_domains) {
@@ -449,10 +464,15 @@ sub show_mainpage() {
 		}
 	}
 
+	# Get current XDP setting (default to off if not set)
+	my $xdp_checked = "";
+	if (exists($global_settings{'ENABLE_XDP'}) && $global_settings{'ENABLE_XDP'} eq "on") {
+		$xdp_checked = "checked='checked'";
+	}
+	my $xdp_active = (exists($global_settings{'ENABLE_XDP'}) && $global_settings{'ENABLE_XDP'} eq "on");
+
 	# XDP Settings Box
 	&Header::openbox('100%', 'center', "XDP Acceleration Settings");
-	
-	my $xdp_active = (exists($global_settings{'ENABLE_XDP'}) && $global_settings{'ENABLE_XDP'} eq "on");
 	
 	print <<END;
 	<form method='post' action='$ENV{'SCRIPT_NAME'}'>
@@ -489,90 +509,55 @@ END
 	
 	&Header::openbox('100%', 'center', _('Lists'));
 
-print <<END;
-	<form id='main' method='post' action='$ENV{'SCRIPT_NAME'}'></form>
-	<table width='100%' border='0' class='tbl'>
-END
-        	# Loop through the available blocklists.
-        	foreach my $list (@{ $dnsbl }) {
-                	my $name = $list->{"name"};
-			my $description = $list->{"description"};
-			my $zone = $list->{"zone"};
-			my $checked;
+	my $table = UI::Table->new(
+		columns => [
+			{ align => "center", html => 1 },
+			{ html => 1 },
+			{ },
+		],
+		header => 0,
+	);
 
-			# Check if the list is enabled.
-			if ($settings{$zone}[0] eq "on") {
-				$checked = "checked='checked'";
-			}
+	# Loop through the available blocklists.
+	foreach my $list (@{ $dnsbl }) {
+		my $zone = $list->{"zone"};
+		my $zone_html = &Header::escape($zone);
 
-print <<END;
-			<tr>
-			<td width='5%' class="text-center">
-				<input type='checkbox' form='main' name='$zone' id='$zone' value='on' $checked>
-				</td>
-			<td width='20%'>
-				<strong>$name</strong>
-				</td>
-			<td width='70%'>$description</td>
-			<td width='5%' align='center'>
-				<form id='$name' method='post' action='$ENV{'SCRIPT_NAME'}'></form>
-				<input type='hidden' form='$name' name='ACTION' value='@{[ _('Edit') ]}'>
-				<input type='image' form='$name' name='@{[ _('Edit') ]}' src='/images/edit.gif' alt='@{[ _('Edit') ]}' title='@{[ _('Edit') ]}' alt='submit'>
-				<input type='hidden' form='$name' name='ZONE' value='$zone'>
-				</td>
-			</tr>
-END
-		}
+		$table->add_row([
+			"<input type='checkbox' form='main' name='$zone_html' id='$zone_html' value='on' @{[ &Header::checked($settings{$zone}[0] eq 'on') ]}>",
+			"<strong>" . &Header::escape($list->{"name"}) . "</strong>",
+			$list->{"description"},
+		],
+			actions => [
+				{ action => _('Edit'), image => "edit", hidden => { ZONE => $zone } },
+			],
+		);
+	}
 
-print <<END;
+	print $table->render();
 
-	</table>
+	# The checkboxes in the table belong to this form
+	my $form = UI::Form->new(id => "main");
 
-	<br>
+	$form->submit(_('Save'));
 
-	<div align='right'>
-		<input type='submit' form='main' name='ACTION' value='@{[ _('Save') ]}'>
-	</div>
-END
+	print $form->render();
 
 	&Header::closebox();
 
 	# Section for custom allow and blocklist.
 	&Header::openbox('100%', 'center', _('Custom Block and Allow List'));
 
-print <<END;
-	<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-		<table class="form">
-			<tr>
-				<td>
-					@{[ _('Blocked Domains (one per line)') ]}	
-				</td>
+	my $form = UI::Form->new();
 
-				<td>
-					<textarea name='CUSTOM_BLOCKED_DOMAINS' rows='8'
-						>@{[ join("\n", @custom_blocked_domains) ]}</textarea>
-				</td>
-			</tr>
+	$form->textarea("CUSTOM_BLOCKED_DOMAINS", _('Blocked Domains (one per line)'),
+		value => $domains_rejected ? $cgiparams{'CUSTOM_BLOCKED_DOMAINS'} : join("\n", @custom_blocked_domains), rows => 8);
+	$form->textarea("CUSTOM_ALLOWED_DOMAINS", _('Allowed Domains (one per line)'),
+		value => $domains_rejected ? $cgiparams{'CUSTOM_ALLOWED_DOMAINS'} : join("\n", @custom_allowed_domains), rows => 8);
 
-			<tr>
-				<td>
-					@{[ _('Allowed Domains (one per line)') ]}
-				</td>
+	$form->submit(_('Save'), name => "CUSTOM_DOMAINS");
 
-				<td>
-					<textarea name='CUSTOM_ALLOWED_DOMAINS' rows='8'
-						>@{[ join("\n", @custom_allowed_domains) ]}</textarea>
-				</td>
-			</tr>
-
-			<tr class="action">
-				<td colspan="2">
-					<input type='submit' name='CUSTOM_DOMAINS' value='@{[ _('Save') ]}'>
-				</td>
-			</tr>
-		</table>
-	</form>
-END
+	print $form->render();
 
 	&Header::closebox();
 	
@@ -599,134 +584,47 @@ sub show_edit_zone() {
 	die "Unknown list: $zone" unless (defined $list);
 
 	# Read-in settings file.
-	&readsettings("$settings_file", \%settings);
+	&General::readhasharray("$settings_file", \%settings, 1);
 
 	# Grab the configured ACL settings.
 	my @enabled_zones = split(/\|/, $settings{$zone}[2]);
-	my @custom_acl = split(/\|/, $settings{$zone}[3]);
+	my $custom_acl = join("\n", split(/\|/, $settings{$zone}[3]));
+
+	# After an error show what has been submitted
+	if (($cgiparams{'ACTION'} eq _('Update')) && scalar @errormessages) {
+		@enabled_zones = split(/\|/, $cgiparams{'ENABLED_ZONES'});
+		$custom_acl = $cgiparams{'CUSTOM_ACL'};
+	}
 
 	&Header::openbox('100%', 'center', $list->{"name"});
 
-print <<END;
-	<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-		<input type='hidden' name='ZONE' value='$zone'>
+	my %zone_names = (
+		'green'  => _('GREEN'),
+		'blue'   => _('BLUE'),
+		'orange' => _('ORANGE'),
+	);
 
-		<table class="form">
-			<tr class="header">
-				<td colspan="2">
-					@{[ _('Access Control') ]}
-				</td>
-			</tr>
+	my $form = UI::Form->new(hidden => { ZONE => $zone });
 
-			<tr>
-				<td colspan="2">
-					<p>
-						@{[ _('By default, the blocking will apply to the entire network. You may configure only a few network zones, hosts or subnets where this category will be applied.') ]}
-					</p>
-				</td>
-			</tr>
+	$form->heading(_('Access Control'));
 
-			<tr>
-				<td>
-					@{[ _('Network Zone') ]}
-				</td>
+	$form->row(undef, "<p>" . &Header::escape(_('By default, the blocking will apply to the entire network. You may configure only a few network zones, hosts or subnets where this category will be applied.')) . "</p>");
 
-				<td>
-					<select name="ENABLED_ZONES" size='6' multiple>
+	# All network zones except red
+	$form->select("ENABLED_ZONES", _('Network Zone'), size => 6, multiple => 1,
+		selected => \@enabled_zones,
+		options  => [ map { [ uc($_), $zone_names{$_} ] } grep { $_ ne "red" } @network_zones ]);
 
-END
+	$form->textarea("CUSTOM_ACL", _('Custom Source'), rows => 9,
+		value => $custom_acl,
+		placeholder => "1.2.3.4\n10.0.0.0/255.255.255.0\n192.168.0.0/24");
 
-                                        my %zone_names = (
-                                                'green'  => _('GREEN'),
-                                                'blue'   => _('BLUE'),
-                                                'orange' => _('ORANGE'),
-                                        );
+	$form->submit(_('Back'), name => undef);
+	$form->submit(_('Update'));
 
-					# Loop through the array of available network zones.
-					foreach my $zone (@network_zones) {
-						my $selected;
-
-						# Skip the red network zone.
-						next if ($zone) eq "red";
-
-						# Convert zone name into upper case format.
-						my $zone_uc = uc($zone);
-
-						# Check if the current processed zone previously has been
-						# selected.
-						if ( grep( /$zone_uc/, @enabled_zones ) ) {
-							$selected = "selected";
-						}
-
-						print "<option value='$zone_uc' $selected>$zone_names{$zone}</option>\n";
-					}
-print <<END;
-					</select>
-				</td>
-			</tr>
-
-			<tr>
-				<td>
-					@{[ _('Custom Source') ]}
-				</td>
-
-				<td>
-					<textarea name='CUSTOM_ACL' rows='9' placeholder='1.2.3.4\n10.0.0.0/255.255.255.0\n192.168.0.0/24'
-						>@{[ join("\n", @custom_acl) ]}</textarea>
-				</td>
-			</tr>
-
-			<tr class="action">
-				<td colspan='2'>
-					<input type='submit' value='@{[ _('Back') ]}'>
-					<input type='submit' name='ACTION' value='@{[ _('Update') ]}'>
-				</td>
-			</tr>
-		</table>
-	</form>
-END
+	print $form->render();
 
 	&Header::closebox();
-}
-
-#
-## Custom readsettings function to allow non numerical key instead an id.
-#
-sub readsettings {
-	my ($filename, $hash) = @_;
-	%$hash = ();
-
-	open(FILE, $filename) or die "Unable to read file $filename";
-
-	while (<FILE>) {
-		my ($key, $rest, @temp);
-		chomp;
-		($key, $rest) = split (/,/, $_, 2);
-		@temp = split (/,/, $rest);
-		$hash->{$key} = \@temp;
-	}
-	close FILE;
-	return;
-}
-
-#
-## Custom writesettings function to allow a non numerical key instead an id.
-#
-sub writesettings {
-	my ($filename, $hash) = @_;
-	my ($key, @temp, $i);
-
-	open(FILE, ">$filename") or die "Unable to write to file $filename";
-
-	foreach $key (keys %$hash) {
-		print FILE "$key";
-		foreach $i (0 .. $#{$hash->{$key}}) {
-			print FILE ",$hash->{$key}[$i]";
-		}
-		print FILE "\n";
-	}
-	close FILE;
-	return;
 }
 
 sub get_list($) {
@@ -766,7 +664,7 @@ sub compare_arrays (\@\@) {
 	# Loop through the content of the test array and check
 	# if the current processed element is part of the data array.
 	foreach my $element (@test) {
-		if (grep(/$element/, @data)) {
+		if (grep { $_ eq $element } @data) {
 			return "$element";
 		}
 	}
@@ -802,7 +700,7 @@ sub format_domains(\@$) {
 			push(@formated_domains, $formated_domain);
 		} else {
 			# Add the invalid domain to the array of error messages.
-			push(@errormessages, "$domain - @{[ _('Invalid domain name.') ]}");
+			push(@errormessages, "@{[ &Header::escape($domain) ]} - @{[ _('Invalid domain name.') ]}");
 		}
 	}
 
@@ -831,7 +729,7 @@ sub format_domain_to_ascii($) {
 		# Get the error message.
 		my $error = &Net::LibIDN2::idn2_strerror($ret);
 
-		push(@errormessages, "$domain - LibIDN2: $error");
+		push(@errormessages, "@{[ &Header::escape($domain) ]} - LibIDN2: @{[ &Header::escape($error) ]}");
 	}
 
 	# Exit if the given domain could not be converted.
@@ -857,7 +755,7 @@ sub format_domain_to_unicode($) {
 		# Get the error message.
 		my $error = &Net::LibIDN2::idn2_strerror($ret);
 
-		push(@errormessages, "$ascii - LibIDN2: $error");
+		push(@errormessages, "@{[ &Header::escape($ascii) ]} - LibIDN2: @{[ &Header::escape($error) ]}");
 	}
 
 	return $unicode;

@@ -645,9 +645,9 @@ int main(int argc, char *argv[]) {
 			int fstype;
 			char* description;
 		} filesystems[] = {
+			{ HW_FS_BTRFS,           _("BTRFS Filesystem") },
 			{ HW_FS_EXT4,            _("ext4 Filesystem") },
 			{ HW_FS_XFS,             _("XFS Filesystem") },
-			{ HW_FS_BTRFS,           _("BTRFS Filesystem (EXPERIMENTAL)") },
 			{ 0, NULL },
 		};
 		unsigned int num_filesystems = sizeof(filesystems) / sizeof(*filesystems);
@@ -679,7 +679,6 @@ int main(int argc, char *argv[]) {
 
 	fprintf(flog, "Destination drive: %s\n", destination->path);
 	fprintf(flog, "  bootldr: %s (%lluMB)\n", destination->part_bootldr, BYTES2MB(destination->size_bootldr));
-	fprintf(flog, "  boot   : %s (%lluMB)\n", destination->part_boot, BYTES2MB(destination->size_boot));
 	fprintf(flog, "  ESP    : %s (%lluMB)\n", destination->part_boot_efi, BYTES2MB(destination->size_boot_efi));
 	fprintf(flog, "  swap   : %s (%lluMB)\n", destination->part_swap, BYTES2MB(destination->size_swap));
 	fprintf(flog, "  root   : %s (%lluMB)\n", destination->part_root, BYTES2MB(destination->size_root));
@@ -727,13 +726,13 @@ int main(int argc, char *argv[]) {
 	// Execute the formatting...
 	statuswindow(60, 4, title, _("Creating filesystems..."));
 
-	rc = hw_create_filesystems(destination, logfile);
+	rc = hw_create_filesystems(hw, destination, logfile);
 	if (rc) {
 		errorbox(_("Unable to create filesystems."));
 		goto EXIT;
 	}
 
-	rc = hw_mount_filesystems(destination, DESTINATION_MOUNT_PATH);
+	rc = hw_mount_filesystems(hw, destination, DESTINATION_MOUNT_PATH);
 	if (rc) {
 		errorbox(_("Unable to mount filesystems."));
 		goto EXIT;
@@ -752,7 +751,7 @@ int main(int argc, char *argv[]) {
 	}
 
 	// Write fstab
-	rc = hw_write_fstab(destination);
+	rc = hw_write_fstab(hw, destination);
 	if (rc) {
 		fprintf(flog, "Could not write /etc/fstab\n");
 		goto EXIT;
@@ -840,10 +839,24 @@ int main(int argc, char *argv[]) {
 		}
 	}
 
+	// Create snapper filesystem layout.
+	rc = hw_create_btrfs_snapper_layout(destination);
+	if (rc) {
+		errorbox(_("Unable to set up the snapshots."));
+		goto EXIT;
+	}
+
+	// Add the snapshots to the boot menu
+	rc = hw_update_bootloader_config(destination, logfile);
+	if (rc) {
+		errorbox(_("Unable to update the bootloader."));
+		goto EXIT;
+	}
+
 	// Umount the destination drive
 	statuswindow(60, 4, title, _("Umounting filesystems..."));
 
-	rc = hw_umount_filesystems(destination, DESTINATION_MOUNT_PATH);
+	rc = hw_umount_filesystems(hw, destination, DESTINATION_MOUNT_PATH);
 	if (rc) {
 		// Show an error message if filesystems could not be umounted properly
 		snprintf(message, sizeof(message),

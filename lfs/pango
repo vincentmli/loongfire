@@ -24,7 +24,7 @@
 
 include Config
 
-VER        = 1.58.2
+VER        = 1.59.0
 #          https://download.gnome.org/sources/pango/
 
 THISAPP    = pango-$(VER)
@@ -41,7 +41,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = 234ec97322322326c0e2cd134b35bc7c99bb6bc5f80500f864dc2047c6256f323f0d9cfe379915b31d4befb9419b98dbf7c54ddbf92407ca4c4a446673969616
+$(DL_FILE)_BLAKE2 = 53c5f09976d5920c08eb6c799bb3d3c21197ff135dea3481836617eb2ab5b2e153990589bfda55a03a758e303b10a0c68e722b4d9a879ba7db56e6ba59166c3b
 
 install : $(TARGET)
 
@@ -75,6 +75,8 @@ $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
 	cd $(DIR_APP) && meson setup \
 				--prefix=/usr \
 				--sysconfdir=/etc \
+				-D build-testsuite=false \
+				-D build-examples=false \
 				builddir/
 	cd $(DIR_APP) && ninja -C builddir/ $(MAKETUNING)
 	cd $(DIR_APP) && ninja -C builddir/ install

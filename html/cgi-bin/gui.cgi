@@ -30,33 +30,49 @@ require '/var/ipfire/general-functions.pl';
 require "${General::swroot}/lang.pl";
 require "${General::swroot}/header.pl";
 
+use UI::Form;
+use UI::Validate;
+
 my %cgiparams=();
 my %mainsettings=();
-my %checked=();
 my $errormessage='';
 
 
 $cgiparams{'SPEED'} = 'off';
 $cgiparams{'WINDOWWITHHOSTNAME'} = 'off';
 $cgiparams{'REFRESHINDEX'} = 'off';
+$cgiparams{'PPPUPDOWNBEEP'} = 'off';
+$cgiparams{'THEME'} = 'auto';
 $cgiparams{'ACTION'} = '';
 &Header::getcgihash(\%cgiparams);
+
+my @rules = (
+	"lang" => { label => _('Select the language you wish IPFire to display in:'), type => "one_of",
+		choices => [ map { $_->[0] } @Lang::locales ], required => 1, message => _('Invalid Input') },
+
+	"THEME" => { label => _('Theme:'), type => "one_of", choices => [ "auto", "light", "dark" ],
+		required => 1, message => _('Invalid Input') },
+
+	# All other settings are checkboxes
+	map { $_ => { type => "one_of", choices => [ "on", "off" ], required => 1, message => _('Invalid Input') } }
+		('WINDOWWITHHOSTNAME', 'PPPUPDOWNBEEP', 'SPEED', 'REFRESHINDEX'),
+);
 
 &Header::showhttpheaders();
 &General::readhash("${General::swroot}/main/settings",\%mainsettings);
 if ($cgiparams{'ACTION'} eq _('Save'))
 {
-	my $found = grep { $_->[0] eq $cgiparams{'lang'} } @Lang::locales;
-	if ( $found == 0 )
-	{
-		$errormessage="$errormessage<p>@{[ _('Invalid Input') ]}</p>";
+	my ($error) = &UI::Validate::check(\%cgiparams, \@rules);
+
+	if ($error) {
+		$errormessage = "<p>@{[ &Header::escape($error) ]}</p>";
 		goto SAVE_ERROR;
 	}
 
         # Set flag if index page is to refresh whilst ppp is up.
         # Default is NO refresh.
         if ($cgiparams{'REFRESHINDEX'} ne 'off') {
-            &General::system('/usr/bin/touch', "${General::swroot}/main/refreshindex");
+            &General::touch("${General::swroot}/main/refreshindex");
         } else {
             unlink "${General::swroot}/main/refreshindex";
         }
@@ -64,7 +80,7 @@ if ($cgiparams{'ACTION'} eq _('Save'))
         # Beep on ip-up or ip-down. Default is ON.
         if ($cgiparams{'PPPUPDOWNBEEP'} ne 'on') {
             $cgiparams{'PPPUPDOWNBEEP'} = 'off';
-            &General::system('/usr/bin/touch', "${General::swroot}/red/nobeeps");
+            &General::touch("${General::swroot}/red/nobeeps");
         } else {
             unlink "${General::swroot}/red/nobeeps";
         }
@@ -75,8 +91,12 @@ if ($cgiparams{'ACTION'} eq _('Save'))
 	$mainsettings{'PPPUPDOWNBEEP'} = $cgiparams{'PPPUPDOWNBEEP'};
 	$mainsettings{'SPEED'} = $cgiparams{'SPEED'};
 	$mainsettings{'REFRESHINDEX'} = $cgiparams{'REFRESHINDEX'};
+	$mainsettings{'THEME'} = $cgiparams{'THEME'};
 	&General::writehash("${General::swroot}/main/settings", \%mainsettings);
 	&Lang::reload($cgiparams{'lang'});
+
+	# The header has read the old settings, but this page is shown with the new ones
+	&General::readhash("${General::swroot}/main/settings", \%Header::settings);
 	SAVE_ERROR:
 } else {
 	if ($mainsettings{'WINDOWWITHHOSTNAME'}) {
@@ -104,6 +124,8 @@ if ($cgiparams{'ACTION'} eq _('Save'))
 	# by manually setting the var to off
 		$cgiparams{'SPEED'} = 'on';
 	}
+
+	$cgiparams{'THEME'} = $mainsettings{'THEME'} || 'auto';
 }
 
 # Default settings
@@ -115,105 +137,43 @@ if ($cgiparams{'ACTION'} eq _('Restore Defaults'))
 	$cgiparams{'SPEED'} = 'on';
 }
 
-$checked{'WINDOWWITHHOSTNAME'}{'off'} = '';
-$checked{'WINDOWWITHHOSTNAME'}{'on'} = '';
-$checked{'WINDOWWITHHOSTNAME'}{$cgiparams{'WINDOWWITHHOSTNAME'}} = "checked='checked'";
-
-$checked{'PPPUPDOWNBEEP'}{'off'} = '';
-$checked{'PPPUPDOWNBEEP'}{'on'} = '';
-$checked{'PPPUPDOWNBEEP'}{$cgiparams{'PPPUPDOWNBEEP'}} = "checked='checked'";
-
-$checked{'REFRESHINDEX'}{'off'} = '';
-$checked{'REFRESHINDEX'}{'on'} = '';
-$checked{'REFRESHINDEX'}{$cgiparams{'REFRESHINDEX'}} = "checked='checked'";
-
-$checked{'SPEED'}{'off'} = '';
-$checked{'SPEED'}{'on'} = '';
-$checked{'SPEED'}{$cgiparams{'SPEED'}} = "checked='checked'";
-
 &Header::openpage(_('GUI Settings'), 1, '');
-&Header::openbigbox('100%', 'left', '', $errormessage);
 
-if ($errormessage) {
-	&Header::openbox('100%','left',_('Error Messages'));
-	print "<font class='base'>${errormessage}&nbsp;</font>\n";
-	&Header::closebox();
-}
+&Header::errorbox($errormessage);
 
-&Header::openbox('100%','left',_('Display'));
-
-print <<END
-<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-<table width='100%'>
-<tr>
-    <td><input type='checkbox' name='WINDOWWITHHOSTNAME' $checked{'WINDOWWITHHOSTNAME'}{'on'} /></td>
-    <td>@{[ _('Display Hostname in Window Title') ]}</td>
-</tr>
-<tr>
-    <td><input type='checkbox' name='REFRESHINDEX' $checked{'REFRESHINDEX'}{'on'} /></td>
-    <td>@{[ _('Refresh index.cgi Page While Connected') ]}</td>
-</tr>
-<tr>
-    <td><input type='checkbox' name='SPEED' $checked{'SPEED'}{'on'} /></td>
-    <td>@{[ _('Show Ajax Speed Meter') ]}</td>
-</tr>
-<tr>
-    <td>&nbsp;</td>
-    <td>@{[ _('Select the language you wish IPFire to display in:') ]}</td>
-</tr>
-<tr>
-    <td>&nbsp;</td>
-    <td><select name='lang'>
-END
-;
+&Header::openbox('100%', 'left', '');
 
 # Older versions have only stored the language (e.g. de)
 my ($locale) = split(/\./, &Lang::FindLocale($mainsettings{'LANGUAGE'}));
 
-foreach (@Lang::locales)
-{
-	my ($lang, $natname, $engname) = @$_;
-	print "<option value='$lang' ";
-	if ($lang eq $locale)
-	{
-		print " selected='selected'";
-	}
-	print <<END
->$natname ($engname)</option>
-END
-	;
-}
+# After an error the form shows the language that has been selected
+$locale = $cgiparams{'lang'} if ($errormessage);
 
-print <<END
-</select></td></tr>
-</table>
-END
-;
+my $form = UI::Form->new(values => \%cgiparams, title => _('Display'), rules => \@rules);
+
+$form->checkbox("WINDOWWITHHOSTNAME", _('Display Hostname in Window Title'));
+$form->checkbox("REFRESHINDEX", _('Refresh the Home Page Every 30 Seconds'));
+$form->checkbox("SPEED", _('Show the Speed of the Internet Connection'));
+$form->select("lang", _('Select the language you wish IPFire to display in:'),
+	selected => $locale,
+	options  => [ map { [ $_->[0], "$_->[1] ($_->[2])" ] } @Lang::locales ],
+);
+$form->select("THEME", _('Theme:'), options => [
+	[ "auto",  _('Automatic (as set in the browser)') ],
+	[ "light", _('Light') ],
+	[ "dark",  _('Dark') ],
+]);
+
+$form->section(_('Sound'));
+
+$form->checkbox("PPPUPDOWNBEEP", _('Beep When IPFire Connects or Disconnects'));
+
+$form->submit(_('Restore Defaults'));
+$form->submit(_('Save'));
+
+print $form->render();
+
 &Header::closebox();
-&Header::openbox('100%','left',_('Sound'));
-print <<END
-<tr>
-    <td><input type ='checkbox' name='PPPUPDOWNBEEP' $checked{'PPPUPDOWNBEEP'}{'on'} /></td>
-    <td>@{[ _('Beep When IPFire Connects or Disconnects') ]}</td>
-</tr>
-<tr>
-    <td colspan='2'></td>
-</tr>
-</table>
-<div align='right'>
-<br>
-<table width='100%'>
-<tr>
-    <td width='90%' align='right'><input type='submit' name='ACTION' value='@{[ _('Restore Defaults') ]}' /></td>
-    <td width='10%' align='right'><input type='submit' name='ACTION' value='@{[ _('Save') ]}' /></td>
-</tr>
-</table>
-</div>
-</form>
-END
-;
-&Header::closebox();
-&Header::closebigbox();
 &Header::closepage();
 
 

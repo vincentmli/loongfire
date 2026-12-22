@@ -31,16 +31,15 @@ require "${General::swroot}/header.pl";
 
 require '/var/ipfire/connscheduler/lib.pl';
 
-my %color = ();
+use UI::Form;
+use UI::Table;
+use UI::Validate;
+
 my %mainsettings = ();
 &General::readhash("${General::swroot}/main/settings", \%mainsettings);
-&General::readhash("/srv/web/ipfire/html/themes/ipfire/include/colors.txt", \%color);
 
 my $buttontext = _('Add');
 my $hiddenvalue = 'add';
-my $day;
-my $hour;
-my $minute;
 my %temppppsettings=();
 my @profilenames=();
 
@@ -50,31 +49,18 @@ my @profilenames=();
 #
 my $selected_hour = '00';
 my $selected_minute = '00';
-my $checked_connect = "checked='checked'";
-my $checked_profile = '';
-my %selected = ();
-$selected{'reconnect'} = '';
-$selected{'dial'} = '';
-$selected{'hangup'} = '';
-$selected{'reboot'} = '';
-$selected{'shutdown'} = '';
-$selected{'ipsecstart'} = '';
-$selected{'ipsecstop'} = '';
+my $selected_action = '';
 my $selected_profile = 1;
-my $checked_days = "checked='checked'";
+my $selected_daystype = 'days';
 my $selected_daystart = 1;
 my $selected_dayend = 31;
-my $checked_weekdays = '';
-my $checked_mon = "checked='checked'";
-my $checked_tue = "checked='checked'";
-my $checked_wed = "checked='checked'";
-my $checked_thu = "checked='checked'";
-my $checked_fri = "checked='checked'";
-my $checked_sat = "checked='checked'";
-my $checked_sun = "checked='checked'";
+my $selected_weekdays = 'Mon Tue Wed Thu Fri Sat Sun';
 my $comment = '';
 
 my %cgiparams = ();
+
+# The action of a form that has been rejected (its input is shown again)
+my $rejected = '';
 
 $cgiparams{'ACTION'} = '';              # add/edit/update/remove/wakeup
 $cgiparams{'ACTION_ACTION'} = '';       # CONNECT/PROFILE
@@ -109,7 +95,6 @@ for ($i = 1; $i <= $CONNSCHED::maxprofiles; $i++)
 
 &Header::showhttpheaders();
 &Header::openpage(_('Connection Scheduler'), 1, '');
-&Header::openbigbox('100%', 'left', '', '');
 
 
 # Found this usefull piece of code in BlockOutTraffic AddOn  8-)
@@ -127,6 +112,73 @@ for ($i = 1; $i <= $CONNSCHED::maxprofiles; $i++)
 # DEBUG DEBUG
 ###############
 
+
+my $errormessage = '';
+
+# Entries are referenced by their index in the configuration
+if ( &General::is_one_of($cgiparams{'ACTION'}, 'toggle', 'edit', 'remove', 'down', 'up')
+  && !&General::is_number($cgiparams{'ID'}, 0, $#CONNSCHED::config) )
+{
+  $errormessage = _('Invalid Input');
+  $cgiparams{'ACTION'} = '';
+}
+
+if ( ($cgiparams{'ACTION'} eq 'update')
+  && !&General::is_number($cgiparams{'UPDATE_ID'}, 0, $#CONNSCHED::config) )
+{
+  $errormessage = _('Invalid Input');
+  $cgiparams{'ACTION'} = '';
+}
+
+# Only accept the values that the form offers
+if ( ($cgiparams{'ACTION'} eq 'add') || ($cgiparams{'ACTION'} eq 'update') )
+{
+  my @errors = &UI::Validate::check(\%cgiparams, [
+    "ACTION_HOUR"     => { type => "pattern", pattern => '[01][0-9]|2[0-3]', required => 1,
+      message => _('Invalid Input') },
+    "ACTION_MINUTE"   => { type => "pattern", pattern => '[0-5][0-9]', required => 1,
+      message => _('Invalid Input') },
+    "ACTION_DAYSTYPE" => { type => "one_of", choices => [ 'DAYS', 'WEEKDAYS' ], required => 1,
+      message => _('Invalid Input') },
+    # Line breaks would break the configuration file
+    "ACTION_COMMENT"  => { type => "pattern", pattern => '[^\r\n]*', message => _('Invalid Input') },
+  ]);
+  $errormessage = $errors[-1] if (@errors);
+
+  if ( $cgiparams{'ACTION_ACTION'} eq 'PROFILE' )
+  {
+    unless ( &General::is_number($cgiparams{'ACTION_PROFILENR'}, 1, $CONNSCHED::maxprofiles) )
+    {
+      $errormessage = _('Invalid Input');
+      &UI::Validate::mark("ACTION_PROFILENR");
+    }
+  }
+  elsif ( !&General::is_one_of($cgiparams{'ACTION_CONNECT'}, 'reconnect', 'dial', 'hangup', 'reboot', 'shutdown', 'ipsecstart', 'ipsecstop') )
+  {
+    $errormessage = _('Invalid Input');
+    &UI::Validate::mark("ACTION_CONNECT");
+  }
+
+  if ( $cgiparams{'ACTION_DAYSTYPE'} eq 'DAYS' )
+  {
+    foreach my $key ('ACTION_DAYSTART', 'ACTION_DAYEND')
+    {
+      unless ( &General::is_number($cgiparams{$key}, 1, 31) )
+      {
+        $errormessage = _('Invalid Input');
+        &UI::Validate::mark($key);
+      }
+    }
+  }
+
+  if ($errormessage)
+  {
+    $rejected = $cgiparams{'ACTION'};
+    $cgiparams{'ACTION'} = '';
+  }
+}
+
+&Header::errorbox($errormessage);
 
 if ( $cgiparams{'ACTION'} eq 'toggle' )
 {
@@ -186,7 +238,7 @@ if ( ($cgiparams{'ACTION'} eq 'add') || ($cgiparams{'ACTION'} eq 'update') )
   $CONNSCHED::config[$i]{'DAYSTYPE'} = lc($cgiparams{'ACTION_DAYSTYPE'});
   $CONNSCHED::config[$i]{'DAYS'} = $l_days;
   $CONNSCHED::config[$i]{'WEEKDAYS'} = $l_weekdays;
-  $CONNSCHED::config[$i]{'COMMENT'} = &Header::escape($cgiparams{'ACTION_COMMENT'});
+  $CONNSCHED::config[$i]{'COMMENT'} = $cgiparams{'ACTION_COMMENT'};
 
   &CONNSCHED::WriteConfig;
 }
@@ -200,13 +252,12 @@ if ( $cgiparams{'ACTION'} eq 'edit' )
 
   if ( $CONNSCHED::config[$i]{'ACTION'} eq 'select profile' )
   {
-    $checked_connect = '';
-    $checked_profile = "checked='checked'";
+    $selected_action = 'select profile';
     $selected_profile = $CONNSCHED::config[$i]{'PROFILENR'};
   }
   else
   {
-    $selected{"$CONNSCHED::config[$i]{'ACTION'}"} = "selected='selected'";
+    $selected_action = $CONNSCHED::config[$i]{'ACTION'};
   }
 
   if ( $CONNSCHED::config[$i]{'DAYSTYPE'} eq 'days' )
@@ -218,17 +269,8 @@ if ( $cgiparams{'ACTION'} eq 'edit' )
   }
   else
   {
-    my $wd = $CONNSCHED::config[$i]{'WEEKDAYS'};
-    $checked_mon = '' if ( index($wd, 'Mon') == -1 ) ;
-    $checked_tue = '' if ( index($wd, 'Tue') == -1 ) ;
-    $checked_wed = '' if ( index($wd, 'Wed') == -1 ) ;
-    $checked_thu = '' if ( index($wd, 'Thu') == -1 ) ;
-    $checked_fri = '' if ( index($wd, 'Fri') == -1 ) ;
-    $checked_sat = '' if ( index($wd, 'Sat') == -1 ) ;
-    $checked_sun = '' if ( index($wd, 'Sun') == -1 ) ;
-
-    $checked_days = '';
-    $checked_weekdays = "checked='checked'";
+    $selected_daystype = 'weekdays';
+    $selected_weekdays = $CONNSCHED::config[$i]{'WEEKDAYS'};
   }
 
   $comment = $CONNSCHED::config[$cgiparams{'ID'}]{'COMMENT'};
@@ -265,150 +307,35 @@ if ( ($cgiparams{'ACTION'} eq 'down') || ($cgiparams{'ACTION'} eq 'up') )
 }
 
 
-#
-# Add / Edit Box
-#
+# After an error the input is shown again
+my $selected_connect = $selected_action;
+my $update_id = $cgiparams{'ID'} // "";
 
-&Header::openbox('100%', 'left', _('Add Action'));
-
-print <<END
-<form method='post' name='addevent' action='$ENV{'SCRIPT_NAME'}'>
-<table width='100%' border='0' cellspacing='6' cellpadding='0'>
-<tr>
-<td width='15%' class='base'>@{[ _('Time:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
-<td><select name='ACTION_HOUR'>
-END
-;
-for ($hour = 0; $hour <= 23; $hour++)
+if ( $rejected ne '' )
 {
-  my $hour00 = $hour < 10 ? "0$hour" : $hour;
-  if ( $hour00 eq $selected_hour )
+  $selected_hour = $cgiparams{'ACTION_HOUR'};
+  $selected_minute = $cgiparams{'ACTION_MINUTE'};
+  $selected_action = ($cgiparams{'ACTION_ACTION'} eq 'PROFILE') ? 'select profile' : $cgiparams{'ACTION_CONNECT'};
+  $selected_connect = $cgiparams{'ACTION_CONNECT'};
+  $selected_profile = $cgiparams{'ACTION_PROFILENR'};
+  $selected_daystype = (lc($cgiparams{'ACTION_DAYSTYPE'}) eq 'weekdays') ? 'weekdays' : 'days';
+  $selected_daystart = $cgiparams{'ACTION_DAYSTART'};
+  $selected_dayend = $cgiparams{'ACTION_DAYEND'};
+  $selected_weekdays = join(" ", grep { $cgiparams{$_} eq 'on' } ('Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'));
+  $comment = $cgiparams{'ACTION_COMMENT'};
+
+  if ( $rejected eq 'update' )
   {
-    print "<option value='$hour00' selected='selected'>$hour00</option>";
-  }
-  else
-  {
-    print "<option value='$hour00'>$hour00</option>";
+    $update_id = $cgiparams{'UPDATE_ID'};
+    $buttontext = _('Update');
+    $hiddenvalue = 'update';
   }
 }
-print "</select>&nbsp;:&nbsp;<select name='ACTION_MINUTE'>";
-for ($minute = 0; $minute <= 55; $minute += 5)
-{
-  my $minute00 = $minute < 10 ? "0$minute" : $minute;
-  if ( $minute00 eq $selected_minute )
-  {
-    print "<option value='$minute00' selected='selected'>$minute00</option>";
-  }
-  else
-  {
-    print "<option value='$minute00'>$minute00</option>";
-  }
-}
-
-print <<END
-</select></td></tr>
-<tr><td colspan='2'><br><br></td></tr>
-<tr><td width='15%' class='base'>@{[ _('Action:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td><td>
-<input type='radio' value='CONNECT' name='ACTION_ACTION' $checked_connect />&nbsp;<select name='ACTION_CONNECT'>
-<option value='reconnect' $selected{'reconnect'}>@{[ _('Reconnect') ]}</option>
-<option value='dial' $selected{'dial'}>@{[ _('Connect') ]}</option>
-<option value='hangup' $selected{'hangup'}>@{[ _('Disconnect') ]}</option>
-<option value='reboot' $selected{'reboot'}>@{[ _('Reboot', 'action') ]}</option>
-<option value='shutdown' $selected{'shutdown'}>@{[ _('Shutdown', 'action') ]}</option>
-<option value='ipsecstart' $selected{'ipsecstart'}>@{[ _('IPsec (re)Start') ]}</option>
-<option value='ipsecstop' $selected{'ipsecstop'}>@{[ _('IPsec Stop') ]}</option>
-</select></td></tr>
-<tr><td width='15%' class='base'>&nbsp;</td>
-<td><input type='radio' value='PROFILE' name='ACTION_ACTION' $checked_profile />&nbsp;@{[ _('Change to Profile:') ]}&nbsp;<select name='ACTION_PROFILENR'>
-END
-;
-for ($i = 1; $i <= $CONNSCHED::maxprofiles; $i++)
-{
-  if ( $i == $selected_profile )
-  {
-    print "<option value='$i' selected='selected'>$i. $profilenames[$i]</option>";
-  }
-  else
-  {
-    print "<option value='$i'>$i. $profilenames[$i]</option>";
-  }
-}
-print <<END
-</select></td></tr>
-<tr><td colspan='2'><br><br></td></tr>
-<tr><td width='15%' class='base'>@{[ _('Days:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
-<td><input type='radio' value='DAYS' name='ACTION_DAYSTYPE' $checked_days />&nbsp;<select name='ACTION_DAYSTART'>
-END
-;
-for ($day = 1; $day <= 31; $day++)
-{
-  if ( $day == $selected_daystart )
-  {
-    print "<option value='$day' selected='selected'>$day</option>";
-  }
-  else
-  {
-    print "<option value='$day'>$day</option>";
-  }
-}
-print "</select>&nbsp;-&nbsp;<select name='ACTION_DAYEND'>";
-for ($day = 1; $day <= 31; $day++)
-{
-  if ( $day == $selected_dayend )
-  {
-    print "<option value='$day' selected='selected'>$day</option>";
-  }
-  else
-  {
-    print "<option value='$day'>$day</option>";
-  }
-}
-
-print <<END
-</select></td></tr>
-<tr><td width='15%' class='base'>&nbsp;</td><td><input type='radio' value='WEEKDAYS' name='ACTION_DAYSTYPE' $checked_weekdays />&nbsp;@{[ _('Days of the Week:') ]}<br />
-&nbsp;&nbsp;<input type='checkbox' name='Mon' $checked_mon />@{[ _('Monday') ]}<br />
-&nbsp;&nbsp;<input type='checkbox' name='Tue' $checked_tue />@{[ _('Tuesday') ]}<br />
-&nbsp;&nbsp;<input type='checkbox' name='Wed' $checked_wed />@{[ _('Wednesday') ]}<br />
-&nbsp;&nbsp;<input type='checkbox' name='Thu' $checked_thu />@{[ _('Thursday') ]}<br />
-&nbsp;&nbsp;<input type='checkbox' name='Fri' $checked_fri />@{[ _('Friday') ]}<br />
-&nbsp;&nbsp;<input type='checkbox' name='Sat' $checked_sat />@{[ _('Saturday') ]}<br />
-&nbsp;&nbsp;<input type='checkbox' name='Sun' $checked_sun />@{[ _('Sunday') ]}
-</td></tr>
-<tr><td colspan='2'><br></td></tr>
-<tr><td width='15%' class='base'>@{[ _('Remark:') ]}</td>
-<td><input type='text' name='ACTION_COMMENT' size='40' value='$comment' /></td></tr></table>
-<br>
-<hr>
-<table width='100%'><tr>
-  <td class='base' valign='top'><img src='/blob.gif' alt='*' /></td>
-  <td width='55%' class='base'>@{[ _('Required Field') ]}</td>
-  <td width='40%' align='right'><input type='submit' name='SUBMIT' value='$buttontext' />
-  <input type='hidden' name='ACTION' value='$hiddenvalue' /></td>
-  <input type='hidden' name='UPDATE_ID' value='$cgiparams{'ID'}' /></td>
-</tr></table>
-</form>
-
-END
-;
-
-&Header::closebox();
 
 #
 # Box with List of events
 #
 
-&Header::openbox('100%', 'left', _('Scheduled Actions'));
-print <<END
-<table width='100%' cellspacing='1' cellpadding='0' class='tbl'>
-<tr>
-<th align='center' width='10%'><b>@{[ _('Time') ]}</b></th>
-<th width='15%'>&nbsp;</th>
-<th align='center' width='60%'><b>@{[ _('Remark') ]}</b></th>
-<th align='center' colspan='5' width='5%'><b>@{[ _('Action') ]}</b></th>
-</tr>
-END
-;
 my %actions = (
   'reconnect'      => _('Reconnect'),
   'dial'           => _('Connect'),
@@ -420,82 +347,127 @@ my %actions = (
   'select profile' => _('Select Profile'),
 );
 
-my $col="";
+my $table = UI::Table->new(
+	columns => [
+		{ title => _('Time'), align => "center" },
+		{ title => "" },
+		{ title => _('Days') },
+		{ title => _('Remark') },
+	],
+);
+
 for my $id ( 0 .. $#CONNSCHED::config )
 {
-  if ( ($cgiparams{'ACTION'} eq 'edit') && ($id == $cgiparams{'ID'}) )
-  {
-    print "<tr>";
-    $col="bgcolor='${Header::colouryellow}'";
-  }
-  elsif ( $id % 2 )
-  {
-    print "<tr>";
-    $col="bgcolor='$color{'color20'}'";
-  }
-  else
-  {
-    print "<tr>";
-    $col="bgcolor='$color{'color22'}'";
-  }
+	my $event = $CONNSCHED::config[$id];
 
-print <<END
-<td align='center' $col>$CONNSCHED::config[$id]{'TIME'}</td>
-<td $col>$actions{$CONNSCHED::config[$id]{'ACTION'}}&nbsp;$CONNSCHED::config[$id]{'PROFILENR'}</td>
-<td $col>$CONNSCHED::config[$id]{'COMMENT'}</td>
-<td align='center' $col>
-  <form method='post' name='frm$id' action='$ENV{'SCRIPT_NAME'}'>
-  <input type='hidden' name='ACTION' value='toggle' />
-  <input type='image' name='@{[ _('Enable or Disable') ]}' src='/images/$CONNSCHED::config[$id]{'ACTIVE'}.gif' alt='@{[ _('Enable or Disable') ]}' title='@{[ _('Enable or Disable') ]}' />
-  <input type='hidden' name='ID' value='$id' />
-  </form>
-</td>
-<td align='center' $col>
-  <form method='post' name='frm$id' action='$ENV{'SCRIPT_NAME'}'>
-  <input type='hidden' name='ACTION' value='edit' />
-  <input type='image' name='@{[ _('Edit') ]}' src='/images/edit.gif' alt='@{[ _('Edit') ]}' title='@{[ _('Edit') ]}' />
-  <input type='hidden' name='ID' value='$id' />
-  </form>
-</td>
-<td align='center' $col>
-  <form method='post' name='frm$id' action='$ENV{'SCRIPT_NAME'}'>
-  <input type='hidden' name='ACTION' value='remove' />
-  <input type='image' name='@{[ _('Remove') ]}' src='/images/delete.gif' alt='@{[ _('Remove') ]}' title='@{[ _('Remove') ]}' />
-  <input type='hidden' name='ID' value='$id' />
-  </form>
-</td>
-<td align='center' $col>
-  <form method='post' name='frm$id' action='$ENV{'SCRIPT_NAME'}'>
-  <input type='hidden' name='ACTION' value='up' />
-  <input type='image' name='@{[ _('Up') ]}' src='/images/up.gif' alt='@{[ _('Up') ]}' title='@{[ _('Up') ]}' />
-  <input type='hidden' name='ID' value='$id' />
-  </form>
-</td>
-<td align='center' $col>
-  <form method='post' name='frm$id' action='$ENV{'SCRIPT_NAME'}'>
-  <input type='hidden' name='ACTION' value='down' />
-  <input type='image' name='@{[ _('Down') ]}' src='/images/down.gif' alt='@{[ _('Down') ]}' title='@{[ _('Down') ]}' />
-  <input type='hidden' name='ID' value='$id' />
-  </form>
-</td>
-</tr>
-<tr>
-<td $col>&nbsp;</td>
-<td colspan='7' $col>$CONNSCHED::config[$id]{'DAYS'}$CONNSCHED::config[$id]{'WEEKDAYS_PR'}&nbsp;</td>
-</tr>
-END
-;
+	$table->add_row([
+		$event->{'TIME'},
+		"$actions{$event->{'ACTION'}} $event->{'PROFILENR'}",
+		"$event->{'DAYS'}$event->{'WEEKDAYS_PR'}",
+		$event->{'COMMENT'},
+	],
+		actions => [
+			{ action => "toggle", image => $event->{'ACTIVE'}, title => _('Enable or Disable'), hidden => { "ID" => $id } },
+			{ action => "edit",   image => "edit",   hidden => { "ID" => $id } },
+			{ action => "remove", image => "remove", hidden => { "ID" => $id } },
+			{ action => "up",     image => "up",   hidden => { "ID" => $id } },
+			{ action => "down",   image => "down", hidden => { "ID" => $id } },
+		],
+		highlight => (($cgiparams{'ACTION'} eq 'edit') && ($id == $cgiparams{'ID'})),
+	);
 }
 
-print <<END
-</table>
-<br />
-<hr />
-END
-;
+# There is nothing to show without any actions
+if ($table->rows()) {
+	&Header::openbox('100%', 'left', _('Scheduled Actions'));
+	print $table->render();
+	&Header::closebox();
+}
 
+#
+# Add / Edit Box
+#
+
+&Header::openbox('100%', 'left', _('Add Action'));
+
+my $form = UI::Form->new(
+	name   => "addevent",
+	hidden => {
+		ACTION    => $hiddenvalue,
+		UPDATE_ID => $update_id,
+	},
+);
+
+# Time
+$form->group(_('Time:'), [
+	{ type => "select", name => "ACTION_HOUR", value => $selected_hour,
+		options => [ map { sprintf("%02d", $_) } (0 .. 23) ] },
+	":",
+	{ type => "select", name => "ACTION_MINUTE", value => $selected_minute,
+		options => [ map { sprintf("%02d", $_ * 5) } (0 .. 11) ] },
+]);
+
+# Action
+$form->radio("ACTION_ACTION", _('Action:'), value => ($selected_action eq 'select profile') ? "PROFILE" : "CONNECT",
+	options => [
+		[ "CONNECT", "", fields => [
+			{ type => "select", name => "ACTION_CONNECT", value => $selected_connect, options => [
+				[ "reconnect",  _('Reconnect') ],
+				[ "dial",       _('Connect') ],
+				[ "hangup",     _('Disconnect') ],
+				[ "reboot",     _('Reboot', 'action') ],
+				[ "shutdown",   _('Shutdown', 'action') ],
+				[ "ipsecstart", _('IPsec (re)Start') ],
+				[ "ipsecstop",  _('IPsec Stop') ],
+			] },
+		] ],
+		[ "PROFILE", _('Change to Profile:'), fields => [
+			{ type => "select", name => "ACTION_PROFILENR", value => int($selected_profile),
+				options => [ map { [ $_, "$_. $profilenames[$_]" ] } (1 .. $CONNSCHED::maxprofiles) ] },
+		] ],
+	],
+);
+
+# Days
+$form->radio("ACTION_DAYSTYPE", _('Days:'), value => ($selected_daystype eq 'days') ? "DAYS" : "WEEKDAYS",
+	options => [
+		[ "DAYS", "", fields => [
+			{ type => "select", name => "ACTION_DAYSTART", value => int($selected_daystart), options => [ 1 .. 31 ] },
+			"-",
+			{ type => "select", name => "ACTION_DAYEND", value => int($selected_dayend), options => [ 1 .. 31 ] },
+		] ],
+		[ "WEEKDAYS", _('Days of the Week:'), fields => [
+			map {
+				my ($name, $label) = @$_;
+
+				({ type => "break" }, { type => "checkbox", name => $name, label_after => $label,
+					checked => (index($selected_weekdays, $name) != -1) });
+			} (
+				[ "Mon", _('Monday') ],
+				[ "Tue", _('Tuesday') ],
+				[ "Wed", _('Wednesday') ],
+				[ "Thu", _('Thursday') ],
+				[ "Fri", _('Friday') ],
+				[ "Sat", _('Saturday') ],
+				[ "Sun", _('Sunday') ],
+			),
+		] ],
+	],
+);
+
+$form->text("ACTION_COMMENT", _('Remark:'), value => $comment);
+
+$form->submit($buttontext, name => "SUBMIT");
+
+if ( $hiddenvalue eq 'update' )
+{
+	# The Back button submits the empty form below to open the main page
+	$form->submit(_('Back'), name => undef, form => "connscheduler-return", formnovalidate => 1);
+}
+
+print $form->render();
+print "<form method='get' action='/cgi-bin/connscheduler.cgi' id='connscheduler-return'></form>\n";
 
 &Header::closebox();
 
-&Header::closebigbox();
 &Header::closepage();

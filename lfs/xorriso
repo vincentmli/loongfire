@@ -24,11 +24,10 @@
 
 include Config
 
-VER        = 1.5.8
-PL         = pl02
+VER        = 1.5.8.pl02
 
-THISAPP    = xorriso-$(VER)
-DL_FILE    = $(THISAPP).$(PL).tar.gz
+THISAPP    = xorriso-$(basename $(VER))
+DL_FILE    = $(THISAPP)$(suffix $(VER)).tar.gz
 DL_FROM    = $(URL_IPFIRE)
 DIR_APP    = $(DIR_SRC)/$(THISAPP)
 TARGET     = $(DIR_INFO)/$(THISAPP)

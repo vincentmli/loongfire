@@ -29,13 +29,14 @@ require '/var/ipfire/general-functions.pl';
 require "${General::swroot}/lang.pl";
 require "${General::swroot}/header.pl";
 require "${General::swroot}/graphs.pl";
+
+use UI::Empty;
 require "${General::swroot}/wireguard-functions.pl";
 
 my $graphs = 0;
 
 &Header::showhttpheaders();
 &Header::openpage(_('VPN'), 1, '');
-&Header::openbigbox('100%', 'left');
 
 # IPsec
 my %ipsec = ();
@@ -119,10 +120,7 @@ $graphs += &Graphs::section(_('OpenVPN Roadwarriors'),
 $graphs += &Graphs::section(_('OpenVPN Net-to-Net'), @n2n);
 
 unless ($graphs) {
-	&Header::openbox('100%', 'center');
-	print _('No Data');
-	&Header::closebox();
+	print UI::Empty->new(icon => "vpn", title => _('No Data'))->render();
 }
 
-&Header::closebigbox();
 &Header::closepage();

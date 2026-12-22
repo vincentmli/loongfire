@@ -22,7 +22,6 @@
 #use strict;
 use Encode;
 use HTML::Entities();
-use File::Basename;
 use PDF::API2;
 use constant mm => 25.4 / 72;
 use File::LibMagic;
@@ -35,6 +34,10 @@ use File::Copy;
 require '/var/ipfire/general-functions.pl';
 require "${General::swroot}/lang.pl";
 require "${General::swroot}/header.pl";
+
+use UI::Form;
+use UI::Table;
+use UI::Validate;
 
 my %session_times = (
 	3600		=> _('One Hour'),
@@ -49,8 +52,6 @@ my %session_times = (
 	0		=> "- @{[ _('Unlimited') ]} -",
 );
 
-my %selected = ();
-
 my $coupons = "${General::swroot}/captive/coupons";
 my %couponhash = ();
 
@@ -59,29 +60,46 @@ my $logotmp = "/tmp/logo.tmp";
 
 my %settings=();
 my %mainsettings;
-my %color;
 my %cgiparams=();
 my %netsettings=();
-my %checked=();
 my $errormessage='';
 my $clients="${General::swroot}/captive/clients";
 my %clientshash=();
 my $settingsfile="${General::swroot}/captive/settings";
-unless (-e $settingsfile)	{ &General::system("touch $settingsfile"); }
+unless (-e $settingsfile)	{ &General::touch($settingsfile); }
 
 &Header::getcgihash(\%cgiparams);
 
+my @settings_rules = (
+	# The colour is written into the stylesheet of the public login page
+	"COLOR"        => { type => "pattern", pattern => '#[0-9A-Fa-f]{6}', required => 1,
+		message => _('Invalid Input') },
+	"ENABLE_GREEN" => { type => "one_of", choices => [ "on", "off" ], message => _('Invalid Input') },
+	"ENABLE_BLUE"  => { type => "one_of", choices => [ "on", "off" ], message => _('Invalid Input') },
+	"AUTH"         => { type => "one_of", choices => [ "COUPON", "TERMS" ], required => 1,
+		message => _('Invalid Input') },
+	# The session time is only sent when using terms
+	"SESSION_TIME" => { type => "one_of", choices => [ keys %session_times ], message => _('Invalid Input') },
+);
+
+my @coupon_rules = (
+	"REMARK"       => { type => "remark",
+		message => _('Invalid remark. Allowed characters: Upper- and lowercase letters, digits, space, dash, braces, semicolon, pipe and dot.') },
+	# Only allow the offered number of coupons and session times
+	"COUNT"        => { type => "one_of", choices => [ 1 .. 10, 20, 50, 100 ], required => 1,
+		message => _('Invalid Input') },
+	"SESSION_TIME" => { type => "one_of", choices => [ keys %session_times ], required => 1,
+		message => _('Invalid Input') },
+);
+
 &General::readhash("${General::swroot}/main/settings", \%mainsettings);
-&General::readhash("/srv/web/ipfire/html/themes/ipfire/include/colors.txt", \%color);
 &General::readhash("$settingsfile", \%settings) if(-f $settingsfile);
 &General::readhash("${General::swroot}/ethernet/settings", \%netsettings);
 
 if ($cgiparams{'ACTION'} eq "export-coupons") {
 	my $pdf = &generate_pdf();
 
-	print "Content-Type: application/pdf\n";
-	print "Content-Disposition: attachment; filename=captive-portal-coupons.pdf\n";
-	print "\n"; # end headers
+	&Header::download_headers("captive-portal-coupons.pdf", "application/pdf");
 
 	# Send PDF
 	print $pdf;
@@ -109,12 +127,16 @@ if ($cgiparams{'ACTION'} eq _('Save')) {
 		my $file_info = $magic->info_from_filename($logotmp);
 		my $file_mime_type = $file_info->{mime_type};
 		if ($file_mime_type ne "image/png" && $file_mime_type ne "image/jpeg") {
-			$errormessage = _('Uploaded file has wrong file type')." - ".$file_mime_type;
+			$errormessage = _('Uploaded file has wrong file type')." - ".&Header::escape($file_mime_type);
+			&UI::Validate::mark("logo");
 			# Remove temporary logo file if there was an error.
 			unlink $logotmp;
 		}
 
 	}
+
+	my @errors = &UI::Validate::check(\%cgiparams, \@settings_rules);
+	$errormessage = $errors[-1] if (@errors);
 
 	$settings{'ENABLE_GREEN'}		= $cgiparams{'ENABLE_GREEN'};
 	$settings{'ENABLE_BLUE'}		= $cgiparams{'ENABLE_BLUE'};
@@ -133,16 +155,15 @@ if ($cgiparams{'ACTION'} eq _('Save')) {
 		&General::writehash("$settingsfile", \%settings);
 
 		# Save terms
-		open(FH, ">:utf8", "/var/ipfire/captive/terms.txt") or die("$!");
-		print FH $cgiparams{'TERMS'};
-		close(FH);
+		&General::write_file("/var/ipfire/captive/terms.txt", { layer => ":encoding(UTF-8)" }, $cgiparams{'TERMS'})
+			or die("$!");
 		$cgiparams{'TERMS'} = "";
 
 		#execute binary to reload firewall rules
-		system("/usr/local/bin/captivectrl");
+		&General::system("/usr/local/bin/captivectrl");
 
 		if ($cgiparams{'ENABLE_BLUE'} eq 'on'){
-				system("/usr/local/bin/wirelessctrl");
+				&General::system("/usr/local/bin/wirelessctrl");
 		}
 	}
 }
@@ -152,10 +173,8 @@ if ($cgiparams{'ACTION'} eq _('Delete Logo')) {
 }
 
 if ($cgiparams{'ACTION'} eq _('Generate Coupons')) {
-	#check valid remark
-	if ($cgiparams{'REMARK'} ne '' && !&validremark($cgiparams{'REMARK'})){
-		$errormessage=_('Invalid remark. Allowed characters: Upper- and lowercase letters, digits, space, dash, braces, semicolon, pipe and dot.');
-	}
+	my @errors = &UI::Validate::check(\%cgiparams, \@coupon_rules);
+	$errormessage = $errors[-1] if (@errors);
 
 	if (!$errormessage) {
 		# Remember selected values
@@ -242,178 +261,57 @@ if ($cgiparams{'ACTION'} eq 'delete-client') {
 	#write back hash
 	&General::writehasharray("$clients", \%clientshash);
 	#reload firewallrules to kill connection of client
-	system("/usr/local/bin/captivectrl");
+	&General::system("/usr/local/bin/captivectrl");
 }
 
 #open webpage, print header and open box
 &Header::openpage(_('Captive Portal'), 1, '');
-&Header::openbigbox();
 
 # If an error message exists, show a box with the error message
-if ($errormessage) {
-	&Header::openbox('100%', 'left', _('Error Messages'));
-	print $errormessage;
-	&Header::closebox();
-}
+&Header::errorbox($errormessage);
 
 # Prints the config box on the website
 &Header::openbox('100%', 'left', _('Settings'));
-print <<END
-	<form method='post' action='$ENV{'SCRIPT_NAME'}' enctype="multipart/form-data">\n
-		<table width='100%' border="0">
-END
-;
 
-#check which parameters have to be enabled (from settings file)
-$checked{'ENABLE_GREEN'}{'off'} = '';
-$checked{'ENABLE_GREEN'}{'on'} = '';
-$checked{'ENABLE_GREEN'}{$settings{'ENABLE_GREEN'}} = "checked='checked'";
+my $form = UI::Form->new(values => \%settings, rules => \@settings_rules);
 
-$checked{'ENABLE_BLUE'}{'off'} = '';
-$checked{'ENABLE_BLUE'}{'on'} = '';
-$checked{'ENABLE_BLUE'}{$settings{'ENABLE_BLUE'}} = "checked='checked'";
-
-$checked{'UNLIMITED'}{'off'} = '';
-$checked{'UNLIMITED'}{'on'} = '';
-$checked{'UNLIMITED'}{$settings{'UNLIMITED'}} = "checked='checked'";
-
-$selected{'AUTH'} = ();
-$selected{'AUTH'}{'COUPON'} = "";
-$selected{'AUTH'}{'TERMS'} = "";
-$selected{'AUTH'}{$settings{'AUTH'}} = "selected";
-
-if ($netsettings{'GREEN_DEV'}){
-	print <<END;
-		<tr>
-			<td width='30%'>
-				@{[ _('Activated On') ]}
-				<font color='$Header::colourgreen'>@{[ _('GREEN') ]}</font>
-			</td>
-			<td>
-				<input type='checkbox' name='ENABLE_GREEN' $checked{'ENABLE_GREEN'}{'on'} />
-			</td>
-		</tr>
-END
+if ($netsettings{'GREEN_DEV'}) {
+	$form->checkbox("ENABLE_GREEN", undef,
+		label_html => "@{[ _('Activated On') ]} <span class='has-text-zone green'>@{[ _('GREEN') ]}</span>");
 }
 
-if ($netsettings{'BLUE_DEV'}){
-	print <<END;
-		<tr>
-			<td width='30%'>
-				@{[ _('Activated On') ]}
-				<font color='$Header::colourblue'>@{[ _('BLUE') ]}</font>
-			</td>
-			<td>
-				<input type='checkbox' name='ENABLE_BLUE' $checked{'ENABLE_BLUE'}{'on'} />
-			</td>
-		</tr>
-END
+if ($netsettings{'BLUE_DEV'}) {
+	$form->checkbox("ENABLE_BLUE", undef,
+		label_html => "@{[ _('Activated On') ]} <span class='has-text-zone blue'>@{[ _('BLUE') ]}</span>");
 }
 
-print<<END
-	<tr>
-		<td>
-			@{[ _('Type of Access') ]}
-		</td>
-		<td>
-			<select name='AUTH'>
-				<option value="TERMS"  $selected{'AUTH'}{'TERMS'} >@{[ _('Terms &amp; Conditions') ]}</option>
-				<option value="COUPON" $selected{'AUTH'}{'COUPON'}>@{[ _('Coupon') ]}</option>
-			</select>
-		</td>
-	</tr>
-END
-;
+$form->select("AUTH", _('Type of Access'), options => [
+	[ "TERMS",  HTML::Entities::decode_entities(_('Terms &amp; Conditions')) ],
+	[ "COUPON", _('Coupon') ],
+]);
 
 if ($settings{'AUTH'} eq 'TERMS') {
-	$selected{'SESSION_TIME'} = ();
-	foreach my $session_time (keys %session_times) {
-		$selected{'SESSION_TIME'}{$session_time} = "";
-	}
-	$selected{'SESSION_TIME'}{$settings{'SESSION_TIME'}} = "selected";
-
-	print <<END;
-		<tr>
-			<td>@{[ _('Session Expiry Time') ]}</td>
-			<td>
-				<select name="SESSION_TIME">
-END
-
-	foreach my $session_time (sort { $a <=> $b } keys %session_times) {
-		print <<END;
-					<option value="$session_time" $selected{'SESSION_TIME'}{$session_time}>
-						$session_times{$session_time}
-					</option>
-END
-	}
-
-	print <<END;
-				</select>
-			</td>
-		</tr>
-END
+	$form->select("SESSION_TIME", _('Session Expiry Time'),
+		options => [ map { [ $_, $session_times{$_} ] } sort { $a <=> $b } keys %session_times ]);
 }
 
-print<<END;
-	<tr>
-		<td colspan="2">
-			<br>
-			<strong>@{[ _('Branding') ]}</strong>
-		</td>
-	</tr>
-	<tr>
-		<td>
-			@{[ _('Title of Login Page') ]}
-		</td>
-		<td>
-			<input type='text' name='TITLE' value="@{[ &Header::escape($settings{'TITLE'}) ]}" size='40'>
-		</td>
-	</tr>
-	<tr>
-		<td>@{[ _('Brand Color') ]}</td>
-		<td>
-			<input type="color" name="COLOR" value="$settings{'COLOR'}">
-		</td>
-	</tr>
-	<tr>
-		<td>
-			@{[ _('Upload Logo') ]}
-		</td>
-		<td>
-			<input type="file" name="logo">
-			<br>@{[ _('(PNG or JPEG, recommended 1280x720 pixels)') ]}
-		</td>
-	</tr>
-END
+$form->section(_('Branding'));
+
+$form->text("TITLE", _('Title of Login Page'));
+$form->text("COLOR", _('Brand Color'), type => "color");
+$form->file("logo", _('Upload Logo'), help => _('(PNG or JPEG, recommended 1280x720 pixels)'));
 
 if (-e $logo) {
-	print <<END;
-		<tr>
-			<td>@{[ _('Logo Uploaded') ]}</td>
-			<td>
-				@{[ _('Yes') ]}&nbsp;
-				<input type='submit' name='ACTION' value="@{[ _('Delete Logo') ]}"/>
-			</td>
-		</tr>
-END
+	$form->row(_('Logo Uploaded'), &Header::escape(_('Yes'))
+		. " " . $form->button(_('Delete Logo')));
 }
 
-my $terms = &getterms();
-print <<END;
-	<tr>
-		<td>@{[ _('Terms &amp; Conditions') ]}</td>
-		<td>
-			<textarea cols="50" rows="10" name="TERMS">@{[ &Header::escape($terms) ]}</textarea>
-		</td>
-	</tr>
-	<tr>
-		<td></td>
-		<td align='right'>
-			<input type='submit' name='ACTION' value="@{[ _('Save') ]}"/>
-		</td>
-	</tr>
-	</table></form>
-END
+$form->textarea("TERMS", undef, value => ($cgiparams{'ACTION'} eq _('Save') && $errormessage) ? $cgiparams{'TERMS'} : &getterms(), cols => 50, rows => 10,
+	label_html => _('Terms &amp; Conditions'));
+
+$form->submit(_('Save'));
+
+print $form->render();
 
 &Header::closebox();
 
@@ -426,15 +324,9 @@ if ($settings{'AUTH'} eq 'COUPON') {
 &show_clients();
 
 sub getterms() {
-	my @ret;
+	my $terms = &General::read_file("/var/ipfire/captive/terms.txt", ":encoding(UTF-8)") // "";
 
-	open(FILE, "<:utf8", "/var/ipfire/captive/terms.txt");
-	while(<FILE>) {
-		push(@ret, HTML::Entities::decode_entities($_));
-	}
-	close(FILE);
-
-	return join(/\n/, @ret);
+	return HTML::Entities::decode_entities($terms);
 }
 
 sub gencode(){
@@ -446,77 +338,29 @@ sub gencode(){
 }
 
 sub coupons() {
-	&Header::openbox('100%', 'left', _('Generate Coupons'));
-
-	$selected{'SESSION_TIME'} = ();
-	foreach my $session_time (keys %session_times) {
-		$selected{'SESSION_TIME'}{$session_time} = "";
-	}
-	$selected{'SESSION_TIME'}{$settings{'SESSION_TIME'}} = "selected";
-
-	print <<END;
-		<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-			<table border='0' width='100%'>
-				<tr>
-					<td width='30%'>
-						@{[ _('Allowed time for this coupon') ]}
-					</td>
-					<td width='70%'>
-						<select name="SESSION_TIME">
-END
-
-	foreach my $session_time (sort { $a <=> $b } keys %session_times) {
-		print <<END;
-							<option value="$session_time" $selected{'SESSION_TIME'}{$session_time}>
-								$session_times{$session_time}
-							</option>
-END
-	}
-
-	print <<END;
-						</select>
-					</td>
-				</tr>
-				<tr>
-					<td>@{[ _('Remark') ]}</td>
-					<td>
-						<input type='text' name='REMARK' size=40>
-					</td>
-				</tr>
-				<tr>
-					<td>@{[ _('Number of Coupons') ]}</td>
-					<td>
-						<select name="COUNT">
-							<option value="1">1</option>
-							<option value="2">2</option>
-							<option value="3">3</option>
-							<option value="4">4</option>
-							<option value="5">5</option>
-							<option value="6">6</option>
-							<option value="7">7</option>
-							<option value="8">8</option>
-							<option value="9">9</option>
-							<option value="10">10</option>
-							<option value="20">20</option>
-							<option value="50">50</option>
-							<option value="100">100</option>
-						</select>
-					</td>
-				</tr>
-			</table>
-
-			<div align="right">
-				<input type="submit" name="ACTION" value="@{[ _('Generate Coupons') ]}">
-			</div>
-		</form>
-END
-
-	&Header::closebox();
-
 	# Show all coupons if exist
-	if (! -z $coupons) {
+	if (-s $coupons) {
 		&show_coupons();
 	}
+
+	&Header::openbox('100%', 'left', _('Generate Coupons'));
+
+	# After an error, the form shows what has been entered
+	my $error = ($cgiparams{'ACTION'} eq _('Generate Coupons') && $errormessage);
+
+	my $form = UI::Form->new(values => $error ? \%cgiparams : \%settings, rules => \@coupon_rules);
+
+	$form->select("SESSION_TIME", _('Allowed time for this coupon'),
+		options => [ map { [ $_, $session_times{$_} ] } sort { $a <=> $b } keys %session_times ]);
+	$form->text("REMARK", _('Remark'), value => $error ? $cgiparams{'REMARK'} : "");
+	$form->select("COUNT", _('Number of Coupons'), value => $error ? $cgiparams{'COUNT'} : "",
+		options => [ 1 .. 10, 20, 50, 100 ]);
+
+	$form->submit(_('Generate Coupons'));
+
+	print $form->render();
+
+	&Header::closebox();
 }
 
 sub cleanup_expired_coupons
@@ -544,17 +388,13 @@ sub show_coupons() {
 	#if there are already generated but unsused coupons, print a table
 	&Header::openbox('100%', 'left', _('Issued Coupons'));
 
-	print <<END;
-		<table class='tbl' border='0'>
-			<tr>
-				<th align='center' width='15%'>
-					@{[ _('Coupon') ]}
-				</th>
-				<th align='center' width='15%'>@{[ _('Expiry Time') ]}</th>
-				<th align='center' width='65%'>@{[ _('Remark') ]}</th>
-				<th align='center' width='5%'>@{[ _('Delete') ]}</th>
-			</tr>
-END
+	my $table = UI::Table->new(
+		columns => [
+			{ title => _('Coupon'),      align => "center" },
+			{ title => _('Expiry Time'), align => "center" },
+			{ title => _('Remark'),      align => "center" },
+		],
+	);
 
 	foreach my $key (keys %couponhash) {
 		my $expirytime = _('Unlimited');
@@ -562,45 +402,21 @@ END
 			$expirytime = &General::format_time($couponhash{$key}[2]);
 		}
 
-		if ($count++ % 2) {
-			$col="bgcolor='$color{'color20'}'";
-		} else {
-			$col="bgcolor='$color{'color22'}'";
-		}
-
-		print <<END;
-			<tr>
-				<td $col align="center">
-					<b>$couponhash{$key}[1]</b>
-				</td>
-				<td $col align="center">
-					$expirytime
-				</td>
-				<td $col align="center">
-					$couponhash{$key}[3]
-				</td>
-				<td $col align="center">
-					<form method='post'>
-						<input type='image' src='/images/delete.gif' align='middle' alt='@{[ _('Delete') ]}' title='@{[ _('Delete') ]}' />
-						<input type='hidden' name='ACTION' value='delete-coupon' />
-						<input type='hidden' name='key' value='$couponhash{$key}[0]' />
-					</form>
-				</td>
-			</tr>
-END
+		$table->add_row([
+			{ html => "<strong>@{[ &Header::escape($couponhash{$key}[1]) ]}</strong>" },
+			$expirytime,
+			$couponhash{$key}[3],
+		], actions => [
+			{ action => "delete-coupon", image => "delete", hidden => { key => $couponhash{$key}[0] } },
+		]);
 	}
 
-	print "</table>";
+	print $table->render();
 
 	# Download PDF
-	print <<END;
-		<div align="right">
-			<form method="POST">
-				<input type="hidden" name="ACTION" value="export-coupons">
-				<input type="submit" value="@{[ _('Export Coupons') ]}">
-			</form>
-		</div>
-END
+	print UI::Form::button_bar(
+		{ label => _('Export Coupons'), name => undef, hidden => { ACTION => "export-coupons" } },
+	);
 
 	&Header::closebox();
 }
@@ -609,22 +425,18 @@ sub show_clients() {
 	# if there are active clients which use coupons show table
 	return if ( -z $clients || ! -f $clients );
 
-	my $count=0;
-	my $col;
-
 	&Header::openbox('100%', 'left', _('Clients'));
 
-	print <<END;
-		<table class='tbl' width='100%'>
-			<tr>
-				<th align='center' width='15%'>@{[ _('Coupon') ]}</th>
-				<th align='center' width='15%'>@{[ _('Activated') ]}</th>
-				<th align='center' width='15%'>@{[ _('Expiry Time') ]}</th>
-				<th align='center' width='10%'>@{[ _('MAC Address') ]}</th>
-				<th align='center' width='43%'>@{[ _('Remark') ]}</th>
-				<th align='center' width='5%'>@{[ _('Delete') ]}</th>
-			</tr>
-END
+	my $table = UI::Table->new(
+		columns => [
+			{ title => _('Coupon'),      align => "center" },
+			{ title => _('Activated'),   align => "center" },
+			{ title => _('Expiry Time'), align => "center" },
+			{ title => _('MAC Address'), align => "center" },
+			{ title => _('Remark'),      align => "center" },
+		],
+	);
+
 	&cleanup_expired_coupons();
 	&General::readhasharray($clients, \%clientshash) if (-e $clients);
 	foreach my $key (sort {$clientshash{$a}[2] <=> $clientshash{$b}[2]} keys %clientshash) {
@@ -639,55 +451,22 @@ END
 			$endtime = sub{sprintf '%02d.%02d.%04d %02d:%02d', $_[3], $_[4]+1, $_[5]+1900, $_[2], $_[1]  }->(localtime($clientshash{$key}[2]+$clientshash{$key}[3]));
 		}
 
-		if ($count++ % 2) {
-			$col="bgcolor='$color{'color20'}'";
-		} else {
-			$col="bgcolor='$color{'color22'}'";
-		}
-
 		my $coupon = ($clientshash{$key}[4] eq "LICENSE") ? _('T&Cs') : $clientshash{$key}[4];
 
-		print <<END;
-			<tr>
-				<td $col align="center"><b>$coupon</b></td>
-				<td $col align="center">$starttime</td>
-				<td $col align="center">$endtime</td>
-				<td $col align="center">$clientshash{$key}[0]</td>
-				<td $col align="center">$clientshash{$key}[5]</td>
-				<td $col align="center">
-					<form method='post'>
-						<input type='image' src='/images/delete.gif' align='middle' alt='@{[ _('Delete') ]}' title='@{[ _('Delete') ]}' />
-						<input type='hidden' name='ACTION' value='delete-client' />
-						<input type='hidden' name='key' value='$clientshash{$key}[0]' />
-					</form>
-				</td>
-			</tr>
-END
+		$table->add_row([
+			{ html => "<strong>@{[ &Header::escape($coupon) ]}</strong>" },
+			$starttime,
+			$endtime,
+			$clientshash{$key}[0],
+			$clientshash{$key}[5],
+		], actions => [
+			{ action => "delete-client", image => "delete", hidden => { key => $clientshash{$key}[0] } },
+		]);
 	}
 
-	print "</table>";
+	print $table->render();
 
 	&Header::closebox();
-}
-
-sub validremark
-{
-	# Checks a hostname against RFC1035
-        my $remark = $_[0];
-	# Each part should be at least two characters in length
-	# but no more than 63 characters
-	if (length ($remark) < 1 || length ($remark) > 255) {
-		return 0;}
-	# Only valid characters are a-z, A-Z, 0-9 and -
-	if ($remark !~ /^[a-zäöüA-ZÖÄÜ0-9-.:;\|_()\/\s]*$/) {
-		return 0;}
-	# First character can only be a letter or a digit
-	if (substr ($remark, 0, 1) !~ /^[a-zäöüA-ZÖÄÜ0-9]*$/) {
-		return 0;}
-	# Last character can only be a letter or a digit
-	if (substr ($remark, -1, 1) !~ /^[a-zöäüA-ZÖÄÜ0-9.:;_)]*$/) {
-		return 0;}
-	return 1;
 }
 
 sub generate_pdf() {
@@ -788,7 +567,7 @@ sub generate_pdf() {
 			$f_subheadline->translate($cx, ($y + $h - $cy) / 2.4 + $cy);
 
 			if ($settings{'TITLE'}) {
-				$f_headline->text_center(decode("utf8", &Header::escape($settings{'TITLE'})));
+				$f_headline->text_center(decode("utf8", $settings{'TITLE'}));
 				$f_subheadline->text_center(decode("utf8", _('WiFi Coupon')));
 			} else {
 				$f_headline->text_center(decode("utf8", _('WiFi Coupon')));
@@ -821,5 +600,4 @@ sub generate_pdf() {
 	return $pdf->stringify();
 }
 
-&Header::closebigbox();
 &Header::closepage();

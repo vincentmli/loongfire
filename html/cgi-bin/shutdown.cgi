@@ -29,26 +29,7 @@ require '/var/ipfire/general-functions.pl';
 require "${General::swroot}/lang.pl";
 require "${General::swroot}/header.pl";
 
-###--- HTML HEAD ---###
-my $extraHead = <<END
-<style>
-	table#controls {
-		width: 100%;
-		border: none;
-		table-layout: fixed;
-	}
-	#controls td {
-		text-align: center;
-	}
-	#controls button {
-		font-weight: bold;
-		padding: 0.7em;
-		min-width: 65%;
-	}
-</style>
-END
-;
-###--- END HTML HEAD ---###
+use UI::Form;
 
 my %cgiparams=();
 my $death = 0;
@@ -75,23 +56,16 @@ if ($cgiparams{'ACTION'} eq "SHUTDOWN") {
 
 if ($death == 0 && $rebirth == 0) {
 
-	&Header::openpage(_('Shutdown Control'), 1, $extraHead);
+	&Header::openpage(_('Shutdown Control'), 1, '');
 
-	&Header::openbigbox('100%', 'left');
 	&Header::openbox('100%', 'left');
 
-	print <<END
-<form method="post" action="$ENV{'SCRIPT_NAME'}">
-	<table id="controls">
-	<tr>
-		<td><button type="submit" name="ACTION" value="SHUTDOWN">@{[ _('Shutdown') ]}</button></td>
-		<td><button type="submit" name="ACTION" value="REBOOT">@{[ _('Reboot') ]}</button></td>
-		<td><button type="submit" name="ACTION" value="REBOOT_FSCK">@{[ _('Reboot & Run &lsquo;fsck&rsquo;') ]}</button></td>
-	</tr>
-	</table>
-</form>
-END
-;
+	print UI::Form::button_bar(
+		{ label => _('Shutdown'), name => undef, hidden => { ACTION => "SHUTDOWN" } },
+		{ label => _('Reboot'),   name => undef, hidden => { ACTION => "REBOOT" } },
+		{ label => _('Reboot and Check the File System'), name => undef, hidden => { ACTION => "REBOOT_FSCK" } },
+	);
+
 	&Header::closebox();
 
 } else {
@@ -107,21 +81,15 @@ END
 	}
 	&Header::openpage($title, 0, $refresh);
 
-	&Header::openbigbox('100%', 'center');
 	print <<END
-<div align='center'>
-<table width='100%' bgcolor='#ffffff'>
-<tr><td align='center'>
-<br /><br /><img src='/images/IPFire.png' /><br /><br /><br />
-</td></tr>
-</table>
-<br />
-<font size='6'>$message</font>
+<div class='has-text-centered'>
+	<p>@{[ &Header::icon("ipfire") ]}</p>
+
+	<h2>$message</h2>
 </div>
 END
 	;
 }
 
-&Header::closebigbox();
 &Header::closepage();
 

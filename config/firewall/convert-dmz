@@ -65,9 +65,8 @@ if (! -s "$dmzconfig") {
 	exit(0);
 }
 
-open(FILE, $dmzconfig) or die 'Unable to open config file.';
-my @current = <FILE>;
-close(FILE);
+-e $dmzconfig or die 'Unable to open config file.';
+my @current = &General::read_file($dmzconfig, { keep_newlines => 1 });
 #open LOGFILE
 open (LOG, ">/var/log/converters/dmz-convert.log") or die $!;
 &General::readhash($ifacesettings, \%ifaces);
@@ -86,7 +85,7 @@ sub process_rules{
 		$field2=$e if($e eq 'ON');
 		#SOURCE IP-check
 		$b=&check_ip($b);
-		if (&General::validipandmask($b)){
+		if (&Network::check_subnet($b)){
 			#When ip valid, check if we have a network
 			my ($ip,$subnet) = split ("/",$b);
 			if ($f eq 'orange' && $ip eq $ifaces{'ORANGE_NETADDRESS'}){
@@ -95,10 +94,10 @@ sub process_rules{
 			}elsif($f eq 'blue' && $ip eq $ifaces{'BLUE_NETADDRESS'}){
 				$field3='std_net_src';
 				$field4='BLUE';
-			}elsif($f eq 'orange' && &General::IpInSubnet($ip,$ifaces{'ORANGE_NETADDRESS'},$ifaces{'ORANGE_NETMASK'})){
+			}elsif($f eq 'orange' && &Network::ip_address_in_network($ip, "$ifaces{'ORANGE_NETADDRESS'}/$ifaces{'ORANGE_NETMASK'}")){
 				$field3='src_addr';
 				$field4=$b;
-			}elsif($f eq 'blue' && &General::IpInSubnet($ip,$ifaces{'BLUE_NETADDRESS'},$ifaces{'BLUE_NETMASK'})){
+			}elsif($f eq 'blue' && &Network::ip_address_in_network($ip, "$ifaces{'BLUE_NETADDRESS'}/$ifaces{'BLUE_NETMASK'}")){
 				$field3='src_addr';
 				$field4=$b;
 			}else{
@@ -111,7 +110,7 @@ sub process_rules{
 		}
 		#TARGET IP-check
 		$c=&check_ip($c);
-		if (&General::validipandmask($c)){
+		if (&Network::check_subnet($c)){
 			my $now=localtime;
 			#When ip valid, check if we have a network
 			my ($ip,$subnet) = split ("/",$c);
@@ -121,10 +120,10 @@ sub process_rules{
 			}elsif($g eq 'blue' && $ip eq $ifaces{'BLUE_NETADDRESS'}){
 				$field5='std_net_tgt';
 				$field6='BLUE';
-			}elsif($g eq 'green' && &General::IpInSubnet($ip,$ifaces{'GREEN_NETADDRESS'},$ifaces{'GREEN_NETMASK'})){
+			}elsif($g eq 'green' && &Network::ip_address_in_network($ip, "$ifaces{'GREEN_NETADDRESS'}/$ifaces{'GREEN_NETMASK'}")){
 				$field5='tgt_addr';
 				$field6=$c;
-			}elsif($g eq 'blue' && &General::IpInSubnet($ip,$ifaces{'BLUE_NETADDRESS'},$ifaces{'BLUE_NETMASK'})){
+			}elsif($g eq 'blue' && &Network::ip_address_in_network($ip, "$ifaces{'BLUE_NETADDRESS'}/$ifaces{'BLUE_NETMASK'}")){
 				$field5='tgt_addr';
 				$field6=$c;
 			}else{
@@ -187,16 +186,16 @@ sub check_ip
 	#ip with subnet in decimal
 	if($adr =~ m/^(\d\d?\d?).(\d\d?\d?).(\d\d?\d?).(\d\d?\d?)\/(\d{1,2})$/){
 		$adr=int($1).".".int($2).".".int($3).".".int($4);
-		my $b = &General::iporsubtodec($5);
+		my $b = &Network::convert_prefix2netmask($5);
 		$a=$adr."/".$b;
 	}elsif($adr =~ /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/){
 		$adr=int($1).".".int($2).".".int($3).".".int($4);
-		if(&General::validip($adr)){
+		if(&Network::check_ip_address($adr)){
 			$a=$adr."/32";
 		}
 	}
-	if(&General::validipandmask($adr)){
-		$a=&General::iporsubtodec($adr);
+	if(&Network::check_subnet($adr)){
+		$a=$adr;
 	}
 	return $a;
 }

@@ -74,6 +74,8 @@ $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
 	# install lua pkgconfig file
 	install -v -m 644 ${DIR_SRC}/config/lua/lua.pc \
 			/usr/lib/pkgconfig/lua.pc
+	# The shared library is linked by a rule from the patch which ignores MYLDFLAGS
+	cd $(DIR_APP) && sed -i -e 's/-Wl,--soname,\$$(LUA_SO)/$$(MYLDFLAGS) &/' -e '/^\t\$$(MYLDFLAGS)$$/d' src/Makefile
 	cd $(DIR_APP) && make all $(MAKETUNING) MYCFLAGS="$(CFLAGS)" MYLDFLAGS="$(LDFLAGS)"
 	cd $(DIR_APP) && make INSTALL_TOP=/usr                			\
 			      INSTALL_DATA="cp -d"            			\

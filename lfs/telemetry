@@ -78,6 +78,7 @@ $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
 			--sysconfdir=/etc \
 			--localstatedir=/var \
 			--disable-manpages \
+			--with-graph-font-mono="Source Code Pro,DejaVu Sans Mono,monospace" \
 			--with-dbuspolicydir=/usr/share/dbus-1/system.d
 	cd $(DIR_APP) && make $(MAKETUNING)
 	cd $(DIR_APP) && make install

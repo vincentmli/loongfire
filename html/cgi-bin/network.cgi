@@ -30,6 +30,9 @@ require "${General::swroot}/lang.pl";
 require "${General::swroot}/header.pl";
 require "${General::swroot}/graphs.pl";
 
+use UI::Empty;
+use UI::Table;
+
 my %netsettings = ();
 &General::readhash("${General::swroot}/ethernet/settings", \%netsettings);
 
@@ -41,6 +44,17 @@ my %names = (
 	"green"  => _('GREEN'),
 	"blue"   => _('BLUE'),
 	"orange" => _('ORANGE'),
+);
+
+# The periods that are shown for each interface:
+# the title, the mode of vnstat, the number of entries, the seconds of each entry
+# (to calculate the average rate) and the format of the time
+my @periods = (
+	[ _('Last 24 Hours'),                 "h", 24, 3600,  "%Y-%m-%d %H:00" ],
+	[ _('Last 30 Days'),                  "d", 30, 86400, "%Y-%m-%d" ],
+	[ _('Last 12 Months'),                "m", 12, undef, "%Y-%m" ],
+	[ _('Days With the Most Traffic'),    "t", 10, 86400, "%Y-%m-%d" ],
+	[ _('Last 2 Hours (5 Minutes Each)'), "f", 24, 300,   "%Y-%m-%d %H:%M" ],
 );
 
 # The interfaces of all zones
@@ -70,9 +84,9 @@ my @wireless = map { m|^/sys/class/net/([^/]+)/phy80211$| } glob("/sys/class/net
 
 &Header::showhttpheaders();
 &Header::openpage(_('Network'), 1, '');
-&Header::openbigbox('100%', 'left');
 
-# Show a section for each zone
+# Show a tab for each zone
+my @tabs = ();
 foreach my $zone ("red", "green", "blue", "orange") {
 	my $intf = $zones{$zone};
 	next unless ($intf);
@@ -94,22 +108,22 @@ foreach my $zone ("red", "green", "blue", "orange") {
 	);
 
 	# Show the DHCP lease on RED
-	if ($zone eq "red" && $netsettings{'CONFIG_TYPE'} =~ /^(1|2|3|4)$/ && $netsettings{'RED_TYPE'} eq "DHCP") {
+	if ($zone eq "red" && &General::is_one_of($netsettings{'CONFIG_TYPE'}, 1, 2, 3, 4) && $netsettings{'RED_TYPE'} eq "DHCP") {
 		push(@graphs, \&dhcp);
 	}
 
-	&Graphs::section("$names{$zone} ($intf)", @graphs);
+	push(@tabs, [ $names{$zone}, sub { &Graphs::section("", @graphs); &traffic_history($intf); } ]);
 }
 
 # Show any wireless interfaces that don't belong to any zone
 foreach my $intf (@wireless) {
 	next if (grep { $_ eq $intf } values %zones);
 
-	&Graphs::section(sprintf(_('Wireless (%s)'), $intf), &wireless_graphs($intf));
+	push(@tabs, [ sprintf(_('Wireless (%s)'), $intf), sub { &Graphs::section("", &wireless_graphs($intf)) } ]);
 }
 
 # Show the protocols
-&Graphs::section(_('Protocols'),
+push(@tabs, [ _('Protocols'), sub { &Graphs::section("",
 	{ graph => "IP4Packets" },
 
 	# Details
@@ -126,31 +140,32 @@ foreach my $intf (@wireless) {
 	{ graph => "TCPSegments",      detail => 1 },
 	{ graph => "TCPErrors",        detail => 1 },
 	{ graph => "TCPAborts",        detail => 1 },
-);
+) } ]);
+
+# The time range is for all tabs
+&Graphs::range_selector();
+
+&Header::tabs(@tabs);
 
 my $output = '';
 
 &Header::openbox('100%', 'left', _('Routing Table Entries'));
-$output = `/sbin/ip route show`;
-$output = &Header::escape($output);
-print "<pre>$output</pre>\n";
+$output = join("", &General::system_output({ stderr => 0 }, "/sbin/ip", "route", "show"));
+&Header::pre($output);
 &Header::closebox();
 
-$output = `/sbin/ip route list table 220`;
+$output = join("", &General::system_output({ stderr => 0 }, "/sbin/ip", "route", "list", "table", "220"));
 if ( $output ) {
 	&Header::openbox('100%', 'left', _('IPsec Routing Table Entries'));
-	$output = &Header::escape($output);
-	print "<pre>$output</pre>\n";
+	&Header::pre($output);
 	&Header::closebox()
 }
 
 &Header::openbox('100%', 'left', _('ARP Table Entries'));
-$output = `/sbin/ip neigh show`;
-$output = &Header::escape($output);
-print "<pre>$output</pre>\n";
+$output = join("", &General::system_output({ stderr => 0 }, "/sbin/ip", "neigh", "show"));
+&Header::pre($output);
 &Header::closebox();
 
-&Header::closebigbox();
 &Header::closepage();
 
 # Returns all graphs for a wireless interface
@@ -231,21 +246,100 @@ sub dhcp() {
 		}
 
 
-		print <<END
-<table width='100%'>
-	<tr><td width='30%'>@{[ _('Domain') ]}</td><td>$dhcpinfo{'domain_name'}</td></tr>
-	<tr><td>@{[ _('Gateway') ]}</td><td>$dhcpinfo{'routers'}</td></tr>
-	<tr><td>@{[ _('Primary DNS:') ]}</td><td>$DNS1</td></tr>
-	<tr><td>@{[ _('Secondary DNS:') ]}</td><td>$DNS2</td></tr>
-	<tr><td>@{[ _('DHCP Server') ]}</td><td>$dhcpinfo{'dhcp_server_identifier'}</td></tr>
-	<tr><td>@{[ _('Default Lease Time') ]}</td><td>$leasetime</td></tr>
-	<tr><td>@{[ _('Default Renewal Time') ]}</td><td>$rnwltime</td></tr>
-	<tr><td>@{[ _('Maximum Renewal Time') ]}</td><td>$maxtime</td></tr>
-</table>
-END
-;
+		my $table = UI::Table->new(
+			columns => [
+				{ row_header => 1 },
+				{ },
+			],
+			header => 0,
+		);
+
+		$table->add_row([ _('Domain'), $dhcpinfo{'domain_name'} ]);
+		$table->add_row([ _('Gateway'), $dhcpinfo{'routers'} ]);
+		$table->add_row([ _('Primary DNS:'), $DNS1 ]);
+		$table->add_row([ _('Secondary DNS:'), $DNS2 ]);
+		$table->add_row([ _('DHCP Server'), $dhcpinfo{'dhcp_server_identifier'} ]);
+		$table->add_row([ _('Default Lease Time'), $leasetime ]);
+		$table->add_row([ _('Default Renewal Time'), $rnwltime ]);
+		$table->add_row([ _('Maximum Renewal Time'), $maxtime ]);
+
+		print $table->render();
 	}else{
 		print _('No DHCP lease has been acquired');
 	}
 	&Header::closebox();
+}
+
+# Shows the recorded traffic of an interface
+sub traffic_history($) {
+	my $device = shift;
+
+	my @sections = ();
+
+	foreach my $period (@periods) {
+		my ($title, $mode, $limit, $seconds, $format) = @$period;
+
+		my $traffic = &General::vnstat($device, $mode, $limit);
+		next unless ($traffic && @{ $traffic->{'entries'} });
+
+		my @entries = @{ $traffic->{'entries'} };
+
+		# The largest amount of traffic is the full bar
+		my $max = 0;
+		foreach my $entry (@entries) {
+			my $sum = $entry->{'rx'} + $entry->{'tx'};
+
+			$max = $sum if ($sum > $max);
+		}
+
+		# The most recent entries are shown first (except for the top list)
+		@entries = reverse @entries unless ($mode eq "t");
+
+		my $table = UI::Table->new(
+			columns => [
+				{ title => _('Time') },
+				{ title => _('Received'), align => "right" },
+				{ title => _('Sent'),     align => "right" },
+				{ title => _('Total'),    align => "right" },
+				{ title => _('Average Rate'), align => "right" },
+				{ html => 1 },
+			],
+		);
+
+		foreach my $entry (@entries) {
+			my $sum = $entry->{'rx'} + $entry->{'tx'};
+
+			$table->add_row([
+				POSIX::strftime($format, localtime($entry->{'time'})),
+				&General::format_bytes($entry->{'rx'}),
+				&General::format_bytes($entry->{'tx'}),
+				&General::format_bytes($sum),
+				$seconds ? &General::format_bit_rate($sum * 8 / $seconds) : "",
+				$max ? &Header::percentbar(sprintf("%d%%", $sum * 100 / $max)) : "",
+			]);
+		}
+
+		push(@sections, [ $title, $table ]);
+	}
+
+	print "<details class=\"graphs\">\n";
+	print "	<summary>@{[ _('Traffic History') ]}</summary>\n";
+
+	if (@sections) {
+		foreach my $section (@sections) {
+			my ($title, $table) = @$section;
+
+			&Header::opensection(&Header::escape($title));
+			print $table->render();
+			&Header::closesection();
+		}
+	} else {
+		print UI::Empty->new(
+			icon  => "monitor",
+			title => _('No Data'),
+			text  => _('No traffic has been recorded for this interface, yet.'),
+		)->render();
+	}
+
+	print "</details>\n";
 }

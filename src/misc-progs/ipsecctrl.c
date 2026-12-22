@@ -44,12 +44,26 @@ void usage() {
         fprintf (stderr, "\t\tI : Print Statusinfo\n");
 }
 
+static void ipsec(int flags, char* arg1, char* arg2, char* arg3) {
+	char* args[] = { arg1, arg2, arg3, NULL };
+
+	run_quiet("/usr/sbin/ipsec", args, flags);
+}
+
+static void ipsec_policy_and_interfaces() {
+	// Reload the IPsec firewall policy
+	run_quiet("/usr/lib/firewall/ipsec-policy", NULL, RUN_DISCARD_STDOUT);
+
+	// Create or destroy interfaces
+	run_quiet("/usr/local/bin/ipsec-interfaces", NULL, RUN_DISCARD_STDOUT);
+}
+
 static void ipsec_reload() {
 	/* Re-read all configuration files and secrets and
 	 * reload the daemon (#10339).
 	 */
-	safe_system("/usr/sbin/ipsec rereadall >/dev/null 2>&1");
-	safe_system("/usr/sbin/ipsec reload >/dev/null 2>&1");
+	ipsec(RUN_DISCARD_OUTPUT, "rereadall", NULL, NULL);
+	ipsec(RUN_DISCARD_OUTPUT, "reload", NULL, NULL);
 }
 
 /*
@@ -109,26 +123,18 @@ void turn_connection_on(char *name, char *type) {
 	 * and issue ipsec up afterwards. To make sure the connection
 	 * is not established from the start, we bring it down in advance.
 	 */
-        char command[STRING_SIZE];
 
 	// Bring down the connection (if established).
-        snprintf(command, STRING_SIZE - 1,
-                "/usr/sbin/ipsec down %s >/dev/null", name);
-        safe_system(command);
+	ipsec(RUN_DISCARD_STDOUT, "down", name, NULL);
 
-	// Reload the IPsec firewall policy
-	safe_system("/usr/lib/firewall/ipsec-policy >/dev/null");
-
-	// Create or destroy interfaces
-	safe_system("/usr/local/bin/ipsec-interfaces >/dev/null");
+	// Reload the IPsec firewall policy and create or destroy interfaces
+	ipsec_policy_and_interfaces();
 
 	// Reload the configuration into the daemon (#10339).
 	ipsec_reload();
 
 	// Bring the connection up again.
-	snprintf(command, STRING_SIZE - 1,
-		"/usr/sbin/ipsec stroke up-nb %s >/dev/null", name);
-	safe_system(command);
+	ipsec(RUN_DISCARD_STDOUT, "stroke", "up-nb", name);
 }
 
 /*
@@ -139,21 +145,15 @@ void turn_connection_off (char *name) {
 	 * To turn off a connection, all SAs must be turned down.
 	 * After that, the configuration must be reloaded.
 	 */
-        char command[STRING_SIZE];
 
 	// Reload, so the connection is dropped.
 	ipsec_reload();
 
 	// Bring down the connection.
-        snprintf(command, STRING_SIZE - 1,
-                "/usr/sbin/ipsec down %s >/dev/null", name);
-        safe_system(command);
+	ipsec(RUN_DISCARD_STDOUT, "down", name, NULL);
 
-	// Reload the IPsec firewall policy
-	safe_system("/usr/lib/firewall/ipsec-policy >/dev/null");
-
-	// Create or destroy interfaces
-	safe_system("/usr/local/bin/ipsec-interfaces >/dev/null");
+	// Reload the IPsec firewall policy and create or destroy interfaces
+	ipsec_policy_and_interfaces();
 }
 
 int main(int argc, char *argv[]) {
@@ -169,7 +169,7 @@ int main(int argc, char *argv[]) {
 	FILE *file = NULL;
 
         if (strcmp(argv[1], "I") == 0) {
-                safe_system("/usr/sbin/ipsec status");
+                ipsec(0, "status", NULL, NULL);
                 exit(0);
         }
 
@@ -185,9 +185,8 @@ int main(int argc, char *argv[]) {
         /* handle operations that doesn't need start the ipsec system */
         if (argc == 2) {
                 if (strcmp(argv[1], "D") == 0) {
-                        safe_system("/usr/sbin/ipsec stop >/dev/null 2>&1");
-			safe_system("/usr/lib/firewall/ipsec-policy >/dev/null");
-			safe_system("/usr/local/bin/ipsec-interfaces >/dev/null");
+                        ipsec(RUN_DISCARD_OUTPUT, "stop", NULL, NULL);
+			ipsec_policy_and_interfaces();
                         exit(0);
                 }
         }
@@ -213,9 +212,8 @@ int main(int argc, char *argv[]) {
 
 	// start the system
         if ((argc == 2) && strcmp(argv[1], "S") == 0) {
-		safe_system("/usr/lib/firewall/ipsec-policy >/dev/null");
-		safe_system("/usr/local/bin/ipsec-interfaces >/dev/null");
-		safe_system("/usr/sbin/ipsec restart >/dev/null");
+		ipsec_policy_and_interfaces();
+		ipsec(RUN_DISCARD_STDOUT, "restart", NULL, NULL);
                 exit(0);
         }
 

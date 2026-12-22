@@ -22,10 +22,10 @@ int main(int argc, char *argv[]) {
 	}
 
 	if (strcmp(argv[1], "restart") == 0) {
-		safe_system("/etc/rc.d/init.d/tor reload-or-restart");
+		run_initscript("tor", "reload-or-restart", 0);
 
 	} else if (strcmp(argv[1], "stop") == 0) {
-		safe_system("/etc/rc.d/init.d/tor stop");
+		run_initscript("tor", "stop", 0);
 
 	} else {
 		fprintf(stderr, "\nBad argument given.\n\ntorctrl (restart|stop)\n\n");

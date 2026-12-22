@@ -24,7 +24,7 @@
 
 include Config
 
-VER        = 2.3.0
+VER        = 2.4.0
 
 THISAPP    = humantime-$(VER)
 DL_FILE    = $(THISAPP).tar.gz
@@ -40,7 +40,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = 085b5913c31412ac12d3c96a940738b2ce65ce79617ea555c86a4dc8fdef69c6cc5e40a152f4a7071b973ce5e7bdd863db6da11e28631884af7dd4083a43fb38
+$(DL_FILE)_BLAKE2 = 5c75c603768ab2d7142a96d027c92a8ead9256f9ba1c99953eeaa7da02d05ff36fd7fbf4df531b4b571a47b36ae86064feef00c3f34bc8626afea53c7b1dd77b
 
 install : $(TARGET)
 

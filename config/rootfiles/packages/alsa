@@ -1373,6 +1373,8 @@ usr/share/alsa/ucm2/ucm.conf
 #usr/share/man/man1/alsactl.1
 #usr/share/man/man1/alsaloop.1
 #usr/share/man/man1/alsamixer.1
+#usr/share/man/man1/alsatplg.1
+#usr/share/man/man1/alsaucm.1
 #usr/share/man/man1/amidi.1
 #usr/share/man/man1/amixer.1
 #usr/share/man/man1/aplay.1

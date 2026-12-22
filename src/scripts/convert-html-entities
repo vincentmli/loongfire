@@ -1,0 +1,133 @@
+#!/usr/bin/perl
+###############################################################################
+#                                                                             #
+# IPFire.org - A linux based firewall                                         #
+# Copyright (C) 2026  IPFire Team  <info@ipfire.org>                          #
+#                                                                             #
+# This program is free software: you can redistribute it and/or modify        #
+# it under the terms of the GNU General Public License as published by        #
+# the Free Software Foundation, either version 3 of the License, or           #
+# (at your option) any later version.                                         #
+#                                                                             #
+# This program is distributed in the hope that it will be useful,             #
+# but WITHOUT ANY WARRANTY; without even the implied warranty of              #
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the               #
+# GNU General Public License for more details.                                #
+#                                                                             #
+# You should have received a copy of the GNU General Public License           #
+# along with this program.  If not, see <http://www.gnu.org/licenses/>.       #
+#                                                                             #
+###############################################################################
+#
+# The web user interface used to escape some values (mostly remarks) for HTML
+# before storing them. They are now stored as they are and escaped when they
+# are being shown. This script decodes all values that have been stored
+# escaped.
+#
+# This must only run once, because decoding twice would change any values
+# that contain HTML entities on purpose. A marker file is created which is
+# part of the backup, so that restoring an old backup converts it again.
+#
+
+use strict;
+use warnings;
+
+use Encode ();
+use HTML::Entities;
+
+my $MARKER = "/var/ipfire/main/html-entities-decoded";
+
+# All files with the columns that need to be decoded
+#
+# Some values may contain commas (the comment of connscheduler, the subject
+# of CAs) and are therefore spread across several columns.
+my %FILES = (
+	"/var/ipfire/connscheduler/connscheduler.conf" => [ 8 .. 20 ],
+	"/var/ipfire/dhcp/fixleases"                   => [ 3, 4, 5, 6 ],
+	"/var/ipfire/dns/servers"                      => [ 4 ],
+	"/var/ipfire/dnsforward/config"                => [ 3 ],
+	"/var/ipfire/main/routing"                     => [ 3 ],
+	"/var/ipfire/ovpn/caconfig"                    => [ 2 .. 20 ],
+	"/var/ipfire/ovpn/ovpnconfig"                  => [ 26 ],
+	"/var/ipfire/urlfilter/userquota"              => [ 3 ],
+	"/var/ipfire/vpn/caconfig"                     => [ 2 .. 20 ],
+	"/var/ipfire/vpn/config"                       => [ 26 ],
+);
+
+sub decode_value($) {
+	my $value = shift;
+
+	# Nothing to do if there are no entities
+	return $value unless ($value =~ m/&/);
+
+	$value = &Encode::decode("UTF-8", $value);
+	$value = &HTML::Entities::decode_entities($value);
+
+	return &Encode::encode("UTF-8", $value);
+}
+
+sub convert($@) {
+	my $file = shift;
+	my @columns = @_;
+
+	# Skip any files that don't exist
+	return unless (-f $file);
+
+	open(my $in, "<", $file) or die "Could not open $file: $!\n";
+	my @lines = <$in>;
+	close($in);
+
+	my $changed = 0;
+
+	foreach my $line (@lines) {
+		my $newline = ($line =~ s/\n\z//);
+
+		my @fields = split(/,/, $line, -1);
+
+		foreach my $column (@columns) {
+			next unless (defined $fields[$column]);
+
+			my $value = &decode_value($fields[$column]);
+
+			# Don't break the file if a value now contains a separator
+			$value =~ s/,/ /g;
+			$value =~ s/[\r\n]//g;
+
+			if ($value ne $fields[$column]) {
+				$fields[$column] = $value;
+				$changed++;
+			}
+		}
+
+		$line = join(",", @fields) . ($newline ? "\n" : "");
+	}
+
+	# Don't touch the file if nothing has changed
+	return unless ($changed);
+
+	open(my $out, ">", "$file.tmp") or die "Could not write $file.tmp: $!\n";
+	print $out @lines;
+	close($out);
+
+	# Keep the permissions and owner of the original file
+	my @stat = stat($file);
+	chmod($stat[2] & 07777, "$file.tmp");
+	chown($stat[4], $stat[5], "$file.tmp");
+
+	rename("$file.tmp", $file) or die "Could not replace $file: $!\n";
+
+	print "Decoded $changed value(s) in $file\n";
+}
+
+# Only convert once
+exit(0) if (-e $MARKER);
+
+foreach my $file (sort keys %FILES) {
+	&convert($file, @{ $FILES{$file} });
+}
+
+# Create the marker
+open(my $marker, ">", $MARKER) or die "Could not create $MARKER: $!\n";
+close($marker);
+
+exit(0);

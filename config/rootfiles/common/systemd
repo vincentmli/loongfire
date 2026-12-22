@@ -119,6 +119,7 @@ usr/lib/udev/network-hotplug-master
 usr/lib/udev/network-hotplug-rename
 usr/lib/udev/network-hotplug-vlan
 usr/lib/udev/network-offloading
+usr/lib/udev/network-queues
 usr/lib/udev/rules.d
 usr/lib/udev/rules.d/25-alsa.rules
 usr/lib/udev/rules.d/50-udev-default.rules
@@ -165,6 +166,7 @@ usr/lib/udev/rules.d/90-image-dissect.rules
 usr/lib/udev/rules.d/90-iocost.rules
 usr/lib/udev/rules.d/99-aqm.rules
 usr/lib/udev/rules.d/99-offloading.rules
+usr/lib/udev/rules.d/99-queues.rules
 usr/lib/udev/rules.d/99-systemd.rules
 usr/lib/udev/rules.d/README
 usr/lib/udev/scsi_id

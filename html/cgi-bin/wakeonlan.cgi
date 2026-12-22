@@ -30,16 +30,15 @@ require '/var/ipfire/general-functions.pl';
 require "${General::swroot}/lang.pl";
 require "${General::swroot}/header.pl";
 
+use UI::Form;
+use UI::Table;
+use UI::Validate;
 
 # remove comment from next line to get wakeup info in seperate page
 my $refresh = 'yes';
 # remove comment from next line to get wakeup info as inline box
 #my $refresh = '';
 
-
-#workaround to suppress a warning when a variable is used only once
-my @dummy = ( ${Header::colouryellow} );
-undef (@dummy);
 my $line;
 my $i;
 
@@ -48,10 +47,8 @@ my @wol_devices = ();
 our $datafile = "/var/ipfire/wakeonlan/clients.conf";
 &ReadConfig;
 
-my %color = ();
 my %mainsettings = ();
 &General::readhash("${General::swroot}/main/settings", \%mainsettings);
-&General::readhash("/srv/web/ipfire/html/themes/ipfire/include/colors.txt", \%color);
 
 my %netsettings = ();
 &General::readhash("${General::swroot}/ethernet/settings", \%netsettings);
@@ -64,15 +61,42 @@ $cgiparams{'CLIENT_IFACE'} = '';
 $cgiparams{'CLIENT_COMMENT'} = '';
 &Header::getcgihash(\%cgiparams);
 
-my %selected = ();
-$selected{'CLIENT_IFACE'}{'green'} = '';
-$selected{'CLIENT_IFACE'}{'blue'} = '';
-$selected{'CLIENT_IFACE'}{'orange'} = '';
-$selected{'CLIENT_IFACE'}{'red'} = '';
-
 &Header::showhttpheaders();
 
 my $errormessage = "";
+
+# The rules to check a device (the last error is shown)
+my $device_rules = [
+  # The interface must be one of the zones that can be selected
+  "CLIENT_IFACE"   => { type => "one_of", required => 1, message => _('Invalid Input'),
+    choices => [ "green", grep { &Network::is_zone_available($_) } ("blue", "orange") ] },
+
+  # The comment is the last field of a line in the configuration file
+  "CLIENT_COMMENT" => { type => "pattern", pattern => qr/[^\r\n]*/, message => _('Invalid characters in remark.') },
+
+  "CLIENT_MAC"     => { type => "mac", message => _('Invalid MAC Address') },
+];
+
+# The ID is the index of a device
+if ( &General::is_one_of($cgiparams{'ACTION'}, "edit", "update", "remove", "wakeup") )
+{
+  if ( !&General::is_number($cgiparams{'ID'}) || $cgiparams{'ID'} > $#wol_devices )
+  {
+    $errormessage = _('Invalid Input');
+    $cgiparams{'ACTION'} = '';
+    $cgiparams{'ID'} = '';
+  }
+}
+
+if ( $cgiparams{'ACTION'} eq 'add' || $cgiparams{'ACTION'} eq 'update' )
+{
+  $cgiparams{'CLIENT_MAC'} =~ tr/-/:/;
+
+  my @errors = &UI::Validate::check(\%cgiparams, $device_rules);
+
+  # Show the last error
+  $errormessage = $errors[-1] if (@errors);
+}
 
 if ( $cgiparams{'ACTION'} eq 'add' )
 {
@@ -82,19 +106,12 @@ if ( $cgiparams{'ACTION'} eq 'add' )
     goto ADDEXIT;
   }
 
-  $cgiparams{'CLIENT_MAC'} =~ tr/-/:/;
-
-  unless( &Network::valid_mac($cgiparams{'CLIENT_MAC'}) )
-  {
-    $errormessage = _('Invalid MAC Address');
-    goto ADDEXIT;
-  }
-
   for $i ( 0 .. $#wol_devices )
   {
     if ( lc($cgiparams{'CLIENT_MAC'}) eq lc($wol_devices[$i]{'MAC'}) )
     {
       $errormessage = _('Duplicate MAC Address Entered');
+      &UI::Validate::mark("CLIENT_MAC");
       goto ADDEXIT;
     }
   }
@@ -118,20 +135,13 @@ if ( $cgiparams{'ACTION'} eq 'update' )
     goto UPDATEEXIT;
   }
 
-  $cgiparams{'CLIENT_MAC'} =~ tr/-/:/;
-
-  unless( &Network::valid_mac($cgiparams{'CLIENT_MAC'}) )
-  {
-    $errormessage = _('Invalid MAC Address');
-    goto UPDATEEXIT;
-  }
-
   for $i ( 0 .. $#wol_devices )
   {
     if ( $i == $cgiparams{'ID'} ) { next; }
     if ( lc($cgiparams{'CLIENT_MAC'}) eq lc($wol_devices[$i]{'MAC'}) )
     {
       $errormessage = _('Duplicate MAC Address Entered');
+      &UI::Validate::mark("CLIENT_MAC");
       goto UPDATEEXIT;
     }
   }
@@ -158,8 +168,7 @@ if ( $cgiparams{'ACTION'} eq 'remove' )
 
 if ( ($cgiparams{'ACTION'} ne 'wakeup') || ($refresh ne 'yes') )
 {
-  &Header::openpage(_('Wake on Lan'), 1, '');
-  &Header::openbigbox('100%', 'left', '', $errormessage);
+  &Header::openpage(_('Wake On LAN'), 1, '');
 }
 
 if ( $cgiparams{'ACTION'} eq 'wakeup' )
@@ -176,16 +185,14 @@ if ( $cgiparams{'ACTION'} eq 'wakeup' )
   # make a box with info, 'refresh' to normal screen after 3 seconds
   if ( $refresh eq 'yes' )
   {
-    &Header::openpage(_('Wake on Lan'), 1, "<meta http-equiv='refresh' content='3; url=/cgi-bin/wakeonlan.cgi'>");
-    &Header::openbigbox('100%', 'left');
+    &Header::openpage(_('Wake On LAN'), 1, "<meta http-equiv='refresh' content='3; url=/cgi-bin/wakeonlan.cgi'>");
   }
-  &Header::openbox('100%', 'left', _('Wake on Lan'));
-  print "<p>@{[ _('Magic Packet Send To:') ]} $mac ($iface)</p>";
+  &Header::openbox('100%', 'left', _('Wake On LAN'));
+  print "<p>@{[ _('Magic Packet Send To:') ]} @{[ &Header::escape($mac) ]} (@{[ &Header::escape($iface) ]})</p>";
   &Header::closebox();
 
   if ( $refresh eq 'yes' )
   {
-    &Header::closebigbox();
     &Header::closepage();
     # that's all folks
     exit;
@@ -198,25 +205,61 @@ if ( $cgiparams{'ACTION'} eq 'wakeup' )
 #print "IFace: $cgiparams{'CLIENT_IFACE'}<br />";
 #print "Rem: $cgiparams{'CLIENT_COMMENT'}<br />";
 
-if ( $errormessage )
+# some error from add / update
+&Header::errorbox($errormessage);
+
+#######################################
+#
+# now list already configured devivces
+#
+#######################################
+my %iface_names = (
+	'green'  => _('GREEN'),
+	'blue'   => _('BLUE'),
+	'orange' => _('ORANGE'),
+	'red'    => _('Internet'),
+);
+
+my $table = UI::Table->new(
+	columns => [
+		{ title => _('MAC Address'), align => "center" },
+		{ title => _('Interface'),   align => "center" },
+		{ title => _('Remark') },
+	],
+);
+
+for $i ( 0 .. $#wol_devices )
 {
-  # some error from add / update
-  &Header::openbox('100%', 'left', _('Error Messages'));
-  print "<class name='base'>$errormessage\n";
-  print "&nbsp;</class>\n";
-  &Header::closebox();
+  my $wol_iface = $wol_devices[$i]{'IFace'};
+
+  # The configured interface might (momentarily) not be available
+  my $available = !( (($wol_iface eq 'blue') && ! &Network::is_zone_available("blue"))
+    || (($wol_iface eq 'orange') && ! &Network::is_zone_available("orange")) );
+
+  $table->add_row([ $wol_devices[$i]{'MAC'}, $iface_names{$wol_iface}, $wol_devices[$i]{'Comment'} ],
+    actions => [
+      $available ? { action => "wakeup", image => "wakeup", title => _('WakeUp'), hidden => { ID => $i } } : undef,
+      { action => "edit",   image => "edit",   hidden => { ID => $i } },
+      { action => "remove", image => "remove", hidden => { ID => $i } },
+    ],
+    highlight => ((($cgiparams{'ACTION'} eq 'edit') || ($cgiparams{'ACTION'} eq 'update')) && ($i == $cgiparams{'ID'})),
+  );
 }
 
-print "<form method='post' action='$ENV{'SCRIPT_NAME'}'>\n";
+# There is nothing to show without any devices
+if ($table->rows()) {
+	&Header::openbox('100%', 'left', _('Current Devices'));
+	print $table->render();
+	&Header::closebox();
+}
 
-$selected{'CLIENT_IFACE'}{$cgiparams{'CLIENT_IFACE'}} = "selected='selected'";
 my $buttontext = _('Add');
 if ( $cgiparams{'ACTION'} eq 'edit' )
 {
   &Header::openbox('100%', 'left', _('Edit Device'));
   $buttontext = _('Update');
   $cgiparams{'CLIENT_MAC'} = $wol_devices[$cgiparams{'ID'}]{'MAC'};
-  $selected{'CLIENT_IFACE'}{$wol_devices[$cgiparams{'ID'}]{'IFace'}} = "selected='selected'";
+  $cgiparams{'CLIENT_IFACE'} = $wol_devices[$cgiparams{'ID'}]{'IFace'};
   $cgiparams{'CLIENT_COMMENT'} = $wol_devices[$cgiparams{'ID'}]{'Comment'};
 }
 elsif ( $cgiparams{'ACTION'} eq 'update' )
@@ -229,158 +272,36 @@ else
   &Header::openbox('100%', 'left', _('Add Device'));
 }
 
-print <<END
-<table width='100%'>
-<tr>
-  <td width='15%' class='base'>@{[ _('MAC Address:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
-  <td width='40%'><input type='text' name='CLIENT_MAC' value='$cgiparams{'CLIENT_MAC'}' size='25' /></td>
-  <td width='10%' class='base'>@{[ _('Interface:') ]}&nbsp;</td>
-  <td align='left'>
-    <select name='CLIENT_IFACE'>
-END
-;
-
-print "<option value='green' $selected{'CLIENT_IFACE'}{'green'}>@{[ _('GREEN') ]}</option>";
-if (&haveBlueNet())
-{
-  print "<option value='blue' $selected{'CLIENT_IFACE'}{'blue'}>@{[ _('BLUE') ]}</option>";
-}
-if (&haveOrangeNet())
-{
-  print "<option value='orange' $selected{'CLIENT_IFACE'}{'orange'}>@{[ _('ORANGE') ]}</option>";
-}
-# red for some testing purposes only
-# print "<option value='red' $selected{'CLIENT_IFACE'}{'red'}>@{[ _('Internet') ]}</option>";
-print <<END
-    </select>
-  </td>
-</tr>
-<tr>
-  <td width='15%' class='base'>@{[ _('Remark:') ]}</td>
-  <td colspan='4' align='left'><input type='text' name='CLIENT_COMMENT' value='$cgiparams{'CLIENT_COMMENT'}' size='40' /></td>
-</tr>
-</table>
-<br>
-<hr />
-<table width='100%'>
-<tr>
-  <td class='base' valign='top'><img src='/blob.gif' alt='*' />@{[ _('Required Field') ]}</td>
-  <td width='40%' align='right'>
-END
-;
+my %hidden = ( ACTION => 'add' );
 
 if ( ($cgiparams{'ACTION'} eq 'edit') || ($cgiparams{'ACTION'} eq 'update') )
 {
-  print "<input type='hidden' name='ID' value='$cgiparams{'ID'}' />\n";
-  print "<input type='hidden' name='ACTION' value='update' />";
+  %hidden = ( ID => $cgiparams{'ID'}, ACTION => 'update' );
 }
-else
+
+my @ifaces = ( [ 'green', _('GREEN') ] );
+push(@ifaces, [ 'blue', _('BLUE') ]) if (&Network::is_zone_available("blue"));
+push(@ifaces, [ 'orange', _('ORANGE') ]) if (&Network::is_zone_available("orange"));
+
+my $form = UI::Form->new(values => \%cgiparams, hidden => \%hidden, rules => $device_rules);
+
+$form->text("CLIENT_MAC", _('MAC Address:'), required => 1);
+$form->select("CLIENT_IFACE", _('Interface:'), options => \@ifaces);
+$form->text("CLIENT_COMMENT", _('Remark:'));
+
+$form->submit($buttontext, name => "SUBMIT");
+
+if ( ($cgiparams{'ACTION'} eq 'edit') || ($cgiparams{'ACTION'} eq 'update') )
 {
-  print "<input type='hidden' name='ACTION' value='add' />";
+  # The Back button submits the empty form below to open the main page
+  $form->submit(_('Back'), name => undef, form => "wakeonlan-return", formnovalidate => 1);
 }
-print "<input type='submit' name='SUBMIT' value='$buttontext' /></td></tr></table>";
+
+print $form->render();
+print "<form method='get' action='/cgi-bin/wakeonlan.cgi' id='wakeonlan-return'></form>\n";
 
 &Header::closebox();
 
-print "</form>\n";
-
-#######################################
-#
-# now list already configured devivces
-#
-#######################################
-&Header::openbox('100%', 'left', _('Current Devices'));
-
-print <<END
-<table width='100%' class='tbl'>
-<tr>
-<th align='center' width='20%'><b>@{[ _('MAC Address') ]}</b></th>
-<th align='center' width='10%'><b>@{[ _('Interface') ]}</b></th>
-<th align='center' width='60%'><b>@{[ _('Remark') ]}</b></th>
-<th align='center' colspan='2'><b>@{[ _('Action') ]}</b></th>
-<th></th>
-</tr>
-END
-;
-my %iface_names = (
-	'green'  => _('GREEN'),
-	'blue'   => _('BLUE'),
-	'orange' => _('ORANGE'),
-	'red'    => _('Internet'),
-);
-my $col="";
-for $i ( 0 .. $#wol_devices )
-{
-  my $wol_mac = $wol_devices[$i]{'MAC'};
-  my $wol_iface = $wol_devices[$i]{'IFace'};
-  my $wol_txt = &Header::escape($wol_devices[$i]{'Comment'});
-
-  if ( (($cgiparams{'ACTION'} eq 'edit') || ($cgiparams{'ACTION'} eq 'update')) && ($i == $cgiparams{'ID'}) )
-  {
-    print "<tr>";
-    $col="bgcolor='${Header::colouryellow}'";
-  }
-  elsif ( $i % 2)
-  {
-    print "<tr>";
-    $col="bgcolor='$color{'color20'}'";
-  }
-  else
-  {
-    print "<tr>";
-    $col="bgcolor='$color{'color22'}'";
-  }
-
-  print <<END
-<td align='center' $col>$wol_mac</td>
-<td align='center' $col>$iface_names{$wol_iface}</td>
-<td align='left' $col>$wol_txt</td>
-<td align='center' $col>
-END
-;
-  if ( (($wol_iface eq 'blue') && ! &haveBlueNet())
-    || (($wol_iface eq 'orange') && ! &haveOrangeNet()) )
-  {
-    # configured IFace (momentarily) not available -> now wakeup button/image
-    print "&nbsp;";
-  }
-  else
-  {
-  print <<END
-<form method='post' name='frma$i' action='$ENV{'SCRIPT_NAME'}'>
-<input type='hidden' name='ACTION' value='wakeup' />
-<input type='image' name='wakeup' src='/images/wakeup.gif' alt='@{[ _('WakeUp') ]}' title='@{[ _('WakeUp') ]}' />
-<input type='hidden' name='ID' value='$i' />
-</form>
-END
-;
-  }
-  print <<END
-</td>
-<td align='center' $col>
-  <form method='post' name='frmb$i' action='$ENV{'SCRIPT_NAME'}'>
-  <input type='hidden' name='ACTION' value='edit' />
-  <input type='image' name='@{[ _('Edit') ]}' src='/images/edit.gif' alt='@{[ _('Edit') ]}' title='@{[ _('Edit') ]}' />
-  <input type='hidden' name='ID' value='$i' />
-  </form>
-</td>
-<td align='center' $col>
-  <form method='post' name='frmc$i' action='$ENV{'SCRIPT_NAME'}'>
-  <input type='hidden' name='ACTION' value='remove' />
-  <input type='image' name='@{[ _('Remove') ]}' src='/images/delete.gif' alt='@{[ _('Remove') ]}' title='@{[ _('Remove') ]}' />
-  <input type='hidden' name='ID' value='$i' />
-  </form>
-</td>
-END
-;
-  print "</tr>\n";
-}
-
-print "</table>";
-
-&Header::closebox();
-
-&Header::closebigbox();
 &Header::closepage();
 
 #
@@ -391,19 +312,13 @@ sub ReadConfig
   # datafileformat:
   #   ID,MAC,IFACE,,Comment
   #
-  my @tmpfile = ();
-  if ( open(FILE, "$datafile") )
-  {
-    @tmpfile = <FILE>;
-    close (FILE);
-  }
+  my @tmpfile = &General::read_file($datafile);
 
   @wol_devices = ();
 
   # populate devices list
   foreach $line ( @tmpfile )
   {
-    chomp($line);               # remove newline
     my @temp = split(/\,/,$line,5);
     if ( $temp[1] eq '' ) { next; }
     unless(&Network::valid_mac($temp[1])) { next; }
@@ -417,7 +332,6 @@ sub ReadConfig
 #
 sub WriteConfig
 {
-  my $line;
   my @temp;
 
   my @tmp_clients;
@@ -431,34 +345,8 @@ sub WriteConfig
   # sort tmp_clients on MAC
   @tmp_clients = sort ( @tmp_clients );
 
-  open(FILE, ">$datafile") or die 'hosts datafile error';
-
   my $count = 0;
-  foreach $line (@tmp_clients)
-  {
-    print FILE "$count,$line\n";
-    $count++;
-  }
-  close FILE;
+  &General::write_file($datafile, map { $count++ . ",$_\n" } @tmp_clients) or die 'hosts datafile error';
 
   &ReadConfig;
-}
-
-
-#
-# copied these from dmzholes.cgi (thnx dotzball)
-#   seems to be the way to do this :-S
-#
-sub haveOrangeNet
-{
-  if ($netsettings{'CONFIG_TYPE'} == 2) {return 1;}
-  if ($netsettings{'CONFIG_TYPE'} == 4) {return 1;}
-  return 0;
-}
-
-sub haveBlueNet
-{
-  if ($netsettings{'CONFIG_TYPE'} == 3) {return 1;}
-  if ($netsettings{'CONFIG_TYPE'} == 4) {return 1;}
-  return 0;
 }

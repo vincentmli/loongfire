@@ -35,14 +35,23 @@ if (-f $settingsfile && -f $clients && ! -z $clients){
 	&General::readhasharray("$clients", \%clientshash);
 	$time = time();
 	foreach my $key (keys %clientshash) {
+		# Remove any records without data which have been left behind by older versions
+		if (!defined $clientshash{$key} || !@{ $clientshash{$key} }) {
+			delete $clientshash{$key};
+			next;
+		}
+
 		# Skip unlimited access lines
 		next if ($clientshash{$key}[3] == 0);
 
 		$expiretime=($clientshash{$key}[2])+$clientshash{$key}[3];
 		if ($expiretime < $time){
-			delete $clientshash{$key};
 			my $exp = gmtime($expiretime);
 			&General::log("Captive", "Delete expired voucher $clientshash{$key}[4] expired on $exp. Remark: $clientshash{$key}[5]");
+
+			# Delete the client after it has been logged. Reading it afterwards
+			# would create an empty record which is written back to the file.
+			delete $clientshash{$key};
 		}
 	}
 	&General::writehasharray("$clients", \%clientshash);

@@ -29,6 +29,10 @@ require '/var/ipfire/general-functions.pl';
 require "${General::swroot}/lang.pl";
 require "${General::swroot}/header.pl";
 
+use UI::Form;
+use UI::Validate;
+use UI::Table;
+
 my %VULNERABILITIES = (
 	"gather_data_sampling" => "@{[ _('Downfall/Gather Data Sampling') ]} (CVE-2022-40982)",
 	"indirect_target_selection" => "@{[ _('Indirect Target Selection') ]} (CVE-2024-28956)",
@@ -52,9 +56,7 @@ my $errormessage = "";
 my $notice = "";
 
 my %mainsettings = ();
-my %color = ();
 &General::readhash("${General::swroot}/main/settings", \%mainsettings);
-&General::readhash("/srv/web/ipfire/html/themes/ipfire/include/colors.txt", \%color);
 
 my %settings = (
 	"ENABLE_SMT" => "auto",
@@ -65,10 +67,13 @@ my %settings = (
 
 &Header::getcgihash(\%settings);
 
+my @rules = (
+	"ENABLE_SMT" => { label => _('Enable Simultaneous Multi-Threading (SMT)'), type => "one_of",
+		choices => [ "auto", "on" ], required => 1, message => _('Invalid Input') },
+);
+
 if ($settings{'ACTION'} eq _('Save')) {
-	if ($settings{'ENABLE_SMT'} !~ /^(auto|on)$/) {
-		$errormessage = _('Invalid Input');
-	}
+	$errormessage = (&UI::Validate::check(\%settings, \@rules))[0] // "";
 
 	unless ($errormessage) {
 		&General::writehash("${General::swroot}/main/security", \%settings);
@@ -76,45 +81,20 @@ if ($settings{'ACTION'} eq _('Save')) {
 	}
 }
 
-my %checked = ();
-$checked{'ENABLE_SMT'}{'auto'} = '';
-$checked{'ENABLE_SMT'}{'on'} = '';
-$checked{'ENABLE_SMT'}{$settings{'ENABLE_SMT'}} = "checked";
-
 &Header::openpage(_('Processor Vulnerability Mitigations'), 1, '');
 
-&Header::openbigbox("100%", "left", "", $errormessage);
 
-if ($errormessage) {
-	&Header::openbox('100%', 'left', _('Error Messages'));
-	print "<font color='red'>$errormessage</font>";
-	&Header::closebox();
-}
-
-if ($notice) {
-	&Header::openbox('100%', 'left', _('Notice'));
-	print "<font color='red'>$notice</font>";
-	&Header::closebox();
-}
+&Header::errorbox($errormessage);
+&Header::warningbox($notice);
 
 &Header::opensection();
 
-print <<END;
-	<table class="tbl">
-		<thead>
-			<tr>
-				<th class="text-center">
-					@{[ _('Vulnerability') ]}
-				</th>
-
-				<th class="text-center">
-					@{[ _('Status') ]}
-				</th>
-			</tr>
-		</thead>
-
-		<tbody>
-END
+my $table = UI::Table->new(
+	columns => [
+		{ title => _('Vulnerability') },
+		{ title => _('Status') },
+	],
+);
 
 for my $vuln (sort keys %VULNERABILITIES) {
 	my ($status, $message) = &check_status($vuln);
@@ -135,92 +115,43 @@ for my $vuln (sort keys %VULNERABILITIES) {
 		$status_message = _('Mitigated');
 	}
 
-	print <<END;
-		<tr>
-			<th scope="row">
-				$VULNERABILITIES{$vuln}
-			</th>
+	$status_message .= " - $message" if ($message);
 
-			<td class="status is-$status">
-END
-	if ($message) {
-		print "$status_message - $message";
-	} else {
-		print "$status_message";
-	}
+	$table->add_row([
+		$VULNERABILITIES{$vuln},
+		{ text => $status_message, class => "status is-$status" },
+	]);
+}
 
-	print <<END;
-			</td>
-		</tr>
-END
-	}
-
-print <<END;
-		</tbody>
-	</table>
-END
+print $table->render();
 
 &Header::closesection();
 
-print "<form method='post' action='$ENV{'SCRIPT_NAME'}'>\n";
-
 &Header::openbox('100%', 'center', _('Settings'));
 
-my $smt_status = &smt_status();
+print "<p>" . &Header::escape(&smt_status()) . "</p>\n";
 
-print <<END;
-	<table class="tbl" width="100%">
-		<tbody>
-			<tr>
-				<th colspan="2" align="center">
-					<strong>$smt_status</strong>
-				</th>
-			</tr>
+my $form = UI::Form->new(values => \%settings, rules => \@rules);
 
-			<tr>
-				<td width="50%" align="left">
-					@{[ _('Enable Simultaneous Multi-Threading (SMT)') ]}
-				</td>
+$form->radio("ENABLE_SMT", _('Enable Simultaneous Multi-Threading (SMT)'), options => [
+	[ "auto", _('Automatic') ],
+	[ "on",   _('Forced') . " (" . _('Dangerous') . ")" ],
+]);
 
-				<td width="50%" align="center">
-					<label>
-						<input type="radio" name="ENABLE_SMT"
-							value="auto" $checked{'ENABLE_SMT'}{'auto'}>
-						@{[ _('Automatic') ]}
-					</label> /
-					<label>
-						<input type="radio" name="ENABLE_SMT"
-							value="on" $checked{'ENABLE_SMT'}{'on'}>
-						@{[ _('Forced') ]} (@{[ _('Dangerous') ]})
-					</label>
-				</td>
-			</tr>
+$form->submit(_('Save'));
 
-			<tr>
-				<td colspan="2" align="right">
-					<input type="submit" name="ACTION" value="@{[ _('Save') ]}">
-				</td>
-			</tr>
-		</tbody>
-	</table>
-END
+print $form->render();
 
 &Header::closebox();
 
-print "</form>\n";
-
-&Header::closebigbox();
 
 &Header::closepage();
 
 sub check_status($) {
 	my $vuln = shift;
 
-	open(FILE, "/sys/devices/system/cpu/vulnerabilities/$vuln") or return undef;
-	my $status = <FILE>;
-	close(FILE);
-
-	chomp($status);
+	my ($status) = &General::read_file("/sys/devices/system/cpu/vulnerabilities/$vuln");
+	return undef unless (defined $status);
 
 	# Fix status when something has been mitigated, but not fully, yet
 	if ($status =~ /^(Mitigation): (.*vulnerable.*)$/) {
@@ -237,11 +168,7 @@ sub check_status($) {
 }
 
 sub smt_status() {
-	open(FILE, "/sys/devices/system/cpu/smt/control");
-	my $status = <FILE>;
-	close(FILE);
-
-	chomp($status);
+	my ($status) = &General::read_file("/sys/devices/system/cpu/smt/control");
 
 	if ($status eq "on") {
 		return _('Simultaneous Multi-Threading (SMT) is enabled');

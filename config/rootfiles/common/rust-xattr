@@ -1,0 +1,17 @@
+#usr/share/cargo/registry/xattr-1.7.0
+#usr/share/cargo/registry/xattr-1.7.0/.cargo-checksum.json
+#usr/share/cargo/registry/xattr-1.7.0/Cargo.toml
+#usr/share/cargo/registry/xattr-1.7.0/LICENSE-APACHE
+#usr/share/cargo/registry/xattr-1.7.0/LICENSE-MIT
+#usr/share/cargo/registry/xattr-1.7.0/README.md
+#usr/share/cargo/registry/xattr-1.7.0/src
+#usr/share/cargo/registry/xattr-1.7.0/src/error.rs
+#usr/share/cargo/registry/xattr-1.7.0/src/lib.rs
+#usr/share/cargo/registry/xattr-1.7.0/src/sys
+#usr/share/cargo/registry/xattr-1.7.0/src/sys/bsd.rs
+#usr/share/cargo/registry/xattr-1.7.0/src/sys/linux_macos.rs
+#usr/share/cargo/registry/xattr-1.7.0/src/sys/mod.rs
+#usr/share/cargo/registry/xattr-1.7.0/src/sys/unsupported.rs
+#usr/share/cargo/registry/xattr-1.7.0/src/util.rs
+#usr/share/cargo/registry/xattr-1.7.0/tests
+#usr/share/cargo/registry/xattr-1.7.0/tests/main.rs

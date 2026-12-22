@@ -6,7 +6,8 @@
 #                                                                             #
 # This program is free software: you can redistribute it and/or modify        #
 # it under the terms of the GNU General Public License as published by        #
-# or (at your option) any later version.                                      #
+# the Free Software Foundation, either version 3 of the License, or           #
+# (at your option) any later version.                                         #
 #                                                                             #
 # This program is distributed in the hope that it will be useful,             #
 # but WITHOUT ANY WARRANTY; without even the implied warranty of              #
@@ -31,6 +32,10 @@ require "${General::swroot}/lang.pl";
 require "${General::swroot}/header.pl";
 require "${General::swroot}/ipblocklist-functions.pl";
 
+use UI::Form;
+use UI::Table;
+use UI::Validate;
+
 # Import blockist sources and settings file.
 require "${General::swroot}/ipblocklist/sources";
 
@@ -49,10 +54,9 @@ my $xdp_ctrl      = "/usr/local/bin/xdpipblocklistctrl";  # Secure wrapper for i
 ###############################################################################
 
 my $errormessage  = '';
-my $headline = _('Error Messages');
+my $notice = '';
 my $updating      = 0;
 my %mainsettings;
-my %color;
 my %old_settings;  # To store previous settings for comparison
 my $firewall_reload_needed = 0;  # Flag to track if firewall reload is needed
 
@@ -67,7 +71,6 @@ my %settings = (
 # Read all parameters
 &Header::getcgihash( \%cgiparams);
 &General::readhash( "${General::swroot}/main/settings", \%mainsettings );
-&General::readhash("/srv/web/ipfire/html/themes/ipfire/include/colors.txt", \%color);
 
 # Get list of supported blocklists.
 my @blocklists = &IPblocklist::get_blocklists();
@@ -92,60 +95,55 @@ if ($cgiparams{'ACTION'} eq _('Save')) {
 	# Read current settings to compare with new ones
 	&General::readhash($settings, \%old_settings) if (-r $settings);
 	
+	# Check all checkboxes.
+	my @rules = map { $_ => { type => "one_of", choices => [ "on", "off" ], message => _('Invalid Input') } }
+		("ENABLE", "LOGGING", "XDP_ACCEL", @blocklists);
+
+	$errormessage = (&UI::Validate::check(\%cgiparams, \@rules))[0] // "";
+	
 	# Validate settings: XDP acceleration requires main feature to be enabled
-	if ($cgiparams{'XDP_ACCEL'} eq 'on' && $cgiparams{'ENABLE'} eq 'off') {
-		$headline = _('Error Messages');
+	if (!$errormessage && $cgiparams{'XDP_ACCEL'} eq 'on' && $cgiparams{'ENABLE'} eq 'off') {
 		$errormessage = "XDP acceleration requires IP blocklist feature to be enabled. Please enable IP blocklists first or disable XDP acceleration.";
 	}
-	
+
 	# Array to store if blocklists are missing on the system
 	# and needs to be downloaded first.
 	my @missing_blocklists = ();
 
-	# Only check for missing blocklists if the feature is enabled
-	if ($cgiparams{'ENABLE'} eq 'on') {
-		# Loop through the array of supported blocklists.
-		foreach my $blocklist (@blocklists) {
-			# Get the current and new state
-			my $old_state = $old_settings{$blocklist} || 'off';
-			my $new_state = $cgiparams{$blocklist} || 'off';
-			
-			# Skip the blocklist if it is not enabled.
-			next if($cgiparams{$blocklist} ne "on");
+	# Loop through the array of supported blocklists.
+	foreach my $blocklist (@blocklists) {
+		# Skip the blocklist if it is not enabled.
+		next if($cgiparams{$blocklist} ne "on");
 
-			# Get the file name which keeps the converted blocklist.
-			my $ipset_db_file = &IPblocklist::get_ipset_db_file($blocklist);
+		# Get the file name which keeps the converted blocklist.
+		my $ipset_db_file = &IPblocklist::get_ipset_db_file($blocklist);
 
-			# Check if the blocklist already has been downloaded.
-			if(-f "$ipset_db_file") {
-				# Blocklist already exits, we can skip it.
-				next;
-			} else {
-				# Blocklist not present, store in array to download it.
-				push(@missing_blocklists, $blocklist);
-			}
+		# Check if the blocklist already has been downloaded.
+		if(-f "$ipset_db_file") {
+			# Blocklist already exits, we can skip it.
+			next;
+		} else {
+			# Blocklist not present, store in array to download it.
+			push(@missing_blocklists, $blocklist);
 		}
 	}
 
-	# Check if there was an error from validation
-	unless($errormessage) {
-		# Check if the red device is not active and blocklists are missing.
-		if ((not -e "${General::swroot}/red/active") && (@missing_blocklists)) {
-			# The system is offline, cannot download the missing blocklists.
-			# Store an error message.
-			$errormessage = _('The system is offline.');
-		} else {
-			# Loop over the array of missing blocklists.
-			foreach my $missing_blocklist (@missing_blocklists) {
-				# Call the download and convert function to get the missing blocklist.
-				my $status = &IPblocklist::download_and_create_blocklist($missing_blocklist);
+	# Check if the red device is not active and blocklists are missing.
+	if ((not -e "${General::swroot}/red/active") && (@missing_blocklists)) {
+		# The system is offline, cannot download the missing blocklists.
+		# Store an error message.
+		$errormessage = _('The system is offline.');
+	} else {
+		# Loop over the array of missing blocklists.
+		foreach my $missing_blocklist (@missing_blocklists) {
+			# Call the download and convert function to get the missing blocklist.
+			my $status = &IPblocklist::download_and_create_blocklist($missing_blocklist);
 
-				# Check if there was an error during download.
-				if ($status eq "dl_error") {
-					$errormessage = "@{[ _('Could not download blocklist') ]} - @{[ _('A download error occurred.') ]}";
-				} elsif ($status eq "empty_list") {
-					$errormessage = "@{[ _('Could not download blocklist') ]} - @{[ _('An empty blocklist has been received.') ]}";
-				}
+			# Check if there was an error during download.
+			if ($status eq "dl_error") {
+				$errormessage = "@{[ _('Could not download blocklist') ]} - @{[ _('A download error occurred.') ]}";
+			} elsif ($status eq "empty_list") {
+				$errormessage = "@{[ _('Could not download blocklist') ]} - @{[ _('An empty blocklist has been received.') ]}";
 			}
 		}
 	}
@@ -167,11 +165,9 @@ if ($cgiparams{'ACTION'} eq _('Save')) {
 		# Manage XDP blocklists when settings change
 		&manage_xdp_blocklists(\%old_settings, \%cgiparams);
 		
-		# Determine if firewall reload is needed using clean logic:
-		# Firewall reload is needed when:
+		# Determine if firewall reload is needed:
 		# 1. Using iptables mode (XDP_ACCEL='off') AND feature is enabled OR being disabled
 		# 2. Switching between modes (to clean up old rules)
-		
 		if ($new_enable eq 'on' && $new_xdp eq 'off') {
 			# Iptables mode is active - reload needed
 			$firewall_reload_needed = 1;
@@ -195,14 +191,12 @@ if ($cgiparams{'ACTION'} eq _('Save')) {
 		if ($firewall_reload_needed) {
 			&General::firewall_config_changed();
 			# Display notice about a required reload of the firewall.
-			$headline = _('Notice');
-			$errormessage = _('Please reload the firewall ruleset in order to apply your changes.');
+			$notice = _('The changes only take effect after you have applied the firewall rules. Open Firewall Rules and press Apply Changes.');
 		} else {
 			# Display success message
-			$headline = _('Notice');
-			$errormessage = "Settings saved successfully.";
+			$notice = "Settings saved successfully.";
 			if ($cgiparams{'XDP_ACCEL'} eq 'on') {
-				$errormessage .= " @{[ _('ipblocklist xdp notice') ]}";
+				$notice .= " @{[ _('ipblocklist xdp notice') ]}";
 			}
 		}
 	}
@@ -210,19 +204,22 @@ if ($cgiparams{'ACTION'} eq _('Save')) {
 
 # Show site
 &Header::openpage(_('IP Address Blocklists'), 1, '');
-&Header::openbigbox('100%', 'left');
 
 # Display error message if there was one.
-&error() if ($errormessage);
+&Header::errorbox($errormessage);
+&Header::infobox($notice);
 
-# Read-in ipblocklist settings.
-&General::readhash( $settings, \%settings ) if (-r $settings);
+# Read-in ipblocklist settings (after an error the form shows what has been entered).
+if ($errormessage) {
+	%settings = (%settings, %cgiparams);
+} else {
+	&General::readhash( $settings, \%settings ) if (-r $settings);
+}
 
 # Display configuration section.
 &configsite();
 
 # End of page
-&Header::closebigbox();
 &Header::closepage();
 
 
@@ -233,56 +230,15 @@ if ($cgiparams{'ACTION'} eq _('Save')) {
 #------------------------------------------------------------------------------
 
 sub configsite {
-	# Find preselections
-	my $enable = 'checked';
-
 	&Header::openbox('100%', 'left', _('Settings'));
 
-	# Enable checkbox
-	$enable = ($settings{'ENABLE'} eq 'on') ? ' checked' : '';
+	my $form = UI::Form->new(values => \%settings);
 
-print<<END;
-	<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-		<table style='width:100%' border='0'>
-			<tr>
-				<td style='width:24em'>@{[ _('Enable IP Blocklists') ]}</td>
-				<td><input type='checkbox' name='ENABLE' id='ENABLE'$enable 
-					onchange="toggleXdpAccel(this.checked)" 
-					title="Main switch for IP blocklist feature. Required for XDP acceleration."></td>
-			</tr>
-END
-
-	# XDP Acceleration checkbox (new) - disabled if main feature is off
-	my $xdp_enable = ($settings{'XDP_ACCEL'} eq 'on') ? ' checked' : '';
-	my $xdp_disabled = ($settings{'ENABLE'} eq 'off') ? ' disabled' : '';
-	my $xdp_title = ($settings{'ENABLE'} eq 'off') ? 
-		"Enable IP blocklists first to use XDP acceleration" : 
-		"Kernel-level acceleration for faster blocking (bypasses iptables)";
-	
-print<<END;
-			<tr>
-				<td style='width:24em'>@{[ _('XDP acceleration') ]}</td>
-				<td><input type='checkbox' name='XDP_ACCEL' id='XDP_ACCEL'$xdp_enable$xdp_disabled 
-					title="$xdp_title"></td>
-			</tr>
-END
-
-	# JavaScript to enable/disable XDP checkbox based on main feature
-print<<END;
-		<script type="text/javascript">
-		function toggleXdpAccel(enabled) {
-			var xdpCheckbox = document.getElementById('XDP_ACCEL');
-			if (enabled) {
-				xdpCheckbox.disabled = false;
-				xdpCheckbox.title = "Kernel-level acceleration for faster blocking (bypasses iptables)";
-			} else {
-				xdpCheckbox.disabled = true;
-				xdpCheckbox.checked = false;
-				xdpCheckbox.title = "Enable IP blocklists first to use XDP acceleration";
-			}
-		}
-		</script>
-END
+	$form->checkbox("ENABLE", _('Enable IP Blocklists'));
+	$form->checkbox("XDP_ACCEL", _('XDP acceleration'),
+		disabled => ($settings{'ENABLE'} eq 'off'),
+		title => ($settings{'ENABLE'} eq 'off') ? "Enable IP blocklists first to use XDP acceleration" : "Kernel-level acceleration for faster blocking (bypasses iptables)",
+		help => _('Kernel-level acceleration for faster blocking (bypasses iptables)'));
 
 	# Information about XDP acceleration vs traditional blocking
 	my $info_message = "";
@@ -298,106 +254,88 @@ END
 				</div>";
 		}
 	}
-	
-print<<END;
-		$info_message
-		</table><br>
-		<div class='sources'>
-END
+	$form->html($info_message) if ($info_message);
 
 	# Show LOGGING checkbox only when using traditional iptables/ipset path
 	if ($settings{'ENABLE'} eq 'on' && $settings{'XDP_ACCEL'} ne 'on') {
-		my $logging_checked = ($settings{'LOGGING'} eq 'on') ? ' checked' : '';
-		
-print<<END;
-			<table style='width:100%' border='0'>
-				<tr>
-					<td style='width:24em'>@{[ _('Log Dropped Packets') ]}</td>
-					<td><input type='checkbox' name="LOGGING" id="LOGGING"$logging_checked 
-						title="Log blocked connections to syslog (iptables/ipset path only)"></td>
-				</tr>
-			</table>
-END
+		$form->checkbox("LOGGING", _('Log Dropped Packets'),
+			title => "Log blocked connections to syslog (iptables/ipset path only)");
 	} elsif ($settings{'ENABLE'} eq 'on' && $settings{'XDP_ACCEL'} eq 'on') {
 		# Show info about logging not being available with XDP
-print<<END;
-			<div style='margin: 10px 0; padding: 8px; background-color: #fff3cd; border: 1px solid #ffeaa7; border-radius: 4px;'>
+		$form->html("<div style='margin: 10px 0; padding: 8px; background-color: #fff3cd; border: 1px solid #ffeaa7; border-radius: 4px;'>
 				<strong>Note:</strong>@{[ _('ipblocklist log option') ]}
-			</div>
-END
+			</div>");
 	}
 
-print<<END;
-			<br><br>
-			<h2>@{[ _('Blocklist Settings') ]}</h2>
-
-			<table width='100%' cellspacing='1' class='tbl'>
-				<tr>
-					<th align='left'>@{[ _('Blocklist') ]}</th>
-					<th align='left'>@{[ _('Name') ]}</th>
-					<th align='left'>@{[ _('Category') ]}</th>
-					<th align='center'>@{[ _('Enable') ]}</th>
-				</tr>
+	# JavaScript to enable/disable XDP checkbox based on main feature
+	$form->html(<<'END');
+		<script type="text/javascript">
+		(function() {
+			var enableCb = document.querySelector("input[name='ENABLE']");
+			var xdpCb = document.querySelector("input[name='XDP_ACCEL']");
+			if (!enableCb || !xdpCb) return;
+			enableCb.addEventListener("change", function() {
+				if (enableCb.checked) {
+					xdpCb.disabled = false;
+					xdpCb.title = "Kernel-level acceleration for faster blocking (bypasses iptables)";
+				} else {
+					xdpCb.disabled = true;
+					xdpCb.checked = false;
+					xdpCb.title = "Enable IP blocklists first to use XDP acceleration";
+				}
+			});
+		})();
+		</script>
 END
 
-        # Translated names of the categories
-        my %categories = (
-                'application' => _('Application'),
-                'attacker'    => _('Attacker'),
-                'c and c'     => _('Malware C&amp;C'),
-                'composite'   => _('Composite'),
-                'invalid'     => _('Invalid Address'),
-                'reputation'  => _('Reputation'),
-                'scanner'     => _('Scanner'),
-        );
+	$form->section(_('Blocklist Settings'));
+
+	my $table = UI::Table->new(
+		columns => [
+			{ title => _('Blocklist'), align => "left", html => 1 },
+			{ title => _('Name'), align => "left" },
+			{ title => _('Category'), align => "left", html => 1 },
+			{ title => _('Enable'), align => "center", html => 1 },
+		],
+	);
+
+	# Translated names of the categories
+	my %categories = (
+		'application' => _('Application'),
+		'attacker'    => _('Attacker'),
+		'c and c'     => _('Malware C&amp;C'),
+		'composite'   => _('Composite'),
+		'invalid'     => _('Invalid Address'),
+		'reputation'  => _('Reputation'),
+		'scanner'     => _('Scanner'),
+	);
 
 	# Iterate through the list of sources
-	my $lines = 0;
-
 	foreach my $blocklist (@blocklists) {
 		# Display blocklist name or provide a link to the website if available.
-		my $website = $blocklist;
+		my $website = &Header::escape($blocklist);
 		if ($IPblocklist::List::sources{$blocklist}{info}) {
-			$website ="<a href='$IPblocklist::List::sources{$blocklist}{info}' target='_blank'>$blocklist</a>";
+			$website = "<a href='@{[ &Header::escape($IPblocklist::List::sources{$blocklist}{info}) ]}' target='_blank'>$website</a>";
 		}
 
-		# Get the full name for the blocklist.
-		require CGI;
-		my $name = CGI::escapeHTML($IPblocklist::List::sources{$blocklist}{'name'});
+		$table->add_row([
+			$website,
 
-		# Get category for this blocklist.
-		my $category = $categories{$IPblocklist::List::sources{$blocklist}{'category'}};
+			# The full name of the blocklist
+			$IPblocklist::List::sources{$blocklist}{'name'},
 
-		# Determine if the blocklist is enabled.
-		my $enable = '';
-		$enable = 'checked' if ($settings{$blocklist} eq 'on');
+			# The category of the blocklist
+			$categories{$IPblocklist::List::sources{$blocklist}{'category'}},
 
-		# Set colour for the table columns.
-		my $col = ($lines++ % 2) ? "bgcolor='$color{'color20'}'" : "bgcolor='$color{'color22'}'";
-
-print <<END;
-				<tr $col>
-					<td>$website</td>
-					<td>$name</td>
-					<td>$category</td>
-					<td align='center'><input type='checkbox' name="$blocklist" id="$blocklist"$enable></td>
-				</tr>
-END
+			"<input type='checkbox' name='@{[ &Header::escape($blocklist) ]}' @{[ &Header::checked($settings{$blocklist} eq 'on') ]} @{[ &UI::Validate::invalid($blocklist) ? q(class='is-invalid' aria-invalid='true') : '' ]} />",
+		]);
 	}
 
-# The save button at the bottom of the table
-print <<END;
-			</table>
+	$form->html($table->render());
 
-		</div>
+	$form->submit(_('Save'));
 
-		<table style='width:100%;'>
-			<tr>
-				<td colspan='3' display:inline align='right'><input type='submit' name='ACTION' value='@{[ _('Save') ]}'></td>
-			</tr>
-		</table>
-	</form>
-END
+	print $form->render();
 
 	&Header::closebox();
 }
@@ -538,17 +476,4 @@ sub is_xdp_loaded {
     
     &General::log("XDP Blocklist: program Found -> loaded");
     return 1;
-}
-
-#------------------------------------------------------------------------------
-# sub error()
-#
-# Shows error messages
-#------------------------------------------------------------------------------
-
-sub error {
-	&Header::openbox('100%', 'left', $headline);
-		print "<class name='base'>$errormessage\n";
-		print "&nbsp;</class>\n";
-	&Header::closebox();
 }

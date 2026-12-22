@@ -13,6 +13,27 @@ local db
 local sql_fwd
 local sql_rev
 
+-- Prepares a lookup query that ignores any leases that have ended
+local function prepare(column, condition)
+	local stmt = db:prepare(string.format(
+		"SELECT %s FROM leases WHERE %s AND (expires IS NULL OR "
+			.. "expires > CAST(strftime('%%s', 'now') AS INTEGER)) LIMIT 1",
+		column, condition
+	))
+
+	if stmt then
+		return stmt
+	end
+
+	-- The database might not have been migrated, yet
+	log_warn(C.LOG_GRP_RESOLVER,
+		"leases: Cannot check when leases end: " .. db:errmsg())
+
+	return db:prepare(string.format(
+		"SELECT %s FROM leases WHERE %s LIMIT 1", column, condition
+	))
+end
+
 -- Initializes the module
 function M.init()
 	-- Open the database
@@ -24,18 +45,14 @@ function M.init()
 		return -1
 	end
 
-	-- Don't ever block
+	-- Never write to the database
 	db:exec("PRAGMA query_only = 1")
 
 	-- Prepare the forward lookup query
-	sql_fwd = db:prepare(
-		"SELECT address FROM leases WHERE hostname = ?1 COLLATE NOCASE LIMIT 1"
-	)
+	sql_fwd = prepare("address", "hostname = ?1 COLLATE NOCASE")
 
 	-- Prepare the reverse lookup query
-	sql_rev = db:prepare(
-		"SELECT hostname FROM leases WHERE address = ?1 LIMIT 1"
-	)
+	sql_rev = prepare("hostname", "address = ?1")
 end
 
 -- Cleans up the module
@@ -67,22 +84,38 @@ local function address_from_reverse_pointer(qname)
 	return string.format("%s.%s.%s.%s", a, b, c, d)
 end
 
-local function lookup_fwd(hostname)
-	-- Reset the statement
-	sql_fwd:reset()
+-- Runs a prepared statement and returns the first column of the first row.
+-- The statement is reset straight away so that we don't keep a read
+-- transaction open, which would prevent the WAL from being checkpointed.
+local function query_one(stmt, value)
+	local result
 
-	-- Bind the query name
-	sql_fwd:bind_values(hostname)
+	-- We cannot answer anything if the statement could not be prepared
+	if not stmt then
+		return
+	end
+
+	-- Bind the value
+	stmt:bind_values(value)
 
 	-- Execute the statement
-	if sql_fwd:step() == sqlite3.ROW then
-		local address = sql_fwd:get_value(0)
+	if stmt:step() == sqlite3.ROW then
+		result = stmt:get_value(0)
+	end
 
-		-- Convert the address to wire format
-		if address then
-			return kres.str2ip(address)
-		end
-        end
+	-- Reset the statement to end the read transaction
+	stmt:reset()
+
+	return result
+end
+
+local function lookup_fwd(hostname)
+	local address = query_one(sql_fwd, hostname)
+
+	-- Convert the address to wire format
+	if address then
+		return kres.str2ip(address)
+	end
 end
 
 local function lookup_rev(qname)
@@ -94,20 +127,11 @@ local function lookup_rev(qname)
 		return
 	end
 
-	-- Reset the statement
-	sql_rev:reset()
+	local hostname = query_one(sql_rev, address)
 
-	-- Bind the address
-	sql_rev:bind_values(address)
-
-	-- Execute the statement
-	if sql_rev:step() == sqlite3.ROW then
-		local hostname = sql_rev:get_value(0)
-
-		-- Convert the hostname to wire format
-		if hostname then
-			return todname(hostname)
-		end
+	-- Convert the hostname to wire format
+	if hostname then
+		return todname(hostname)
 	end
 end
 

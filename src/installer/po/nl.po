@@ -9,8 +9,8 @@ msgstr ""
 "Project-Id-Version: IPFire Project\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-10-06 16:28+0000\n"
-"PO-Revision-Date: 2026-10-07 08:59+0000\n"
-"Last-Translator: Anonymous <noreply@weblate.org>\n"
+"PO-Revision-Date: 2026-12-10 21:51+0000\n"
+"Last-Translator: Pavel Borecki <pavel@borecki.cz>\n"
 "Language-Team: Dutch <https://translate.ipfire.org/projects/ipfire-2/"
 "installer/nl/>\n"
 "Language: nl\n"
@@ -18,11 +18,11 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 2026.9.1\n"
+"X-Generator: Weblate 2026.12\n"
 
 #: main.c:79 main.c:404 main.c:662 main.c:688 main.c:895
 msgid "OK"
-msgstr "Oke"
+msgstr "Oké"
 
 #: main.c:80 main.c:461 main.c:488 main.c:517 main.c:605 main.c:615 main.c:662
 #: main.c:688
@@ -163,7 +163,7 @@ msgstr ""
 "zullen eerst worden gepartitioneerd, waarna er een bestandssysteem op zal "
 "worden gezet.\n"
 "\n"
-"ALLE HUIDIGE GEGEVENS OP DE SCHIJF ZULLEN WORDEN VERNIETIGD. "
+"ALLE HUIDIGE GEGEVENS OP DE SCHIJF ZULLEN WORDEN VERNIETIGD."
 
 #: main.c:584
 msgid ""
@@ -235,7 +235,7 @@ msgstr "XFS bestandssysteem"
 
 #: main.c:647
 msgid "BTRFS Filesystem (EXPERIMENTAL)"
-msgstr ""
+msgstr "BTRFS bestandssysteem (EXPERIMENTEEL)"
 
 #: main.c:661
 msgid "Filesystem Selection"
@@ -264,7 +264,7 @@ msgstr "Kon RAID niet opbouwen."
 
 #: main.c:714
 msgid "Partitioning disk..."
-msgstr "Bezig met partitioneren van de schijf"
+msgstr "Bezig met partitioneren van de schijf..."
 
 #: main.c:718
 msgid "Unable to partition the disk."
@@ -272,7 +272,7 @@ msgstr "Kon schijf niet partitioneren."
 
 #: main.c:725
 msgid "Creating filesystems..."
-msgstr "Bezig met creëren bestandssystemen"
+msgstr "Bezig met creëren bestandssystemen..."
 
 #: main.c:729
 msgid "Unable to create filesystems."
@@ -292,19 +292,20 @@ msgstr "Kon het systeem niet installeren."
 
 #: main.c:763
 msgid "Trigger udev to redetect partitions..."
-msgstr ""
+msgstr "Aansturen van udev om partities opnieuw te detecteren..."
 
 #: main.c:764
 msgid "Error triggering udev to redetect partitions."
 msgstr ""
+"Fout bij het aansturen van udev voor het opnieuw detecteren van partities."
 
 #: main.c:769
 msgid "Installing the bootloader..."
-msgstr "Bezig met installeren van de bootloader"
+msgstr "Bezig met installeren van de bootloader..."
 
 #: main.c:776 main.c:792
 msgid "Unable to open /etc/default/grub for writing."
-msgstr "Kan /etc/default/grub niet openen met schrijfrechten"
+msgstr "Kan /etc/default/grub niet openen met schrijfrechten."
 
 #: main.c:802
 msgid "Unable to install the bootloader."
@@ -338,26 +339,28 @@ msgstr "Uitvoeren post-install script..."
 
 #: main.c:835
 msgid "Post-install script failed."
-msgstr "Fout bij uitvoeren van Post-install script"
+msgstr "Fout bij uitvoeren van Post-install script."
 
 #: main.c:841
-#, fuzzy
 msgid "Umounting filesystems..."
-msgstr "Bezig met creëren bestandssystemen"
+msgstr "Bezig met ontkoppelen van bestandssystemen..."
 
 #: main.c:847
-#, fuzzy, c-format
+#, c-format
 msgid ""
 "Could not umount all filesystems successfully:\n"
 "\n"
 "  %s"
 msgstr ""
-"Kon %s niet aankoppelen naar %s:\n"
-"%s\n"
+"Kon niet alle bestandssystemen ontkoppelen:\n"
+"\n"
+"  %s"
 
 #: main.c:875
 msgid "Unattended installation has finished. The system will be shutting down in a moment..."
 msgstr ""
+"De onbeheerde installatie is voltooid. Het systeem wordt zo meteen "
+"afgesloten..."
 
 #: main.c:879
 #, c-format

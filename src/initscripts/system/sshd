@@ -34,7 +34,7 @@ case "$1" in
 
 		# Abnormal: key exists but is empty or invalid (e.g. interrupted boot).
 		if [ -e "${keyfile}" ]; then
-			boot_mesg "WARNING: SSH host key (${algo}) is empty or invalid - regenerating!" ${RED}
+			boot_mesg "SSH host key (${algo}) is empty or invalid, regenerating..." ${WARNING}
 		else
 			boot_mesg "Generating SSH key (${algo})..."
 		fi

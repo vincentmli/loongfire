@@ -26,7 +26,7 @@ include Config
 
 SUMMARY    = ASN.1 types and codecs
 
-VER        = 0.4.8
+VER        = 0.6.5
 
 THISAPP    = pyasn1-$(VER)
 DL_FILE    = $(THISAPP).tar.gz
@@ -34,7 +34,7 @@ DL_FROM    = $(URL_IPFIRE)
 DIR_APP    = $(DIR_SRC)/$(THISAPP)
 TARGET     = $(DIR_INFO)/$(THISAPP)
 PROG       = python3-pyasn1
-PAK_VER    = 4
+PAK_VER    = 5
 
 DEPS       =
 
@@ -48,7 +48,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = ff71d7e12a48537431cd3c79ba9be1039ef12e141641cb7989267bbcd45378cd3f5a25e67dfacecd34bc510d88796f5ea6a9c8f636d5da362897b3592b592c7d
+$(DL_FILE)_BLAKE2 = c8fea087be67dd669379486145f780b818fc6d70f4faf9078f7aff2d287bc9869d9dd5ad606bf55f044865248cc6317e40a5604948a02b0d1244116cb1a0d136
 
 install : $(TARGET)
 
@@ -81,7 +81,9 @@ $(subst %,%_BLAKE2,$(objects)) :
 $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
 	@$(PREBUILD)
 	@rm -rf $(DIR_APP) && cd $(DIR_SRC) && tar zxf $(DIR_DL)/$(DL_FILE)
-	cd $(DIR_APP) && python3 setup.py build
-	cd $(DIR_APP) && python3 setup.py install --root=/
+	cd $(DIR_APP) && python3 -m build \
+					--no-isolation \
+					--wheel
+	cd $(DIR_APP) && python3 -m installer dist/*.whl
 	@rm -rf $(DIR_APP)
 	@$(POSTBUILD)

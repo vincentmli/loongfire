@@ -21,6 +21,9 @@
 
 package CONNSCHED;
 
+require '/var/ipfire/general-functions.pl';
+require "${General::swroot}/lang.pl";
+
 $CONNSCHED::maxprofiles = 5;
 
 @CONNSCHED::weekdays = ( 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun' );
@@ -43,18 +46,13 @@ sub ReadConfig
 
   @CONNSCHED::config = ();
 
-  my @tmpfile = ();
-  if ( open(FILE, "$configfile") )
-  {
-    @tmpfile = <FILE>;
-    close (FILE);
-  }
+  my @tmpfile = &General::read_file($configfile);
 
   foreach $line ( @tmpfile )
   {
     chomp($line);               # remove newline
     my @temp = split(/\,/,$line,9);
-    if ( ($temp[0] ne 'on') &&  ($temp[0] ne 'off') ) { next; }
+    next unless (&General::is_one_of($temp[0], 'on', 'off'));
 
     my $weekdays_pr = '';
     for (my $i = 0; $i < 7; $i++)
@@ -75,17 +73,18 @@ sub ReadConfig
 #
 sub WriteConfig
 {
-  open(FILE, ">$configfile") or die 'hosts datafile error';
+  my @lines = ();
 
   for my $i ( 0 .. $#CONNSCHED::config )
   {
-    if ( ($CONNSCHED::config[$i]{'ACTIVE'} ne 'on') && ($CONNSCHED::config[$i]{'ACTIVE'} ne 'off') ) { next; }
+    next unless (&General::is_one_of($CONNSCHED::config[$i]{'ACTIVE'}, 'on', 'off'));
 
-    print FILE "$CONNSCHED::config[$i]{'ACTIVE'},$CONNSCHED::config[$i]{'ACTION'},$CONNSCHED::config[$i]{'PROFILENR'},";
-    print FILE "$CONNSCHED::config[$i]{'TIME'},$CONNSCHED::config[$i]{'DAYSTYPE'},";
-    print FILE "$CONNSCHED::config[$i]{'DAYS'},$CONNSCHED::config[$i]{'WEEKDAYS'},,$CONNSCHED::config[$i]{'COMMENT'}\n";
+    push(@lines, "$CONNSCHED::config[$i]{'ACTIVE'},$CONNSCHED::config[$i]{'ACTION'},$CONNSCHED::config[$i]{'PROFILENR'},"
+      . "$CONNSCHED::config[$i]{'TIME'},$CONNSCHED::config[$i]{'DAYSTYPE'},"
+      . "$CONNSCHED::config[$i]{'DAYS'},$CONNSCHED::config[$i]{'WEEKDAYS'},,$CONNSCHED::config[$i]{'COMMENT'}\n");
   }
-  close FILE;
+
+  &General::write_file($configfile, @lines) or die 'hosts datafile error';
 
   &ReadConfig();
 }

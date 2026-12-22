@@ -19,19 +19,134 @@
 #include <fcntl.h>
 #include <signal.h>
 #include <errno.h>
+#include <pwd.h>
+#include <grp.h>
 #include "libsmooth.h"
 #include "setuid.h"
 
 #define BUFFER_SIZE 1024
 
-char command[BUFFER_SIZE];
+#define MAX_OPTIONS 16
+
+/* Copies the configuration file from path to out and replaces every line
+ * that sets one of the given options (e.g. "Port 222" replaces any line
+ * starting with "Port ") */
+static int write_config(const char* path, FILE* out, const char** options) {
+	char* line = NULL;
+	size_t size = 0;
+	ssize_t length;
+	int newline, r = 0;
+
+	FILE* in = fopen(path, "r");
+	if (!in) {
+		perror(path);
+		return 1;
+	}
+
+	while ((length = getline(&line, &size, in)) != -1) {
+		// Strip the newline
+		newline = (length > 0 && line[length - 1] == '\n');
+		if (newline)
+			line[length - 1] = '\0';
+
+		const char* replacement = NULL;
+
+		for (const char** option = options; *option; option++) {
+			// The option name including the following space
+			size_t l = strcspn(*option, " ") + 1;
+
+			if (strncmp(line, *option, l) == 0) {
+				replacement = *option;
+				break;
+			}
+		}
+
+		fputs(replacement ? replacement : line, out);
+
+		if (newline)
+			fputc('\n', out);
+	}
+
+	if (ferror(in) || ferror(out))
+		r = 1;
+
+	free(line);
+	fclose(in);
+
+	return r;
+}
+
+/* Rewrites path replacing the first occurrence of search in every line by
+ * replace (like sed 's/search/replace/') and makes the file owned by
+ * nobody:nobody */
+static int disable_setting(const char* path, const char* search, const char* replace) {
+	char tmp[STRING_SIZE];
+	char* line = NULL;
+	size_t size = 0;
+	int r = 0;
+
+	snprintf(tmp, sizeof(tmp), "%s2", path);
+
+	FILE* in = fopen(path, "r");
+	if (!in) {
+		perror(path);
+		return 1;
+	}
+
+	FILE* out = fopen(tmp, "w");
+	if (!out) {
+		perror(tmp);
+		fclose(in);
+		return 1;
+	}
+
+	while (getline(&line, &size, in) != -1) {
+		char* match = strstr(line, search);
+
+		if (match) {
+			fwrite(line, 1, match - line, out);
+			fputs(replace, out);
+			fputs(match + strlen(search), out);
+		} else {
+			fputs(line, out);
+		}
+	}
+
+	if (ferror(in))
+		r = 1;
+
+	free(line);
+	fclose(in);
+
+	if (fclose(out))
+		r = 1;
+
+	if (r == 0 && rename(tmp, path)) {
+		perror(path);
+		r = 1;
+	}
+
+	if (r)
+		unlink(tmp);
+
+	struct passwd* pw = getpwnam("nobody");
+	struct group* gr = getgrnam("nobody");
+
+	if (pw && gr && chown(path, pw->pw_uid, gr->gr_gid))
+		perror(path);
+
+	return r;
+}
 
 int main(int argc, char *argv[])
 {
 	if (argc < 2) {
 				int fd, config_fd, rc, pid;
-				char buffer[STRING_SIZE], command[STRING_SIZE] = "/bin/sed -e '";
+				char buffer[STRING_SIZE];
+				const char* options[MAX_OPTIONS];
+				unsigned int i = 0;
 				struct keyvalue *kv = NULL;
+				FILE* config;
 
 				if (!(initsetuid()))
 						exit(1);
@@ -54,46 +169,57 @@ int main(int argc, char *argv[])
 						exit(1);
 				}
 
-				strlcat(command, "s/^Protocol .*$/Protocol 2/;", STRING_SIZE - 1 );
+				options[i++] = "Protocol 2";
 
-				if(findkey(kv, "ENABLE_SSH_KEYS", buffer) && !strcmp(buffer,"off"))
-						strlcat(command, "s/^RSAAuthentication .*$/RSAAuthentication no/;"		"s/^PubkeyAuthentication .*$/PubkeyAuthentication no/;", STRING_SIZE - 1 );
-				else
-						strlcat(command, "s/^RSAAuthentication .*$/RSAAuthentication yes/;"		"s/^PubkeyAuthentication .*$/PubkeyAuthentication yes/;", STRING_SIZE - 1 );
+				if(findkey(kv, "ENABLE_SSH_KEYS", buffer) && !strcmp(buffer,"off")) {
+						options[i++] = "RSAAuthentication no";
+						options[i++] = "PubkeyAuthentication no";
+				} else {
+						options[i++] = "RSAAuthentication yes";
+						options[i++] = "PubkeyAuthentication yes";
+				}
 
 				if(findkey(kv, "ENABLE_SSH_PASSWORDS", buffer) && !strcmp(buffer,"off"))
-						strlcat(command, "s/^PasswordAuthentication .*$/PasswordAuthentication no/;", STRING_SIZE - 1 );
+						options[i++] = "PasswordAuthentication no";
 				else
-						strlcat(command, "s/^PasswordAuthentication .*$/PasswordAuthentication yes/;", STRING_SIZE - 1 );
+						options[i++] = "PasswordAuthentication yes";
 
-				if(findkey(kv, "ENABLE_SSH_PORTFW", buffer) && !strcmp(buffer,"on"))
-						strlcat(command, "s/^AllowTcpForwarding .*$/AllowTcpForwarding yes/;"	"s/^PermitOpen .*$/PermitOpen any/;", STRING_SIZE - 1 );
-				else
-						strlcat(command, "s/^AllowTcpForwarding .*$/AllowTcpForwarding no/;"	"s/^PermitOpen .*$/PermitOpen none/;", STRING_SIZE - 1 );
+				if(findkey(kv, "ENABLE_SSH_PORTFW", buffer) && !strcmp(buffer,"on")) {
+						options[i++] = "AllowTcpForwarding yes";
+						options[i++] = "PermitOpen any";
+				} else {
+						options[i++] = "AllowTcpForwarding no";
+						options[i++] = "PermitOpen none";
+				}
 
 				if(findkey(kv, "SSH_PORT", buffer) && !strcmp(buffer,"on"))
-						strlcat(command, "s/^Port .*$/Port 22/;", STRING_SIZE - 1 );
+						options[i++] = "Port 22";
 				else
-						strlcat(command, "s/^Port .*$/Port 222/;", STRING_SIZE - 1 );
+						options[i++] = "Port 222";
 
 				if(findkey(kv, "SSH_AGENT_FORWARDING", buffer) && !strcmp(buffer,"on"))
-						strlcat(command, "s/^AllowAgentForwarding .*$/AllowAgentForwarding yes/;", STRING_SIZE - 1 );
+						options[i++] = "AllowAgentForwarding yes";
 				else
-						strlcat(command, "s/^AllowAgentForwarding .*$/AllowAgentForwarding no/;", STRING_SIZE - 1 );
+						options[i++] = "AllowAgentForwarding no";
+
+				options[i] = NULL;
 
 				freekeyvalues(kv);
 
-				snprintf(buffer, STRING_SIZE - 1, "' /etc/ssh/sshd_config >&%d", config_fd );
-				strlcat(command, buffer, STRING_SIZE - 1);
-
-				if((rc = unpriv_system(command,99,99)) != 0){
-						fprintf(stderr, "sed returned bad exit code: %d\n", rc);
+				if (!(config = fdopen(config_fd, "w"))) {
+						perror("Unable to open new config file");
 						close(config_fd);
 						unlink("/etc/ssh/sshd_config.new");
 						exit(1);
 				}
 
-				close(config_fd);
+				rc = write_config("/etc/ssh/sshd_config", config, options);
+
+				if (fclose(config) || rc) {
+						fprintf(stderr, "Unable to write new config file\n");
+						unlink("/etc/ssh/sshd_config.new");
+						exit(1);
+				}
 				if (rename("/etc/ssh/sshd_config.new","/etc/ssh/sshd_config") != 0){
 						perror("Unable to replace old config file");
 						unlink("/etc/ssh/sshd_config.new");
@@ -127,7 +253,7 @@ int main(int argc, char *argv[])
 
 				if ((fd = open(CONFIG_ROOT "/remote/enablessh", O_RDONLY)) != -1){
 						close(fd);
-						safe_system("/usr/sbin/sshd");
+						run("/usr/sbin/sshd", NULL);
 				}
 
 				return 0;
@@ -138,12 +264,24 @@ int main(int argc, char *argv[])
 			exit(2);
 		}
 
-				safe_system("/usr/local/bin/sshctrl");
+				run("/usr/local/bin/sshctrl", NULL);
 				sleep(5);
 				unlink("/var/ipfire/remote/enablessh");
-				safe_system("cat /var/ipfire/remote/settings | sed 's/ENABLE_SSH=on/ENABLE_SSH=off/' > /var/ipfire/remote/settings2 && mv /var/ipfire/remote/settings2 /var/ipfire/remote/settings");
-				safe_system("chown nobody:nobody /var/ipfire/remote/settings");
-				snprintf(command, BUFFER_SIZE-1, "sleep %s && /usr/local/bin/sshctrl &", argv[2]);
-				safe_system(command);
+				disable_setting("/var/ipfire/remote/settings", "ENABLE_SSH=on", "ENABLE_SSH=off");
+
+				// Restart sshctrl in the background after the given time
+				pid_t child = fork();
+				if (child == 0) {
+						char* args[] = { "/usr/local/bin/sshctrl", NULL };
+
+						setsid();
+						sleep(strtoul(argv[2], NULL, 10));
+
+						execve(args[0], args, trusted_env);
+						_exit(127);
+				} else if (child < 0) {
+						perror("fork");
+						exit(1);
+				}
 	}
 }

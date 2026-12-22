@@ -20,7 +20,6 @@
 ###############################################################################
 
 use strict;
-use Scalar::Util qw(looks_like_number);
 
 # enable only the following on debugging purpose
 #use warnings;
@@ -32,14 +31,16 @@ require "${General::swroot}/header.pl";
 
 require "${General::swroot}/ids-functions.pl";
 
+use UI::Form;
+use UI::Table;
+use UI::Validate;
+
 my @squidversion = &General::system_output("/usr/sbin/squid", "-v");
 my $http_port='81';
 my $https_port='444';
 
-my %color = ();
 my %mainsettings = ();
 &General::readhash("${General::swroot}/main/settings", \%mainsettings);
-&General::readhash("/srv/web/ipfire/html/themes/ipfire/include/colors.txt", \%color);
 
 my %proxysettings=();
 my %netsettings=();
@@ -48,24 +49,17 @@ my %xlratorsettings=();
 my %stdproxysettings=();
 my %mainsettings=();
 
-my %checked=();
-my %selected=();
-
 my @throttle_limits=(64,128,256,512,1024,1536,2048,3072,4096,5120,6144,7168,8192,10240,16384,20480,51200,102400);
 
 my $def_ports_safe="80 # http\n21 # ftp\n443 # https\n563 # snews\n70 # gopher\n210 # wais\n1025-65535 # unregistered ports\n280 # http-mgmt\n488 # gss-http\n591 # filemaker\n777 # multiling http\n800 # Squids port (for icons)\n";
 my $def_ports_ssl="443 # https\n563 # snews\n";
 
-my $hintcolour='#FFFFCC';
 my $ncsa_buttontext='';
-my $language='';
-my $i=0;
 my $n=0;
 my $id=0;
 my $line='';
 my $user='';
 my @userlist=();
-my @grouplist=();
 my @temp=();
 my @templist=();
 
@@ -131,35 +125,35 @@ unless (-d "$raddir")   { mkdir("$raddir"); }
 unless (-d "$identdir") { mkdir("$identdir"); }
 unless (-d "$credir")   { mkdir("$credir"); }
 
-unless (-e $cre_groups)  { &General::system("touch", "$cre_groups"); }
-unless (-e $cre_svhosts) { &General::system("touch $cre_svhosts"); }
+unless (-e $cre_groups)  { &General::touch($cre_groups); }
+unless (-e $cre_svhosts) { &General::touch($cre_svhosts); }
 
-unless (-e $userdb) { &General::system("touch", "$userdb"); }
-unless (-e $stdgrp) { &General::system("touch", "$stdgrp"); }
-unless (-e $extgrp) { &General::system("touch", "$extgrp"); }
-unless (-e $disgrp) { &General::system("touch", "$disgrp"); }
+unless (-e $userdb) { &General::touch($userdb); }
+unless (-e $stdgrp) { &General::touch($stdgrp); }
+unless (-e $extgrp) { &General::touch($extgrp); }
+unless (-e $disgrp) { &General::touch($disgrp); }
 
-unless (-e $acl_src_subnets)    { &General::system("touch", "$acl_src_subnets"); }
-unless (-e $acl_src_banned_ip)  { &General::system("touch", "$acl_src_banned_ip"); }
-unless (-e $acl_src_banned_mac) { &General::system("touch", "$acl_src_banned_mac"); }
-unless (-e $acl_src_unrestricted_ip)  { &General::system("touch", "$acl_src_unrestricted_ip"); }
-unless (-e $acl_src_unrestricted_mac) { &General::system("touch", "$acl_src_unrestricted_mac"); }
-unless (-e $acl_src_noaccess_ip)  { &General::system("touch", "$acl_src_noaccess_ip"); }
-unless (-e $acl_src_noaccess_mac) { &General::system("touch", "$acl_src_noaccess_mac"); }
-unless (-e $acl_dst_noauth)     { &General::system("touch", "$acl_dst_noauth"); }
-unless (-e $acl_dst_noauth_dom) { &General::system("touch", "$acl_dst_noauth_dom"); }
-unless (-e $acl_dst_noauth_net) { &General::system("touch", "$acl_dst_noauth_net"); }
-unless (-e $acl_dst_noauth_url) { &General::system("touch", "$acl_dst_noauth_url"); }
-unless (-e $acl_dst_nocache)     { &General::system("touch", "$acl_dst_nocache"); }
-unless (-e $acl_dst_nocache_dom) { &General::system("touch", "$acl_dst_nocache_dom"); }
-unless (-e $acl_dst_nocache_net) { &General::system("touch", "$acl_dst_nocache_net"); }
-unless (-e $acl_dst_nocache_url) { &General::system("touch", "$acl_dst_nocache_url"); }
-unless (-e $acl_dst_throttle)  { &General::system("touch", "$acl_dst_throttle"); }
-unless (-e $acl_ports_safe) { &General::system("touch", "$acl_ports_safe"); }
-unless (-e $acl_ports_ssl)  { &General::system("touch", "$acl_ports_ssl"); }
-unless (-e $acl_include) { &General::system("touch", "$acl_include"); }
+unless (-e $acl_src_subnets)    { &General::touch($acl_src_subnets); }
+unless (-e $acl_src_banned_ip)  { &General::touch($acl_src_banned_ip); }
+unless (-e $acl_src_banned_mac) { &General::touch($acl_src_banned_mac); }
+unless (-e $acl_src_unrestricted_ip)  { &General::touch($acl_src_unrestricted_ip); }
+unless (-e $acl_src_unrestricted_mac) { &General::touch($acl_src_unrestricted_mac); }
+unless (-e $acl_src_noaccess_ip)  { &General::touch($acl_src_noaccess_ip); }
+unless (-e $acl_src_noaccess_mac) { &General::touch($acl_src_noaccess_mac); }
+unless (-e $acl_dst_noauth)     { &General::touch($acl_dst_noauth); }
+unless (-e $acl_dst_noauth_dom) { &General::touch($acl_dst_noauth_dom); }
+unless (-e $acl_dst_noauth_net) { &General::touch($acl_dst_noauth_net); }
+unless (-e $acl_dst_noauth_url) { &General::touch($acl_dst_noauth_url); }
+unless (-e $acl_dst_nocache)     { &General::touch($acl_dst_nocache); }
+unless (-e $acl_dst_nocache_dom) { &General::touch($acl_dst_nocache_dom); }
+unless (-e $acl_dst_nocache_net) { &General::touch($acl_dst_nocache_net); }
+unless (-e $acl_dst_nocache_url) { &General::touch($acl_dst_nocache_url); }
+unless (-e $acl_dst_throttle)  { &General::touch($acl_dst_throttle); }
+unless (-e $acl_ports_safe) { &General::touch($acl_ports_safe); }
+unless (-e $acl_ports_ssl)  { &General::touch($acl_ports_ssl); }
+unless (-e $acl_include) { &General::touch($acl_include); }
 
-unless (-e $mimetypes) { &General::system("touch", "$mimetypes"); }
+unless (-e $mimetypes) { &General::touch($mimetypes); }
 
 my $HAVE_NTLM_AUTH = (-e "/usr/bin/ntlm_auth");
 
@@ -280,6 +274,52 @@ if ($proxysettings{'THROTTLING_GREEN_HOST'}  eq 0) {$proxysettings{'THROTTLING_G
 if ($proxysettings{'THROTTLING_BLUE_TOTAL'}  eq 0) {$proxysettings{'THROTTLING_BLUE_TOTAL'}  = 'unlimited';}
 if ($proxysettings{'THROTTLING_BLUE_HOST'}   eq 0) {$proxysettings{'THROTTLING_BLUE_HOST'}   = 'unlimited';}
 
+# The rules for the settings which the browser can check, too
+my @policies = ("LRU", "heap LFUDA", "heap GDSF", "heap LRU");
+
+my @rules = (
+	(map { $_ => { type => "one_of", choices => [ "on", "off" ], message => _('Invalid Input') } }
+		('ASNBL_FASTFLUX_DETECTION', 'ASNBL_SELECANN_DETECTION', 'AUTH_ALWAYS_REQUIRED',
+		'CACHE_DIGESTS', 'CACHEMGR', 'CLASSROOM_EXT', 'ENABLE_FILTER', 'ENABLE_MIME_FILTER',
+		'ENABLE_UPDXLRATOR', 'FORWARD_IPADDRESS', 'FORWARD_USERNAME', 'FORWARD_VIA',
+		'IDENT_ENABLE_ACL', 'IDENT_REQUIRED', 'LOGGING', 'LOGQUERY', 'LOGUSERAGENT',
+		'NCSA_BYPASS_REDIR', 'NO_CONNECTION_AUTH', 'NO_PROXY_LOCAL', 'NO_PROXY_LOCAL_BLUE',
+		'NTLM_AUTH_BASIC', 'NTLM_ENABLE_ACL', 'NTLM_ENABLE_INT_AUTH', 'OFFLINE_MODE', 'RADIUS_ENABLE_ACL',
+		'TIME_MON', 'TIME_TUE', 'TIME_WED', 'TIME_THU', 'TIME_FRI', 'TIME_SAT', 'TIME_SUN')),
+	"MEM_POLICY"        => { type => "one_of", choices => \@policies, required => 1, message => _('Invalid Input') },
+	"CACHE_POLICY"      => { type => "one_of", choices => \@policies, required => 1, message => _('Invalid Input') },
+	"L1_DIRS"           => { type => "one_of", choices => [ "16", "32", "64", "128", "256" ], required => 1,
+		message => _('Invalid Input') },
+	"TIME_ACCESS_MODE"  => { type => "one_of", choices => [ "allow", "deny" ], required => 1, message => _('Invalid Input') },
+	"TIME_FROM_HOUR"    => { type => "pattern", pattern => '0\d|1\d|2[0-4]', required => 1, message => _('Invalid Input') },
+	"TIME_TO_HOUR"      => { type => "pattern", pattern => '0\d|1\d|2[0-4]', required => 1, message => _('Invalid Input') },
+	"TIME_FROM_MINUTE"  => { type => "one_of", choices => [ "00", "15", "30", "45" ], required => 1, message => _('Invalid Input') },
+	"TIME_TO_MINUTE"    => { type => "one_of", choices => [ "00", "15", "30", "45" ], required => 1, message => _('Invalid Input') },
+	"AUTH_METHOD"       => { type => "one_of", choices => [ "none", "ncsa", "ident", "ldap", "ntlm-auth", "radius" ],
+		required => 1, message => _('Invalid Input') },
+	(map { $_ => { type => "one_of", choices => [ "positive", "negative" ], required => 1, message => _('Invalid Input') } }
+		('NTLM_USER_ACL', 'RADIUS_USER_ACL', 'IDENT_USER_ACL')),
+	(map { $_ => { type => "one_of", choices => [ "unlimited", @throttle_limits ], required => 1, message => _('Invalid Input') } }
+		('THROTTLING_GREEN_TOTAL', 'THROTTLING_GREEN_HOST', 'THROTTLING_BLUE_TOTAL', 'THROTTLING_BLUE_HOST')),
+	"PROXY_PORT"        => { type => "port", required => 1, message => _('Invalid Proxy Port') },
+	"TRANSPARENT_PORT"  => { type => "port", required => 1, message => _('Invalid Proxy Port') },
+	"FILEDESCRIPTORS"   => { type => "number", min => 1, max => 1048576, required => 1,
+		message => _('Wrong Amount of File Descriptors') },
+	"CACHE_MEM"         => { type => "number", required => 1, message => _('Invalid Value for Memory Cache Size') },
+	"MAX_SIZE"          => { type => "number", required => 1, message => _('Invalid maximum object size.') },
+	"MIN_SIZE"          => { type => "number", required => 1, message => _('Invalid minimum object size.') },
+	"MAX_OUTGOING_SIZE" => { type => "number", required => 1, message => _('Invalid maximum outgoing size.') },
+	"MAX_INCOMING_SIZE" => { type => "number", required => 1, message => _('Invalid maximum incoming size.') },
+	"ERR_DESIGN"        => { type => "one_of", choices => [ "ipfire", "squid" ], required => 1, message => _('Invalid Input') },
+);
+
+# The rules for the editor of local users
+my @user_rules = (
+	"NCSA_GROUP"    => { type => "one_of", choices => [ "standard", "extended", "disabled" ], required => 1,
+		message => _('Invalid Input') },
+	"NCSA_USERNAME" => { required => 1, message => _('Username cannot be empty') },
+);
+
 if ($proxysettings{'ACTION'} eq _('User Management'))
 {
 	$proxysettings{'NCSA_EDIT_MODE'} = 'yes';
@@ -288,21 +328,41 @@ if ($proxysettings{'ACTION'} eq _('User Management'))
 if ($proxysettings{'ACTION'} eq _('Add'))
 {
 	$proxysettings{'NCSA_EDIT_MODE'} = 'yes';
+
+	# Don't trust the minimum password length from the form
+	my %savedsettings = ('NCSA_MIN_PASS_LEN' => 6);
+	if (-e "${General::swroot}/proxy/advanced/settings") {
+		&General::readhash("${General::swroot}/proxy/advanced/settings", \%savedsettings);
+	}
+	$proxysettings{'NCSA_MIN_PASS_LEN'} = $savedsettings{'NCSA_MIN_PASS_LEN'};
+
 	if (length($proxysettings{'NCSA_PASS'}) < $proxysettings{'NCSA_MIN_PASS_LEN'}) {
 		$errormessage = sprintf(_('Password must have at least %d characters'), $proxysettings{'NCSA_MIN_PASS_LEN'});
+		&UI::Validate::mark("NCSA_PASS");
 	}
 	if (!($proxysettings{'NCSA_PASS'} eq $proxysettings{'NCSA_PASS_CONFIRM'})) {
 		$errormessage = _('Passwords don\'t match');
+		&UI::Validate::mark("NCSA_PASS", "NCSA_PASS_CONFIRM");
 	}
-	if ($proxysettings{'NCSA_USERNAME'} eq '') {
-		$errormessage = _('Username cannot be empty');
+	if ($proxysettings{'NCSA_USERNAME'} =~ /[\s:[:cntrl:]]/) {
+		$errormessage = _('Invalid Username');
+		&UI::Validate::mark("NCSA_USERNAME");
 	}
+
+	# The first of these errors is shown instead of the errors above
+	my @errors = &UI::Validate::check(\%proxysettings, \@user_rules);
+	$errormessage = $errors[0] if (@errors);
+
 	if (!$errormessage) {
 		$proxysettings{'NCSA_USERNAME'} =~ tr/A-Z/a-z/;
 		&adduser($proxysettings{'NCSA_USERNAME'}, $proxysettings{'NCSA_PASS'}, $proxysettings{'NCSA_GROUP'});
 	}
-	$proxysettings{'NCSA_USERNAME'} = '';
-	$proxysettings{'NCSA_GROUP'} = '';
+
+	# After an error the username and the group are shown again (but not the passwords)
+	unless ($errormessage) {
+		$proxysettings{'NCSA_USERNAME'} = '';
+		$proxysettings{'NCSA_GROUP'} = '';
+	}
 	$proxysettings{'NCSA_PASS'} = '';
 	$proxysettings{'NCSA_PASS_CONFIRM'} = '';
 }
@@ -312,10 +372,6 @@ if ($proxysettings{'ACTION'} eq _('Remove'))
 	$proxysettings{'NCSA_EDIT_MODE'} = 'yes';
 	&deluser($proxysettings{'ID'});
 }
-
-$checked{'ENABLE_UPDXLRATOR'}{'off'} = '';
-$checked{'ENABLE_UPDXLRATOR'}{'on'} = '';
-$checked{'ENABLE_UPDXLRATOR'}{$proxysettings{'ENABLE_UPDXLRATOR'}} = "checked='checked'";
 
 if ($proxysettings{'ACTION'} eq _('Edit'))
 {
@@ -330,63 +386,107 @@ if ($proxysettings{'ACTION'} eq _('Edit'))
 
 if (($proxysettings{'ACTION'} eq _('Save')) || ($proxysettings{'ACTION'} eq _('Save and Restart')) || ($proxysettings{'ACTION'} eq _('Save and Reload')))
 {
-	if ($proxysettings{'ENABLE'} !~ /^(on|off)$/ ||
-	    $proxysettings{'TRANSPARENT'} !~ /^(on|off)$/ ||
-	    $proxysettings{'ENABLE_BLUE'} !~ /^(on|off)$/ ||
-	    $proxysettings{'TRANSPARENT_BLUE'} !~ /^(on|off)$/ ) {
-		$errormessage = _('Invalid Input');
-		goto ERROR;
+	# The switches of the proxy cannot be empty, but are not required in the browser
+	my @checks = (
+		(map { $_ => { type => "one_of", choices => [ "on", "off" ], required => 1, message => _('Invalid Input') } }
+			('ENABLE', 'TRANSPARENT', 'ENABLE_BLUE', 'TRANSPARENT_BLUE')),
+		@rules,
+	);
+
+	# The settings of the authentication method
+	if ($proxysettings{'AUTH_METHOD'} ne 'none') {
+		push(@checks,
+			"AUTH_MAX_USERIP"  => { type => "number", min => 1, max => 255,
+				message => _('Invalid number of IP addresses per user') },
+			"AUTH_CACHE_TTL"   => { type => "number", required => 1,
+				message => _('Invalid Value for Authentication Cache TTL') },
+			"AUTH_IPCACHE_TTL" => { type => "number", required => 1,
+				message => _('Invalid Value for User/IP Cache TTL') },
+			"AUTH_CHILDREN"    => { type => "number", min => 1, max => 255, required => 1,
+				message => _('Invalid Number of Authentication Processes') },
+		);
 	}
+
+	if ($proxysettings{'AUTH_METHOD'} eq 'ncsa') {
+		push(@checks, "NCSA_MIN_PASS_LEN" => { type => "number", min => 1, max => 255, required => 1,
+			message => _('Invalid Value for Password Length') });
+	}
+
+	if ($proxysettings{'AUTH_METHOD'} eq 'ident') {
+		push(@checks, "IDENT_TIMEOUT" => { type => "number", min => 1, required => 1,
+			message => _('Invalid Ident Timeout') });
+	}
+
+	if ($proxysettings{'AUTH_METHOD'} eq 'ldap') {
+		push(@checks,
+			"LDAP_BASEDN" => { required => 1, message => _('LDAP Base DN Required') },
+			"LDAP_TYPE"   => { type => "one_of", choices => [ "ADS", "NDS", "V2", "V3" ], required => 1,
+				message => _('Invalid Input') },
+			"LDAP_PORT"   => { type => "port", required => 1, message => _('Invalid LDAP Port Number') },
+		);
+	}
+
+	if ($proxysettings{'AUTH_METHOD'} eq 'radius') {
+		push(@checks,
+			"RADIUS_SERVER" => { type => "ip_address", required => 1, message => _('Invalid IP Address for RADIUS Server') },
+			"RADIUS_PORT"   => { type => "port", required => 1, message => _('Invalid RADIUS Port Number') },
+			"RADIUS_SECRET" => { required => 1, message => _('RADIUS Shared Secret Required') },
+		);
+	}
+
+	$errormessage = (&UI::Validate::check(\%proxysettings, \@checks))[0] // "";
+	goto ERROR if ($errormessage);
+
 	if($proxysettings{'CACHE_MEM'} > $proxysettings{'CACHE_SIZE'} && $proxysettings{'CACHE_SIZE'} > 0){
-		$errormessage = _('The RAM cache size is greater than the hard disk cache size:')." ".$proxysettings{'CACHE_MEM'}." > ".$proxysettings{'CACHE_SIZE'};
+		$errormessage = _('The RAM cache size is greater than the hard disk cache size:')." ".&Header::escape($proxysettings{'CACHE_MEM'})." > ".&Header::escape($proxysettings{'CACHE_SIZE'});
+		&UI::Validate::mark("CACHE_MEM", "CACHE_SIZE");
 		goto ERROR;
 	}
 
-	if (!(&Network::check_port($proxysettings{'PROXY_PORT'})))
-	{
-		$errormessage = _('Invalid Proxy Port');
-		goto ERROR;
-	}
-	if (!(&Network::check_port($proxysettings{'TRANSPARENT_PORT'})))
-	{
-		$errormessage = _('Invalid Proxy Port');
-		goto ERROR;
-	}
 	if ($proxysettings{'PROXY_PORT'} eq $proxysettings{'TRANSPARENT_PORT'}) {
 		$errormessage = _('The proxy port and the transparent port cannot be equal.');
+		&UI::Validate::mark("PROXY_PORT", "TRANSPARENT_PORT");
 		goto ERROR;
 	}
 	if (!($proxysettings{'UPSTREAM_PROXY'} eq ''))
 	{
-		my @temp = split(/:/,$proxysettings{'UPSTREAM_PROXY'});
+		my @temp = split(/:/,$proxysettings{'UPSTREAM_PROXY'}, -1);
+		if ((@temp > 2) || ($temp[0] =~ /[[:cntrl:]]/))
+		{
+			$errormessage = _('Invalid Upstream Proxy IP/Hostname');
+			&UI::Validate::mark("UPSTREAM_PROXY");
+			goto ERROR;
+		}
 		if (!(&Network::check_ip_address($temp[0])))
 		{
 			if (!(&Network::check_domainname($temp[0])))
 			{
 				$errormessage = _('Invalid Upstream Proxy IP/Hostname');
+				&UI::Validate::mark("UPSTREAM_PROXY");
 				goto ERROR;
 			}
 		}
+		if ((@temp == 2) && !(&Network::check_port($temp[1])))
+		{
+			$errormessage = _('Invalid Proxy Port');
+			&UI::Validate::mark("UPSTREAM_PROXY");
+			goto ERROR;
+		}
         }
-	if (!($proxysettings{'CACHE_SIZE'} =~ /^\d+/) ||
-		($proxysettings{'CACHE_SIZE'} < 10))
+	if (($proxysettings{'UPSTREAM_USER'} =~ /[:\s[:cntrl:]]/) || ($proxysettings{'UPSTREAM_PASSWORD'} =~ /[\s[:cntrl:]]/))
+	{
+		$errormessage = _('Invalid upstream proxy username or password setting');
+		&UI::Validate::mark("UPSTREAM_USER", "UPSTREAM_PASSWORD");
+		goto ERROR;
+	}
+	if (!&General::is_number($proxysettings{'CACHE_SIZE'}, 10))
 	{
 		if (!($proxysettings{'CACHE_SIZE'} eq '0'))
 		{
 			$errormessage = _('Invalid Value for Hard Disk Cache Size (min 10 MB required)');
+			&UI::Validate::mark("CACHE_SIZE");
 			goto ERROR;
 		}
-	}
-	if (!($proxysettings{'FILEDESCRIPTORS'} =~ /^\d+/) ||
-		($proxysettings{'FILEDESCRIPTORS'} < 1) || ($proxysettings{'FILEDESCRIPTORS'} > 1048576))
-	{
-		$errormessage = _('Wrong Amount of File Descriptors');
-		goto ERROR;
-	}
-	if (!($proxysettings{'CACHE_MEM'} =~ /^\d+/))
-	{
-		$errormessage = _('Invalid Value for Memory Cache Size');
-		goto ERROR;
 	}
 	my @free = &General::system_output("/usr/bin/free");
 	$free[1] =~ m/(\d+)/;
@@ -394,43 +494,27 @@ if (($proxysettings{'ACTION'} eq _('Save')) || ($proxysettings{'ACTION'} eq _('S
 	if ($proxysettings{'CACHE_MEM'} > $cachemem) {
 		$proxysettings{'CACHE_MEM'} = $cachemem;
 	}
-	if (!($proxysettings{'MAX_SIZE'} =~ /^\d+/))
-	{
-		$errormessage = _('Invalid maximum object size.');
-		goto ERROR;
-	}
-	if (!($proxysettings{'MIN_SIZE'} =~ /^\d+/))
-	{
-		$errormessage = _('Invalid minimum object size.');
-		goto ERROR;
-	}
-	if (!($proxysettings{'MAX_OUTGOING_SIZE'} =~ /^\d+/))
-	{
-		$errormessage = _('Invalid maximum outgoing size.');
-		goto ERROR;
-	}
 	if (!($proxysettings{'TIME_TO_HOUR'}.$proxysettings{'TIME_TO_MINUTE'} gt $proxysettings{'TIME_FROM_HOUR'}.$proxysettings{'TIME_FROM_MINUTE'}))
 	{
 		$errormessage = _('Invalid Time Restriction');
-		goto ERROR;
-	}
-	if (!($proxysettings{'MAX_INCOMING_SIZE'} =~ /^\d+/))
-	{
-		$errormessage = _('Invalid maximum incoming size.');
+		&UI::Validate::mark("TIME_FROM_HOUR", "TIME_FROM_MINUTE", "TIME_TO_HOUR", "TIME_TO_MINUTE");
 		goto ERROR;
 	}
 	if (($proxysettings{'ASNBL_FASTFLUX_DETECTION'} eq 'on') || ($proxysettings{'ASNBL_SELECANN_DETECTION'} eq 'on'))
 	{
 		if (-z $proxysettings{'ASNBL_FASTFLUX_THRESHOLD'}) {
 			$errormessage = _('No threshold was given for fast flux detection');
+			&UI::Validate::mark("ASNBL_FASTFLUX_THRESHOLD");
 			goto ERROR;
 		}
-		if (! looks_like_number($proxysettings{'ASNBL_FASTFLUX_THRESHOLD'})) {
+		if (!&General::is_number($proxysettings{'ASNBL_FASTFLUX_THRESHOLD'})) {
 			$errormessage = _('Supplied fast flux detection threshold is invalid');
+			&UI::Validate::mark("ASNBL_FASTFLUX_THRESHOLD");
 			goto ERROR;
 		}
 		if (($proxysettings{'ASNBL_FASTFLUX_THRESHOLD'} < 2) || ($proxysettings{'ASNBL_FASTFLUX_THRESHOLD'} > 10)) {
 			$errormessage = _('Supplied fast flux detection threshold is out of bounds');
+			&UI::Validate::mark("ASNBL_FASTFLUX_THRESHOLD");
 			goto ERROR;
 		}
 	}
@@ -446,64 +530,42 @@ if (($proxysettings{'ACTION'} eq _('Save')) || ($proxysettings{'ACTION'} eq _('S
 					(($proxysettings{'ENABLE_BLUE'} eq 'off') || ($proxysettings{'TRANSPARENT_BLUE'} eq 'on')))
 				{
 					$errormessage = _('Web proxy must be running in non-transparent mode for authentication');
+					&UI::Validate::mark("ENABLE", "TRANSPARENT", "ENABLE_BLUE", "TRANSPARENT_BLUE");
 					goto ERROR;
 				}
 			} else {
 				if (($proxysettings{'ENABLE'} eq 'off') || ($proxysettings{'TRANSPARENT'} eq 'on'))
 				{
 					$errormessage = _('Web proxy must be running in non-transparent mode for authentication');
+					&UI::Validate::mark("ENABLE", "TRANSPARENT", "ENABLE_BLUE", "TRANSPARENT_BLUE");
 					goto ERROR;
 				}
 			}
 		}
-		if ((!($proxysettings{'AUTH_MAX_USERIP'} eq '')) &&
-			((!($proxysettings{'AUTH_MAX_USERIP'} =~ /^\d+/)) || ($proxysettings{'AUTH_MAX_USERIP'} < 1) || ($proxysettings{'AUTH_MAX_USERIP'} > 255)))
-		{
-			$errormessage = _('Invalid number of IP addresses per user');
-			goto ERROR;
-		}
-		if (!($proxysettings{'AUTH_CACHE_TTL'} =~ /^\d+/))
-		{
-			$errormessage = _('Invalid Value for Authentication Cache TTL');
-			goto ERROR;
-		}
-		if (!($proxysettings{'AUTH_IPCACHE_TTL'} =~ /^\d+/))
-		{
-			$errormessage = _('Invalid Value for User/IP Cache TTL');
-			goto ERROR;
-		}
 		if ((!($proxysettings{'AUTH_MAX_USERIP'} eq '')) && ($proxysettings{'AUTH_IPCACHE_TTL'} eq '0'))
 		{
 			$errormessage = _('Authentication cache TTL may not be 0 when using IP address limits');
-			goto ERROR;
-		}
-		if ((!($proxysettings{'AUTH_CHILDREN'} =~ /^\d+/)) || ($proxysettings{'AUTH_CHILDREN'} < 1) || ($proxysettings{'AUTH_CHILDREN'} > 255))
-		{
-			$errormessage = _('Invalid Number of Authentication Processes');
-			goto ERROR;
-		}
-	}
-	if ($proxysettings{'AUTH_METHOD'} eq 'ncsa')
-	{
-		if ((!($proxysettings{'NCSA_MIN_PASS_LEN'} =~ /^\d+/)) || ($proxysettings{'NCSA_MIN_PASS_LEN'} < 1) || ($proxysettings{'NCSA_MIN_PASS_LEN'} > 255))
-		{
-			$errormessage = _('Invalid Value for Password Length');
-			goto ERROR;
-		}
-	}
-	if ($proxysettings{'AUTH_METHOD'} eq 'ident')
-	{
-		if ((!($proxysettings{'IDENT_TIMEOUT'} =~ /^\d+/)) || ($proxysettings{'IDENT_TIMEOUT'} < 1))
-		{
-			$errormessage = _('Invalid Ident Timeout');
+			&UI::Validate::mark("AUTH_MAX_USERIP", "AUTH_IPCACHE_TTL");
 			goto ERROR;
 		}
 	}
 	if ($proxysettings{'AUTH_METHOD'} eq 'ldap')
 	{
-		if ($proxysettings{'LDAP_BASEDN'} eq '')
+		# These values are written in double quotes onto the helper's command line
+		foreach my $key ('LDAP_BASEDN', 'LDAP_BINDDN_USER', 'LDAP_GROUP')
 		{
-			$errormessage = _('LDAP Base DN Required');
+			if ($proxysettings{$key} =~ /["\\[:cntrl:]]/)
+			{
+				$errormessage = _('Invalid Input');
+				&UI::Validate::mark($key);
+				goto ERROR;
+			}
+		}
+		# The password is written without any quotes
+		if ($proxysettings{'LDAP_BINDDN_PASS'} =~ /["'\\\s[:cntrl:]]/)
+		{
+			$errormessage = _('Invalid Input');
+			&UI::Validate::mark("LDAP_BINDDN_PASS");
 			goto ERROR;
 		}
 		if (!&Network::check_ip_address($proxysettings{'LDAP_SERVER'}))
@@ -511,40 +573,65 @@ if (($proxysettings{'ACTION'} eq _('Save')) || ($proxysettings{'ACTION'} eq _('S
 			if (!&Network::check_domainname($proxysettings{'LDAP_SERVER'}))
 			{
 				$errormessage = _('Invalid IP Address/Hostname for LDAP Server');
+				&UI::Validate::mark("LDAP_SERVER");
 				goto ERROR;
 			}
-		}
-		if (!&Network::check_port($proxysettings{'LDAP_PORT'}))
-		{
-			$errormessage = _('Invalid LDAP Port Number');
-			goto ERROR;
 		}
 		if (($proxysettings{'LDAP_TYPE'} eq 'ADS') || ($proxysettings{'LDAP_TYPE'} eq 'NDS'))
 		{
 			if (($proxysettings{'LDAP_BINDDN_USER'} eq '') || ($proxysettings{'LDAP_BINDDN_PASS'} eq ''))
 			{
 				$errormessage = _('LDAP bind DN username and password required');
+				&UI::Validate::mark("LDAP_BINDDN_USER", "LDAP_BINDDN_PASS");
 				goto ERROR;
 			}
 		}
 	}
 	if ($proxysettings{'AUTH_METHOD'} eq 'radius')
 	{
-		if (!&Network::check_ip_address($proxysettings{'RADIUS_SERVER'}))
+		# These values are written without any quotes onto the helper's command line
+		foreach my $key ('RADIUS_IDENTIFIER', 'RADIUS_SECRET')
 		{
-			$errormessage = _('Invalid IP Address for RADIUS Server');
-			goto ERROR;
+			if ($proxysettings{$key} =~ /["'\\\s[:cntrl:]]/)
+			{
+				$errormessage = _('Invalid Input');
+				&UI::Validate::mark($key);
+				goto ERROR;
+			}
 		}
-		if (!&Network::check_port($proxysettings{'RADIUS_PORT'}))
-		{
-			$errormessage = _('Invalid RADIUS Port Number');
-			goto ERROR;
-		}
-		if ($proxysettings{'RADIUS_SECRET'} eq '')
-		{
-			$errormessage = _('RADIUS Shared Secret Required');
-			goto ERROR;
-		}
+	}
+
+	if (($proxysettings{'VISIBLE_HOSTNAME'} ne '') &&
+		(($proxysettings{'VISIBLE_HOSTNAME'} =~ /[[:cntrl:]]/) ||
+		!(&Network::check_hostname($proxysettings{'VISIBLE_HOSTNAME'}) || &Network::check_fqdn($proxysettings{'VISIBLE_HOSTNAME'}))))
+	{
+		$errormessage = _('Invalid hostname.');
+		&UI::Validate::mark("VISIBLE_HOSTNAME");
+		goto ERROR;
+	}
+	if (($proxysettings{'ADMIN_MAIL_ADDRESS'} ne '') &&
+		(($proxysettings{'ADMIN_MAIL_ADDRESS'} =~ /[[:cntrl:]]/) || !&General::validemail($proxysettings{'ADMIN_MAIL_ADDRESS'})))
+	{
+		$errormessage = _('Invalid input for email address.');
+		&UI::Validate::mark("ADMIN_MAIL_ADDRESS");
+		goto ERROR;
+	}
+	# These values are written into squid.conf as single words or as the rest of the line
+	if (($proxysettings{'ADMIN_PASSWORD'} =~ /[\s[:cntrl:]]/) ||
+		($proxysettings{'NTLM_AUTH_GROUP'} =~ /["'\s[:cntrl:]]/) ||
+		($proxysettings{'AUTH_REALM'} =~ /[[:cntrl:]]/))
+	{
+		$errormessage = _('Invalid Input');
+		&UI::Validate::mark("ADMIN_PASSWORD") if ($proxysettings{'ADMIN_PASSWORD'} =~ /[\s[:cntrl:]]/);
+		&UI::Validate::mark("NTLM_AUTH_GROUP") if ($proxysettings{'NTLM_AUTH_GROUP'} =~ /["'\s[:cntrl:]]/);
+		&UI::Validate::mark("AUTH_REALM") if ($proxysettings{'AUTH_REALM'} =~ /[[:cntrl:]]/);
+		goto ERROR;
+	}
+	if (($proxysettings{'ERR_LANGUAGE'} !~/^[A-Za-z0-9_-][A-Za-z0-9._-]*\z/) || (! -d "$errordir/$proxysettings{'ERR_LANGUAGE'}"))
+	{
+		$errormessage = _('Invalid Input');
+		&UI::Validate::mark("ERR_LANGUAGE");
+		goto ERROR;
 	}
 
 	# Quick parent proxy error checking of username and password info. If username password don't both exist give an error.
@@ -556,6 +643,7 @@ if (($proxysettings{'ACTION'} eq _('Save')) || ($proxysettings{'ACTION'} eq _('S
 	if (($proxy1 ne $proxy2))
 	{
 		$errormessage = _('Invalid upstream proxy username or password setting');
+		&UI::Validate::mark("UPSTREAM_USER", "UPSTREAM_PASSWORD");
 		goto ERROR;
 	}
 
@@ -656,15 +744,15 @@ ERROR:
 		unlink "${General::swroot}/proxy/transparent_blue";
 
 		if ($proxysettings{'ENABLE'} eq 'on') {
-			&General::system('/usr/bin/touch', "${General::swroot}/proxy/enable");
+			&General::touch("${General::swroot}/proxy/enable");
 			&General::system('/usr/local/bin/squidctrl', 'enable'); }
 		if ($proxysettings{'TRANSPARENT'} eq 'on' && $proxysettings{'ENABLE'} eq 'on') {
-			&General::system('/usr/bin/touch', "${General::swroot}/proxy/transparent"); }
+			&General::touch("${General::swroot}/proxy/transparent"); }
 		if ($proxysettings{'ENABLE_BLUE'} eq 'on') {
-			&General::system('/usr/bin/touch', "${General::swroot}/proxy/enable_blue");
+			&General::touch("${General::swroot}/proxy/enable_blue");
 			&General::system('/usr/local/bin/squidctrl', 'enable'); }
 		if ($proxysettings{'TRANSPARENT_BLUE'} eq 'on' && $proxysettings{'ENABLE_BLUE'} eq 'on') {
-			&General::system('/usr/bin/touch', "${General::swroot}/proxy/transparent_blue"); }
+			&General::touch("${General::swroot}/proxy/transparent_blue"); }
 
 		if ($proxysettings{'ACTION'} eq _('Save and Restart')) { &General::system('/usr/local/bin/squidctrl', 'restart'); }
 		if ($proxysettings{'ACTION'} eq _('Save and Reload')) { &General::system('/usr/local/bin/squidctrl', 'reconfigure'); }
@@ -705,202 +793,29 @@ if ($ENV{"REMOTE_ADDR"} eq "") {
 
 # -------------------------------------------------------------------
 
-$checked{'ENABLE'}{'off'} = '';
-$checked{'ENABLE'}{'on'} = '';
-$checked{'ENABLE'}{$proxysettings{'ENABLE'}} = "checked='checked'";
+# The settings have been submitted and were rejected, so that unchecked
+# switches have been unchecked by the user
+my $rejected = ($errormessage && (($proxysettings{'ACTION'} eq _('Save')) ||
+	($proxysettings{'ACTION'} eq _('Save and Restart')) || ($proxysettings{'ACTION'} eq _('Save and Reload'))));
 
-$checked{'TRANSPARENT'}{'off'} = '';
-$checked{'TRANSPARENT'}{'on'} = '';
-$checked{'TRANSPARENT'}{$proxysettings{'TRANSPARENT'}} = "checked='checked'";
+my $switch_default = $rejected ? 'off' : 'on';
 
-$checked{'ENABLE_BLUE'}{'off'} = '';
-$checked{'ENABLE_BLUE'}{'on'} = '';
-$checked{'ENABLE_BLUE'}{$proxysettings{'ENABLE_BLUE'}} = "checked='checked'";
+$proxysettings{'TIME_MON'} = $switch_default unless exists $proxysettings{'TIME_MON'};
+$proxysettings{'TIME_TUE'} = $switch_default unless exists $proxysettings{'TIME_TUE'};
+$proxysettings{'TIME_WED'} = $switch_default unless exists $proxysettings{'TIME_WED'};
+$proxysettings{'TIME_THU'} = $switch_default unless exists $proxysettings{'TIME_THU'};
+$proxysettings{'TIME_FRI'} = $switch_default unless exists $proxysettings{'TIME_FRI'};
+$proxysettings{'TIME_SAT'} = $switch_default unless exists $proxysettings{'TIME_SAT'};
+$proxysettings{'TIME_SUN'} = $switch_default unless exists $proxysettings{'TIME_SUN'};
 
-$checked{'TRANSPARENT_BLUE'}{'off'} = '';
-$checked{'TRANSPARENT_BLUE'}{'on'} = '';
-$checked{'TRANSPARENT_BLUE'}{$proxysettings{'TRANSPARENT_BLUE'}} = "checked='checked'";
+$proxysettings{'AUTH_ALWAYS_REQUIRED'} = $switch_default unless exists $proxysettings{'AUTH_ALWAYS_REQUIRED'};
 
-$checked{'FORWARD_IPADDRESS'}{'off'} = '';
-$checked{'FORWARD_IPADDRESS'}{'on'} = '';
-$checked{'FORWARD_IPADDRESS'}{$proxysettings{'FORWARD_IPADDRESS'}} = "checked='checked'";
-$checked{'FORWARD_USERNAME'}{'off'} = '';
-$checked{'FORWARD_USERNAME'}{'on'} = '';
-$checked{'FORWARD_USERNAME'}{$proxysettings{'FORWARD_USERNAME'}} = "checked='checked'";
-$checked{'FORWARD_VIA'}{'off'} = '';
-$checked{'FORWARD_VIA'}{'on'} = '';
-$checked{'FORWARD_VIA'}{$proxysettings{'FORWARD_VIA'}} = "checked='checked'";
-$checked{'NO_CONNECTION_AUTH'}{'off'} = '';
-$checked{'NO_CONNECTION_AUTH'}{'on'} = '';
-$checked{'NO_CONNECTION_AUTH'}{$proxysettings{'NO_CONNECTION_AUTH'}} = "checked='checked'";
-
-$selected{'MEM_POLICY'}{$proxysettings{'MEM_POLICY'}} = "selected='selected'";
-$selected{'CACHE_POLICY'}{$proxysettings{'CACHE_POLICY'}} = "selected='selected'";
-$selected{'L1_DIRS'}{$proxysettings{'L1_DIRS'}} = "selected='selected'";
-$checked{'OFFLINE_MODE'}{'off'} = '';
-$checked{'OFFLINE_MODE'}{'on'} = '';
-$checked{'OFFLINE_MODE'}{$proxysettings{'OFFLINE_MODE'}} = "checked='checked'";
-$checked{'CACHE_DIGESTS'}{'off'} = '';
-$checked{'CACHE_DIGESTS'}{'on'} = '';
-$checked{'CACHE_DIGESTS'}{$proxysettings{'CACHE_DIGESTS'}} = "checked='checked'";
-
-$checked{'LOGGING'}{'off'} = '';
-$checked{'LOGGING'}{'on'} = '';
-$checked{'LOGGING'}{$proxysettings{'LOGGING'}} = "checked='checked'";
-$checked{'CACHEMGR'}{'off'} = '';
-$checked{'CACHEMGR'}{'on'} = '';
-$checked{'CACHEMGR'}{$proxysettings{'CACHEMGR'}} = "checked='checked'";
-$checked{'LOGQUERY'}{'off'} = '';
-$checked{'LOGQUERY'}{'on'} = '';
-$checked{'LOGQUERY'}{$proxysettings{'LOGQUERY'}} = "checked='checked'";
-$checked{'LOGUSERAGENT'}{'off'} = '';
-$checked{'LOGUSERAGENT'}{'on'} = '';
-$checked{'LOGUSERAGENT'}{$proxysettings{'LOGUSERAGENT'}} = "checked='checked'";
-
-$selected{'ERR_LANGUAGE'}{$proxysettings{'ERR_LANGUAGE'}} = "selected='selected'";
-$selected{'ERR_DESIGN'}{$proxysettings{'ERR_DESIGN'}} = "selected='selected'";
-
-$checked{'NO_PROXY_LOCAL'}{'off'} = '';
-$checked{'NO_PROXY_LOCAL'}{'on'} = '';
-$checked{'NO_PROXY_LOCAL'}{$proxysettings{'NO_PROXY_LOCAL'}} = "checked='checked'";
-$checked{'NO_PROXY_LOCAL_BLUE'}{'off'} = '';
-$checked{'NO_PROXY_LOCAL_BLUE'}{'on'} = '';
-$checked{'NO_PROXY_LOCAL_BLUE'}{$proxysettings{'NO_PROXY_LOCAL_BLUE'}} = "checked='checked'";
-
-$checked{'CLASSROOM_EXT'}{'off'} = '';
-$checked{'CLASSROOM_EXT'}{'on'} = '';
-$checked{'CLASSROOM_EXT'}{$proxysettings{'CLASSROOM_EXT'}} = "checked='checked'";
-
-$selected{'TIME_ACCESS_MODE'}{$proxysettings{'TIME_ACCESS_MODE'}} = "selected='selected'";
-$selected{'TIME_FROM_HOUR'}{$proxysettings{'TIME_FROM_HOUR'}} = "selected='selected'";
-$selected{'TIME_FROM_MINUTE'}{$proxysettings{'TIME_FROM_MINUTE'}} = "selected='selected'";
-$selected{'TIME_TO_HOUR'}{$proxysettings{'TIME_TO_HOUR'}} = "selected='selected'";
-$selected{'TIME_TO_MINUTE'}{$proxysettings{'TIME_TO_MINUTE'}} = "selected='selected'";
-
-$proxysettings{'TIME_MON'} = 'on' unless exists $proxysettings{'TIME_MON'};
-$proxysettings{'TIME_TUE'} = 'on' unless exists $proxysettings{'TIME_TUE'};
-$proxysettings{'TIME_WED'} = 'on' unless exists $proxysettings{'TIME_WED'};
-$proxysettings{'TIME_THU'} = 'on' unless exists $proxysettings{'TIME_THU'};
-$proxysettings{'TIME_FRI'} = 'on' unless exists $proxysettings{'TIME_FRI'};
-$proxysettings{'TIME_SAT'} = 'on' unless exists $proxysettings{'TIME_SAT'};
-$proxysettings{'TIME_SUN'} = 'on' unless exists $proxysettings{'TIME_SUN'};
-
-$checked{'TIME_MON'}{'off'} = '';
-$checked{'TIME_MON'}{'on'} = '';
-$checked{'TIME_MON'}{$proxysettings{'TIME_MON'}} = "checked='checked'";
-$checked{'TIME_TUE'}{'off'} = '';
-$checked{'TIME_TUE'}{'on'} = '';
-$checked{'TIME_TUE'}{$proxysettings{'TIME_TUE'}} = "checked='checked'";
-$checked{'TIME_WED'}{'off'} = '';
-$checked{'TIME_WED'}{'on'} = '';
-$checked{'TIME_WED'}{$proxysettings{'TIME_WED'}} = "checked='checked'";
-$checked{'TIME_THU'}{'off'} = '';
-$checked{'TIME_THU'}{'on'} = '';
-$checked{'TIME_THU'}{$proxysettings{'TIME_THU'}} = "checked='checked'";
-$checked{'TIME_FRI'}{'off'} = '';
-$checked{'TIME_FRI'}{'on'} = '';
-$checked{'TIME_FRI'}{$proxysettings{'TIME_FRI'}} = "checked='checked'";
-$checked{'TIME_SAT'}{'off'} = '';
-$checked{'TIME_SAT'}{'on'} = '';
-$checked{'TIME_SAT'}{$proxysettings{'TIME_SAT'}} = "checked='checked'";
-$checked{'TIME_SUN'}{'off'} = '';
-$checked{'TIME_SUN'}{'on'} = '';
-$checked{'TIME_SUN'}{$proxysettings{'TIME_SUN'}} = "checked='checked'";
-
-$selected{'THROTTLING_GREEN_TOTAL'}{$proxysettings{'THROTTLING_GREEN_TOTAL'}} = "selected='selected'";
-$selected{'THROTTLING_GREEN_HOST'}{$proxysettings{'THROTTLING_GREEN_HOST'}} = "selected='selected'";
-$selected{'THROTTLING_BLUE_TOTAL'}{$proxysettings{'THROTTLING_BLUE_TOTAL'}} = "selected='selected'";
-$selected{'THROTTLING_BLUE_HOST'}{$proxysettings{'THROTTLING_BLUE_HOST'}} = "selected='selected'";
-
-$checked{'ASNBL_FASTFLUX_DETECTION'}{'off'} = '';
-$checked{'ASNBL_FASTFLUX_DETECTION'}{'on'} = '';
-$checked{'ASNBL_FASTFLUX_DETECTION'}{$proxysettings{'ASNBL_FASTFLUX_DETECTION'}} = "checked='checked'";
-
-$checked{'ASNBL_SELECANN_DETECTION'}{'off'} = '';
-$checked{'ASNBL_SELECANN_DETECTION'}{'on'} = '';
-$checked{'ASNBL_SELECANN_DETECTION'}{$proxysettings{'ASNBL_SELECANN_DETECTION'}} = "checked='checked'";
-
-$checked{'ENABLE_MIME_FILTER'}{'off'} = '';
-$checked{'ENABLE_MIME_FILTER'}{'on'} = '';
-$checked{'ENABLE_MIME_FILTER'}{$proxysettings{'ENABLE_MIME_FILTER'}} = "checked='checked'";
-
-$checked{'AUTH_METHOD'}{'none'} = '';
-$checked{'AUTH_METHOD'}{'ncsa'} = '';
-$checked{'AUTH_METHOD'}{'ident'} = '';
-$checked{'AUTH_METHOD'}{'ldap'} = '';
-$checked{'AUTH_METHOD'}{'ntlm-auth'} = '';
-$checked{'AUTH_METHOD'}{'radius'} = '';
-$checked{'AUTH_METHOD'}{$proxysettings{'AUTH_METHOD'}} = "checked='checked'";
-
-$proxysettings{'AUTH_ALWAYS_REQUIRED'} = 'on' unless exists $proxysettings{'AUTH_ALWAYS_REQUIRED'};
-
-$checked{'AUTH_ALWAYS_REQUIRED'}{'off'} = '';
-$checked{'AUTH_ALWAYS_REQUIRED'}{'on'} = '';
-$checked{'AUTH_ALWAYS_REQUIRED'}{$proxysettings{'AUTH_ALWAYS_REQUIRED'}} = "checked='checked'";
-
-$checked{'NCSA_BYPASS_REDIR'}{'off'} = '';
-$checked{'NCSA_BYPASS_REDIR'}{'on'} = '';
-$checked{'NCSA_BYPASS_REDIR'}{$proxysettings{'NCSA_BYPASS_REDIR'}} = "checked='checked'";
-
-$selected{'NCSA_GROUP'}{$proxysettings{'NCSA_GROUP'}} = "selected='selected'";
-
-$selected{'LDAP_TYPE'}{$proxysettings{'LDAP_TYPE'}} = "selected='selected'";
-
-$proxysettings{'NTLM_ENABLE_INT_AUTH'} = 'on' unless exists $proxysettings{'NTLM_ENABLE_INT_AUTH'};
-
-$checked{'NTLM_ENABLE_INT_AUTH'}{'off'} = '';
-$checked{'NTLM_ENABLE_INT_AUTH'}{'on'} = '';
-$checked{'NTLM_ENABLE_INT_AUTH'}{$proxysettings{'NTLM_ENABLE_INT_AUTH'}} = "checked='checked'";
-
-$checked{'NTLM_ENABLE_ACL'}{'off'} = '';
-$checked{'NTLM_ENABLE_ACL'}{'on'} = '';
-$checked{'NTLM_ENABLE_ACL'}{$proxysettings{'NTLM_ENABLE_ACL'}} = "checked='checked'";
-
-$checked{'NTLM_USER_ACL'}{'positive'} = '';
-$checked{'NTLM_USER_ACL'}{'negative'} = '';
-$checked{'NTLM_USER_ACL'}{$proxysettings{'NTLM_USER_ACL'}} = "checked='checked'";
-
-$checked{'NTLM_AUTH_BASIC'}{'on'} = '';
-$checked{'NTLM_AUTH_BASIC'}{'off'} = '';
-$checked{'NTLM_AUTH_BASIC'}{$proxysettings{'NTLM_AUTH_BASIC'}} = "checked='checked'";
-
-$checked{'RADIUS_ENABLE_ACL'}{'off'} = '';
-$checked{'RADIUS_ENABLE_ACL'}{'on'} = '';
-$checked{'RADIUS_ENABLE_ACL'}{$proxysettings{'RADIUS_ENABLE_ACL'}} = "checked='checked'";
-
-$checked{'RADIUS_USER_ACL'}{'positive'} = '';
-$checked{'RADIUS_USER_ACL'}{'negative'} = '';
-$checked{'RADIUS_USER_ACL'}{$proxysettings{'RADIUS_USER_ACL'}} = "checked='checked'";
-
-$checked{'IDENT_REQUIRED'}{'off'} = '';
-$checked{'IDENT_REQUIRED'}{'on'} = '';
-$checked{'IDENT_REQUIRED'}{$proxysettings{'IDENT_REQUIRED'}} = "checked='checked'";
-
-$checked{'IDENT_ENABLE_ACL'}{'off'} = '';
-$checked{'IDENT_ENABLE_ACL'}{'on'} = '';
-$checked{'IDENT_ENABLE_ACL'}{$proxysettings{'IDENT_ENABLE_ACL'}} = "checked='checked'";
-
-$checked{'IDENT_USER_ACL'}{'positive'} = '';
-$checked{'IDENT_USER_ACL'}{'negative'} = '';
-$checked{'IDENT_USER_ACL'}{$proxysettings{'IDENT_USER_ACL'}} = "checked='checked'";
-
-$checked{'ENABLE_FILTER'}{'off'} = '';
-$checked{'ENABLE_FILTER'}{'on'} = '';
-$checked{'ENABLE_FILTER'}{$proxysettings{'ENABLE_FILTER'}} = "checked='checked'";
-
-$checked{'ENABLE_UPDXLRATOR'}{'off'} = '';
-$checked{'ENABLE_UPDXLRATOR'}{'on'} = '';
-$checked{'ENABLE_UPDXLRATOR'}{$proxysettings{'ENABLE_UPDXLRATOR'}} = "checked='checked'";
+$proxysettings{'NTLM_ENABLE_INT_AUTH'} = $switch_default unless exists $proxysettings{'NTLM_ENABLE_INT_AUTH'};
 
 &Header::openpage(_('Advanced Web Proxy Configuration'), 1, '');
 
-&Header::openbigbox('100%', 'left', '', $errormessage);
 
-if ($errormessage) {
-	&Header::openbox('100%', 'left', _('Error Messages'));
-	print "<font class='base'>$errormessage&nbsp;</font>\n";
-	&Header::closebox();
-}
+&Header::errorbox($errormessage);
 
 if ($squidversion[0] =~ /^Squid\sCache:\sVersion\s/i)
 {
@@ -917,1228 +832,405 @@ if ($squidversion[0] =~ /^Squid\sCache:\sVersion\s/i)
 
 unless ($proxysettings{'NCSA_EDIT_MODE'} eq 'yes') {
 
-print "<form method='post' action='$ENV{'SCRIPT_NAME'}'>\n";
+my $form = UI::Form->new(values => \%proxysettings, rules => \@rules);
+
+# Send the settings that are not shown
+my @hidden = ();
+
+unless (-e $cre_enabled) {
+	push(@hidden, qw(SUPERVISOR_PASSWORD CRE_GROUPS CRE_SVHOSTS));
+}
+
+if ($proxysettings{'AUTH_METHOD'} eq 'none') {
+	push(@hidden, qw(
+		AUTH_CHILDREN AUTH_CACHE_TTL AUTH_MAX_USERIP
+		AUTH_IPCACHE_TTL AUTH_ALWAYS_REQUIRED AUTH_REALM DST_NOAUTH
+	));
+}
+
+if ($proxysettings{'AUTH_METHOD'} eq 'ident') {
+	push(@hidden, qw(
+		AUTH_CHILDREN AUTH_CACHE_TTL AUTH_MAX_USERIP
+		AUTH_IPCACHE_TTL AUTH_REALM
+	));
+}
+
+if (!($proxysettings{'AUTH_METHOD'} eq 'ncsa')) {
+	push(@hidden, qw(NCSA_MIN_PASS_LEN NCSA_BYPASS_REDIR));
+}
+
+if (!($proxysettings{'AUTH_METHOD'} eq 'ident')) {
+	push(@hidden, qw(
+		IDENT_REQUIRED IDENT_TIMEOUT IDENT_HOSTS IDENT_ENABLE_ACL
+		IDENT_USER_ACL IDENT_ALLOW_USERS IDENT_DENY_USERS
+	));
+}
+
+if (!($proxysettings{'AUTH_METHOD'} eq 'ldap')) {
+	push(@hidden, qw(
+		LDAP_BASEDN LDAP_TYPE LDAP_SERVER LDAP_PORT LDAP_BINDDN_USER
+		LDAP_BINDDN_PASS LDAP_GROUP
+	));
+}
+
+if (!($proxysettings{'AUTH_METHOD'} eq 'radius')) {
+	push(@hidden, qw(
+		RADIUS_SERVER RADIUS_PORT RADIUS_IDENTIFIER RADIUS_SECRET
+		RADIUS_ENABLE_ACL RADIUS_USER_ACL RADIUS_ALLOW_USERS
+		RADIUS_DENY_USERS
+	));
+}
+
+foreach my $name (@hidden) {
+	$form->hidden($name, $proxysettings{$name} // "");
+}
+
+print $form->start();
 
 &Header::openbox('100%', 'left', _('Advanced Web Proxy'));
 
-print <<END
-<table width='100%'>
-<tr>
-	<td colspan='4' class='base'><b>@{[ _('Common Settings') ]}</b></td>
-</tr>
-<tr>
-	<td width='25%' class='base'>@{[ _('Enabled On') ]} <font color="$Header::colourgreen">Green</font>:</td>
-	<td width='20%'><input type='checkbox' name='ENABLE' $checked{'ENABLE'}{'on'} /></td>
-	<td width='25%' class='base'>@{[ _('Proxy Port:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
-	<td width='30%'><input type='text' name='PROXY_PORT' value='$proxysettings{'PROXY_PORT'}' size='5' /></td>
-</tr>
-<tr>
-	<td class='base'>@{[ _('Transparent On') ]} <font color="$Header::colourgreen">Green</font>:</td>
-	<td><input type='checkbox' name='TRANSPARENT' $checked{'TRANSPARENT'}{'on'} /></td>
-	<td width='25%' class='base'>@{[ _('Transparent Port:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
-	<td width='30%'><input type='text' name='TRANSPARENT_PORT' value='$proxysettings{'TRANSPARENT_PORT'}' size='5' /></td>
-</tr>
-<tr>
-END
-;
-if ($netsettings{'BLUE_DEV'}) {
-	print "<td class='base'>@{[ _('Enabled On') ]} <font color='$Header::colourblue'>Blue</font>:</td>";
-	print "<td><input type='checkbox' name='ENABLE_BLUE' $checked{'ENABLE_BLUE'}{'on'} /></td>";
-} else {
-	print "<td colspan='2'>&nbsp;</td>";
-}
-print <<END
-	<td class='base'>@{[ _('Visible Hostname:') ]}</td>
-	<td><input type='text' name='VISIBLE_HOSTNAME'
-		value='@{[ &Header::escape($proxysettings{'VISIBLE_HOSTNAME'}) ]}' /></td>
-</tr>
-<tr>
-END
-;
-if ($netsettings{'BLUE_DEV'}) {
-	print "<td class='base'>@{[ _('Transparent On') ]} <font color='$Header::colourblue'>Blue</font>:</td>";
-	print "<td><input type='checkbox' name='TRANSPARENT_BLUE' $checked{'TRANSPARENT_BLUE'}{'on'} /></td>";
-} else {
-	print "<td colspan='2'>&nbsp;</td>";
-}
-print <<END
-	<td class='base'>@{[ _('Error Messages Language:') ]}</td>
-	<td class='base'>
-	<select name='ERR_LANGUAGE'>
-END
-;
-	foreach (<$errordir/*>) {
-		if (-d) {
-			$language = substr($_,rindex($_,"/")+1);
-			print "<option value='$language' $selected{'ERR_LANGUAGE'}{$language}>$language</option>\n";
-		}
-	}
-print <<END
-	</select>
-	</td>
-</tr>
-<tr>
-	<td>&nbsp;</td>
-	<td>&nbsp;</td>
-	<td class='base'>@{[ _('Error Messages Design:') ]}</td>
-	<td class='base'><select name='ERR_DESIGN'>
-		<option value='ipfire' $selected{'ERR_DESIGN'}{'ipfire'}>IPFire</option>
-		<option value='squid' $selected{'ERR_DESIGN'}{'squid'}>@{[ _('Standard') ]}</option>
-	</select></td>
-</tr>
-</table>
-<hr size='1'>
-<table width='100%'>
-END
-;
-print "<td class='base'><a href='/cgi-bin/urlfilter.cgi'><b>"._('URL Filter')."</a></b><br />";
-print _('Enabled')."<input type='checkbox' name='ENABLE_FILTER' ".$checked{'ENABLE_FILTER'}{'on'}." /><br />";
-print "</td>";
-print "<td class='base'><a href='/cgi-bin/updatexlrator.cgi'><b>"._('Update Accelerator')."</a></b><br />";
-print _('Enabled')."<input type='checkbox' name='ENABLE_UPDXLRATOR' ".$checked{'ENABLE_UPDXLRATOR'}{'on'}." /><br />";
-print "</td></tr>";
-print <<END
-</table>
-<hr size='1'>
-<table width='100%'>
-<tr>
-	<td colspan='4' class='base'><b>@{[ _('Upstream Proxy') ]}</b></td>
-</tr>
-<tr>
-	<td width='25%' class='base'>@{[ _('Proxy Address Forwarding:') ]}</td>
-	<td width='20%'><input type='checkbox' name='FORWARD_VIA' $checked{'FORWARD_VIA'}{'on'} /></td>
-	<td width='25%' class='base'>@{[ _('Upstream Proxy (host:port):') ]}</td>
-	<td width='30%'><input type='text' name='UPSTREAM_PROXY' value='$proxysettings{'UPSTREAM_PROXY'}' /></td>
-</tr>
-<tr>
-	<td class='base'>@{[ _('Client IP Address Forwarding:') ]}</td>
-	<td><input type='checkbox' name='FORWARD_IPADDRESS' $checked{'FORWARD_IPADDRESS'}{'on'} /></td>
-	<td class='base'>@{[ _('Upstream Username:') ]}</td>
-	<td><input type='text' name='UPSTREAM_USER' value='$proxysettings{'UPSTREAM_USER'}' /></td>
-</tr>
-<tr>
-	<td class='base'>@{[ _('Username Forwarding:') ]}</td>
-	<td><input type='checkbox' name='FORWARD_USERNAME' $checked{'FORWARD_USERNAME'}{'on'} /></td>
-	<td class='base'>@{[ _('Upstream Password:') ]}</td>
-	<td><input type='password' name='UPSTREAM_PASSWORD' value='$proxysettings{'UPSTREAM_PASSWORD'}' /></td>
-</tr>
-<tr>
-	<td class='base'>@{[ _('No Connection Oriented Authentication Forwarding:') ]}</td>
-	<td><input type='checkbox' name='NO_CONNECTION_AUTH' $checked{'NO_CONNECTION_AUTH'}{'on'} /></td>
-	<td>&nbsp;</td>
-	<td>&nbsp;</td>
-</tr>
-</table>
-<hr size='1'>
-<table width='100%'>
-<tr>
-	<td colspan='4' class='base'><b>@{[ _('Log Settings') ]}</b></td>
-</tr>
-<tr>
-	<td width='25%' class='base'>@{[ _('Log Enabled:') ]}</td>
-	<td width='20%'><input type='checkbox' name='LOGGING' $checked{'LOGGING'}{'on'} /></td>
-	<td width='25%'class='base'>@{[ _('Log Query Terms:') ]}</td>
-	<td width='30%'><input type='checkbox' name='LOGQUERY' $checked{'LOGQUERY'}{'on'} /></td>
-</tr>
-<tr>
-	<td>&nbsp;</td>
-	<td>&nbsp;</td>
-	<td class='base'>@{[ _('Log User Agents:') ]}</td>
-	<td><input type='checkbox' name='LOGUSERAGENT' $checked{'LOGUSERAGENT'}{'on'} /></td>
-</tr>
-</table>
-<hr size='1'>
-<table width='100%'>
-<tr>
-	<td colspan='4'><b>@{[ _('Cache Management') ]}</b></td>
-</tr>
-<tr>
-	<td class='base'><a href='/cgi-bin/cachemgr.cgi' target='_blank'>@{[ _('Activate Cache Manager:') ]}</td>
-	<td><input type='checkbox' name='CACHEMGR' $checked{'CACHEMGR'}{'on'} /></td>
-	<td class='base'>@{[ _('Cache Administrator Email:') ]}</td>
-	<td><input type='text' name='ADMIN_MAIL_ADDRESS'
-		value='@{[ &Header::escape($proxysettings{'ADMIN_MAIL_ADDRESS'}) ]}' /></td>
-</tr>
-<tr>
-	<td class='base'>@{[ _('Amount of File Descriptors:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
-	<td><input type='text' name='FILEDESCRIPTORS' value='$proxysettings{'FILEDESCRIPTORS'}' size='5' /></td>
-	<td class='base'>@{[ _('Cache Administrator Password:') ]}</td>
-	<td><input type='text' name='ADMIN_PASSWORD'
-		value='@{[ &Header::escape($proxysettings{'ADMIN_PASSWORD'}) ]}' /></td>
-</tr>
-<tr>
-	<td width='25%'></td> <td width='20%'> </td><td width='25%'> </td><td width='30%'></td>
-</tr>
-<tr>
-	<td class='base'>@{[ _('Memory Cache Size (MB):') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
-	<td><input type='text' name='CACHE_MEM' value='$proxysettings{'CACHE_MEM'}' size='5' /></td>
-	<td class='base'>@{[ _('Hard Disk Cache Size (MB):') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
-	<td><input type='text' name='CACHE_SIZE' value='$proxysettings{'CACHE_SIZE'}' size='5' /></td>
-</tr>
-<tr>
-	<td class='base'>@{[ _('Min Object Size (KB):') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
-	<td><input type='text' name='MIN_SIZE' value='$proxysettings{'MIN_SIZE'}' size='5' /></td>
-	<td class='base'>@{[ _('Max Object Size (KB):') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
-	<td><input type='text' name='MAX_SIZE' value='$proxysettings{'MAX_SIZE'}' size='5' /></td>
-</tr>
-<tr>
-	<td class='base'>@{[ _('Number of Level-1 Subdirectories:') ]}</td>
-	<td class='base'><select name='L1_DIRS'>
-		<option value='16'  $selected{'L1_DIRS'}{'16'}>16</option>
-		<option value='32'  $selected{'L1_DIRS'}{'32'}>32</option>
-		<option value='64'  $selected{'L1_DIRS'}{'64'}>64</option>
-		<option value='128' $selected{'L1_DIRS'}{'128'}>128</option>
-		<option value='256' $selected{'L1_DIRS'}{'256'}>256</option>
-	</select></td>
-	<td colspan='2' rowspan= '5' valign='top' class='base'>
-		<table cellspacing='0' cellpadding='0'>
-			<tr>
-				<!-- intentionally left empty -->
-			</tr>
-			<tr>
-			<td>@{[ _('Do not cache these domains (one per line):') ]}</td>
-			</tr>
-			<tr>
-				<!-- intentionally left empty -->
-			</tr>
-			<tr>
-				<!-- intentionally left empty -->
-			</tr>
-			<tr>
-			<td><textarea name='DST_NOCACHE' cols='32' rows='6' wrap='off'>
-END
-;
+# Common settings
+$form->section(_('Common Settings'));
 
-print $proxysettings{'DST_NOCACHE'};
-
-print <<END
-</textarea></td>
-		</tr>
-		</table>
-	</td>
-</tr>
-<tr>
-	<td class='base'>@{[ _('Memory Replacement Policy:') ]}</td>
-	<td class='base'><select name='MEM_POLICY'>
-		<option value='LRU' $selected{'MEM_POLICY'}{'LRU'}>LRU</option>
-		<option value='heap LFUDA' $selected{'MEM_POLICY'}{'heap LFUDA'}>heap LFUDA</option>
-		<option value='heap GDSF' $selected{'MEM_POLICY'}{'heap GDSF'}>heap GDSF</option>
-		<option value='heap LRU' $selected{'MEM_POLICY'}{'heap LRU'}>heap LRU</option>
-	</select></td>
-</tr>
-<tr>
-	<td class='base'>@{[ _('Cache Replacement Policy:') ]}</td>
-	<td class='base'><select name='CACHE_POLICY'>
-		<option value='LRU' $selected{'CACHE_POLICY'}{'LRU'}>LRU</option>
-		<option value='heap LFUDA' $selected{'CACHE_POLICY'}{'heap LFUDA'}>heap LFUDA</option>
-		<option value='heap GDSF' $selected{'CACHE_POLICY'}{'heap GDSF'}>heap GDSF</option>
-		<option value='heap LRU' $selected{'CACHE_POLICY'}{'heap LRU'}>heap LRU</option>
-	</select></td>
-</tr>
-<tr>
-	<td colspan='2'>&nbsp;</td>
-</tr>
-<tr>
-	<td class='base'>@{[ _('Enable Offline Mode:') ]}</td>
-	<td><input type='checkbox' name='OFFLINE_MODE' $checked{'OFFLINE_MODE'}{'on'} /></td>
-</tr>
-<tr>
-	<td class='base'>@{[ _('Enable Cache-Digest Generation:') ]}</td>
-        <td><input type='checkbox' name='CACHE_DIGESTS' $checked{'CACHE_DIGESTS'}{'on'} /></td>
-</tr>
-</table>
-<hr size='1'>
-<table width='100%'>
-<tr>
-	<td colspan='4'><b>@{[ _('Destination Ports') ]}</b></td>
-</tr>
-<tr>
-	<td width='25%' align='center'></td> <td width='20%' align='center'></td><td width='25%' align='center'></td><td width='30%' align='center'></td>
-</tr>
-<tr>
-	<td colspan='2' class='base'>@{[ _('Allowed Standard Ports (one per line):') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
-	<td colspan='2' class='base'>@{[ _('Allowed SSL Ports (one per line):') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
-</tr>
-<tr>
-	<td colspan='2'><textarea name='PORTS_SAFE' cols='32' rows='6' wrap='off'>
-END
-;
-	if (!$proxysettings{'PORTS_SAFE'}) { print $def_ports_safe; } else { print $proxysettings{'PORTS_SAFE'}; }
-
-print <<END
-</textarea></td>
-	<td colspan='2'><textarea name='PORTS_SSL' cols='32' rows='6' wrap='off'>
-END
-;
-	if (!$proxysettings{'PORTS_SSL'}) { print $def_ports_ssl; } else { print $proxysettings{'PORTS_SSL'}; }
-
-print <<END
-</textarea></td>
-</tr>
-</table>
-<hr size='1'>
-<table width='100%'>
-<tr>
-	<td colspan='4'><b>@{[ _('Network Based Access Control') ]}</b></td>
-</tr>
-<tr>
-	<td width='25%'></td> <td width='20%'> </td><td width='25%'> </td><td width='30%'></td>
-</tr>
-<tr>
-	<td colspan='4' class='base'>@{[ _('Allowed Subnets (one per line):') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
-</tr>
-<tr>
-	<td colspan='2' rowspan='4'><textarea name='SRC_SUBNETS' cols='32' rows='3' wrap='off'>
-END
-;
-
-if (!$proxysettings{'SRC_SUBNETS'})
-{
-	if (&Header::green_used()) {
-		print "$green_cidr\n";
-	}
-
-	if (&Network::is_zone_available("blue")) {
-		print "$blue_cidr\n";
-	}
-} else { print $proxysettings{'SRC_SUBNETS'}; }
-
-print <<END
-</textarea></td>
-END
-;
-
-$line = _('Disable internal proxy access to GREEN from other subnets');
-$line =~ s/Green/<font color="$Header::colourgreen">Green<\/font>/i;
-print "<td class='base'>$line:</td>\n";
-print <<END
-	<td><input type='checkbox' name='NO_PROXY_LOCAL' $checked{'NO_PROXY_LOCAL'}{'on'} /></td>
-</tr>
-END
-;
-if ($netsettings{'BLUE_DEV'}) {
-	$line = _('Disable internal proxy access from BLUE to other subnets');
-	$line =~ s/Blue/<font color="$Header::colourblue">Blue<\/font>/i;
-	print "<tr>\n";
-	print "<td class='base'>$line:</td>\n";
-	print <<END
-	<td><input type='checkbox' name='NO_PROXY_LOCAL_BLUE' $checked{'NO_PROXY_LOCAL_BLUE'}{'on'} /></td>
-</tr>
-END
-;
-}
-print <<END
-<tr>
-	<td colspan='2'>&nbsp;</td>
-</tr>
-<tr>
-	<td colspan='2'>&nbsp;</td>
-</tr>
-</table>
-<table width='100%'>
-<tr>
-	<td width='25%'></td> <td width='20%'> </td><td width='25%'> </td><td width='30%'></td>
-</tr>
-<tr>
-	<td colspan='2' class='base'>@{[ _('Unrestricted IP Addresses (one per line):') ]}</td>
-	<td colspan='2' class='base'>@{[ _('Unrestricted MAC Addresses (one per line):') ]}</td>
-</tr>
-<tr>
-	<td colspan='2'><textarea name='SRC_UNRESTRICTED_IP' cols='32' rows='3' wrap='off'>
-END
-;
-
-	print $proxysettings{'SRC_UNRESTRICTED_IP'};
-
-print <<END
-</textarea></td>
-	<td colspan='2'><textarea name='SRC_UNRESTRICTED_MAC' cols='32' rows='3' wrap='off'>
-END
-;
-
-print $proxysettings{'SRC_UNRESTRICTED_MAC'};
-
-print <<END
-</textarea></td>
-</tr>
-</table>
-<table width='100%'>
-<tr>
-	<td width='25%'></td> <td width='20%'> </td><td width='25%'> </td><td width='30%'></td>
-</tr>
-<tr>
-	<td colspan='2' class='base'>@{[ _('Banned IP Addresses (one per line):') ]}</td>
-	<td colspan='2' class='base'>@{[ _('Banned MAC Addresses (one per line):') ]}</td>
-</tr>
-<tr>
-	<td colspan='2'><textarea name='SRC_BANNED_IP' cols='32' rows='3' wrap='off'>
-END
-;
-
-	print $proxysettings{'SRC_BANNED_IP'};
-
-print <<END
-</textarea></td>
-	<td colspan='2'><textarea name='SRC_BANNED_MAC' cols='32' rows='3' wrap='off'>
-END
-;
-
-print $proxysettings{'SRC_BANNED_MAC'};
-
-print <<END
-</textarea></td>
-</tr>
-</table>
-
-<hr size='1'>
-
-END
-;
-# -------------------------------------------------------------------
-#  CRE GUI - optional
-# -------------------------------------------------------------------
-
-if (-e $cre_enabled) { print <<END
-<table width='100%'>
-
-<tr>
-	<td colspan='4'><b>@{[ _('Classroom Extensions') ]}</b> @{[ _('Enabled:') ]}<input type='checkbox' name='CLASSROOM_EXT' $checked{'CLASSROOM_EXT'}{'on'} /></td>
-</tr>
-<tr>
-	<td width='25%'></td> <td width='20%'> </td><td width='25%'> </td><td width='30%'></td>
-</tr>
-<tr>
-
-END
-;
-if ($proxysettings{'CLASSROOM_EXT'} eq 'on'){
-print <<END
-	<td class='base'>@{[ _('Supervisor Password:') ]}</td>
-	<td><input type='password' name='SUPERVISOR_PASSWORD' value='$proxysettings{'SUPERVISOR_PASSWORD'}' size='12' /></td>
-</tr>
-<tr>
-	<td colspan='2' class='base'>@{[ _('Classroom Group Definitions:') ]}</td>
-	<td colspan='2' class='base'>@{[ _('Supervisor IP Addresses (one per line):') ]}</td>
-END
-;
-}
-print "</tr>";
-if ($proxysettings{'CLASSROOM_EXT'} eq 'on'){
-print <<END
-<tr>
-	<td colspan='2'><textarea name='CRE_GROUPS' cols='32' rows='6' wrap='off'>
-END
-;
-
-	print $proxysettings{'CRE_GROUPS'};
-
-print <<END
-</textarea></td>
-	<td colspan='2'><textarea name='CRE_SVHOSTS' cols='32' rows='6' wrap='off'>
-END
-;
-	print $proxysettings{'CRE_SVHOSTS'};
-
-print <<END
-</textarea></td>
-</tr>
-END
-;
-}
-print "</table><hr size='1'>";
-
-} else {
-	print <<END
-	<input type='hidden' name='SUPERVISOR_PASSWORD' value='$proxysettings{'SUPERVISOR_PASSWORD'}' />
-	<input type='hidden' name='CRE_GROUPS'          value='$proxysettings{'CRE_GROUPS'}' />
-	<input type='hidden' name='CRE_SVHOSTS'         value='$proxysettings{'CRE_SVHOSTS'}' />
-END
-;
-}
-
-# ===================================================================
-#  WPAD settings
-# ===================================================================
-
-print <<END
-<table width='100%'>
-<tr>
-	<td colspan='4'><b>@{[ _('Web Proxy Auto-Discovery Protocol (WPAD) / Proxy Auto-Config (PAC)') ]}</b></td>
-</tr>
-<tr>
-	<td width='25%'></td> <td width='20%'> </td><td width='25%'> </td><td width='30%'></td>
-</tr>
-<tr>
-	<td colspan='2' class='base'>@{[ _('Excluded IP Subnets (one per line):') ]}</td>
-	<td colspan='2' class='base'>@{[ _('Excluded URLs (one per line):') ]}</td>
-</tr>
-<tr>
-	<td colspan='2'><textarea name='DST_NOPROXY_IP' cols='32' rows='3' wrap='off'>
-END
-;
-
-	print $proxysettings{'DST_NOPROXY_IP'};
-
-print <<END
-</textarea></td>
-
-	<td colspan='2'><textarea name='DST_NOPROXY_URL' cols='32' rows='3' wrap='off'>
-END
-;
-
-	print $proxysettings{'DST_NOPROXY_URL'};
-
-print <<END
-</textarea></td>
-</tr>
-<tr>
-	<td colspan='2' class='base'>@{[ _('e.g. 192.168.2.0/255.255.255.0') ]}</td>
-	<td colspan='2' class='base'>@{[ _('e.g. *.ipfire.org*') ]}</td>
-</tr>
-<tr>
-	<td colspan="4">&nbsp;</td>
-</tr>
-<tr>
-	<td colspan="4">@{[ _('Open PAC File:') ]} <a href="http://$ENV{SERVER_ADDR}:81/wpad.dat" target="_blank">http://$ENV{SERVER_ADDR}:81/wpad.dat</a></td>
-</tr>
-<tr>
-	<td colspan="4">&nbsp;</td>
-</tr>
-</table>
-
-<hr size='1'>
-
-END
-;
-
-# -------------------------------------------------------------------
-
-print <<END
-
-<table width='100%'>
-<tr>
-	<td colspan='4'><b>@{[ _('Time Restrictions') ]}</b></td>
-</tr>
-<table width='100%'>
-<tr>
-	<td width='2%'>@{[ _('Access') ]}</td>
-	<td width='1%'>&nbsp;</td>
-	<td width='2%' align='center'>@{[ _('Mon') ]}</td>
-	<td width='2%' align='center'>@{[ _('Tue') ]}</td>
-	<td width='2%' align='center'>@{[ _('Wed') ]}</td>
-	<td width='2%' align='center'>@{[ _('Thu') ]}</td>
-	<td width='2%' align='center'>@{[ _('Fri') ]}</td>
-	<td width='2%' align='center'>@{[ _('Sat') ]}</td>
-	<td width='2%' align='center'>@{[ _('Sun') ]}</td>
-	<td width='1%'>&nbsp;&nbsp;</td>
-	<td width='7%' colspan=3>@{[ _('From', 'time') ]}</td>
-	<td width='1%'>&nbsp;</td>
-	<td width='7%' colspan=3>@{[ _('To', 'time') ]}</td>
-	<td>&nbsp;</td>
-</tr>
-<tr>
-	<td class='base'>
-	<select name='TIME_ACCESS_MODE'>
-	<option value='allow' $selected{'TIME_ACCESS_MODE'}{'allow'}>@{[ _('Allow') ]}</option>
-	<option value='deny'  $selected{'TIME_ACCESS_MODE'}{'deny'}>@{[ _('Deny') ]}</option>
-	</select>
-	</td>
-	<td>&nbsp;</td>
-	<td class='base'><input type='checkbox' name='TIME_MON' $checked{'TIME_MON'}{'on'} /></td>
-	<td class='base'><input type='checkbox' name='TIME_TUE' $checked{'TIME_TUE'}{'on'} /></td>
-	<td class='base'><input type='checkbox' name='TIME_WED' $checked{'TIME_WED'}{'on'} /></td>
-	<td class='base'><input type='checkbox' name='TIME_THU' $checked{'TIME_THU'}{'on'} /></td>
-	<td class='base'><input type='checkbox' name='TIME_FRI' $checked{'TIME_FRI'}{'on'} /></td>
-	<td class='base'><input type='checkbox' name='TIME_SAT' $checked{'TIME_SAT'}{'on'} /></td>
-	<td class='base'><input type='checkbox' name='TIME_SUN' $checked{'TIME_SUN'}{'on'} /></td>
-	<td>&nbsp;</td>
-	<td class='base'>
-	<select name='TIME_FROM_HOUR'>
-END
-;
-for ($i=0;$i<=24;$i++) {
-	$_ = sprintf("%02s",$i);
-	print "<option $selected{'TIME_FROM_HOUR'}{$_}>$_</option>\n";
-}
-print <<END
-	</select>
-	</td>
-	<td>:</td>
-	<td class='base'>
-	<select name='TIME_FROM_MINUTE'>
-END
-;
-for ($i=0;$i<=45;$i+=15) {
-	$_ = sprintf("%02s",$i);
-	print "<option $selected{'TIME_FROM_MINUTE'}{$_}>$_</option>\n";
-}
-print <<END
-	</select>
-	<td> - </td>
-	</td>
-	<td class='base'>
-	<select name='TIME_TO_HOUR'>
-END
-;
-for ($i=0;$i<=24;$i++) {
-	$_ = sprintf("%02s",$i);
-	print "<option $selected{'TIME_TO_HOUR'}{$_}>$_</option>\n";
-}
-print <<END
-	</select>
-	</td>
-	<td>:</td>
-	<td class='base'>
-	<select name='TIME_TO_MINUTE'>
-END
-;
-for ($i=0;$i<=45;$i+=15) {
-	$_ = sprintf("%02s",$i);
-	print "<option $selected{'TIME_TO_MINUTE'}{$_}>$_</option>\n";
-}
-print <<END
-	</select>
-	</td>
-</tr>
-</table>
-<hr size='1'>
-<table width='100%'>
-<tr>
-	<td colspan='4'><b>@{[ _('Transfer Limits') ]}</b></td>
-</tr>
-<tr>
-	<td width='25%' class='base'>@{[ _('Max Download Size (KB):') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
-	<td width='20%'><input type='text' name='MAX_INCOMING_SIZE' value='$proxysettings{'MAX_INCOMING_SIZE'}' size='5' /></td>
-	<td width='25%' class='base'>@{[ _('Max Upload Size (KB):') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
-	<td width='30%'><input type='text' name='MAX_OUTGOING_SIZE' value='$proxysettings{'MAX_OUTGOING_SIZE'}' size='5' /></td>
-</tr>
-</table>
-<hr size='1'>
-<table width='100%'>
-<tr>
-	<td colspan='4'><b>@{[ _('Download Throttling') ]}</b></td>
-</tr>
-<tr>
-	<td width='25%' class='base'>@{[ _('Overall Limit On') ]} <font color="$Header::colourgreen">Green</font>:</td>
-	<td width='20%' class='base'>
-	<select name='THROTTLING_GREEN_TOTAL'>
-END
-;
-
-foreach (@throttle_limits) {
-	my $val = $_;
-	my $unit = "kbit/s";
-
-	if ($val >= 1024) {
-		$unit = "Mbit/s";
-		$val /= 1024;
-	}
-
-	print "\t<option value='$_' $selected{'THROTTLING_GREEN_TOTAL'}{$_}>$val $unit</option>\n";
-}
-
-print <<END
-	<option value='0' $selected{'THROTTLING_GREEN_TOTAL'}{'unlimited'}>@{[ _('Unlimited') ]}</option>\n";
-	</select>
-	</td>
-	<td width='25%' class='base'>@{[ sprintf(_('Limit per Host on %s:'), qq{<font color="$Header::colourgreen">Green</font>}) ]}</td>
-	<td width='30%' class='base'>
-	<select name='THROTTLING_GREEN_HOST'>
-END
-;
-
-foreach (@throttle_limits) {
-	print "\t<option value='$_' $selected{'THROTTLING_GREEN_HOST'}{$_}>$_ kbit/s</option>\n";
-}
-
-print <<END
-	<option value='0' $selected{'THROTTLING_GREEN_HOST'}{'unlimited'}>@{[ _('Unlimited') ]}</option>\n";
-	</select>
-	</td>
-</tr>
-END
-;
+$form->checkbox("ENABLE", undef,
+	label_html => &Header::escape(_('Enabled On')) . " <span class='has-text-zone green'>Green</span>:");
+$form->checkbox("TRANSPARENT", undef,
+	label_html => &Header::escape(_('Transparent On')) . " <span class='has-text-zone green'>Green</span>:");
 
 if ($netsettings{'BLUE_DEV'}) {
-	print <<END
-<tr>
-	<td class='base'>@{[ _('Overall Limit On') ]} <font color="$Header::colourblue">Blue</font>:</td>
-	<td class='base'>
-	<select name='THROTTLING_BLUE_TOTAL'>
-END
-;
-
-foreach (@throttle_limits) {
-	print "\t<option value='$_' $selected{'THROTTLING_BLUE_TOTAL'}{$_}>$_ kbit/s</option>\n";
+	$form->checkbox("ENABLE_BLUE", undef,
+		label_html => &Header::escape(_('Enabled On')) . " <span class='has-text-zone blue'>Blue</span>:");
+	$form->checkbox("TRANSPARENT_BLUE", undef,
+		label_html => &Header::escape(_('Transparent On')) . " <span class='has-text-zone blue'>Blue</span>:");
 }
 
-print <<END
-	<option value='0' $selected{'THROTTLING_BLUE_TOTAL'}{'unlimited'}>@{[ _('Unlimited') ]}</option>\n";
-	</select>
-	</td>
-	<td class='base'>@{[ sprintf(_('Limit per Host on %s:'), qq{<font color="$Header::colourblue">Blue</font>}) ]}</td>
-	<td class='base'>
-	<select name='THROTTLING_BLUE_HOST'>
-END
-;
+$form->text("PROXY_PORT", _('Proxy Port:'), size => 5, mark_required => 1);
+$form->text("TRANSPARENT_PORT", _('Transparent Port:'), size => 5, mark_required => 1);
+$form->text("VISIBLE_HOSTNAME", _('Visible Hostname:'));
 
-foreach (@throttle_limits) {
-	print "\t<option value='$_' $selected{'THROTTLING_BLUE_HOST'}{$_}>$_ kbit/s</option>\n";
+$form->select("ERR_LANGUAGE", _('Error Messages Language:'),
+	options => [ grep { -d "$errordir/$_" } &General::list_directory($errordir) ]);
+$form->select("ERR_DESIGN", _('Error Messages Design:'), options => [
+	[ "ipfire", "IPFire" ],
+	[ "squid",  _('Standard') ],
+]);
+
+$form->checkbox("ENABLE_FILTER", undef, label_after => _('Enabled'),
+	label_html => "<a href='/cgi-bin/urlfilter.cgi'>" . &Header::escape(_('URL Filter')) . "</a>");
+$form->checkbox("ENABLE_UPDXLRATOR", undef, label_after => _('Enabled'),
+	label_html => "<a href='/cgi-bin/updatexlrator.cgi'>" . &Header::escape(_('Update Accelerator')) . "</a>");
+
+# Upstream proxy
+$form->section(_('Upstream Proxy'));
+
+$form->checkbox("FORWARD_VIA", _('Proxy Address Forwarding:'));
+$form->checkbox("FORWARD_IPADDRESS", _('Client IP Address Forwarding:'));
+$form->checkbox("FORWARD_USERNAME", _('Username Forwarding:'));
+$form->checkbox("NO_CONNECTION_AUTH", _('No Connection Oriented Authentication Forwarding:'));
+$form->text("UPSTREAM_PROXY", _('Upstream Proxy (host:port):'));
+$form->text("UPSTREAM_USER", _('Upstream Username:'));
+$form->password("UPSTREAM_PASSWORD", _('Upstream Password:'), value => $proxysettings{'UPSTREAM_PASSWORD'});
+
+# Logging
+$form->section(_('Log Settings'));
+
+$form->checkbox("LOGGING", _('Log Enabled:'));
+$form->checkbox("LOGQUERY", _('Log Query Terms:'));
+$form->checkbox("LOGUSERAGENT", _('Log User Agents:'));
+
+# Cache
+$form->section(_('Cache Management'));
+
+$form->checkbox("CACHEMGR", undef,
+	label_html => "<a href='/cgi-bin/cachemgr.cgi' target='_blank'>" . &Header::escape(_('Activate Cache Manager:')) . "</a>");
+$form->text("ADMIN_MAIL_ADDRESS", _('Cache Administrator Email:'));
+$form->text("ADMIN_PASSWORD", _('Cache Administrator Password:'));
+$form->number("FILEDESCRIPTORS", _('Amount of File Descriptors:'), mark_required => 1);
+$form->number("CACHE_MEM", _('Memory Cache Size (MB):'), mark_required => 1);
+$form->number("CACHE_SIZE", _('Hard Disk Cache Size (MB):'), min => 0, required => 1, mark_required => 1);
+$form->number("MIN_SIZE", _('Min Object Size (KB):'), mark_required => 1);
+$form->number("MAX_SIZE", _('Max Object Size (KB):'), mark_required => 1);
+$form->select("L1_DIRS", _('Number of Level-1 Subdirectories:'), options => [ 16, 32, 64, 128, 256 ]);
+$form->select("MEM_POLICY", _('Memory Replacement Policy:'), options => \@policies);
+$form->select("CACHE_POLICY", _('Cache Replacement Policy:'), options => \@policies);
+$form->checkbox("OFFLINE_MODE", _('Enable Offline Mode:'));
+$form->checkbox("CACHE_DIGESTS", _('Enable Cache-Digest Generation:'));
+$form->textarea("DST_NOCACHE", _('Do not cache these domains (one per line):'), cols => 32, rows => 6, wrap => "off");
+
+# Destination ports
+$form->section(_('Destination Ports'));
+
+$form->textarea("PORTS_SAFE", _('Allowed Standard Ports (one per line):'), mark_required => 1,
+	value => $rejected ? $proxysettings{'PORTS_SAFE'} : ($proxysettings{'PORTS_SAFE'} || $def_ports_safe), cols => 32, rows => 6, wrap => "off");
+$form->textarea("PORTS_SSL", _('Allowed SSL Ports (one per line):'), mark_required => 1,
+	value => $rejected ? $proxysettings{'PORTS_SSL'} : ($proxysettings{'PORTS_SSL'} || $def_ports_ssl), cols => 32, rows => 6, wrap => "off");
+
+# Network based access control
+$form->section(_('Network Based Access Control'));
+
+# Allow the local networks by default
+my $local_subnets = "";
+$local_subnets .= "$green_cidr\n" if (&Header::green_used());
+$local_subnets .= "$blue_cidr\n" if (&Network::is_zone_available("blue"));
+
+$form->textarea("SRC_SUBNETS", _('Allowed Subnets (one per line):'), mark_required => 1,
+	value => $rejected ? $proxysettings{'SRC_SUBNETS'} : ($proxysettings{'SRC_SUBNETS'} || $local_subnets), cols => 32, rows => 3, wrap => "off");
+
+$line = &Header::escape(_('Disable internal proxy access to GREEN from other subnets'));
+$line =~ s/Green/<span class='has-text-zone green'>Green<\/span>/i;
+$form->checkbox("NO_PROXY_LOCAL", undef, label_html => "$line:");
+
+if ($netsettings{'BLUE_DEV'}) {
+	$line = &Header::escape(_('Disable internal proxy access from BLUE to other subnets'));
+	$line =~ s/Blue/<span class='has-text-zone blue'>Blue<\/span>/i;
+	$form->checkbox("NO_PROXY_LOCAL_BLUE", undef, label_html => "$line:");
 }
 
-print <<END
-	<option value='0' $selected{'THROTTLING_BLUE_HOST'}{'unlimited'}>@{[ _('Unlimited') ]}</option>\n";
-	</select>
-	</td>
-</tr>
-END
-;
+$form->textarea("SRC_UNRESTRICTED_IP", _('Unrestricted IP Addresses (one per line):'), cols => 32, rows => 3, wrap => "off");
+$form->textarea("SRC_UNRESTRICTED_MAC", _('Unrestricted MAC Addresses (one per line):'), cols => 32, rows => 3, wrap => "off");
+$form->textarea("SRC_BANNED_IP", _('Banned IP Addresses (one per line):'), cols => 32, rows => 3, wrap => "off");
+$form->textarea("SRC_BANNED_MAC", _('Banned MAC Addresses (one per line):'), cols => 32, rows => 3, wrap => "off");
+
+# Classroom extensions (optional)
+if (-e $cre_enabled) {
+	$form->section(_('Classroom Extensions'));
+
+	$form->checkbox("CLASSROOM_EXT", _('Enabled:'));
+
+	if ($proxysettings{'CLASSROOM_EXT'} eq 'on') {
+		$form->password("SUPERVISOR_PASSWORD", _('Supervisor Password:'),
+			value => $proxysettings{'SUPERVISOR_PASSWORD'}, size => 12);
+		$form->textarea("CRE_GROUPS", _('Classroom Group Definitions:'), cols => 32, rows => 6, wrap => "off");
+		$form->textarea("CRE_SVHOSTS", _('Supervisor IP Addresses (one per line):'), cols => 32, rows => 6, wrap => "off");
+
+		# The supervisors allow and deny access for the classrooms here
+		$form->row(_('Web Access Manager:'),
+			"<a href='/cgi-bin/webaccess.cgi' target='_blank' rel='noopener'>/cgi-bin/webaccess.cgi</a>");
+	}
 }
 
-print <<END
-</table>
-<hr size='1'>
-<table width='100%'>
-<tr>
-	<td colspan='4'><b>@{[ _('MIME Type Filter') ]}</b> @{[ _('Enabled:') ]}<input type='checkbox' name='ENABLE_MIME_FILTER' $checked{'ENABLE_MIME_FILTER'}{'on'} /></td>
-</tr>
-END
-;
-if ( $proxysettings{'ENABLE_MIME_FILTER'} eq 'on' ){
-print <<END
-<tr>
-	<td  colspan='2' class='base'>@{[ _('Block These MIME Types (one per line):') ]}</td>
-	<td>&nbsp;</td>
-	<td>&nbsp;</td>
-</tr>
-<tr>
-	<td colspan='2'><textarea name='MIME_TYPES' cols='32' rows='6' wrap='off'>
-END
-;
+# WPAD
+$form->section(_('Web Proxy Auto-Discovery Protocol (WPAD) / Proxy Auto-Config (PAC)'));
 
-print $proxysettings{'MIME_TYPES'};
+$form->textarea("DST_NOPROXY_IP", _('Excluded IP Subnets (one per line):'),
+	help => _('e.g. 192.168.2.0/255.255.255.0'), cols => 32, rows => 3, wrap => "off");
+$form->textarea("DST_NOPROXY_URL", _('Excluded URLs (one per line):'),
+	help => _('e.g. *.ipfire.org*'), cols => 32, rows => 3, wrap => "off");
 
-print <<END
-</textarea></td>
-	<td>&nbsp;</td>
-	<td>&nbsp;</td>
-</tr>
-END
-;
-}
-print <<END
-</table>
+my $pac_url = &Header::escape("http://$ENV{'SERVER_ADDR'}:81/wpad.dat");
+$form->row(_('Open PAC File:'), "<a href='$pac_url' target='_blank'>$pac_url</a>");
 
-<hr size='1'>
+# Time restrictions
+$form->section(_('Time Restrictions'));
 
-<table width='100%'>
-<tr>
-       <td><b>@{[ _('Anomaly detections based on Autonomous Systems information') ]}</b></td>
-</tr>
-<tr>
-       <td class='base'>@{[ _('Deny access to destinations hosted on fast flux setups:') ]}</td>
-       <td><input type='checkbox' name='ASNBL_FASTFLUX_DETECTION' $checked{'ASNBL_FASTFLUX_DETECTION'}{'on'} /></td>
-       <td class='base'>@{[ _('Threshold:') ]}</td>
-       <td><input type='text' name='ASNBL_FASTFLUX_THRESHOLD' value='$proxysettings{'ASNBL_FASTFLUX_THRESHOLD'}' size=2 /></td>
-</tr>
-<tr>
-       <td class='base'>@{[ _('Deny access to destinations hosted on selectively announced networks:') ]}</td>
-       <td colspan='3'><input type='checkbox' name='ASNBL_SELECANN_DETECTION' $checked{'ASNBL_SELECANN_DETECTION'}{'on'} /></td>
-</tr>
-</table>
+$form->group(_('Access'), [
+	{ type => "select", name => "TIME_ACCESS_MODE", options => [
+		[ "allow", _('Allow') ],
+		[ "deny",  _('Deny') ],
+	] },
+	map { +{ type => "checkbox", name => $_->[0], label_after => $_->[1] } } (
+		[ "TIME_MON", _('Mon') ],
+		[ "TIME_TUE", _('Tue') ],
+		[ "TIME_WED", _('Wed') ],
+		[ "TIME_THU", _('Thu') ],
+		[ "TIME_FRI", _('Fri') ],
+		[ "TIME_SAT", _('Sat') ],
+		[ "TIME_SUN", _('Sun') ],
+	),
+]);
 
-<hr size='1'>
-END
-;
+my @hours = map { sprintf("%02d", $_) } (0 .. 24);
+my @minutes = ("00", "15", "30", "45");
 
-my $auth_columns = 5;
-if ($HAVE_NTLM_AUTH) {
-	$auth_columns++;
-}
-my $auth_column_width = 100 / $auth_columns;
+$form->group(_('From', 'time'), [
+	{ type => "select", name => "TIME_FROM_HOUR", options => \@hours },
+	":",
+	{ type => "select", name => "TIME_FROM_MINUTE", options => \@minutes },
+]);
+$form->group(_('To', 'time'), [
+	{ type => "select", name => "TIME_TO_HOUR", options => \@hours },
+	":",
+	{ type => "select", name => "TIME_TO_MINUTE", options => \@minutes },
+]);
 
-print <<END;
-<table width='100%'>
-<tr>
-	<td colspan='$auth_columns'><b>@{[ _('Authentication Method') ]}</b></td>
-</tr>
-<tr>
-	<td width='$auth_column_width%' class='base'><input type='radio' name='AUTH_METHOD' value='none' $checked{'AUTH_METHOD'}{'none'} />@{[ _('None', 'authentication method') ]}</td>
-	<td width='$auth_column_width%' class='base'><input type='radio' name='AUTH_METHOD' value='ncsa' $checked{'AUTH_METHOD'}{'ncsa'} />@{[ _('Local') ]}</td>
-	<td width='$auth_column_width%' class='base'><input type='radio' name='AUTH_METHOD' value='ident' $checked{'AUTH_METHOD'}{'ident'} />@{[ _('Identd') ]}</td>
-	<td width='$auth_column_width%' class='base'><input type='radio' name='AUTH_METHOD' value='ldap' $checked{'AUTH_METHOD'}{'ldap'} />@{[ _('LDAP') ]}</td>
-END
+# Transfer limits
+$form->section(_('Transfer Limits'));
 
-if ($HAVE_NTLM_AUTH) {
-	print <<END;
-	<td width='$auth_column_width%' class='base'><input type='radio' name='AUTH_METHOD' value='ntlm-auth' $checked{'AUTH_METHOD'}{'ntlm-auth'} />@{[ _('Windows Active Directory') ]}</td>
-END
-}
+$form->number("MAX_INCOMING_SIZE", _('Max Download Size (KB):'), mark_required => 1);
+$form->number("MAX_OUTGOING_SIZE", _('Max Upload Size (KB):'), mark_required => 1);
 
-print <<END
-	<td width='$auth_column_width%' class='base'><input type='radio' name='AUTH_METHOD' value='radius' $checked{'AUTH_METHOD'}{'radius'} />@{[ _('RADIUS') ]}</td>
-</tr>
-</table>
-END
-;
+# Download throttling
+$form->section(_('Download Throttling'));
 
-if (!($proxysettings{'AUTH_METHOD'} eq 'none')) { if (!($proxysettings{'AUTH_METHOD'} eq 'ident')) { print <<END
-<hr size='1'>
-<table width='100%'>
-<tr>
-	<td colspan='4'><b>@{[ _('Global Authentication Settings') ]}</b></td>
-</tr>
-<tr>
-	<td width='25%'></td> <td width='20%'> </td><td width='25%'> </td><td width='30%'></td>
-</tr>
-<tr>
-	<td class='base'>@{[ _('Number of Authentication Processes:') ]}</td>
-	<td><input type='text' name='AUTH_CHILDREN' value='$proxysettings{'AUTH_CHILDREN'}' size='5' /></td>
-	<td colspan='2' rowspan= '6' valign='top' class='base'>
-		<table cellpadding='0' cellspacing='0'>
-			<tr>
-			<td class='base'>@{[ _('Authentication Realm Prompt:') ]}</td>
-			</tr>
-			<tr>
-				<!-- intentionally left empty -->
-			</tr>
-			<tr>
-				<!-- intentionally left empty -->
-			</tr>
-			<tr>
-			<td><input type='text' name='AUTH_REALM' value='$proxysettings{'AUTH_REALM'}' size='40' /></td>
-			</tr>
-			<tr>
-				<!-- intentionally left empty -->
-			</tr>
-			<tr>
-				<!-- intentionally left empty -->
-			</tr>
-			<tr>
-			<td>@{[ _('Domains Without Authentication (one per line):') ]}</td>
-			</tr>
-			<tr>
-				<!-- intentionally left empty -->
-			</tr>
-			<tr>
-				<!-- intentionally left empty -->
-			</tr>
-			<tr>
-			<td><textarea name='DST_NOAUTH' cols='32' rows='6' wrap='off'>
-END
-;
+my @throttle_options = map { [ $_, "$_ kbit/s" ] } @throttle_limits;
+push(@throttle_options, [ "0", _('Unlimited') ]);
 
-print $proxysettings{'DST_NOAUTH'};
+# The overall limit on green is shown in Mbit/s from 1024 kbit/s
+my @throttle_total_options = map {
+	($_ >= 1024) ? [ $_, ($_ / 1024) . " Mbit/s" ] : [ $_, "$_ kbit/s" ]
+} @throttle_limits;
+push(@throttle_total_options, [ "0", _('Unlimited') ]);
 
-print <<END
-</textarea></td>
-		</tr>
-		</table>
-	</td>
-</tr>
-<tr>
-	<td class='base'>@{[ _('Authentication Cache TTL (in minutes):') ]}</td>
-	<td><input type='text' name='AUTH_CACHE_TTL' value='$proxysettings{'AUTH_CACHE_TTL'}' size='5' /></td>
-</tr>
-<tr>
-	<td class='base'>@{[ _('Limit of IP Addresses per User:') ]}</td>
-	<td><input type='text' name='AUTH_MAX_USERIP' value='$proxysettings{'AUTH_MAX_USERIP'}' size='5' /></td>
-</tr>
-<tr>
-	<td class='base'>@{[ _('User/IP Cache TTL (in minutes):') ]}</td>
-	<td><input type='text' name='AUTH_IPCACHE_TTL' value='$proxysettings{'AUTH_IPCACHE_TTL'}' size='5' /></td>
-</tr>
-<tr>
-	<td class='base'>@{[ _('Require Authentication for Unrestricted Source Addresses:') ]}</td>
-	<td><input type='checkbox' name='AUTH_ALWAYS_REQUIRED' $checked{'AUTH_ALWAYS_REQUIRED'}{'on'} /></td>
-</tr>
-<tr>
-	<td colspan='2'>&nbsp;</td>
-</tr>
-</table>
-END
-;
+# "unlimited" is submitted as 0
+my %throttling = map {
+	$_ => ($proxysettings{$_} eq 'unlimited') ? "0" : $proxysettings{$_}
+} ('THROTTLING_GREEN_TOTAL', 'THROTTLING_GREEN_HOST', 'THROTTLING_BLUE_TOTAL', 'THROTTLING_BLUE_HOST');
+
+$form->select("THROTTLING_GREEN_TOTAL", undef, options => \@throttle_total_options,
+	selected => $throttling{'THROTTLING_GREEN_TOTAL'},
+	label_html => &Header::escape(_('Overall Limit On')) . " <span class='has-text-zone green'>Green</span>:");
+$form->select("THROTTLING_GREEN_HOST", undef, options => \@throttle_options,
+	selected => $throttling{'THROTTLING_GREEN_HOST'},
+	label_html => sprintf(&Header::escape(_('Limit per Host on %s:')), "<span class='has-text-zone green'>Green</span>"));
+
+if ($netsettings{'BLUE_DEV'}) {
+	$form->select("THROTTLING_BLUE_TOTAL", undef, options => \@throttle_options,
+		selected => $throttling{'THROTTLING_BLUE_TOTAL'},
+		label_html => &Header::escape(_('Overall Limit On')) . " <span class='has-text-zone blue'>Blue</span>:");
+	$form->select("THROTTLING_BLUE_HOST", undef, options => \@throttle_options,
+		selected => $throttling{'THROTTLING_BLUE_HOST'},
+		label_html => sprintf(&Header::escape(_('Limit per Host on %s:')), "<span class='has-text-zone blue'>Blue</span>"));
 }
 
-# ===================================================================
-#  NCSA auth settings
-# ===================================================================
+# MIME type filter
+$form->section(_('MIME Type Filter'));
 
+$form->checkbox("ENABLE_MIME_FILTER", _('Enabled:'));
+
+if ($proxysettings{'ENABLE_MIME_FILTER'} eq 'on') {
+	$form->textarea("MIME_TYPES", _('Block These MIME Types (one per line):'), cols => 32, rows => 6, wrap => "off");
+}
+
+# Anomaly detection
+$form->section(_('Anomaly detections based on Autonomous Systems information'));
+
+$form->checkbox("ASNBL_FASTFLUX_DETECTION", _('Deny access to destinations hosted on fast flux setups:'));
+$form->text("ASNBL_FASTFLUX_THRESHOLD", _('Threshold:'), size => 2);
+$form->checkbox("ASNBL_SELECANN_DETECTION", _('Deny access to destinations hosted on selectively announced networks:'));
+
+# Authentication
+$form->section(_('Authentication Method'));
+
+$form->radio("AUTH_METHOD", undef, inline => 1, options => [
+	[ "none",      _('None', 'authentication method') ],
+	[ "ncsa",      _('Local') ],
+	[ "ident",     _('Identd') ],
+	[ "ldap",      _('LDAP') ],
+	($HAVE_NTLM_AUTH) ? [ "ntlm-auth", _('Windows Active Directory') ] : (),
+	[ "radius",    _('RADIUS') ],
+]);
+
+if (($proxysettings{'AUTH_METHOD'} ne 'none') && ($proxysettings{'AUTH_METHOD'} ne 'ident')) {
+	$form->section(_('Global Authentication Settings'));
+
+	$form->text("AUTH_CHILDREN", _('Number of Authentication Processes:'), size => 5);
+	$form->text("AUTH_CACHE_TTL", _('Authentication Cache TTL (in minutes):'), size => 5);
+	$form->text("AUTH_MAX_USERIP", _('Limit of IP Addresses per User:'), size => 5);
+	$form->text("AUTH_IPCACHE_TTL", _('User/IP Cache TTL (in minutes):'), size => 5);
+	$form->checkbox("AUTH_ALWAYS_REQUIRED", _('Require Authentication for Unrestricted Source Addresses:'));
+	$form->text("AUTH_REALM", _('Authentication Realm Prompt:'), size => 40);
+	$form->textarea("DST_NOAUTH", _('Domains Without Authentication (one per line):'), cols => 32, rows => 6, wrap => "off");
+}
+
+# Local users
 if ($proxysettings{'AUTH_METHOD'} eq 'ncsa') {
-print <<END
-<hr size='1'>
-<table width='100%'>
-<tr>
-	<td colspan='4'><b>@{[ _('Local User Authentication') ]}</b></td>
-</tr>
-<tr>
-	<td width='25%' class='base'>@{[ _('Minimum Password Length:') ]}</td>
-	<td width='20%'><input type='text' name='NCSA_MIN_PASS_LEN' value='$proxysettings{'NCSA_MIN_PASS_LEN'}' size='5' /></td>
-	<td width='25%' class='base'>@{[ _('Bypass redirection for members of the group') ]} \'@{[ _('Extended') ]}\':</td>
-	<td width='20%'><input type='checkbox' name='NCSA_BYPASS_REDIR' $checked{'NCSA_BYPASS_REDIR'}{'on'} /></td>
-</tr>
-<tr>
-	<td colspan='2'><br>&nbsp;<input type='submit' name='ACTION' value='@{[ _('User Management') ]}'></td>
-	<td>&nbsp;</td>
-	<td>&nbsp;</td>
-</tr>
-</table>
-END
-; }
+	$form->section(_('Local User Authentication'));
 
-# ===================================================================
-#  IDENTD auth settings
-# ===================================================================
-
-if ($proxysettings{'AUTH_METHOD'} eq 'ident') {
-print <<END
-<hr size ='1'>
-<table width='100%'>
-<tr>
-	<td colspan='4'><b>@{[ _('Common Identd Settings') ]}</b></td>
-</tr>
-<tr>
-	<td width='25%' class='base'>@{[ _('Require Identd Authentication:') ]}</td>
-	<td width='20%'><input type='checkbox' name='IDENT_REQUIRED' $checked{'IDENT_REQUIRED'}{'on'} /></td>
-	<td width='25%' class='base'>@{[ _('Require Authentication for Unrestricted Source Addresses:') ]}</td>
-	<td width='30%'><input type='checkbox' name='AUTH_ALWAYS_REQUIRED' $checked{'AUTH_ALWAYS_REQUIRED'}{'on'} /></td>
-</tr>
-<tr>
-	<td class='base'>@{[ _('Ident Timeout (in seconds):') ]}</td>
-	<td><input type='text' name='IDENT_TIMEOUT' value='$proxysettings{'IDENT_TIMEOUT'}' size='5' /></td>
-	<td>&nbsp;</td>
-	<td>&nbsp;</td>
-</tr>
-<tr>
-	<td colspan='2' class='base'>@{[ _('Ident Aware Hosts (one per line):') ]}</td>
-	<td colspan='2' class='base'>@{[ _('Domains Without Authentication (one per line):') ]}</td>
-</tr>
-<tr>
-	<td colspan='2'><textarea name='IDENT_HOSTS' cols='32' rows='6' wrap='off'>
-END
-;
-if (!$proxysettings{'IDENT_HOSTS'}) {
-	if (&Header::green_used()) {
-		print "$green_cidr\n";
-	}
-
-	if (&Network::is_zone_available("blue")) {
-		print "$blue_cidr\n";
-	}
-} else {
-	print $proxysettings{'IDENT_HOSTS'};
+	$form->text("NCSA_MIN_PASS_LEN", _('Minimum Password Length:'), size => 5);
+	$form->checkbox("NCSA_BYPASS_REDIR",
+		_('Bypass redirection for members of the group') . " '" . _('Extended') . "':");
+	$form->row(undef, $form->button(_('User Management'), formnovalidate => 1));
 }
 
-print <<END
-</textarea></td>
-			<td colspan='2'><textarea name='DST_NOAUTH' cols='32' rows='6' wrap='off'>
-END
-;
+# Identd
+if ($proxysettings{'AUTH_METHOD'} eq 'ident') {
+	$form->section(_('Common Identd Settings'));
 
-print $proxysettings{'DST_NOAUTH'};
+	$form->checkbox("IDENT_REQUIRED", _('Require Identd Authentication:'));
+	$form->checkbox("AUTH_ALWAYS_REQUIRED", _('Require Authentication for Unrestricted Source Addresses:'));
+	$form->text("IDENT_TIMEOUT", _('Ident Timeout (in seconds):'), size => 5);
+	$form->textarea("IDENT_HOSTS", _('Ident Aware Hosts (one per line):'),
+		value => $rejected ? $proxysettings{'IDENT_HOSTS'} : ($proxysettings{'IDENT_HOSTS'} || $local_subnets), cols => 32, rows => 6, wrap => "off");
+	$form->textarea("DST_NOAUTH", _('Domains Without Authentication (one per line):'), cols => 32, rows => 6, wrap => "off");
 
-print <<END
-</textarea></td>
-</tr>
-</table>
-<hr size ='1'>
-<table width='100%'>
-<tr>
-	<td colspan='4'><b>@{[ _('User Based Access Restrictions') ]}</b></td>
-</tr>
-<tr>
-	<td width='25%' class='base'>@{[ _('Enabled:') ]}</td>
-	<td width='20%'><input type='checkbox' name='IDENT_ENABLE_ACL' $checked{'IDENT_ENABLE_ACL'}{'on'} /></td>
-	<td width='25%'>&nbsp;</td>
-	<td width='30%'>&nbsp;</td>
-</tr>
-<tr>
-	<td colspan='2'><input type='radio' name='IDENT_USER_ACL' value='positive' $checked{'IDENT_USER_ACL'}{'positive'} />
-	@{[ _('Use Positive Access Control:') ]}</td>
-	<td colspan='2'><input type='radio' name='IDENT_USER_ACL' value='negative' $checked{'IDENT_USER_ACL'}{'negative'} />
-	@{[ _('Use Negative Access Control:') ]}</td>
-</tr>
-<tr>
-	<td colspan='2'>@{[ _('Authorized Users (one per line)') ]}</td>
-	<td colspan='2'>@{[ _('Unauthorized Users (one per line)') ]}</td>
-</tr>
-<tr>
-	<td colspan='2'><textarea name='IDENT_ALLOW_USERS' cols='32' rows='6' wrap='off'>
-END
-; }
+	$form->section(_('User Based Access Restrictions'));
 
-if ($proxysettings{'AUTH_METHOD'} eq 'ident') { print $proxysettings{'IDENT_ALLOW_USERS'}; }
+	$form->checkbox("IDENT_ENABLE_ACL", _('Enabled:'));
+	$form->radio("IDENT_USER_ACL", undef, options => [
+		[ "positive", _('Use Positive Access Control:') ],
+		[ "negative", _('Use Negative Access Control:') ],
+	]);
+	$form->textarea("IDENT_ALLOW_USERS", _('Authorized Users (one per line)'), cols => 32, rows => 6, wrap => "off");
+	$form->textarea("IDENT_DENY_USERS", _('Unauthorized Users (one per line)'), cols => 32, rows => 6, wrap => "off");
+}
 
-if ($proxysettings{'AUTH_METHOD'} eq 'ident') { print <<END
-</textarea></td>
-	<td colspan='2'><textarea name='IDENT_DENY_USERS' cols='32' rows='6' wrap='off'>
-END
-; }
-
-if ($proxysettings{'AUTH_METHOD'} eq 'ident') { print $proxysettings{'IDENT_DENY_USERS'}; }
-
-if ($proxysettings{'AUTH_METHOD'} eq 'ident') { print <<END
-</textarea></td>
-</tr>
-</table>
-END
-; }
-
-# ===================================================================
-#  NTLM-AUTH settings
-# ===================================================================
-
+# Windows Active Directory
 if ($proxysettings{'AUTH_METHOD'} eq 'ntlm-auth') {
-	print <<END;
-		<hr size ='1'>
-		<table width='100%'>
-			<td width='20%' class='base'>@{[ _('Allow HTTP Basic Authentication:') ]}</td>
-			<td width='40%'><input type='checkbox' name='NTLM_AUTH_BASIC' $checked{'NTLM_AUTH_BASIC'}{'on'} /></td>
-			<td colspan='2'>&nbsp;</td>
-		</table>
+	$form->section(undef);
 
-		<hr size='1' />
+	$form->checkbox("NTLM_AUTH_BASIC", _('Allow HTTP Basic Authentication:'));
 
-		<table width='100%'>
-			<tr>
-				<td colspan='4'><b>@{[ _('Group Based Access Control') ]}</b></td>
-			</tr>
-			<tr>
-				<td width='20%' class='base'>@{[ _('Required Group:') ]}</td>
-				<td width='40%'><input type='text' name='NTLM_AUTH_GROUP' value='$proxysettings{'NTLM_AUTH_GROUP'}' size='37' /></td>
-				<td>&nbsp;</td>
-				<td>&nbsp;</td>
-			</tr>
-	</table>
-END
+	$form->section(_('Group Based Access Control'));
+
+	$form->text("NTLM_AUTH_GROUP", _('Required Group:'), size => 37);
 }
 
-# ===================================================================
-#  LDAP auth settings
-# ===================================================================
-
+# LDAP
 if ($proxysettings{'AUTH_METHOD'} eq 'ldap') {
-print <<END
-<hr size='1'>
-<table width='100%'>
-<tr>
-	<td colspan='4'><b>@{[ _('Common LDAP Settings') ]}</b></td>
-</tr>
-<tr>
-	<td class='base'>@{[ _('Base DN:') ]}</td>
-	<td><input type='text' name='LDAP_BASEDN' value='$proxysettings{'LDAP_BASEDN'}' size='37' /></td>
-	<td class='base'>@{[ _('LDAP Type:') ]}</td>
-	<td class='base'><select name='LDAP_TYPE'>
-		<option value='ADS' $selected{'LDAP_TYPE'}{'ADS'}>@{[ _('Active Directory') ]}</option>
-		<option value='NDS' $selected{'LDAP_TYPE'}{'NDS'}>@{[ _('Novell eDirectory') ]}</option>
-		<option value='V2' $selected{'LDAP_TYPE'}{'V2'}>@{[ _('LDAP Version 2') ]}</option>
-		<option value='V3' $selected{'LDAP_TYPE'}{'V3'}>@{[ _('LDAP Version 3') ]}</option>
-	</select></td>
-</tr>
-<tr>
-	<td width='20%' class='base'>@{[ _('LDAP Server:') ]}</td>
-	<td width='40%'><input type='text' name='LDAP_SERVER' value='$proxysettings{'LDAP_SERVER'}' size='14' /></td>
-	<td width='20%' class='base'>@{[ _('Port:') ]}</td>
-	<td><input type='text' name='LDAP_PORT' value='$proxysettings{'LDAP_PORT'}' size='3' /></td>
-</tr>
-</table>
-<hr size ='1'>
-<table width='100%'>
-<tr>
-	<td colspan='4'><b>@{[ _('Bind DN Settings') ]}</b></td>
-</tr>
-<tr>
-	<td width='20%' class='base'>@{[ _('Bind DN Username:') ]}</td>
-	<td width='40%'><input type='text' name='LDAP_BINDDN_USER' value='$proxysettings{'LDAP_BINDDN_USER'}' size='37' /></td>
-	<td width='20%' class='base'>@{[ _('Bind DN Password:') ]}</td>
-	<td><input type='password' name='LDAP_BINDDN_PASS' value='$proxysettings{'LDAP_BINDDN_PASS'}' size='14' /></td>
-</tr>
-</table>
-<hr size ='1'>
-<table width='100%'>
-<tr>
-	<td colspan='4'><b>@{[ _('Group Based Access Control') ]}</b></td>
-</tr>
-<tr>
-	<td width='20%' class='base'>@{[ _('Required Group:') ]}</td>
-	<td width='40%'><input type='text' name='LDAP_GROUP' value='$proxysettings{'LDAP_GROUP'}' size='37' /></td>
-	<td>&nbsp;</td>
-	<td>&nbsp;</td>
-</tr>
-</table>
-END
-; }
+	$form->section(_('Common LDAP Settings'));
 
-# ===================================================================
-#  RADIUS auth settings
-# ===================================================================
+	$form->text("LDAP_BASEDN", _('Base DN:'), size => 37);
+	$form->select("LDAP_TYPE", _('LDAP Type:'), options => [
+		[ "ADS", _('Active Directory') ],
+		[ "NDS", _('Novell eDirectory') ],
+		[ "V2",  _('LDAP Version 2') ],
+		[ "V3",  _('LDAP Version 3') ],
+	]);
+	$form->text("LDAP_SERVER", _('LDAP Server:'), size => 14);
+	$form->text("LDAP_PORT", _('Port:'), size => 3);
 
-if ($proxysettings{'AUTH_METHOD'} eq 'radius') {
-print <<END
-<hr size='1'>
-<table width='100%'>
-<tr>
-	<td colspan='4'><b>@{[ _('Common RADIUS Settings') ]}</b></td>
-</tr>
-<tr>
-	<td width='25%' class='base'>@{[ _('RADIUS Server:') ]}</td>
-	<td width='20%'><input type='text' name='RADIUS_SERVER' value='$proxysettings{'RADIUS_SERVER'}' size='14' /></td>
-	<td width='25%' class='base'>@{[ _('Port:') ]}</td>
-	<td width='30%'><input type='text' name='RADIUS_PORT' value='$proxysettings{'RADIUS_PORT'}' size='3' /></td>
-</tr>
-<tr>
-	<td class='base'>@{[ _('Identifier:') ]}</td>
-	<td><input type='text' name='RADIUS_IDENTIFIER' value='$proxysettings{'RADIUS_IDENTIFIER'}' size='14' /></td>
-	<td class='base'>@{[ _('Shared Secret:') ]}</td>
-	<td><input type='password' name='RADIUS_SECRET' value='$proxysettings{'RADIUS_SECRET'}' size='14' /></td>
-</tr>
-</table>
-<hr size ='1'>
-<table width='100%'>
-<tr>
-	<td colspan='4'><b>@{[ _('User Based Access Restrictions') ]}</b></td>
-</tr>
-<tr>
-	<td width='25%' class='base'>@{[ _('Enabled:') ]}</td>
-	<td width='20%'><input type='checkbox' name='RADIUS_ENABLE_ACL' $checked{'RADIUS_ENABLE_ACL'}{'on'} /></td>
-	<td width='25%'>&nbsp;</td>
-	<td width='30%'>&nbsp;</td>
-</tr>
-<tr>
-	<td colspan='2'><input type='radio' name='RADIUS_USER_ACL' value='positive' $checked{'RADIUS_USER_ACL'}{'positive'} />
-	@{[ _('Use Positive Access Control:') ]}</td>
-	<td colspan='2'><input type='radio' name='RADIUS_USER_ACL' value='negative' $checked{'RADIUS_USER_ACL'}{'negative'} />
-	@{[ _('Use Negative Access Control:') ]}</td>
-</tr>
-<tr>
-	<td colspan='2'>@{[ _('Authorized Users (one per line)') ]}</td>
-	<td colspan='2'>@{[ _('Unauthorized Users (one per line)') ]}</td>
-</tr>
-<tr>
-	<td colspan='2'><textarea name='RADIUS_ALLOW_USERS' cols='32' rows='6' wrap='off'>
-END
-; }
+	$form->section(_('Bind DN Settings'));
 
-if ($proxysettings{'AUTH_METHOD'} eq 'radius') { print $proxysettings{'RADIUS_ALLOW_USERS'}; }
+	$form->text("LDAP_BINDDN_USER", _('Bind DN Username:'), size => 37);
+	$form->password("LDAP_BINDDN_PASS", _('Bind DN Password:'), value => $proxysettings{'LDAP_BINDDN_PASS'}, size => 14);
 
-if ($proxysettings{'AUTH_METHOD'} eq 'radius') { print <<END
-</textarea></td>
-	<td colspan='2'><textarea name='RADIUS_DENY_USERS' cols='32' rows='6' wrap='off'>
-END
-; }
+	$form->section(_('Group Based Access Control'));
 
-if ($proxysettings{'AUTH_METHOD'} eq 'radius') { print $proxysettings{'RADIUS_DENY_USERS'}; }
-
-if ($proxysettings{'AUTH_METHOD'} eq 'radius') { print <<END
-</textarea></td>
-</tr>
-</table>
-END
-; }
-
-# ===================================================================
-
+	$form->text("LDAP_GROUP", _('Required Group:'), size => 37);
 }
 
-print "<table>\n";
+# RADIUS
+if ($proxysettings{'AUTH_METHOD'} eq 'radius') {
+	$form->section(_('Common RADIUS Settings'));
 
-if ($proxysettings{'AUTH_METHOD'} eq 'none') {
-print <<END
-<td><input type='hidden' name='AUTH_CHILDREN'        value='$proxysettings{'AUTH_CHILDREN'}'></td>
-<td><input type='hidden' name='AUTH_CACHE_TTL'       value='$proxysettings{'AUTH_CACHE_TTL'}' size='5' /></td>
-<td><input type='hidden' name='AUTH_MAX_USERIP'      value='$proxysettings{'AUTH_MAX_USERIP'}' size='5' /></td>
-<td><input type='hidden' name='AUTH_IPCACHE_TTL'     value='$proxysettings{'AUTH_IPCACHE_TTL'}' size='5' /></td>
-<td><input type='hidden' name='AUTH_ALWAYS_REQUIRED' value='$proxysettings{'AUTH_ALWAYS_REQUIRED'}'></td>
-<td><input type='hidden' name='AUTH_REALM'           value='$proxysettings{'AUTH_REALM'}'></td>
-<td><input type='hidden' name='DST_NOAUTH'           value='$proxysettings{'DST_NOAUTH'}'></td>
-END
-; }
+	$form->text("RADIUS_SERVER", _('RADIUS Server:'), size => 14);
+	$form->text("RADIUS_PORT", _('Port:'), size => 3);
+	$form->text("RADIUS_IDENTIFIER", _('Identifier:'), size => 14);
+	$form->password("RADIUS_SECRET", _('Shared Secret:'), value => $proxysettings{'RADIUS_SECRET'}, size => 14);
 
-if ($proxysettings{'AUTH_METHOD'} eq 'ident') {
-print <<END
-<td><input type='hidden' name='AUTH_CHILDREN'        value='$proxysettings{'AUTH_CHILDREN'}'></td>
-<td><input type='hidden' name='AUTH_CACHE_TTL'       value='$proxysettings{'AUTH_CACHE_TTL'}' size='5' /></td>
-<td><input type='hidden' name='AUTH_MAX_USERIP'      value='$proxysettings{'AUTH_MAX_USERIP'}' size='5' /></td>
-<td><input type='hidden' name='AUTH_IPCACHE_TTL'     value='$proxysettings{'AUTH_IPCACHE_TTL'}' size='5' /></td>
-<td><input type='hidden' name='AUTH_REALM'           value='$proxysettings{'AUTH_REALM'}'></td>
-END
-; }
+	$form->section(_('User Based Access Restrictions'));
 
-if (!($proxysettings{'AUTH_METHOD'} eq 'ncsa')) {
-print <<END
-<td><input type='hidden' name='NCSA_MIN_PASS_LEN' value='$proxysettings{'NCSA_MIN_PASS_LEN'}'></td>
-<td><input type='hidden' name='NCSA_BYPASS_REDIR' value='$proxysettings{'NCSA_BYPASS_REDIR'}'></td>
-END
-; }
+	$form->checkbox("RADIUS_ENABLE_ACL", _('Enabled:'));
+	$form->radio("RADIUS_USER_ACL", undef, options => [
+		[ "positive", _('Use Positive Access Control:') ],
+		[ "negative", _('Use Negative Access Control:') ],
+	]);
+	$form->textarea("RADIUS_ALLOW_USERS", _('Authorized Users (one per line)'), cols => 32, rows => 6, wrap => "off");
+	$form->textarea("RADIUS_DENY_USERS", _('Unauthorized Users (one per line)'), cols => 32, rows => 6, wrap => "off");
+}
 
-if (!($proxysettings{'AUTH_METHOD'} eq 'ident')) {
-print <<END
-<td><input type='hidden' name='IDENT_REQUIRED'    value='$proxysettings{'IDENT_REQUIRED'}'></td>
-<td><input type='hidden' name='IDENT_TIMEOUT'     value='$proxysettings{'IDENT_TIMEOUT'}'></td>
-<td><input type='hidden' name='IDENT_HOSTS'       value='$proxysettings{'IDENT_HOSTS'}'></td>
-<td><input type='hidden' name='IDENT_ENABLE_ACL'  value='$proxysettings{'IDENT_ENABLE_ACL'}'></td>
-<td><input type='hidden' name='IDENT_USER_ACL'    value='$proxysettings{'IDENT_USER_ACL'}'></td>
-<td><input type='hidden' name='IDENT_ALLOW_USERS' value='$proxysettings{'IDENT_ALLOW_USERS'}'></td>
-<td><input type='hidden' name='IDENT_DENY_USERS'  value='$proxysettings{'IDENT_DENY_USERS'}'></td>
-END
-; }
+$form->submit(_('Save'));
+$form->submit(_('Save and Reload'));
+$form->submit(_('Save and Restart'));
+$form->submit(_('Clear Cache'), formnovalidate => 1);
 
-if (!($proxysettings{'AUTH_METHOD'} eq 'ldap')) {
-print <<END
-<td><input type='hidden' name='LDAP_BASEDN'      value='$proxysettings{'LDAP_BASEDN'}'></td>
-<td><input type='hidden' name='LDAP_TYPE'        value='$proxysettings{'LDAP_TYPE'}'></td>
-<td><input type='hidden' name='LDAP_SERVER'      value='$proxysettings{'LDAP_SERVER'}'></td>
-<td><input type='hidden' name='LDAP_PORT'        value='$proxysettings{'LDAP_PORT'}'></td>
-<td><input type='hidden' name='LDAP_BINDDN_USER' value='$proxysettings{'LDAP_BINDDN_USER'}'></td>
-<td><input type='hidden' name='LDAP_BINDDN_PASS' value='$proxysettings{'LDAP_BINDDN_PASS'}'></td>
-<td><input type='hidden' name='LDAP_GROUP'       value='$proxysettings{'LDAP_GROUP'}'></td>
-END
-; }
+print $form->fields();
 
-if (!($proxysettings{'AUTH_METHOD'} eq 'radius')) {
-print <<END
-<td><input type='hidden' name='RADIUS_SERVER'      value='$proxysettings{'RADIUS_SERVER'}'></td>
-<td><input type='hidden' name='RADIUS_PORT'        value='$proxysettings{'RADIUS_PORT'}'></td>
-<td><input type='hidden' name='RADIUS_IDENTIFIER'  value='$proxysettings{'RADIUS_IDENTIFIER'}'></td>
-<td><input type='hidden' name='RADIUS_SECRET'      value='$proxysettings{'RADIUS_SECRET'}'></td>
-<td><input type='hidden' name='RADIUS_ENABLE_ACL'  value='$proxysettings{'RADIUS_ENABLE_ACL'}'></td>
-<td><input type='hidden' name='RADIUS_USER_ACL'    value='$proxysettings{'RADIUS_USER_ACL'}'></td>
-<td><input type='hidden' name='RADIUS_ALLOW_USERS' value='$proxysettings{'RADIUS_ALLOW_USERS'}'></td>
-<td><input type='hidden' name='RADIUS_DENY_USERS'  value='$proxysettings{'RADIUS_DENY_USERS'}'></td>
-END
-; }
-
-print "</table>\n";
-
-print <<END
-<hr size='1'>
-END
-;
-
-print <<END
-<table width='100%'>
-<tr>
-	<td>&nbsp;</td>
-	<td align='center'><input type='submit' name='ACTION' value='@{[ _('Save') ]}' /></td>
-	<td align='center'><input type='submit' name='ACTION' value='@{[ _('Save and Reload') ]}' /></td>
-	<td align='center'><input type='submit' name='ACTION' value='@{[ _('Save and Restart') ]}' /></td>
-	<td align='center'><input type='submit' name='ACTION' value='@{[ _('Clear Cache') ]}' /></td>
-	<td>&nbsp;</td>
-</tr>
-
-</table>
-<br />
-<table width='100%'>
-<tr>
-	<td><img src='/blob.gif' align='top' alt='*' />&nbsp;<font class='base'>@{[ _('Required Field') ]}</font></td>
-	<td align='right'>&nbsp;</td>
-</tr>
-</table>
-</form>
-END
-;
+print "<p>@{[ &Header::required() ]} @{[ _('Required Field') ]}</p>\n";
 
 &Header::closebox();
+
+print $form->end();
 
 } else {
 
@@ -2147,168 +1239,94 @@ END
 # ===================================================================
 
 &Header::openbox('100%', 'left', _('Local User Authentication'));
-print <<END
-<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-<table width='100%'>
-<tr>
-	<td colspan='4'><b>@{[ _('User Management') ]}</b></td>
-</tr>
-<tr>
-	<td width='25%' class='base'>@{[ _('Username:') ]}</td>
-	<td width='25%'><input type='text' name='NCSA_USERNAME' value='$proxysettings{'NCSA_USERNAME'}' size='12'
-END
-;
-	if ($proxysettings{'ACTION'} eq _('Edit')) { print " readonly='readonly' "; }
-	print <<END
-	 /></td>
-	<td width='25%' class='base'>@{[ _('Group:') ]}</td>
-	<td class='base'>
-		<select name='NCSA_GROUP'>
-		<option value='standard' $selected{'NCSA_GROUP'}{'standard'}>@{[ _('Standard') ]}</option>
-		<option value='extended' $selected{'NCSA_GROUP'}{'extended'}>@{[ _('Extended') ]}</option>
-		<option value='disabled' $selected{'NCSA_GROUP'}{'disabled'}>@{[ _('Disabled') ]}</option>
-		</select>
-	</td>
-
-</tr>
-<tr>
-	<td class='base'>@{[ _('Password:') ]}</td>
-	<td><input type='password' name='NCSA_PASS' value='$proxysettings{'NCSA_PASS'}' size='14' /></td>
-	<td class='base'>@{[ _('Password (confirm):') ]}</td>
-	<td><input type='password' name='NCSA_PASS_CONFIRM' value='$proxysettings{'NCSA_PASS_CONFIRM'}' size='14' /></td>
-</tr>
-</table>
-<br>
-<table>
-<tr>
-	<td>&nbsp;</td>
-	<td><input type='submit' name='SUBMIT' value='$ncsa_buttontext' /></td>
-	<td><input type='hidden' name='ACTION' value='@{[ _('Add') ]}' /></td>
-	<td><input type='hidden' name='NCSA_MIN_PASS_LEN' value='$proxysettings{'NCSA_MIN_PASS_LEN'}'></td>
-END
-;
-	if ($proxysettings{'ACTION'} eq _('Edit')) {
-		print "<td><input type='reset' name='ACTION' value='@{[ _('Reset', 'form') ]}' /></td>\n";
-	}
-
-print <<END
-	<td>&nbsp;</td>
-	<td>&nbsp;</td>
-	<td><input type='button' name='return2main' value='@{[ _('Back to Main Page') ]}' onClick='self.location.href="$ENV{'SCRIPT_NAME'}"'></td>
-</tr>
-</table>
-</form>
-<hr size='1'>
-<table width='100%'>
-<tr>
-	<td><b>@{[ _('User Accounts:') ]}</b></td>
-</tr>
-</table>
-<table width='100%' align='center'>
-END
-;
 
 if (-e $extgrp)
 {
-	open(FILE, $extgrp); @grouplist = <FILE>; close(FILE);
-	foreach $user (@grouplist) { chomp($user); push(@userlist,$user.":extended"); }
+	foreach $user (&General::read_file($extgrp)) { push(@userlist,$user.":extended"); }
 }
 if (-e $stdgrp)
 {
-	open(FILE, $stdgrp); @grouplist = <FILE>; close(FILE);
-	foreach $user (@grouplist) { chomp($user); push(@userlist,$user.":standard"); }
+	foreach $user (&General::read_file($stdgrp)) { push(@userlist,$user.":standard"); }
 }
 if (-e $disgrp)
 {
-	open(FILE, $disgrp); @grouplist = <FILE>; close(FILE);
-	foreach $user (@grouplist) { chomp($user); push(@userlist,$user.":disabled"); }
+	foreach $user (&General::read_file($disgrp)) { push(@userlist,$user.":disabled"); }
 }
 
 @userlist = sort(@userlist);
 
-# If the password file contains entries, print entries and action icons
+my %groups = (
+	'standard' => _('Standard'),
+	'extended' => _('Extended'),
+	'disabled' => _('Disabled'),
+);
 
+my $table = UI::Table->new(
+	columns => [
+		{ title => _('Username'),         align => "center" },
+		{ title => _('Group Membership'), align => "center" },
+	],
+);
+
+# If the password file contains entries, print entries and action icons
 if ( ! -z "$userdb" ) {
-	print <<END
-	<tr>
-		<td width='30%' class='boldbase' align='center'><b><i>@{[ _('Username') ]}</i></b></td>
-		<td width='30%' class='boldbase' align='center'><b><i>@{[ _('Group Membership') ]}</i></b></td>
-		<td class='boldbase' colspan='2' align='center'>&nbsp;</td>
-	</tr>
-END
-;
-	$id = 0;
 	foreach $line (@userlist)
 	{
-		$id++;
 		chomp($line);
 		@temp = split(/:/,$line);
-		if($proxysettings{'ACTION'} eq _('Edit') && $proxysettings{'ID'} eq $line) {
-			print "<tr bgcolor='$Header::colouryellow'>\n"; }
-		elsif ($id % 2) {
-			print "<tr bgcolor='$color{'color20'}'>\n"; }
-		else {
-			print "<tr bgcolor='$color{'color22'}'>\n"; }
 
-		print <<END
-		<td align='center'>$temp[0]</td>
-		<td align='center'>
-END
-;
-		if ($temp[1] eq 'standard') {
-			print _('Standard');
-		} elsif ($temp[1] eq 'extended') {
-			print _('Extended');
-		} elsif ($temp[1] eq 'disabled') {
-			print _('Disabled'); }
-		print <<END
-		</td>
-		<td width='8%' align='center'>
-		<form method='post' name='frma$id' action='$ENV{'SCRIPT_NAME'}'>
-		<input type='image' name='@{[ _('Edit') ]}' src='/images/edit.gif' title='@{[ _('Edit') ]}' alt='@{[ _('Edit') ]}' />
-		<input type='hidden' name='ID' value='$line' />
-		<input type='hidden' name='ACTION' value='@{[ _('Edit') ]}' />
-		</form>
-		</td>
-
-		<td width='8%' align='center'>
-		<form method='post' name='frmb$id' action='$ENV{'SCRIPT_NAME'}'>
-		<input type='image' name='@{[ _('Remove') ]}' src='/images/delete.gif' title='@{[ _('Remove') ]}' alt='@{[ _('Remove') ]}' />
-		<input type='hidden' name='ID' value='$temp[0]' />
-		<input type='hidden' name='ACTION' value='@{[ _('Remove') ]}' />
-		</form>
-		</td>
-	</tr>
-END
-;
+		$table->add_row([ $temp[0], $groups{$temp[1]} ],
+			actions => [
+				{ action => _('Edit'),   image => "edit",   hidden => { "ID" => $line } },
+				{ action => _('Remove'), image => "remove", hidden => { "ID" => $temp[0] } },
+			],
+			highlight => ($proxysettings{'ACTION'} eq _('Edit') && $proxysettings{'ID'} eq $line),
+		);
 	}
-
-print <<END
-</table>
-<br>
-<table>
-<tr>
-	<td class='boldbase'>&nbsp; <b>@{[ _('Legend:') ]}</b></td>
-	<td>&nbsp; &nbsp; <img src='/images/edit.gif' alt='@{[ _('Edit') ]}' /></td>
-	<td class='base'>@{[ _('Edit') ]}</td>
-	<td>&nbsp; &nbsp; <img src='/images/delete.gif' alt='@{[ _('Remove') ]}' /></td>
-	<td class='base'>@{[ _('Remove') ]}</td>
-</tr>
-END
-;
-} else {
-	print <<END
-	<tr>
-		<td><i>@{[ _('No User Accounts Available') ]}</i></td>
-	</tr>
-END
-;
 }
 
-print <<END
-</table>
-END
-;
+# There is nothing to show without any users
+if ($table->rows()) {
+	print "<h6>@{[ _('User Accounts:') ]}</h6>\n";
+
+	print $table->render();
+}
+
+my $form = UI::Form->new(
+	values => \%proxysettings,
+	rules  => \@user_rules,
+	title  => _('User Management'),
+	hidden => {
+		"ACTION"            => _('Add'),
+		"NCSA_MIN_PASS_LEN" => $proxysettings{'NCSA_MIN_PASS_LEN'},
+	},
+);
+
+$form->text("NCSA_USERNAME", _('Username:'), size => 12,
+	readonly => ($proxysettings{'ACTION'} eq _('Edit')));
+
+$form->select("NCSA_GROUP", _('Group:'), options => [
+	[ "standard", _('Standard') ],
+	[ "extended", _('Extended') ],
+	[ "disabled", _('Disabled') ],
+]);
+
+$form->password("NCSA_PASS", _('Password:'), size => 14,
+	value => $proxysettings{'NCSA_PASS'});
+$form->password("NCSA_PASS_CONFIRM", _('Password (confirm):'), size => 14,
+	value => $proxysettings{'NCSA_PASS_CONFIRM'});
+
+$form->submit($ncsa_buttontext, name => "SUBMIT");
+
+if ($proxysettings{'ACTION'} eq _('Edit')) {
+	$form->submit(_('Reset', 'form'), type => "reset");
+}
+
+# The button submits the empty form below to open the main page
+$form->submit(_('Back to Main Page'), name => undef, form => "proxy-return");
+
+print $form->render();
+print "<form method='get' action='@{[ &Header::escape($ENV{'SCRIPT_NAME'}) ]}' id='proxy-return'></form>\n";
 
 &Header::closebox();
 
@@ -2316,7 +1334,6 @@ END
 
 # ===================================================================
 
-&Header::closebigbox();
 
 &Header::closepage();
 
@@ -2324,119 +1341,32 @@ END
 
 sub read_acls
 {
-	if (-e "$acl_src_subnets") {
-		open(FILE,"$acl_src_subnets");
-		delete $proxysettings{'SRC_SUBNETS'};
-		while (<FILE>) { $proxysettings{'SRC_SUBNETS'} .= $_ };
-		close(FILE);
-	}
-	if (-e "$acl_src_banned_ip") {
-		open(FILE,"$acl_src_banned_ip");
-		delete $proxysettings{'SRC_BANNED_IP'};
-		while (<FILE>) { $proxysettings{'SRC_BANNED_IP'} .= $_ };
-		close(FILE);
-	}
-	if (-e "$acl_src_banned_mac") {
-		open(FILE,"$acl_src_banned_mac");
-		delete $proxysettings{'SRC_BANNED_MAC'};
-		while (<FILE>) { $proxysettings{'SRC_BANNED_MAC'} .= $_ };
-		close(FILE);
-	}
-	if (-e "$acl_src_unrestricted_ip") {
-		open(FILE,"$acl_src_unrestricted_ip");
-		delete $proxysettings{'SRC_UNRESTRICTED_IP'};
-		while (<FILE>) { $proxysettings{'SRC_UNRESTRICTED_IP'} .= $_ };
-		close(FILE);
-	}
-	if (-e "$acl_src_unrestricted_mac") {
-		open(FILE,"$acl_src_unrestricted_mac");
-		delete $proxysettings{'SRC_UNRESTRICTED_MAC'};
-		while (<FILE>) { $proxysettings{'SRC_UNRESTRICTED_MAC'} .= $_ };
-		close(FILE);
-	}
-	if (-e "$acl_dst_nocache") {
-		open(FILE,"$acl_dst_nocache");
-		delete $proxysettings{'DST_NOCACHE'};
-		while (<FILE>) { $proxysettings{'DST_NOCACHE'} .= $_ };
-		close(FILE);
-	}
-	if (-e "$acl_dst_noauth") {
-		open(FILE,"$acl_dst_noauth");
-		delete $proxysettings{'DST_NOAUTH'};
-		while (<FILE>) { $proxysettings{'DST_NOAUTH'} .= $_ };
-		close(FILE);
-	}
-	if (-e "$acl_dst_noproxy_ip") {
-		open(FILE,"$acl_dst_noproxy_ip");
-		delete $proxysettings{'DST_NOPROXY_IP'};
-		while (<FILE>) { $proxysettings{'DST_NOPROXY_IP'} .= $_ };
-		close(FILE);
-	}
-	if (-e "$acl_dst_noproxy_url") {
-		open(FILE,"$acl_dst_noproxy_url");
-		delete $proxysettings{'DST_NOPROXY_URL'};
-		while (<FILE>) { $proxysettings{'DST_NOPROXY_URL'} .= $_ };
-		close(FILE);
-	}
-	if (-e "$acl_ports_safe") {
-		open(FILE,"$acl_ports_safe");
-		delete $proxysettings{'PORTS_SAFE'};
-		while (<FILE>) { $proxysettings{'PORTS_SAFE'} .= $_ };
-		close(FILE);
-	}
-	if (-e "$acl_ports_ssl") {
-		open(FILE,"$acl_ports_ssl");
-		delete $proxysettings{'PORTS_SSL'};
-		while (<FILE>) { $proxysettings{'PORTS_SSL'} .= $_ };
-		close(FILE);
-	}
-	if (-e "$mimetypes") {
-		open(FILE,"$mimetypes");
-		delete $proxysettings{'MIME_TYPES'};
-		while (<FILE>) { $proxysettings{'MIME_TYPES'} .= $_ };
-		close(FILE);
-	}
-	if (-e "$raddir/radauth.allowusers") {
-		open(FILE,"$raddir/radauth.allowusers");
-		delete $proxysettings{'RADIUS_ALLOW_USERS'};
-		while (<FILE>) { $proxysettings{'RADIUS_ALLOW_USERS'} .= $_ };
-		close(FILE);
-	}
-	if (-e "$raddir/radauth.denyusers") {
-		open(FILE,"$raddir/radauth.denyusers");
-		delete $proxysettings{'RADIUS_DENY_USERS'};
-		while (<FILE>) { $proxysettings{'RADIUS_DENY_USERS'} .= $_ };
-		close(FILE);
-	}
-	if (-e "$identdir/identauth.allowusers") {
-		open(FILE,"$identdir/identauth.allowusers");
-		delete $proxysettings{'IDENT_ALLOW_USERS'};
-		while (<FILE>) { $proxysettings{'IDENT_ALLOW_USERS'} .= $_ };
-		close(FILE);
-	}
-	if (-e "$identdir/identauth.denyusers") {
-		open(FILE,"$identdir/identauth.denyusers");
-		delete $proxysettings{'IDENT_DENY_USERS'};
-		while (<FILE>) { $proxysettings{'IDENT_DENY_USERS'} .= $_ };
-		close(FILE);
-	}
-	if (-e "$identhosts") {
-		open(FILE,"$identhosts");
-		delete $proxysettings{'IDENT_HOSTS'};
-		while (<FILE>) { $proxysettings{'IDENT_HOSTS'} .= $_ };
-		close(FILE);
-	}
-	if (-e "$cre_groups") {
-		open(FILE,"$cre_groups");
-		delete $proxysettings{'CRE_GROUPS'};
-		while (<FILE>) { $proxysettings{'CRE_GROUPS'} .= $_ };
-		close(FILE);
-	}
-	if (-e "$cre_svhosts") {
-		open(FILE,"$cre_svhosts");
-		delete $proxysettings{'CRE_SVHOSTS'};
-		while (<FILE>) { $proxysettings{'CRE_SVHOSTS'} .= $_ };
-		close(FILE);
+	my %acls = (
+		'SRC_SUBNETS'          => $acl_src_subnets,
+		'SRC_BANNED_IP'        => $acl_src_banned_ip,
+		'SRC_BANNED_MAC'       => $acl_src_banned_mac,
+		'SRC_UNRESTRICTED_IP'  => $acl_src_unrestricted_ip,
+		'SRC_UNRESTRICTED_MAC' => $acl_src_unrestricted_mac,
+		'DST_NOCACHE'          => $acl_dst_nocache,
+		'DST_NOAUTH'           => $acl_dst_noauth,
+		'DST_NOPROXY_IP'       => $acl_dst_noproxy_ip,
+		'DST_NOPROXY_URL'      => $acl_dst_noproxy_url,
+		'PORTS_SAFE'           => $acl_ports_safe,
+		'PORTS_SSL'            => $acl_ports_ssl,
+		'MIME_TYPES'           => $mimetypes,
+		'RADIUS_ALLOW_USERS'   => "$raddir/radauth.allowusers",
+		'RADIUS_DENY_USERS'    => "$raddir/radauth.denyusers",
+		'IDENT_ALLOW_USERS'    => "$identdir/identauth.allowusers",
+		'IDENT_DENY_USERS'     => "$identdir/identauth.denyusers",
+		'IDENT_HOSTS'          => $identhosts,
+		'CRE_GROUPS'           => $cre_groups,
+		'CRE_SVHOSTS'          => $cre_svhosts,
+	);
+
+	foreach my $key (keys %acls) {
+		if (-e $acls{$key}) {
+			$proxysettings{$key} = &General::read_file($acls{$key});
+		}
 	}
 }
 
@@ -2454,9 +1384,9 @@ sub check_acls
 			$line = $_;
 			if (/^[^#]+\s+#\sSquids\sport/) { s/(^[^#]+)(\s+#\sSquids\sport)/$proxysettings{'PROXY_PORT'}\2/; $line=$_; }
 			s/#.*//g; s/\s+//g;
-			if (/.*-.*-.*/) { $errormessage = _('Invalid Destination Port'); }
+			if (/.*-.*-.*/) { $errormessage = _('Invalid Destination Port'); &UI::Validate::mark("PORTS_SAFE"); }
 			@templist = split(/-/);
-			foreach (@templist) { unless (&Network::check_port($_)) { $errormessage = _('Invalid Destination Port'); } }
+			foreach (@templist) { unless (&Network::check_port($_)) { $errormessage = _('Invalid Destination Port'); &UI::Validate::mark("PORTS_SAFE"); } }
 			$proxysettings{'PORTS_SAFE'} .= $line."\n";
 		}
 	}
@@ -2470,9 +1400,9 @@ sub check_acls
 		{
 			$line = $_;
 			s/#.*//g; s/\s+//g;
-			if (/.*-.*-.*/) { $errormessage = _('Invalid Destination Port'); }
+			if (/.*-.*-.*/) { $errormessage = _('Invalid Destination Port'); &UI::Validate::mark("PORTS_SSL"); }
 			@templist = split(/-/);
-			foreach (@templist) { unless (&Network::check_port($_)) { $errormessage = _('Invalid Destination Port'); } }
+			foreach (@templist) { unless (&Network::check_port($_)) { $errormessage = _('Invalid Destination Port'); &UI::Validate::mark("PORTS_SSL"); } }
 			$proxysettings{'PORTS_SSL'} .= $line."\n";
 		}
 	}
@@ -2486,7 +1416,7 @@ sub check_acls
 		if ($_)
 		{
 			if (/^\./) { $_ = '*'.$_; }
-			unless (&Network::check_wildcard_domainname($_)) { $errormessage = _('Invalid URL:') . " " . &Header::escape($_); }
+			unless (&Network::check_wildcard_domainname($_)) { $errormessage = _('Invalid URL:') . " " . &Header::escape($_); &UI::Validate::mark("DST_NOCACHE"); }
 			$proxysettings{'DST_NOCACHE'} .= $_."\n";
 		}
 	}
@@ -2498,7 +1428,7 @@ sub check_acls
 		s/^\s+//g; s/\s+$//g;
 		if ($_)
 		{
-			unless (&Network::check_subnet($_)) { $errormessage = _('Invalid IP Address or Network Mask:') . " $_"; }
+			unless (&Network::check_subnet($_)) { $errormessage = _('Invalid IP Address or Network Mask:') . " " . &Header::escape($_); &UI::Validate::mark("SRC_SUBNETS"); }
 			$proxysettings{'SRC_SUBNETS'} .= $_."\n";
 		}
 	}
@@ -2510,7 +1440,7 @@ sub check_acls
 		s/^\s+//g; s/\s+$//g;
 		if ($_)
 		{
-			unless ((&Network::check_ip_address($_) || &Network::check_subnet($_))) { $errormessage = _('Invalid IP Address or Network Mask'); }
+			unless (&Network::check_ip_address_or_subnet($_)) { $errormessage = _('Invalid IP Address or Network Mask'); &UI::Validate::mark("SRC_BANNED_IP"); }
 			$proxysettings{'SRC_BANNED_IP'} .= $_."\n";
 		}
 	}
@@ -2522,7 +1452,7 @@ sub check_acls
 		s/^\s+//g; s/\s+$//g; s/-/:/g;
 		if ($_)
 		{
-			unless (&Network::valid_mac($_)) { $errormessage = _('Invalid MAC Address'); }
+			unless (&Network::valid_mac($_)) { $errormessage = _('Invalid MAC Address'); &UI::Validate::mark("SRC_BANNED_MAC"); }
 			$proxysettings{'SRC_BANNED_MAC'} .= $_."\n";
 		}
 	}
@@ -2534,7 +1464,7 @@ sub check_acls
 		s/^\s+//g; s/\s+$//g;
 		if ($_)
 		{
-			unless ((&Network::check_ip_address($_) || &Network::check_subnet($_))) { $errormessage = _('Invalid IP Address or Network Mask'); }
+			unless (&Network::check_ip_address_or_subnet($_)) { $errormessage = _('Invalid IP Address or Network Mask'); &UI::Validate::mark("SRC_UNRESTRICTED_IP"); }
 			$proxysettings{'SRC_UNRESTRICTED_IP'} .= $_."\n";
 		}
 	}
@@ -2546,7 +1476,7 @@ sub check_acls
 		s/^\s+//g; s/\s+$//g; s/-/:/g;
 		if ($_)
 		{
-			unless (&Network::valid_mac($_)) { $errormessage = _('Invalid MAC Address'); }
+			unless (&Network::valid_mac($_)) { $errormessage = _('Invalid MAC Address'); &UI::Validate::mark("SRC_UNRESTRICTED_MAC"); }
 			$proxysettings{'SRC_UNRESTRICTED_MAC'} .= $_."\n";
 		}
 	}
@@ -2571,7 +1501,7 @@ sub check_acls
 			s/^\s+//g; s/\s+$//g;
 			if ($_)
 			{
-					unless ((&Network::check_ip_address($_) || &Network::check_subnet($_))) { $errormessage = _('WPAD: Invalid IP or subnet for excluded IP subnet'); }
+					unless (&Network::check_ip_address_or_subnet($_)) { $errormessage = _('WPAD: Invalid IP or subnet for excluded IP subnet'); &UI::Validate::mark("DST_NOPROXY_IP"); }
 					$proxysettings{'DST_NOPROXY_IP'} .= $_."\n";
 			}
 	}
@@ -2585,7 +1515,7 @@ sub check_acls
 			if ($_)
 			{
 					if (/^\./) { $_ = '*'.$_; }
-					unless (&Network::check_wildcard_domainname($_)) { $errormessage = _('Invalid URL:') . " " . &Header::escape($_); }
+					unless (&Network::check_wildcard_domainname($_)) { $errormessage = _('Invalid URL:') . " " . &Header::escape($_); &UI::Validate::mark("DST_NOPROXY_URL"); }
 					$proxysettings{'DST_NOPROXY_URL'} .= $_."\n";
 			}
 	}
@@ -2599,7 +1529,7 @@ sub check_acls
 			s/^\s+//g; s/\s+$//g;
 			if ($_) { $proxysettings{'NTLM_ALLOW_USERS'} .= $_."\n"; }
 		}
-		if ($proxysettings{'NTLM_ALLOW_USERS'} eq '') { $errormessage = _('Access control list cannot be empty'); }
+		if ($proxysettings{'NTLM_ALLOW_USERS'} eq '') { $errormessage = _('Access control list cannot be empty'); &UI::Validate::mark("NTLM_ALLOW_USERS"); }
 	}
 
 	if (($proxysettings{'NTLM_ENABLE_ACL'} eq 'on') && ($proxysettings{'NTLM_USER_ACL'} eq 'negative'))
@@ -2611,7 +1541,7 @@ sub check_acls
 			s/^\s+//g; s/\s+$//g;
 			if ($_) { $proxysettings{'NTLM_DENY_USERS'} .= $_."\n"; }
 		}
-		if ($proxysettings{'NTLM_DENY_USERS'} eq '') { $errormessage = _('Access control list cannot be empty'); }
+		if ($proxysettings{'NTLM_DENY_USERS'} eq '') { $errormessage = _('Access control list cannot be empty'); &UI::Validate::mark("NTLM_DENY_USERS"); }
 	}
 
 	if (($proxysettings{'IDENT_ENABLE_ACL'} eq 'on') && ($proxysettings{'IDENT_USER_ACL'} eq 'positive'))
@@ -2623,7 +1553,7 @@ sub check_acls
 			s/^\s+//g; s/\s+$//g;
 			if ($_) { $proxysettings{'IDENT_ALLOW_USERS'} .= $_."\n"; }
 		}
-		if ($proxysettings{'IDENT_ALLOW_USERS'} eq '') { $errormessage = _('Access control list cannot be empty'); }
+		if ($proxysettings{'IDENT_ALLOW_USERS'} eq '') { $errormessage = _('Access control list cannot be empty'); &UI::Validate::mark("IDENT_ALLOW_USERS"); }
 	}
 
 	if (($proxysettings{'IDENT_ENABLE_ACL'} eq 'on') && ($proxysettings{'IDENT_USER_ACL'} eq 'negative'))
@@ -2635,7 +1565,7 @@ sub check_acls
 			s/^\s+//g; s/\s+$//g;
 			if ($_) { $proxysettings{'IDENT_DENY_USERS'} .= $_."\n"; }
 		}
-		if ($proxysettings{'IDENT_DENY_USERS'} eq '') { $errormessage = _('Access control list cannot be empty'); }
+		if ($proxysettings{'IDENT_DENY_USERS'} eq '') { $errormessage = _('Access control list cannot be empty'); &UI::Validate::mark("IDENT_DENY_USERS"); }
 	}
 
 	if (($proxysettings{'RADIUS_ENABLE_ACL'} eq 'on') && ($proxysettings{'RADIUS_USER_ACL'} eq 'positive'))
@@ -2647,7 +1577,7 @@ sub check_acls
 			s/^\s+//g; s/\s+$//g;
 			if ($_) { $proxysettings{'RADIUS_ALLOW_USERS'} .= $_."\n"; }
 		}
-		if ($proxysettings{'RADIUS_ALLOW_USERS'} eq '') { $errormessage = _('Access control list cannot be empty'); }
+		if ($proxysettings{'RADIUS_ALLOW_USERS'} eq '') { $errormessage = _('Access control list cannot be empty'); &UI::Validate::mark("RADIUS_ALLOW_USERS"); }
 	}
 
 	if (($proxysettings{'RADIUS_ENABLE_ACL'} eq 'on') && ($proxysettings{'RADIUS_USER_ACL'} eq 'negative'))
@@ -2659,7 +1589,7 @@ sub check_acls
 			s/^\s+//g; s/\s+$//g;
 			if ($_) { $proxysettings{'RADIUS_DENY_USERS'} .= $_."\n"; }
 		}
-		if ($proxysettings{'RADIUS_DENY_USERS'} eq '') { $errormessage = _('Access control list cannot be empty'); }
+		if ($proxysettings{'RADIUS_DENY_USERS'} eq '') { $errormessage = _('Access control list cannot be empty'); &UI::Validate::mark("RADIUS_DENY_USERS"); }
 	}
 
 	@temp = split(/\n/,$proxysettings{'IDENT_HOSTS'});
@@ -2669,7 +1599,7 @@ sub check_acls
 		s/^\s+//g; s/\s+$//g;
 		if ($_)
 		{
-			unless ((&Network::check_ip_address($_) || &Network::check_subnet($_))) { $errormessage = _('Invalid IP Address or Network Mask'); }
+			unless (&Network::check_ip_address_or_subnet($_)) { $errormessage = _('Invalid IP Address or Network Mask'); &UI::Validate::mark("IDENT_HOSTS"); }
 			$proxysettings{'IDENT_HOSTS'} .= $_."\n";
 		}
 	}
@@ -2681,7 +1611,7 @@ sub check_acls
 		s/^\s+//g; s/\s+$//g;
 		if ($_)
 		{
-			unless ((&Network::check_ip_address($_) || &Network::check_subnet($_))) { $errormessage = _('Invalid IP Address or Network Mask'); }
+			unless (&Network::check_ip_address_or_subnet($_)) { $errormessage = _('Invalid IP Address or Network Mask'); &UI::Validate::mark("CRE_SVHOSTS"); }
 			$proxysettings{'CRE_SVHOSTS'} .= $_."\n";
 		}
 	}
@@ -2691,61 +1621,32 @@ sub check_acls
 
 sub write_acls
 {
-	open(FILE, ">$acl_src_subnets");
-	flock(FILE, 2);
 	if (!$proxysettings{'SRC_SUBNETS'})
 	{
+		my @subnets = ();
+
 		if (&Header::green_used()) {
-			print FILE "$green_cidr\n";
+			push(@subnets, "$green_cidr\n");
 		}
 
 		if (&Network::is_zone_available("blue")) {
-			print FILE "$blue_cidr\n";
+			push(@subnets, "$blue_cidr\n");
 		}
-	} else { print FILE $proxysettings{'SRC_SUBNETS'}; }
-	close(FILE);
 
-	open(FILE, ">$acl_src_banned_ip");
-	flock(FILE, 2);
-	print FILE $proxysettings{'SRC_BANNED_IP'};
-	close(FILE);
+		&General::write_file($acl_src_subnets, @subnets);
+	} else { &General::write_file($acl_src_subnets, $proxysettings{'SRC_SUBNETS'}); }
 
-	open(FILE, ">$acl_src_banned_mac");
-	flock(FILE, 2);
-	print FILE $proxysettings{'SRC_BANNED_MAC'};
-	close(FILE);
+	&General::write_file($acl_src_banned_ip, $proxysettings{'SRC_BANNED_IP'});
+	&General::write_file($acl_src_banned_mac, $proxysettings{'SRC_BANNED_MAC'});
+	&General::write_file($acl_src_unrestricted_ip, $proxysettings{'SRC_UNRESTRICTED_IP'});
+	&General::write_file($acl_src_unrestricted_mac, $proxysettings{'SRC_UNRESTRICTED_MAC'});
+	&General::write_file($acl_dst_noauth, $proxysettings{'DST_NOAUTH'});
+	&General::write_file($acl_dst_noproxy_ip, $proxysettings{'DST_NOPROXY_IP'});
+	&General::write_file($acl_dst_noproxy_url, $proxysettings{'DST_NOPROXY_URL'});
 
-	open(FILE, ">$acl_src_unrestricted_ip");
-	flock(FILE, 2);
-	print FILE $proxysettings{'SRC_UNRESTRICTED_IP'};
-	close(FILE);
-
-	open(FILE, ">$acl_src_unrestricted_mac");
-	flock(FILE, 2);
-	print FILE $proxysettings{'SRC_UNRESTRICTED_MAC'};
-	close(FILE);
-
-	open(FILE, ">$acl_dst_noauth");
-	flock(FILE, 2);
-	print FILE $proxysettings{'DST_NOAUTH'};
-	close(FILE);
-
-	open(FILE, ">$acl_dst_noproxy_ip");
-	flock(FILE, 2);
-	print FILE $proxysettings{'DST_NOPROXY_IP'};
-	close(FILE);
-
-	open(FILE, ">$acl_dst_noproxy_url");
-	flock(FILE, 2);
-	print FILE $proxysettings{'DST_NOPROXY_URL'};
-	close(FILE);
-
-	open(FILE, ">$acl_dst_noauth_net");
-	close(FILE);
-	open(FILE, ">$acl_dst_noauth_dom");
-	close(FILE);
-	open(FILE, ">$acl_dst_noauth_url");
-	close(FILE);
+	my @dom = ();
+	my @net = ();
+	my @url = ();
 
 	@temp = split(/\n/,$proxysettings{'DST_NOAUTH'});
 	foreach(@temp)
@@ -2755,46 +1656,32 @@ sub write_acls
 			if (/^\*\.\w/)
 			{
 				s/^\*//;
-				open(FILE, ">>$acl_dst_noauth_dom");
-				flock(FILE, 2);
-				print FILE "$_\n";
-				close(FILE);
+				push(@dom, "$_\n");
 			}
-			elsif ((&Network::check_ip_address($_) || &Network::check_subnet($_)))
+			elsif (&Network::check_ip_address_or_subnet($_))
 			{
-				open(FILE, ">>$acl_dst_noauth_net");
-				flock(FILE, 2);
-				print FILE "$_\n";
-				close(FILE);
+				push(@net, "$_\n");
 			}
 			elsif (/\d\d?\d?\.\d\d?\d?\.\d\d?\d?\.\d\d?\d?-\d\d?\d?\.\d\d?\d?\.\d\d?\d?\.\d\d?\d?/)
 			{
-				open(FILE, ">>$acl_dst_noauth_net");
-				flock(FILE, 2);
-				print FILE "$_\n";
-				close(FILE);
+				push(@net, "$_\n");
 			}
 			else
 			{
-				open(FILE, ">>$acl_dst_noauth_url");
-				flock(FILE, 2);
-				if (/^[fh]tt?ps?:\/\//) { print FILE "$_\n"; } else { print FILE "^[fh]tt?ps?://$_\n"; }
-				close(FILE);
+				if (/^[fh]tt?ps?:\/\//) { push(@url, "$_\n"); } else { push(@url, "^[fh]tt?ps?://$_\n"); }
 			}
 		}
 	}
 
-	open(FILE, ">$acl_dst_nocache");
-	flock(FILE, 2);
-	print FILE $proxysettings{'DST_NOCACHE'};
-	close(FILE);
+	&General::write_file($acl_dst_noauth_net, @net);
+	&General::write_file($acl_dst_noauth_dom, @dom);
+	&General::write_file($acl_dst_noauth_url, @url);
 
-	open(FILE, ">$acl_dst_nocache_net");
-	close(FILE);
-	open(FILE, ">$acl_dst_nocache_dom");
-	close(FILE);
-	open(FILE, ">$acl_dst_nocache_url");
-	close(FILE);
+	&General::write_file($acl_dst_nocache, $proxysettings{'DST_NOCACHE'});
+
+	@dom = ();
+	@net = ();
+	@url = ();
 
 	@temp = split(/\n/,$proxysettings{'DST_NOCACHE'});
 	foreach(@temp)
@@ -2804,93 +1691,40 @@ sub write_acls
 			if (/^\*\.\w/)
 			{
 				s/^\*//;
-				open(FILE, ">>$acl_dst_nocache_dom");
-				flock(FILE, 2);
-				print FILE "$_\n";
-				close(FILE);
+				push(@dom, "$_\n");
 			}
-			elsif ((&Network::check_ip_address($_) || &Network::check_subnet($_)))
+			elsif (&Network::check_ip_address_or_subnet($_))
 			{
-				open(FILE, ">>$acl_dst_nocache_net");
-				flock(FILE, 2);
-				print FILE "$_\n";
-				close(FILE);
+				push(@net, "$_\n");
 			}
 			elsif (/\d\d?\d?\.\d\d?\d?\.\d\d?\d?\.\d\d?\d?-\d\d?\d?\.\d\d?\d?\.\d\d?\d?\.\d\d?\d?/)
 			{
-				open(FILE, ">>$acl_dst_nocache_net");
-				flock(FILE, 2);
-				print FILE "$_\n";
-				close(FILE);
+				push(@net, "$_\n");
 			}
 			else
 			{
-				open(FILE, ">>$acl_dst_nocache_url");
-				flock(FILE, 2);
-				if (/^[fh]tt?ps?:\/\//) { print FILE "$_\n"; } else { print FILE "^[fh]tt?ps?://$_\n"; }
-				close(FILE);
+				if (/^[fh]tt?ps?:\/\//) { push(@url, "$_\n"); } else { push(@url, "^[fh]tt?ps?://$_\n"); }
 			}
 		}
 	}
 
-	open(FILE, ">$acl_ports_safe");
-	flock(FILE, 2);
-	if (!$proxysettings{'PORTS_SAFE'}) { print FILE $def_ports_safe; } else { print FILE $proxysettings{'PORTS_SAFE'}; }
-	close(FILE);
+	&General::write_file($acl_dst_nocache_net, @net);
+	&General::write_file($acl_dst_nocache_dom, @dom);
+	&General::write_file($acl_dst_nocache_url, @url);
 
-	open(FILE, ">$acl_ports_ssl");
-	flock(FILE, 2);
-	if (!$proxysettings{'PORTS_SSL'}) { print FILE $def_ports_ssl; } else { print FILE $proxysettings{'PORTS_SSL'}; }
-	close(FILE);
+	&General::write_file($acl_ports_safe, $proxysettings{'PORTS_SAFE'} || $def_ports_safe);
+	&General::write_file($acl_ports_ssl, $proxysettings{'PORTS_SSL'} || $def_ports_ssl);
 
-	if (-s $throttled_urls)
-	{
-		open(URLFILE, $throttled_urls);
-		@temp = <URLFILE>;
-		close(URLFILE);
-		foreach (@temp) { print FILE; }
-	}
-	close(FILE);
+	&General::write_file($acl_dst_throttle, map { "$_\n" } &General::read_file($throttled_urls));
 
-	open(FILE, ">$mimetypes");
-	flock(FILE, 2);
-	print FILE $proxysettings{'MIME_TYPES'};
-	close(FILE);
-
-	open(FILE, ">$raddir/radauth.allowusers");
-	flock(FILE, 2);
-	print FILE $proxysettings{'RADIUS_ALLOW_USERS'};
-	close(FILE);
-
-	open(FILE, ">$raddir/radauth.denyusers");
-	flock(FILE, 2);
-	print FILE $proxysettings{'RADIUS_DENY_USERS'};
-	close(FILE);
-
-	open(FILE, ">$identdir/identauth.allowusers");
-	flock(FILE, 2);
-	print FILE $proxysettings{'IDENT_ALLOW_USERS'};
-	close(FILE);
-
-	open(FILE, ">$identdir/identauth.denyusers");
-	flock(FILE, 2);
-	print FILE $proxysettings{'IDENT_DENY_USERS'};
-	close(FILE);
-
-	open(FILE, ">$identhosts");
-	flock(FILE, 2);
-	print FILE $proxysettings{'IDENT_HOSTS'};
-	close(FILE);
-
-	open(FILE, ">$cre_groups");
-	flock(FILE, 2);
-	print FILE $proxysettings{'CRE_GROUPS'};
-	close(FILE);
-
-	open(FILE, ">$cre_svhosts");
-	flock(FILE, 2);
-	print FILE $proxysettings{'CRE_SVHOSTS'};
-	close(FILE);
+	&General::write_file($mimetypes, $proxysettings{'MIME_TYPES'});
+	&General::write_file("$raddir/radauth.allowusers", $proxysettings{'RADIUS_ALLOW_USERS'});
+	&General::write_file("$raddir/radauth.denyusers", $proxysettings{'RADIUS_DENY_USERS'});
+	&General::write_file("$identdir/identauth.allowusers", $proxysettings{'IDENT_ALLOW_USERS'});
+	&General::write_file("$identdir/identauth.denyusers", $proxysettings{'IDENT_DENY_USERS'});
+	&General::write_file($identhosts, $proxysettings{'IDENT_HOSTS'});
+	&General::write_file($cre_groups, $proxysettings{'CRE_GROUPS'});
+	&General::write_file($cre_svhosts, $proxysettings{'CRE_SVHOSTS'});
 }
 
 # -------------------------------------------------------------------
@@ -2901,13 +1735,12 @@ sub writepacfile
 	my %ovpnconfig=();
 	&General::readhasharray("${General::swroot}/vpn/config", \%vpnconfig);
 	&General::readhasharray("${General::swroot}/ovpn/ovpnconfig", \%ovpnconfig);
-	open(FILE, ">/srv/web/ipfire/html/proxy.pac");
-	flock(FILE, 2);
-	print FILE "function FindProxyForURL(url, host)\n";
-	print FILE "{\n";
+	my $fh = &General::open_for_writing("/srv/web/ipfire/html/proxy.pac") or return;
+	print $fh "function FindProxyForURL(url, host)\n";
+	print $fh "{\n";
 	if (($proxysettings{'ENABLE'} eq 'on') || ($proxysettings{'ENABLE_BLUE'} eq 'on'))
 	{
-		print FILE <<END
+		print $fh <<END
 if (
      (isPlainHostName(host)) ||
      (isInNet(host, "127.0.0.1", "255.0.0.0")) ||
@@ -2915,15 +1748,15 @@ END
 ;
 
 	if ($netsettings{'GREEN_DEV'}) {
-		print FILE "     (isInNet(host, \"$netsettings{'GREEN_NETADDRESS'}\", \"$netsettings{'GREEN_NETMASK'}\")) ||\n";
+		print $fh "     (isInNet(host, \"$netsettings{'GREEN_NETADDRESS'}\", \"$netsettings{'GREEN_NETMASK'}\")) ||\n";
 	}
 
 	if (&Network::is_zone_available("blue") && $netsettings{'BLUE_DEV'}) {
-		print FILE "     (isInNet(host, \"$netsettings{'BLUE_NETADDRESS'}\", \"$netsettings{'BLUE_NETMASK'}\")) ||\n";
+		print $fh "     (isInNet(host, \"$netsettings{'BLUE_NETADDRESS'}\", \"$netsettings{'BLUE_NETMASK'}\")) ||\n";
 	}
 
 	if (&Network::is_zone_available("orange") && $netsettings{'ORANGE_DEV'}) {
-		print FILE "     (isInNet(host, \"$netsettings{'ORANGE_NETADDRESS'}\", \"$netsettings{'ORANGE_NETMASK'}\")) ||\n";
+		print $fh "     (isInNet(host, \"$netsettings{'ORANGE_NETADDRESS'}\", \"$netsettings{'ORANGE_NETMASK'}\")) ||\n";
 	}
 
 	# Additional exceptions for URLs
@@ -2931,16 +1764,11 @@ END
 	# Line-Format: <URL incl. wildcards>
 	# e.g. *.ipfire.org*
 	if (-s "$acl_dst_noproxy_url") {
-		undef @templist;
-
-		open(NOPROXY,"$acl_dst_noproxy_url");
-		@templist = <NOPROXY>;
-		close(NOPROXY);
-		chomp (@templist);
+		@templist = &General::read_file($acl_dst_noproxy_url);
 
 		foreach (@templist)
 		{
-			print FILE "     (shExpMatch(url, \"$_\")) ||\n";
+			print $fh "     (shExpMatch(url, \"$_\")) ||\n";
 		}
 	}
 
@@ -2949,17 +1777,12 @@ END
 	# Line-Format: <IP>/<SUBNET MASK>
 	# e.g. 192.168.0.0/255.255.255.0
 	if (-s "$acl_dst_noproxy_ip") {
-		undef @templist;
-
-		open(NOPROXY,"$acl_dst_noproxy_ip");
-		@templist = <NOPROXY>;
-		close(NOPROXY);
-		chomp (@templist);
+		@templist = &General::read_file($acl_dst_noproxy_ip);
 
 		foreach (@templist)
 		{
 			@temp = split(/\//);
-			print FILE "     (isInNet(host, \"$temp[0]\", \"$temp[1]\")) ||\n";
+			print $fh "     (isInNet(host, \"$temp[0]\", \"$temp[1]\")) ||\n";
 		}
 	}
 
@@ -2970,7 +1793,7 @@ END
 				my ($vpnip, $vpnsub) = split("/", $network);
 				$vpnsub = &Network::convert_prefix2netmask($vpnsub) || $vpnsub;
 				next if ($vpnip eq "0.0.0.0" || $vpnsub eq "0.0.0.0");
-				print FILE "     (isInNet(host, \"$vpnip\", \"$vpnsub\")) ||\n";
+				print $fh "     (isInNet(host, \"$vpnip\", \"$vpnsub\")) ||\n";
 			}
 		}
 	}
@@ -2982,12 +1805,12 @@ END
 				my ($vpnip, $vpnsub) = split("/", $network);
 				$vpnsub = &Network::convert_prefix2netmask($vpnsub) || $vpnsub;
 				next if ($vpnip eq "0.0.0.0" || $vpnsub eq "0.0.0.0");
-				print FILE "     (isInNet(host, \"$vpnip\", \"$vpnsub\")) ||\n";
+				print $fh "     (isInNet(host, \"$vpnip\", \"$vpnsub\")) ||\n";
 			}
 		}
 	}
 
-	print FILE <<END
+	print $fh <<END
      (isInNet(host, "169.254.0.0", "255.255.0.0"))
    )
      return "DIRECT";
@@ -2998,14 +1821,12 @@ END
 ;
 		if ($proxysettings{'ENABLE'} eq 'on')
 		{
-			print FILE "if (\n";
-			print FILE "     (isInNet(myIpAddress(), \"$netsettings{'GREEN_NETADDRESS'}\", \"$netsettings{'GREEN_NETMASK'}\"))";
+			print $fh "if (\n";
+			print $fh "     (isInNet(myIpAddress(), \"$netsettings{'GREEN_NETADDRESS'}\", \"$netsettings{'GREEN_NETMASK'}\"))";
 
 			undef @templist;
 			if (-e "$acl_src_subnets") {
-				open(SUBNETS,"$acl_src_subnets");
-				@templist = <SUBNETS>;
-				close(SUBNETS);
+				@templist = &General::read_file($acl_src_subnets, { keep_newlines => 1 });
 			}
 
 			foreach (@templist)
@@ -3018,13 +1839,13 @@ END
 				{
 					chomp $temp[1];
 					my $tempmask = &Network::convert_prefix2netmask($temp[1]);
-					print FILE " ||\n     (isInNet(myIpAddress(), \"$temp[0]\", \"$tempmask\"))";
+					print $fh " ||\n     (isInNet(myIpAddress(), \"$temp[0]\", \"$tempmask\"))";
 				}
 			}
 
-			print FILE "\n";
+			print $fh "\n";
 
-			print FILE <<END
+			print $fh <<END
    )
      return "PROXY $netsettings{'GREEN_ADDRESS'}:$proxysettings{'PROXY_PORT'}";
 END
@@ -3032,11 +1853,11 @@ END
 		}
 		if (($proxysettings{'ENABLE'} eq 'on') && ($proxysettings{'ENABLE_BLUE'} eq 'on') && ($netsettings{'BLUE_DEV'}))
 		{
-			print FILE "\n else\n\n";
+			print $fh "\n else\n\n";
 		}
 		if (($netsettings{'BLUE_DEV'}) && ($proxysettings{'ENABLE_BLUE'} eq 'on'))
 		{
-			print FILE <<END
+			print $fh <<END
 if (
      (isInNet(myIpAddress(), "$netsettings{'BLUE_NETADDRESS'}", "$netsettings{'BLUE_NETMASK'}"))
    )
@@ -3047,9 +1868,9 @@ END
 	}
 
 	# Fall back to a direct connection if nothing else matched
-	print FILE "\n    return \"DIRECT\";\n";
-	print FILE "}\n";
-	close(FILE);
+	print $fh "\n    return \"DIRECT\";\n";
+	print $fh "}\n";
+	&General::close_file($fh);
 }
 
 # -------------------------------------------------------------------
@@ -3079,9 +1900,8 @@ sub writeconfig
 
 	if ($remoteport eq '') { $remoteport = 80; }
 
-	open(FILE, ">${General::swroot}/proxy/squid.conf");
-	flock(FILE, 2);
-	print FILE <<END
+	my $fh = &General::open_for_writing("${General::swroot}/proxy/squid.conf") or return;
+	print $fh <<END
 # Do not modify '${General::swroot}/proxy/squid.conf' directly since any changes
 # you make will be overwritten whenever you resave proxy settings using the
 # web interface!
@@ -3100,54 +1920,54 @@ END
 
 	# Include file with user defined settings.
 	if (-e "/etc/squid/squid.conf.pre.local") {
-		print FILE "include /etc/squid/squid.conf.pre.local\n\n";
+		print $fh "include /etc/squid/squid.conf.pre.local\n\n";
 	}
 
 	if (&Header::green_used()) {
-		print FILE "http_port $netsettings{'GREEN_ADDRESS'}:$proxysettings{'PROXY_PORT'}";
+		print $fh "http_port $netsettings{'GREEN_ADDRESS'}:$proxysettings{'PROXY_PORT'}";
 	} else {
-		print FILE "http_port 0.0.0.0:$proxysettings{'PROXY_PORT'}";
+		print $fh "http_port 0.0.0.0:$proxysettings{'PROXY_PORT'}";
 	}
-	if ($proxysettings{'NO_CONNECTION_AUTH'} eq 'on') { print FILE " no-connection-auth" }
-	print FILE "\n";
+	if ($proxysettings{'NO_CONNECTION_AUTH'} eq 'on') { print $fh " no-connection-auth" }
+	print $fh "\n";
 
 	if (&Header::green_used() && $proxysettings{'TRANSPARENT'} eq 'on') {
-		print FILE "http_port $netsettings{'GREEN_ADDRESS'}:$proxysettings{'TRANSPARENT_PORT'} intercept";
-		if ($proxysettings{'NO_CONNECTION_AUTH'} eq 'on') { print FILE " no-connection-auth" }
-		print FILE "\n";
+		print $fh "http_port $netsettings{'GREEN_ADDRESS'}:$proxysettings{'TRANSPARENT_PORT'} intercept";
+		if ($proxysettings{'NO_CONNECTION_AUTH'} eq 'on') { print $fh " no-connection-auth" }
+		print $fh "\n";
 	}
 
 	if ($netsettings{'BLUE_DEV'} && $proxysettings{'ENABLE_BLUE'} eq 'on') {
-		print FILE "http_port $netsettings{'BLUE_ADDRESS'}:$proxysettings{'PROXY_PORT'}";
-		if ($proxysettings{'NO_CONNECTION_AUTH'} eq 'on') { print FILE " no-connection-auth" }
-		print FILE "\n";
+		print $fh "http_port $netsettings{'BLUE_ADDRESS'}:$proxysettings{'PROXY_PORT'}";
+		if ($proxysettings{'NO_CONNECTION_AUTH'} eq 'on') { print $fh " no-connection-auth" }
+		print $fh "\n";
 
 		if ($proxysettings{'TRANSPARENT_BLUE'} eq 'on') {
-			print FILE "http_port $netsettings{'BLUE_ADDRESS'}:$proxysettings{'TRANSPARENT_PORT'} intercept";
-			if ($proxysettings{'NO_CONNECTION_AUTH'} eq 'on') { print FILE " no-connection-auth" }
-			print FILE "\n";
+			print $fh "http_port $netsettings{'BLUE_ADDRESS'}:$proxysettings{'TRANSPARENT_PORT'} intercept";
+			if ($proxysettings{'NO_CONNECTION_AUTH'} eq 'on') { print $fh " no-connection-auth" }
+			print $fh "\n";
 		}
 	}
 
 	if (($proxysettings{'CACHE_SIZE'} > 0) || ($proxysettings{'CACHE_MEM'} > 0))
 	{
-		print FILE "\n";
+		print $fh "\n";
 
 		if (!-z $acl_dst_nocache_dom) {
-			print FILE "acl no_cache_domains dstdomain \"$acl_dst_nocache_dom\"\n";
-			print FILE "cache deny no_cache_domains\n";
+			print $fh "acl no_cache_domains dstdomain \"$acl_dst_nocache_dom\"\n";
+			print $fh "cache deny no_cache_domains\n";
 		}
 		if (!-z $acl_dst_nocache_net) {
-			print FILE "acl no_cache_ipaddr dst \"$acl_dst_nocache_net\"\n";
-			print FILE "cache deny no_cache_ipaddr\n";
+			print $fh "acl no_cache_ipaddr dst \"$acl_dst_nocache_net\"\n";
+			print $fh "cache deny no_cache_ipaddr\n";
 		}
 		if (!-z $acl_dst_nocache_url) {
-			print FILE "acl no_cache_hosts url_regex -i \"$acl_dst_nocache_url\"\n";
-			print FILE "cache deny no_cache_hosts\n";
+			print $fh "acl no_cache_hosts url_regex -i \"$acl_dst_nocache_url\"\n";
+			print $fh "cache deny no_cache_hosts\n";
 		}
 	}
 
-	print FILE <<END
+	print $fh <<END
 
 cache_effective_user squid
 umask 022
@@ -3157,45 +1977,35 @@ pid_filename /var/run/squid.pid
 cache_mem $proxysettings{'CACHE_MEM'} MB
 END
 	;
-	print FILE "error_directory $errordir/$proxysettings{'ERR_LANGUAGE'}\n\n";
+	print $fh "error_directory $errordir/$proxysettings{'ERR_LANGUAGE'}\n\n";
 
-	if ($proxysettings{'OFFLINE_MODE'} eq 'on') {  print FILE "offline_mode on\n\n"; }
-	if ($proxysettings{'CACHE_DIGESTS'} eq 'on') {  print FILE "digest_generation on\n\n"; } else {  print FILE "digest_generation off\n\n"; }
+	if ($proxysettings{'OFFLINE_MODE'} eq 'on') {  print $fh "offline_mode on\n\n"; }
+	if ($proxysettings{'CACHE_DIGESTS'} eq 'on') {  print $fh "digest_generation on\n\n"; } else {  print $fh "digest_generation off\n\n"; }
 
 	if ((!($proxysettings{'MEM_POLICY'} eq 'LRU')) || (!($proxysettings{'CACHE_POLICY'} eq 'LRU')))
 	{
 		if (!($proxysettings{'MEM_POLICY'} eq 'LRU'))
 		{
-			print FILE "memory_replacement_policy $proxysettings{'MEM_POLICY'}\n";
+			print $fh "memory_replacement_policy $proxysettings{'MEM_POLICY'}\n";
 		}
 		if (!($proxysettings{'CACHE_POLICY'} eq 'LRU'))
 		{
-			print FILE "cache_replacement_policy $proxysettings{'CACHE_POLICY'}\n";
+			print $fh "cache_replacement_policy $proxysettings{'CACHE_POLICY'}\n";
 		}
-		print FILE "\n";
+		print $fh "\n";
 	}
 
-	open (PORTS,"$acl_ports_ssl");
-	my @ssl_ports = <PORTS>;
-	close PORTS;
-
-	if (@ssl_ports) {
-		foreach (@ssl_ports) {
-			print FILE "acl SSL_ports port $_";
-		}
+	my @ssl_ports = &General::read_file($acl_ports_ssl);
+	foreach (@ssl_ports) {
+		print $fh "acl SSL_ports port $_\n";
 	}
 
-	open (PORTS,"$acl_ports_safe");
-	my @safe_ports = <PORTS>;
-	close PORTS;
-
-	if (@safe_ports) {
-		foreach (@safe_ports) {
-			print FILE "acl Safe_ports port $_";
-		}
+	my @safe_ports = &General::read_file($acl_ports_safe);
+	foreach (@safe_ports) {
+		print $fh "acl Safe_ports port $_\n";
 	}
 
-	print FILE <<END;
+	print $fh <<END;
 acl IPFire_ips dst 127.0.0.1
 acl IPFire_http  port $http_port
 acl IPFire_https port $https_port
@@ -3203,25 +2013,25 @@ acl IPFire_networks         src "$acl_src_subnets"
 acl IPFire_servers          dst "$acl_src_subnets"
 END
 	if (&Header::green_used()) {
-		print FILE <<END;
+		print $fh <<END;
 acl IPFire_ips              dst $netsettings{'GREEN_ADDRESS'}
 acl IPFire_green_network    src $green_cidr
 acl IPFire_green_servers    dst $green_cidr
 END
 	}
-	if ($netsettings{'BLUE_DEV'}) { print FILE "acl IPFire_blue_network     src $blue_cidr\n"; }
-	if ($netsettings{'BLUE_DEV'}) { print FILE "acl IPFire_blue_servers     dst $blue_cidr\n"; }
-	if (!-z $acl_src_banned_ip) { print FILE "acl IPFire_banned_ips       src \"$acl_src_banned_ip\"\n"; }
-	if (!-z $acl_src_banned_mac) { print FILE "acl IPFire_banned_mac       arp \"$acl_src_banned_mac\"\n"; }
-	if (!-z $acl_src_unrestricted_ip) { print FILE "acl IPFire_unrestricted_ips src \"$acl_src_unrestricted_ip\"\n"; }
-	if (!-z $acl_src_unrestricted_mac) { print FILE "acl IPFire_unrestricted_mac arp \"$acl_src_unrestricted_mac\"\n"; }
-	print FILE <<END
+	if ($netsettings{'BLUE_DEV'}) { print $fh "acl IPFire_blue_network     src $blue_cidr\n"; }
+	if ($netsettings{'BLUE_DEV'}) { print $fh "acl IPFire_blue_servers     dst $blue_cidr\n"; }
+	if (!-z $acl_src_banned_ip) { print $fh "acl IPFire_banned_ips       src \"$acl_src_banned_ip\"\n"; }
+	if (!-z $acl_src_banned_mac) { print $fh "acl IPFire_banned_mac       arp \"$acl_src_banned_mac\"\n"; }
+	if (!-z $acl_src_unrestricted_ip) { print $fh "acl IPFire_unrestricted_ips src \"$acl_src_unrestricted_ip\"\n"; }
+	if (!-z $acl_src_unrestricted_mac) { print $fh "acl IPFire_unrestricted_mac arp \"$acl_src_unrestricted_mac\"\n"; }
+	print $fh <<END
 acl CONNECT method CONNECT
 END
 	;
 
 	if ($proxysettings{'CACHE_SIZE'} > 0) {
-		print FILE <<END
+		print $fh <<END
 maximum_object_size $proxysettings{'MAX_SIZE'} KB
 minimum_object_size $proxysettings{'MIN_SIZE'} KB
 
@@ -3231,49 +2041,49 @@ END
 	} else {
 		if ($proxysettings{'CACHE_MEM'} > 0) {
 			# always 2% of CACHE_MEM defined as max object size
-			print FILE "maximum_object_size_in_memory " . int($proxysettings{'CACHE_MEM'} * 1024 * 0.02) . " KB\n\n";
+			print $fh "maximum_object_size_in_memory " . int($proxysettings{'CACHE_MEM'} * 1024 * 0.02) . " KB\n\n";
 		} else {
-			print FILE "cache deny all\n\n";
+			print $fh "cache deny all\n\n";
 	    }
 	}
 
-	print FILE <<END
+	print $fh <<END
 request_body_max_size $proxysettings{'MAX_OUTGOING_SIZE'} KB
 END
 	;
 
 	if ($proxysettings{'MAX_INCOMING_SIZE'} > 0) {
-		if (!-z $acl_src_unrestricted_ip) { print FILE "reply_body_max_size none IPFire_unrestricted_ips\n"; }
-		if (!-z $acl_src_unrestricted_mac) { print FILE "reply_body_max_size none IPFire_unrestricted_mac\n"; }
+		if (!-z $acl_src_unrestricted_ip) { print $fh "reply_body_max_size none IPFire_unrestricted_ips\n"; }
+		if (!-z $acl_src_unrestricted_mac) { print $fh "reply_body_max_size none IPFire_unrestricted_mac\n"; }
 		if ($proxysettings{'AUTH_METHOD'} eq 'ncsa')
 		{
-			if (!-z $extgrp) { print FILE "reply_body_max_size none for_extended_users\n"; }
+			if (!-z $extgrp) { print $fh "reply_body_max_size none for_extended_users\n"; }
 		}
 	}
 
 	if ( $proxysettings{'MAX_INCOMING_SIZE'} != '0' )
 	{
-		print FILE "reply_body_max_size $proxysettings{'MAX_INCOMING_SIZE'} KB all\n\n";
+		print $fh "reply_body_max_size $proxysettings{'MAX_INCOMING_SIZE'} KB all\n\n";
 	}
 
 	if ($proxysettings{'LOGGING'} eq 'on')
 	{
-		print FILE <<END
+		print $fh <<END
 access_log stdio:/var/log/squid/access.log
 cache_log /var/log/squid/cache.log
 cache_store_log none
 END
 	;
-		if ($proxysettings{'LOGUSERAGENT'} eq 'on') { print FILE "access_log stdio:\/var\/log\/squid\/user_agent.log useragent\n"; }
-		if ($proxysettings{'LOGQUERY'} eq 'on') { print FILE "\nstrip_query_terms off\n"; }
+		if ($proxysettings{'LOGUSERAGENT'} eq 'on') { print $fh "access_log stdio:\/var\/log\/squid\/user_agent.log useragent\n"; }
+		if ($proxysettings{'LOGQUERY'} eq 'on') { print $fh "\nstrip_query_terms off\n"; }
 	} else {
-		print FILE <<END
+		print $fh <<END
 access_log /dev/null
 cache_log /dev/null
 cache_store_log none
 END
 	;}
-	print FILE <<END
+	print $fh <<END
 
 log_mime_hdrs off
 END
@@ -3281,141 +2091,141 @@ END
 
 	if ($proxysettings{'FORWARD_IPADDRESS'} eq 'on')
 	{
-		print FILE "forwarded_for on\n";
+		print $fh "forwarded_for on\n";
 	} else {
-		print FILE "forwarded_for off\n";
+		print $fh "forwarded_for off\n";
 	}
 	if ($proxysettings{'FORWARD_VIA'} eq 'on')
 	{
-		print FILE "via on\n";
+		print $fh "via on\n";
 	} else {
-		print FILE "via off\n";
+		print $fh "via off\n";
 	}
-	print FILE "\n";
+	print $fh "\n";
 
 	if ((!($proxysettings{'AUTH_METHOD'} eq 'none')) && (!($proxysettings{'AUTH_METHOD'} eq 'ident')))
 	{
 		if ($proxysettings{'AUTH_METHOD'} eq 'ncsa')
 		{
-			print FILE "auth_param basic program $authdir/basic_ncsa_auth $userdb\n";
-			print FILE "auth_param basic children $proxysettings{'AUTH_CHILDREN'}\n";
-			print FILE "auth_param basic realm $authrealm\n";
-			print FILE "auth_param basic credentialsttl $proxysettings{'AUTH_CACHE_TTL'} minutes\n";
-			if (!($proxysettings{'AUTH_IPCACHE_TTL'} eq '0')) { print FILE "\nauthenticate_ip_ttl $proxysettings{'AUTH_IPCACHE_TTL'} minutes\n"; }
+			print $fh "auth_param basic program $authdir/basic_ncsa_auth $userdb\n";
+			print $fh "auth_param basic children $proxysettings{'AUTH_CHILDREN'}\n";
+			print $fh "auth_param basic realm $authrealm\n";
+			print $fh "auth_param basic credentialsttl $proxysettings{'AUTH_CACHE_TTL'} minutes\n";
+			if (!($proxysettings{'AUTH_IPCACHE_TTL'} eq '0')) { print $fh "\nauthenticate_ip_ttl $proxysettings{'AUTH_IPCACHE_TTL'} minutes\n"; }
 		}
 
 		if ($proxysettings{'AUTH_METHOD'} eq 'ldap')
 		{
-			print FILE "auth_param basic utf8 on\n";
-			print FILE "auth_param basic program $authdir/basic_ldap_auth -b \"$proxysettings{'LDAP_BASEDN'}\"";
-			if (!($proxysettings{'LDAP_BINDDN_USER'} eq '')) { print FILE " -D \"$proxysettings{'LDAP_BINDDN_USER'}\""; }
-			if (!($proxysettings{'LDAP_BINDDN_PASS'} eq '')) { print FILE " -w $proxysettings{'LDAP_BINDDN_PASS'}"; }
+			print $fh "auth_param basic utf8 on\n";
+			print $fh "auth_param basic program $authdir/basic_ldap_auth -b \"$proxysettings{'LDAP_BASEDN'}\"";
+			if (!($proxysettings{'LDAP_BINDDN_USER'} eq '')) { print $fh " -D \"$proxysettings{'LDAP_BINDDN_USER'}\""; }
+			if (!($proxysettings{'LDAP_BINDDN_PASS'} eq '')) { print $fh " -w $proxysettings{'LDAP_BINDDN_PASS'}"; }
 			if ($proxysettings{'LDAP_TYPE'} eq 'ADS')
 			{
 				if ($proxysettings{'LDAP_GROUP'} eq '')
 				{
-					print FILE " -f \"(\&(objectClass=person)(sAMAccountName=\%s))\"";
+					print $fh " -f \"(\&(objectClass=person)(sAMAccountName=\%s))\"";
 				} else {
-					print FILE " -f \"(\&(\&(objectClass=person)(sAMAccountName=\%s))(memberOf=$proxysettings{'LDAP_GROUP'}))\"";
+					print $fh " -f \"(\&(\&(objectClass=person)(sAMAccountName=\%s))(memberOf=$proxysettings{'LDAP_GROUP'}))\"";
 				}
-				print FILE " -u sAMAccountName -P";
+				print $fh " -u sAMAccountName -P";
 			}
 			if ($proxysettings{'LDAP_TYPE'} eq 'NDS')
 			{
 				if ($proxysettings{'LDAP_GROUP'} eq '')
 				{
-					print FILE " -f \"(\&(objectClass=person)(cn=\%s))\"";
+					print $fh " -f \"(\&(objectClass=person)(cn=\%s))\"";
 				} else {
-					print FILE " -f \"(\&(\&(objectClass=person)(cn=\%s))(groupMembership=$proxysettings{'LDAP_GROUP'}))\"";
+					print $fh " -f \"(\&(\&(objectClass=person)(cn=\%s))(groupMembership=$proxysettings{'LDAP_GROUP'}))\"";
 				}
-				print FILE " -u cn -P";
+				print $fh " -u cn -P";
 			}
 			if (($proxysettings{'LDAP_TYPE'} eq 'V2') || ($proxysettings{'LDAP_TYPE'} eq 'V3'))
 			{
 				if ($proxysettings{'LDAP_GROUP'} eq '')
 				{
-					print FILE " -f \"(\&(objectClass=person)(uid=\%s))\"";
+					print $fh " -f \"(\&(objectClass=person)(uid=\%s))\"";
 				} else {
-					print FILE " -f \"(\&(\&(objectClass=person)(uid=\%s))(memberOf=$proxysettings{'LDAP_GROUP'}))\"";
+					print $fh " -f \"(\&(\&(objectClass=person)(uid=\%s))(memberOf=$proxysettings{'LDAP_GROUP'}))\"";
 				}
-				if ($proxysettings{'LDAP_TYPE'} eq 'V2') { print FILE " -v 2"; }
-				if ($proxysettings{'LDAP_TYPE'} eq 'V3') { print FILE " -v 3"; }
-				print FILE " -u uid -P";
+				if ($proxysettings{'LDAP_TYPE'} eq 'V2') { print $fh " -v 2"; }
+				if ($proxysettings{'LDAP_TYPE'} eq 'V3') { print $fh " -v 3"; }
+				print $fh " -u uid -P";
 			}
-			print FILE " $proxysettings{'LDAP_SERVER'}:$proxysettings{'LDAP_PORT'}\n";
-			print FILE "auth_param basic children $proxysettings{'AUTH_CHILDREN'}\n";
-			print FILE "auth_param basic realm $authrealm\n";
-			print FILE "auth_param basic credentialsttl $proxysettings{'AUTH_CACHE_TTL'} minutes\n";
-			if (!($proxysettings{'AUTH_IPCACHE_TTL'} eq '0')) { print FILE "\nauthenticate_ip_ttl $proxysettings{'AUTH_IPCACHE_TTL'} minutes\n"; }
+			print $fh " $proxysettings{'LDAP_SERVER'}:$proxysettings{'LDAP_PORT'}\n";
+			print $fh "auth_param basic children $proxysettings{'AUTH_CHILDREN'}\n";
+			print $fh "auth_param basic realm $authrealm\n";
+			print $fh "auth_param basic credentialsttl $proxysettings{'AUTH_CACHE_TTL'} minutes\n";
+			if (!($proxysettings{'AUTH_IPCACHE_TTL'} eq '0')) { print $fh "\nauthenticate_ip_ttl $proxysettings{'AUTH_IPCACHE_TTL'} minutes\n"; }
 		}
 
 		if ($proxysettings{'AUTH_METHOD'} eq 'ntlm-auth')
 		{
-			print FILE "auth_param ntlm program /usr/bin/ntlm_auth --helper-protocol=squid-2.5-ntlmssp";
+			print $fh "auth_param ntlm program /usr/bin/ntlm_auth --helper-protocol=squid-2.5-ntlmssp";
 			if ($proxysettings{'NTLM_AUTH_GROUP'}) {
 				my $ntlm_auth_group = $proxysettings{'NTLM_AUTH_GROUP'};
 				$ntlm_auth_group =~ s/\\/\+/;
 
-				print FILE " --require-membership-of=$ntlm_auth_group";
+				print $fh " --require-membership-of=$ntlm_auth_group";
 			}
-			print FILE "\n";
+			print $fh "\n";
 
-			print FILE "auth_param ntlm children $proxysettings{'AUTH_CHILDREN'}\n\n";
-			print FILE "auth_param ntlm credentialsttl $proxysettings{'AUTH_CACHE_TTL'} minutes\n\n";
+			print $fh "auth_param ntlm children $proxysettings{'AUTH_CHILDREN'}\n\n";
+			print $fh "auth_param ntlm credentialsttl $proxysettings{'AUTH_CACHE_TTL'} minutes\n\n";
 
 			# BASIC authentication
 			if ($proxysettings{'NTLM_AUTH_BASIC'} eq "on") {
-				print FILE "auth_param basic program /usr/bin/ntlm_auth --helper-protocol=squid-2.5-basic";
+				print $fh "auth_param basic program /usr/bin/ntlm_auth --helper-protocol=squid-2.5-basic";
 				if ($proxysettings{'NTLM_AUTH_GROUP'}) {
 					my $ntlm_auth_group = $proxysettings{'NTLM_AUTH_GROUP'};
 					$ntlm_auth_group =~ s/\\/\+/;
 
-					print FILE " --require-membership-of=$ntlm_auth_group";
+					print $fh " --require-membership-of=$ntlm_auth_group";
 				}
-				print FILE "\n";
-				print FILE "auth_param basic children $proxysettings{'AUTH_CHILDREN'}\n";
-				print FILE "auth_param basic realm $authrealm\n";
-				print FILE "auth_param basic credentialsttl $proxysettings{'AUTH_CACHE_TTL'} minutes\n\n";
+				print $fh "\n";
+				print $fh "auth_param basic children $proxysettings{'AUTH_CHILDREN'}\n";
+				print $fh "auth_param basic realm $authrealm\n";
+				print $fh "auth_param basic credentialsttl $proxysettings{'AUTH_CACHE_TTL'} minutes\n\n";
 			}
 		}
 
 		if ($proxysettings{'AUTH_METHOD'} eq 'radius')
 		{
-			print FILE "auth_param basic program $authdir/basic_radius_auth -h $proxysettings{'RADIUS_SERVER'} -p $proxysettings{'RADIUS_PORT'} ";
-			if (!($proxysettings{'RADIUS_IDENTIFIER'} eq '')) { print FILE "-i $proxysettings{'RADIUS_IDENTIFIER'} "; }
-			print FILE "-w $proxysettings{'RADIUS_SECRET'}\n";
-			print FILE "auth_param basic children $proxysettings{'AUTH_CHILDREN'}\n";
-			print FILE "auth_param basic realm $authrealm\n";
-			print FILE "auth_param basic credentialsttl $proxysettings{'AUTH_CACHE_TTL'} minutes\n";
-			if (!($proxysettings{'AUTH_IPCACHE_TTL'} eq '0')) { print FILE "\nauthenticate_ip_ttl $proxysettings{'AUTH_IPCACHE_TTL'} minutes\n"; }
+			print $fh "auth_param basic program $authdir/basic_radius_auth -h $proxysettings{'RADIUS_SERVER'} -p $proxysettings{'RADIUS_PORT'} ";
+			if (!($proxysettings{'RADIUS_IDENTIFIER'} eq '')) { print $fh "-i $proxysettings{'RADIUS_IDENTIFIER'} "; }
+			print $fh "-w $proxysettings{'RADIUS_SECRET'}\n";
+			print $fh "auth_param basic children $proxysettings{'AUTH_CHILDREN'}\n";
+			print $fh "auth_param basic realm $authrealm\n";
+			print $fh "auth_param basic credentialsttl $proxysettings{'AUTH_CACHE_TTL'} minutes\n";
+			if (!($proxysettings{'AUTH_IPCACHE_TTL'} eq '0')) { print $fh "\nauthenticate_ip_ttl $proxysettings{'AUTH_IPCACHE_TTL'} minutes\n"; }
 		}
 
-		print FILE "\n";
-		print FILE "acl for_inetusers proxy_auth REQUIRED\n";
+		print $fh "\n";
+		print $fh "acl for_inetusers proxy_auth REQUIRED\n";
 		if (($proxysettings{'AUTH_METHOD'} eq 'radius') && ($proxysettings{'RADIUS_ENABLE_ACL'} eq 'on'))
 		{
 			if ((!-z "$raddir/radauth.allowusers") && ($proxysettings{'RADIUS_USER_ACL'} eq 'positive'))
 			{
-				print FILE "acl for_acl_users proxy_auth \"$raddir/radauth.allowusers\"\n";
+				print $fh "acl for_acl_users proxy_auth \"$raddir/radauth.allowusers\"\n";
 			}
 			if ((!-z "$raddir/radauth.denyusers") && ($proxysettings{'RADIUS_USER_ACL'} eq 'negative'))
 			{
-				print FILE "acl for_acl_users proxy_auth \"$raddir/radauth.denyusers\"\n";
+				print $fh "acl for_acl_users proxy_auth \"$raddir/radauth.denyusers\"\n";
 			}
 		}
 		if ($proxysettings{'AUTH_METHOD'} eq 'ncsa')
 		{
-			print FILE "\n";
-			if (!-z $extgrp) { print FILE "acl for_extended_users proxy_auth \"$extgrp\"\n"; }
-			if (!-z $disgrp) { print FILE "acl for_disabled_users proxy_auth \"$disgrp\"\n"; }
+			print $fh "\n";
+			if (!-z $extgrp) { print $fh "acl for_extended_users proxy_auth \"$extgrp\"\n"; }
+			if (!-z $disgrp) { print $fh "acl for_disabled_users proxy_auth \"$disgrp\"\n"; }
 		}
-		if (!($proxysettings{'AUTH_MAX_USERIP'} eq '')) { print FILE "\nacl concurrent max_user_ip -s $proxysettings{'AUTH_MAX_USERIP'}\n"; }
-		print FILE "\n";
+		if (!($proxysettings{'AUTH_MAX_USERIP'} eq '')) { print $fh "\nacl concurrent max_user_ip -s $proxysettings{'AUTH_MAX_USERIP'}\n"; }
+		print $fh "\n";
 
-		if (!-z $acl_dst_noauth_net) { print FILE "acl to_ipaddr_without_auth dst \"$acl_dst_noauth_net\"\n"; }
-		if (!-z $acl_dst_noauth_dom) { print FILE "acl to_domains_without_auth dstdomain \"$acl_dst_noauth_dom\"\n"; }
-		if (!-z $acl_dst_noauth_url) { print FILE "acl to_hosts_without_auth url_regex -i \"$acl_dst_noauth_url\"\n"; }
-		print FILE "\n";
+		if (!-z $acl_dst_noauth_net) { print $fh "acl to_ipaddr_without_auth dst \"$acl_dst_noauth_net\"\n"; }
+		if (!-z $acl_dst_noauth_dom) { print $fh "acl to_domains_without_auth dstdomain \"$acl_dst_noauth_dom\"\n"; }
+		if (!-z $acl_dst_noauth_url) { print $fh "acl to_hosts_without_auth url_regex -i \"$acl_dst_noauth_url\"\n"; }
+		print $fh "\n";
 
 	}
 
@@ -3423,70 +2233,70 @@ END
 	{
 		if ($proxysettings{'IDENT_REQUIRED'} eq 'on')
 		{
-			print FILE "acl for_inetusers ident REQUIRED\n";
+			print $fh "acl for_inetusers ident REQUIRED\n";
 		}
 		if ($proxysettings{'IDENT_ENABLE_ACL'} eq 'on')
 		{
 			if ((!-z "$identdir/identauth.allowusers") && ($proxysettings{'IDENT_USER_ACL'} eq 'positive'))
 			{
-				print FILE "acl for_acl_users ident_regex -i \"$identdir/identauth.allowusers\"\n\n";
+				print $fh "acl for_acl_users ident_regex -i \"$identdir/identauth.allowusers\"\n\n";
 			}
 			if ((!-z "$identdir/identauth.denyusers") && ($proxysettings{'IDENT_USER_ACL'} eq 'negative'))
 			{
-				print FILE "acl for_acl_users ident_regex -i \"$identdir/identauth.denyusers\"\n\n";
+				print $fh "acl for_acl_users ident_regex -i \"$identdir/identauth.denyusers\"\n\n";
 			}
 		}
-		if (!-z $acl_dst_noauth_net) { print FILE "acl to_ipaddr_without_auth dst \"$acl_dst_noauth_net\"\n"; }
-		if (!-z $acl_dst_noauth_dom) { print FILE "acl to_domains_without_auth dstdomain \"$acl_dst_noauth_dom\"\n"; }
-		if (!-z $acl_dst_noauth_url) { print FILE "acl to_hosts_without_auth url_regex -i \"$acl_dst_noauth_url\"\n"; }
-		print FILE "\n";
+		if (!-z $acl_dst_noauth_net) { print $fh "acl to_ipaddr_without_auth dst \"$acl_dst_noauth_net\"\n"; }
+		if (!-z $acl_dst_noauth_dom) { print $fh "acl to_domains_without_auth dstdomain \"$acl_dst_noauth_dom\"\n"; }
+		if (!-z $acl_dst_noauth_url) { print $fh "acl to_hosts_without_auth url_regex -i \"$acl_dst_noauth_url\"\n"; }
+		print $fh "\n";
 	}
 
-	if (($delaypools) && (!-z $acl_dst_throttle)) { print FILE "acl for_throttled_urls url_regex -i \"$acl_dst_throttle\"\n\n"; }
+	if (($delaypools) && (!-z $acl_dst_throttle)) { print $fh "acl for_throttled_urls url_regex -i \"$acl_dst_throttle\"\n\n"; }
 
-	print FILE "acl within_timeframe time ";
-	if ($proxysettings{'TIME_MON'} eq 'on') { print FILE "M"; }
-	if ($proxysettings{'TIME_TUE'} eq 'on') { print FILE "T"; }
-	if ($proxysettings{'TIME_WED'} eq 'on') { print FILE "W"; }
-	if ($proxysettings{'TIME_THU'} eq 'on') { print FILE "H"; }
-	if ($proxysettings{'TIME_FRI'} eq 'on') { print FILE "F"; }
-	if ($proxysettings{'TIME_SAT'} eq 'on') { print FILE "A"; }
-	if ($proxysettings{'TIME_SUN'} eq 'on') { print FILE "S"; }
-	print FILE " $proxysettings{'TIME_FROM_HOUR'}:";
-	print FILE "$proxysettings{'TIME_FROM_MINUTE'}-";
-	print FILE "$proxysettings{'TIME_TO_HOUR'}:";
-	print FILE "$proxysettings{'TIME_TO_MINUTE'}\n\n";
+	print $fh "acl within_timeframe time ";
+	if ($proxysettings{'TIME_MON'} eq 'on') { print $fh "M"; }
+	if ($proxysettings{'TIME_TUE'} eq 'on') { print $fh "T"; }
+	if ($proxysettings{'TIME_WED'} eq 'on') { print $fh "W"; }
+	if ($proxysettings{'TIME_THU'} eq 'on') { print $fh "H"; }
+	if ($proxysettings{'TIME_FRI'} eq 'on') { print $fh "F"; }
+	if ($proxysettings{'TIME_SAT'} eq 'on') { print $fh "A"; }
+	if ($proxysettings{'TIME_SUN'} eq 'on') { print $fh "S"; }
+	print $fh " $proxysettings{'TIME_FROM_HOUR'}:";
+	print $fh "$proxysettings{'TIME_FROM_MINUTE'}-";
+	print $fh "$proxysettings{'TIME_TO_HOUR'}:";
+	print $fh "$proxysettings{'TIME_TO_MINUTE'}\n\n";
 
 	if ((!-z $mimetypes) && ($proxysettings{'ENABLE_MIME_FILTER'} eq 'on')) {
-		print FILE "acl blocked_mimetypes rep_mime_type \"$mimetypes\"\n\n";
+		print $fh "acl blocked_mimetypes rep_mime_type \"$mimetypes\"\n\n";
 	}
 
 	if ($proxysettings{'CLASSROOM_EXT'} eq 'on') {
-		print FILE <<END
+		print $fh <<END
 
 #Classroom extensions
 acl IPFire_no_access_ips src "$acl_src_noaccess_ip"
 acl IPFire_no_access_mac arp "$acl_src_noaccess_mac"
 END
 		;
-		print FILE "deny_info ";
+		print $fh "deny_info ";
 		if (($proxysettings{'ERR_DESIGN'} eq 'squid') && (-e "$errordir/$proxysettings{'ERR_LANGUAGE'}/ERR_ACCESS_DISABLED"))
 		{
-			print FILE "ERR_ACCESS_DISABLED";
+			print $fh "ERR_ACCESS_DISABLED";
 		} else {
-			print FILE "ERR_ACCESS_DENIED";
+			print $fh "ERR_ACCESS_DENIED";
 		}
-		print FILE " IPFire_no_access_ips\n";
-		print FILE "deny_info ";
+		print $fh " IPFire_no_access_ips\n";
+		print $fh "deny_info ";
 		if (($proxysettings{'ERR_DESIGN'} eq 'squid') && (-e "$errordir/$proxysettings{'ERR_LANGUAGE'}/ERR_ACCESS_DISABLED"))
 		{
-			print FILE "ERR_ACCESS_DISABLED";
+			print $fh "ERR_ACCESS_DISABLED";
 		} else {
-			print FILE "ERR_ACCESS_DENIED";
+			print $fh "ERR_ACCESS_DENIED";
 		}
-		print FILE " IPFire_no_access_mac\n";
+		print $fh " IPFire_no_access_mac\n";
 
-		print FILE <<END
+		print $fh <<END
 http_access deny IPFire_no_access_ips
 http_access deny IPFire_no_access_mac
 END
@@ -3502,22 +2312,20 @@ END
 	}
 	if (!-z $acl_include)
 	{
-		open (ACL, "$acl_include");
-		print FILE "\n#Start of custom includes\n\n";
-		while (<ACL>) {
+		print $fh "\n#Start of custom includes\n\n";
+		foreach (&General::read_file($acl_include, { keep_newlines => 1 })) {
 			$_ =~ s/__GREEN_IP__/$netsettings{'GREEN_ADDRESS'}/;
 			$_ =~ s/__GREEN_NET__/$green_cidr/;
 			$_ =~ s/__BLUE_IP__/$blue_ip/;
 			$_ =~ s/__BLUE_NET__/$blue_net/;
 			$_ =~ s/__PROXY_PORT__/$proxysettings{'PROXY_PORT'}/;
-			print FILE $_;
+			print $fh $_;
 		}
-		print FILE "\n#End of custom includes\n";
-		close (ACL);
+		print $fh "\n#End of custom includes\n";
 	}
-	if ((!-z $extgrp) && ($proxysettings{'AUTH_METHOD'} eq 'ncsa') && ($proxysettings{'NCSA_BYPASS_REDIR'} eq 'on')) { print FILE "\nredirector_access deny for_extended_users\n"; }
+	if ((!-z $extgrp) && ($proxysettings{'AUTH_METHOD'} eq 'ncsa') && ($proxysettings{'NCSA_BYPASS_REDIR'} eq 'on')) { print $fh "\nredirector_access deny for_extended_users\n"; }
 
-	print FILE <<END;
+	print $fh <<END;
 
 #Access to squid:
 #local machine, no restriction
@@ -3531,32 +2339,29 @@ http_access allow CONNECT IPFire_ips IPFire_networks IPFire_https
 END
 
 if (@safe_ports) {
-	print FILE "http_access deny          !Safe_ports\n";
+	print $fh "http_access deny          !Safe_ports\n";
 }
 
 if (@ssl_ports) {
-	print FILE "http_access deny  CONNECT !SSL_ports\n";
+	print $fh "http_access deny  CONNECT !SSL_ports\n";
 }
 
 	if ((($proxysettings{'ASNBL_FASTFLUX_DETECTION'} eq 'on') && (!-z $proxysettings{'ASNBL_FASTFLUX_THRESHOLD'})) || ($proxysettings{'ASNBL_SELECANN_DETECTION'} eq 'on')) {
-		print FILE "external_acl_type asnblhelper children-max=10 children-startup=2 ttl=86400 %DST /usr/bin/asnbl-helper.py ${General::swroot}/proxy/asnbl-helper.conf\n";
-		print FILE "acl asnbl external asnblhelper\n";
+		print $fh "external_acl_type asnblhelper children-max=10 children-startup=2 ttl=86400 %DST /usr/bin/asnbl-helper.py ${General::swroot}/proxy/asnbl-helper.conf\n";
+		print $fh "acl asnbl external asnblhelper\n";
 
 		# Use the user-defined URL filter whitelist (if present and populated) for the ASNBL helper as well
 		# Necessary for destinations such as fedoraproject.org, but we do not want to maintain a dedicated
 		# or hardcoded list for such FQDNs.
 		if ((-e "${General::swroot}/urlfilter/blacklists/custom/allowed/domains") && (!-z "${General::swroot}/urlfilter/blacklists/custom/allowed/domains")) {
-			print FILE "acl asnbl_whitelisted_destinations dstdomain \"${General::swroot}/urlfilter/blacklists/custom/allowed/domains\"\n";
-			print FILE "http_access deny asnbl !asnbl_whitelisted_destinations\n\n";
+			print $fh "acl asnbl_whitelisted_destinations dstdomain \"${General::swroot}/urlfilter/blacklists/custom/allowed/domains\"\n";
+			print $fh "http_access deny asnbl !asnbl_whitelisted_destinations\n\n";
 		} else {
-			print FILE "http_access deny asnbl\n\n";
+			print $fh "http_access deny asnbl\n\n";
 		}
 
 		# Write ASNBL helper configuration file...
-		open(ASNBLFILE, ">${General::swroot}/proxy/asnbl-helper.conf");
-		flock(ASNBLFILE, 2);
-
-		print ASNBLFILE<<END
+		&General::write_file("${General::swroot}/proxy/asnbl-helper.conf", <<END);
 #
 # This file has been automatically generated. Manual changes will be overwritten.
 #
@@ -3565,206 +2370,188 @@ if (@ssl_ports) {
 LOGLEVEL = INFO
 ASNDB_PATH = /var/lib/location/database.db
 USE_REPLYMAP = no
-END
-;
-
-		print ASNBLFILE "AS_DIVERSITY_THRESHOLD = $proxysettings{'ASNBL_FASTFLUX_THRESHOLD'}\n";
-
-		if ($proxysettings{'ASNBL_SELECANN_DETECTION'} eq 'on') {
-			print ASNBLFILE "BLOCK_SUSPECTED_SELECTIVE_ANNOUNCEMENTS = yes\n";
-		} else {
-			print ASNBLFILE "BLOCK_SUSPECTED_SELECTIVE_ANNOUNCEMENTS = no\n";
-		}
-
-		if ($proxysettings{'ASNBL_FASTFLUX_DETECTION'} eq 'on') {
-			print ASNBLFILE "BLOCK_DIVERSITY_EXCEEDING_DESTINATIONS = yes\n";
-		} else {
-			print ASNBLFILE "BLOCK_DIVERSITY_EXCEEDING_DESTINATIONS = no\n";
-		}
-
-		print ASNBLFILE<<END
+AS_DIVERSITY_THRESHOLD = $proxysettings{'ASNBL_FASTFLUX_THRESHOLD'}
+BLOCK_SUSPECTED_SELECTIVE_ANNOUNCEMENTS = @{[ ($proxysettings{'ASNBL_SELECANN_DETECTION'} eq 'on') ? "yes" : "no" ]}
+BLOCK_DIVERSITY_EXCEEDING_DESTINATIONS = @{[ ($proxysettings{'ASNBL_FASTFLUX_DETECTION'} eq 'on') ? "yes" : "no" ]}
 TESTDATA = (10.0.0.1, 0) (127.0.0.1, 0) (fe80::1, 0)
 ACTIVE_ASNBLS =
 END
-;
-
-		close ASNBLFILE;
     }
 
 if ($proxysettings{'AUTH_METHOD'} eq 'ident')
 {
-print FILE "#Set ident ACLs\n";
+print $fh "#Set ident ACLs\n";
 if (!-z $identhosts)
 	{
-		print FILE "acl on_ident_aware_hosts src \"$identhosts\"\n";
-		print FILE "ident_lookup_access allow on_ident_aware_hosts\n";
-		print FILE "ident_lookup_access deny all\n";
+		print $fh "acl on_ident_aware_hosts src \"$identhosts\"\n";
+		print $fh "ident_lookup_access allow on_ident_aware_hosts\n";
+		print $fh "ident_lookup_access deny all\n";
 	} else {
-		print FILE "ident_lookup_access allow all\n";
+		print $fh "ident_lookup_access allow all\n";
 	}
-	print FILE "ident_timeout $proxysettings{'IDENT_TIMEOUT'} seconds\n\n";
+	print $fh "ident_timeout $proxysettings{'IDENT_TIMEOUT'} seconds\n\n";
 }
 
 if ($delaypools) {
-	print FILE "#Set download throttling\n";
+	print $fh "#Set download throttling\n";
 
 	if ($netsettings{'BLUE_DEV'})
 	{
-		print FILE "delay_pools 2\n";
+		print $fh "delay_pools 2\n";
 	} else {
-		print FILE "delay_pools 1\n";
+		print $fh "delay_pools 1\n";
 	}
 
-	print FILE "delay_class 1 3\n";
-	if ($netsettings{'BLUE_DEV'}) {	print FILE "delay_class 2 3\n"; }
+	print $fh "delay_class 1 3\n";
+	if ($netsettings{'BLUE_DEV'}) {	print $fh "delay_class 2 3\n"; }
 
-	print FILE "delay_parameters 1 ";
+	print $fh "delay_parameters 1 ";
 	if ($proxysettings{'THROTTLING_GREEN_TOTAL'} eq 'unlimited')
 	{
-		print FILE "-1/-1";
+		print $fh "-1/-1";
 	} else {
-		print FILE $proxysettings{'THROTTLING_GREEN_TOTAL'} * 125;
-		print FILE "/";
-		print FILE $proxysettings{'THROTTLING_GREEN_TOTAL'} * 250;
+		print $fh $proxysettings{'THROTTLING_GREEN_TOTAL'} * 125;
+		print $fh "/";
+		print $fh $proxysettings{'THROTTLING_GREEN_TOTAL'} * 250;
 	}
 
-	print FILE " -1/-1 ";
+	print $fh " -1/-1 ";
 	if ($proxysettings{'THROTTLING_GREEN_HOST'} eq 'unlimited')
 	{
-		print FILE "-1/-1";
+		print $fh "-1/-1";
 	} else {
-		print FILE $proxysettings{'THROTTLING_GREEN_HOST'} * 125;
-		print FILE "/";
-		print FILE $proxysettings{'THROTTLING_GREEN_HOST'} * 250;
+		print $fh $proxysettings{'THROTTLING_GREEN_HOST'} * 125;
+		print $fh "/";
+		print $fh $proxysettings{'THROTTLING_GREEN_HOST'} * 250;
 	}
-	print FILE "\n";
+	print $fh "\n";
 
 	if ($netsettings{'BLUE_DEV'})
 	{
-		print FILE "delay_parameters 2 ";
+		print $fh "delay_parameters 2 ";
 		if ($proxysettings{'THROTTLING_BLUE_TOTAL'} eq 'unlimited')
 		{
-			print FILE "-1/-1";
+			print $fh "-1/-1";
 		} else {
-			print FILE $proxysettings{'THROTTLING_BLUE_TOTAL'} * 125;
-			print FILE "/";
-			print FILE $proxysettings{'THROTTLING_BLUE_TOTAL'} * 250;
+			print $fh $proxysettings{'THROTTLING_BLUE_TOTAL'} * 125;
+			print $fh "/";
+			print $fh $proxysettings{'THROTTLING_BLUE_TOTAL'} * 250;
 		}
-		print FILE " -1/-1 ";
+		print $fh " -1/-1 ";
 		if ($proxysettings{'THROTTLING_BLUE_HOST'} eq 'unlimited')
 		{
-			print FILE "-1/-1";
+			print $fh "-1/-1";
 		} else {
-			print FILE $proxysettings{'THROTTLING_BLUE_HOST'} * 125;
-			print FILE "/";
-			print FILE $proxysettings{'THROTTLING_BLUE_HOST'} * 250;
+			print $fh $proxysettings{'THROTTLING_BLUE_HOST'} * 125;
+			print $fh "/";
+			print $fh $proxysettings{'THROTTLING_BLUE_HOST'} * 250;
 		}
-		print FILE "\n";
+		print $fh "\n";
 	}
 
-	print FILE "delay_access 1 deny  IPFire_ips\n";
-	if (!-z $acl_src_unrestricted_ip)  { print FILE "delay_access 1 deny  IPFire_unrestricted_ips\n"; }
-	if (!-z $acl_src_unrestricted_mac) { print FILE "delay_access 1 deny  IPFire_unrestricted_mac\n"; }
-	if (($proxysettings{'AUTH_METHOD'} eq 'ncsa') && (!-z $extgrp)) { print FILE "delay_access 1 deny  for_extended_users\n"; }
+	print $fh "delay_access 1 deny  IPFire_ips\n";
+	if (!-z $acl_src_unrestricted_ip)  { print $fh "delay_access 1 deny  IPFire_unrestricted_ips\n"; }
+	if (!-z $acl_src_unrestricted_mac) { print $fh "delay_access 1 deny  IPFire_unrestricted_mac\n"; }
+	if (($proxysettings{'AUTH_METHOD'} eq 'ncsa') && (!-z $extgrp)) { print $fh "delay_access 1 deny  for_extended_users\n"; }
 
 	if ($netsettings{'BLUE_DEV'})
 	{
 		if (&Header::green_used()) {
-			print FILE "delay_access 1 allow IPFire_green_network";
-			if (!-z $acl_dst_throttle) { print FILE " for_throttled_urls"; }
-			print FILE "\n";
+			print $fh "delay_access 1 allow IPFire_green_network";
+			if (!-z $acl_dst_throttle) { print $fh " for_throttled_urls"; }
+			print $fh "\n";
 		}
-		print FILE "delay_access 1 deny  all\n";
+		print $fh "delay_access 1 deny  all\n";
 	} else {
-		print FILE "delay_access 1 allow all";
-		if (!-z $acl_dst_throttle) { print FILE " for_throttled_urls"; }
-		print FILE "\n";
+		print $fh "delay_access 1 allow all";
+		if (!-z $acl_dst_throttle) { print $fh " for_throttled_urls"; }
+		print $fh "\n";
 	}
 
 	if ($netsettings{'BLUE_DEV'})
 	{
-		print FILE "delay_access 2 deny  IPFire_ips\n";
-		if (!-z $acl_src_unrestricted_ip)  { print FILE "delay_access 2 deny  IPFire_unrestricted_ips\n"; }
-		if (!-z $acl_src_unrestricted_mac) { print FILE "delay_access 2 deny  IPFire_unrestricted_mac\n"; }
-		if (($proxysettings{'AUTH_METHOD'} eq 'ncsa') && (!-z $extgrp)) { print FILE "delay_access 2 deny  for_extended_users\n"; }
-		print FILE "delay_access 2 allow IPFire_blue_network";
-		if (!-z $acl_dst_throttle) { print FILE " for_throttled_urls"; }
-		print FILE "\n";
-		print FILE "delay_access 2 deny  all\n";
+		print $fh "delay_access 2 deny  IPFire_ips\n";
+		if (!-z $acl_src_unrestricted_ip)  { print $fh "delay_access 2 deny  IPFire_unrestricted_ips\n"; }
+		if (!-z $acl_src_unrestricted_mac) { print $fh "delay_access 2 deny  IPFire_unrestricted_mac\n"; }
+		if (($proxysettings{'AUTH_METHOD'} eq 'ncsa') && (!-z $extgrp)) { print $fh "delay_access 2 deny  for_extended_users\n"; }
+		print $fh "delay_access 2 allow IPFire_blue_network";
+		if (!-z $acl_dst_throttle) { print $fh " for_throttled_urls"; }
+		print $fh "\n";
+		print $fh "delay_access 2 deny  all\n";
 	}
 
-	print FILE "delay_initial_bucket_level 100\n";
-	print FILE "\n";
+	print $fh "delay_initial_bucket_level 100\n";
+	print $fh "\n";
 }
 
 if (&Header::green_used() && $proxysettings{'NO_PROXY_LOCAL'} eq 'on')
 {
-	print FILE "#Prevent internal proxy access to Green except IPFire itself\n";
-	print FILE "http_access deny IPFire_green_servers !IPFire_ips !IPFire_green_network\n\n";
+	print $fh "#Prevent internal proxy access to Green except IPFire itself\n";
+	print $fh "http_access deny IPFire_green_servers !IPFire_ips !IPFire_green_network\n\n";
 }
 
 if ($proxysettings{'NO_PROXY_LOCAL_BLUE'} eq 'on')
 {
-	print FILE "#Prevent internal proxy access from Blue except IPFire itself\n";
-	print FILE "http_access allow IPFire_blue_network IPFire_blue_servers\n";
-	print FILE "http_access deny  IPFire_blue_network !IPFire_ips IPFire_servers\n\n";
+	print $fh "#Prevent internal proxy access from Blue except IPFire itself\n";
+	print $fh "http_access allow IPFire_blue_network IPFire_blue_servers\n";
+	print $fh "http_access deny  IPFire_blue_network !IPFire_ips IPFire_servers\n\n";
 }
 
-	print FILE <<END
+	print $fh <<END
 #Set custom configured ACLs
 END
 	;
-	if (!-z $acl_src_banned_ip) { print FILE "http_access deny  IPFire_banned_ips\n"; }
-	if (!-z $acl_src_banned_mac) { print FILE "http_access deny  IPFire_banned_mac\n"; }
+	if (!-z $acl_src_banned_ip) { print $fh "http_access deny  IPFire_banned_ips\n"; }
+	if (!-z $acl_src_banned_mac) { print $fh "http_access deny  IPFire_banned_mac\n"; }
 
 	if ((!-z $acl_dst_noauth) && (!($proxysettings{'AUTH_METHOD'} eq 'none')))
 	{
 		if (!-z $acl_src_unrestricted_ip)
 		{
-			if (!-z $acl_dst_noauth_net) { print FILE "http_access allow IPFire_unrestricted_ips to_ipaddr_without_auth\n"; }
-			if (!-z $acl_dst_noauth_dom) { print FILE "http_access allow IPFire_unrestricted_ips to_domains_without_auth\n"; }
-			if (!-z $acl_dst_noauth_url) { print FILE "http_access allow IPFire_unrestricted_ips to_hosts_without_auth\n"; }
+			if (!-z $acl_dst_noauth_net) { print $fh "http_access allow IPFire_unrestricted_ips to_ipaddr_without_auth\n"; }
+			if (!-z $acl_dst_noauth_dom) { print $fh "http_access allow IPFire_unrestricted_ips to_domains_without_auth\n"; }
+			if (!-z $acl_dst_noauth_url) { print $fh "http_access allow IPFire_unrestricted_ips to_hosts_without_auth\n"; }
 		}
 		if (!-z $acl_src_unrestricted_mac)
 		{
-			if (!-z $acl_dst_noauth_net) { print FILE "http_access allow IPFire_unrestricted_mac to_ipaddr_without_auth\n"; }
-			if (!-z $acl_dst_noauth_dom) { print FILE "http_access allow IPFire_unrestricted_mac to_domains_without_auth\n"; }
-			if (!-z $acl_dst_noauth_url) { print FILE "http_access allow IPFire_unrestricted_mac to_hosts_without_auth\n"; }
+			if (!-z $acl_dst_noauth_net) { print $fh "http_access allow IPFire_unrestricted_mac to_ipaddr_without_auth\n"; }
+			if (!-z $acl_dst_noauth_dom) { print $fh "http_access allow IPFire_unrestricted_mac to_domains_without_auth\n"; }
+			if (!-z $acl_dst_noauth_url) { print $fh "http_access allow IPFire_unrestricted_mac to_hosts_without_auth\n"; }
 		}
 		if (!-z $acl_dst_noauth_net)
 		{
-			print FILE "http_access allow IPFire_networks";
+			print $fh "http_access allow IPFire_networks";
 			if ($proxysettings{'TIME_ACCESS_MODE'} eq 'deny') {
-				print FILE " !within_timeframe";
+				print $fh " !within_timeframe";
 			} else {
-				print FILE " within_timeframe"; }
-			print FILE " to_ipaddr_without_auth\n";
+				print $fh " within_timeframe"; }
+			print $fh " to_ipaddr_without_auth\n";
 		}
 		if (!-z $acl_dst_noauth_dom)
 		{
-			print FILE "http_access allow IPFire_networks";
+			print $fh "http_access allow IPFire_networks";
 			if ($proxysettings{'TIME_ACCESS_MODE'} eq 'deny') {
-				print FILE " !within_timeframe";
+				print $fh " !within_timeframe";
 			} else {
-				print FILE " within_timeframe"; }
-			print FILE " to_domains_without_auth\n";
+				print $fh " within_timeframe"; }
+			print $fh " to_domains_without_auth\n";
 		}
 		if (!-z $acl_dst_noauth_url)
 		{
-			print FILE "http_access allow IPFire_networks";
+			print $fh "http_access allow IPFire_networks";
 			if ($proxysettings{'TIME_ACCESS_MODE'} eq 'deny') {
-				print FILE " !within_timeframe";
+				print $fh " !within_timeframe";
 			} else {
-				print FILE " within_timeframe"; }
-			print FILE " to_hosts_without_auth\n";
+				print $fh " within_timeframe"; }
+			print $fh " to_hosts_without_auth\n";
 		}
 	}
 
 	if (($proxysettings{'AUTH_METHOD'} eq 'ident') && ($proxysettings{'IDENT_REQUIRED'} eq 'on') && ($proxysettings{'AUTH_ALWAYS_REQUIRED'} eq 'on'))
 	{
-		print FILE "http_access deny  !for_inetusers";
-		if (!-z $identhosts) { print FILE " on_ident_aware_hosts"; }
-		print FILE "\n";
+		print $fh "http_access deny  !for_inetusers";
+		if (!-z $identhosts) { print $fh " on_ident_aware_hosts"; }
+		print $fh "\n";
 	}
 
 	if (
@@ -3775,23 +2562,23 @@ END
 	     (!-z "$identdir/identauth.denyusers")
 	   )
 	{
-		print FILE "http_access deny  for_acl_users";
-		if (($proxysettings{'AUTH_METHOD'} eq 'ident') && (!-z "$identdir/hosts")) { print FILE " on_ident_aware_hosts"; }
-		print FILE "\n";
+		print $fh "http_access deny  for_acl_users";
+		if (($proxysettings{'AUTH_METHOD'} eq 'ident') && (!-z "$identdir/hosts")) { print $fh " on_ident_aware_hosts"; }
+		print $fh "\n";
 	}
 
 	if (!-z $acl_src_unrestricted_ip)
 	{
-		print FILE "http_access allow IPFire_unrestricted_ips";
+		print $fh "http_access allow IPFire_unrestricted_ips";
 		if ($proxysettings{'AUTH_ALWAYS_REQUIRED'} eq 'on')
 		{
 			if ($proxysettings{'AUTH_METHOD'} eq 'ncsa')
 			{
-				if (!-z $disgrp) { print FILE " !for_disabled_users"; } else { print FILE " for_inetusers"; }
+				if (!-z $disgrp) { print $fh " !for_disabled_users"; } else { print $fh " for_inetusers"; }
 			}
 			if (($proxysettings{'AUTH_METHOD'} eq 'ldap') || ($proxysettings{'AUTH_METHOD'} eq 'radius'))
 			{
-				print FILE " for_inetusers";
+				print $fh " for_inetusers";
 			}
 			if (($proxysettings{'AUTH_METHOD'} eq 'radius') && ($proxysettings{'RADIUS_ENABLE_ACL'} eq 'on'))
 			{
@@ -3799,30 +2586,30 @@ END
 				{
 					if (($proxysettings{'RADIUS_USER_ACL'} eq 'positive') && (!-z "$raddir/radauth.allowusers"))
 					{
-						print FILE " for_acl_users";
+						print $fh " for_acl_users";
 					}
 					if (($proxysettings{'RADIUS_USER_ACL'} eq 'negative') && (!-z "$raddir/radauth.denyusers"))
 					{
-						print FILE " !for_acl_users";
+						print $fh " !for_acl_users";
 					}
-				} else { print FILE " for_inetusers"; }
+				} else { print $fh " for_inetusers"; }
 			}
 		}
-		print FILE "\n";
+		print $fh "\n";
 	}
 
 	if (!-z $acl_src_unrestricted_mac)
 	{
-		print FILE "http_access allow IPFire_unrestricted_mac";
+		print $fh "http_access allow IPFire_unrestricted_mac";
 		if ($proxysettings{'AUTH_ALWAYS_REQUIRED'} eq 'on')
 		{
 			if ($proxysettings{'AUTH_METHOD'} eq 'ncsa')
 			{
-				if (!-z $disgrp) { print FILE " !for_disabled_users"; } else { print FILE " for_inetusers"; }
+				if (!-z $disgrp) { print $fh " !for_disabled_users"; } else { print $fh " for_inetusers"; }
 			}
 			if (($proxysettings{'AUTH_METHOD'} eq 'ldap') || ($proxysettings{'AUTH_METHOD'} eq 'radius'))
 			{
-				print FILE " for_inetusers";
+				print $fh " for_inetusers";
 			}
 			if (($proxysettings{'AUTH_METHOD'} eq 'radius') && ($proxysettings{'RADIUS_ENABLE_ACL'} eq 'on'))
 			{
@@ -3830,22 +2617,22 @@ END
 				{
 					if (($proxysettings{'RADIUS_USER_ACL'} eq 'positive') && (!-z "$raddir/radauth.allowusers"))
 					{
-						print FILE " for_acl_users";
+						print $fh " for_acl_users";
 					}
 					if (($proxysettings{'RADIUS_USER_ACL'} eq 'negative') && (!-z "$raddir/radauth.denyusers"))
 					{
-						print FILE " !for_acl_users";
+						print $fh " !for_acl_users";
 					}
-				} else { print FILE " for_inetusers"; }
+				} else { print $fh " for_inetusers"; }
 			}
 		}
-		print FILE "\n";
+		print $fh "\n";
 	}
 
 	if ($proxysettings{'AUTH_METHOD'} eq 'ncsa')
 	{
-		if (!-z $disgrp) { print FILE "http_access deny  for_disabled_users\n"; }
-		if (!-z $extgrp) { print FILE "http_access allow IPFire_networks for_extended_users\n"; }
+		if (!-z $disgrp) { print $fh "http_access deny  for_disabled_users\n"; }
+		if (!-z $extgrp) { print $fh "http_access allow IPFire_networks for_extended_users\n"; }
 	}
 
 	if (
@@ -3865,22 +2652,22 @@ END
 	    )
 	   )
 	{
-		print FILE "http_access deny  for_acl_users";
-		if (($proxysettings{'AUTH_METHOD'} eq 'ident') && (!-z "$identdir/hosts")) { print FILE " on_ident_aware_hosts"; }
-		print FILE "\n";
+		print $fh "http_access deny  for_acl_users";
+		if (($proxysettings{'AUTH_METHOD'} eq 'ident') && (!-z "$identdir/hosts")) { print $fh " on_ident_aware_hosts"; }
+		print $fh "\n";
 	}
 
 	if (($proxysettings{'AUTH_METHOD'} eq 'ident') && ($proxysettings{'IDENT_REQUIRED'} eq 'on') && (!-z "$identhosts"))
 	{
-		print FILE "http_access allow";
+		print $fh "http_access allow";
 		if ($proxysettings{'TIME_ACCESS_MODE'} eq 'deny') {
-			print FILE " !within_timeframe";
+			print $fh " !within_timeframe";
 		} else {
-			print FILE " within_timeframe"; }
-		print FILE " !on_ident_aware_hosts\n";
+			print $fh " within_timeframe"; }
+		print $fh " !on_ident_aware_hosts\n";
 	}
 
-	print FILE "http_access allow IPFire_networks";
+	print $fh "http_access allow IPFire_networks";
 	if (
 	    (
 	     ($proxysettings{'AUTH_METHOD'} eq 'radius') &&
@@ -3898,77 +2685,77 @@ END
 	    )
 	   )
 	{
-		print FILE " for_acl_users";
+		print $fh " for_acl_users";
 	} elsif (((!($proxysettings{'AUTH_METHOD'} eq 'none')) && (!($proxysettings{'AUTH_METHOD'} eq 'ident'))) ||
 		(($proxysettings{'AUTH_METHOD'} eq 'ident') && ($proxysettings{'IDENT_REQUIRED'} eq 'on'))) {
-		print FILE " for_inetusers";
+		print $fh " for_inetusers";
 	}
 	if ((!($proxysettings{'AUTH_MAX_USERIP'} eq '')) && (!($proxysettings{'AUTH_METHOD'} eq 'none')) && (!($proxysettings{'AUTH_METHOD'} eq 'ident')))
 	{
-		print FILE " !concurrent";
+		print $fh " !concurrent";
 	}
 	if ($proxysettings{'TIME_ACCESS_MODE'} eq 'deny') {
-		print FILE " !within_timeframe";
+		print $fh " !within_timeframe";
 	} else {
-		print FILE " within_timeframe"; }
-	print FILE "\n";
+		print $fh " within_timeframe"; }
+	print $fh "\n";
 
-	print FILE "http_access deny  all\n\n";
+	print $fh "http_access deny  all\n\n";
 
 	if (($proxysettings{'FORWARD_IPADDRESS'} eq 'off') || ($proxysettings{'FORWARD_VIA'} eq 'off'))
 	{
-		print FILE "#Strip HTTP Header\n";
+		print $fh "#Strip HTTP Header\n";
 
 		if ($proxysettings{'FORWARD_IPADDRESS'} eq 'off')
 		{
-			print FILE "request_header_access X-Forwarded-For deny all\n";
-			print FILE "reply_header_access X-Forwarded-For deny all\n";
+			print $fh "request_header_access X-Forwarded-For deny all\n";
+			print $fh "reply_header_access X-Forwarded-For deny all\n";
 		}
 		if ($proxysettings{'FORWARD_VIA'} eq 'off')
 		{
-			print FILE "request_header_access Via deny all\n";
-			print FILE "reply_header_access Via deny all\n";
+			print $fh "request_header_access Via deny all\n";
+			print $fh "reply_header_access Via deny all\n";
 		}
 
-		print FILE "\n";
+		print $fh "\n";
 
 	}
 
 	if ((!-z $mimetypes) && ($proxysettings{'ENABLE_MIME_FILTER'} eq 'on')) {
-		if (!-z $acl_src_unrestricted_ip)  { print FILE "http_reply_access allow IPFire_unrestricted_ips\n"; }
-		if (!-z $acl_src_unrestricted_mac) { print FILE "http_reply_access allow IPFire_unrestricted_mac\n"; }
+		if (!-z $acl_src_unrestricted_ip)  { print $fh "http_reply_access allow IPFire_unrestricted_ips\n"; }
+		if (!-z $acl_src_unrestricted_mac) { print $fh "http_reply_access allow IPFire_unrestricted_mac\n"; }
 		if ($proxysettings{'AUTH_METHOD'} eq 'ncsa')
 		{
-			if (!-z $extgrp) { print FILE "http_reply_access allow for_extended_users\n"; }
+			if (!-z $extgrp) { print $fh "http_reply_access allow for_extended_users\n"; }
 		}
-		print FILE "http_reply_access deny  blocked_mimetypes\n";
-		print FILE "http_reply_access allow all\n\n";
+		print $fh "http_reply_access deny  blocked_mimetypes\n";
+		print $fh "http_reply_access allow all\n\n";
 	}
 
-	print FILE "visible_hostname";
+	print $fh "visible_hostname";
 	if ($proxysettings{'VISIBLE_HOSTNAME'} eq '')
 	{
-		print FILE " $mainsettings{'HOSTNAME'}.$mainsettings{'DOMAINNAME'}\n\n";
+		print $fh " $mainsettings{'HOSTNAME'}.$mainsettings{'DOMAINNAME'}\n\n";
 	} else {
-		print FILE " $proxysettings{'VISIBLE_HOSTNAME'}\n\n";
+		print $fh " $proxysettings{'VISIBLE_HOSTNAME'}\n\n";
 	}
 
 	if (!($proxysettings{'ADMIN_MAIL_ADDRESS'} eq ''))
 		{
-			print FILE "cache_mgr $proxysettings{'ADMIN_MAIL_ADDRESS'}\n";
+			print $fh "cache_mgr $proxysettings{'ADMIN_MAIL_ADDRESS'}\n";
 		}
 	if (!($proxysettings{'ADMIN_PASSWORD'} eq ''))
 		{
-			print FILE "cachemgr_passwd $proxysettings{'ADMIN_PASSWORD'} all\n";
+			print $fh "cachemgr_passwd $proxysettings{'ADMIN_PASSWORD'} all\n";
 		}
-	print FILE "\n";
+	print $fh "\n";
 
-	print FILE "max_filedescriptors $proxysettings{'FILEDESCRIPTORS'}\n\n";
+	print $fh "max_filedescriptors $proxysettings{'FILEDESCRIPTORS'}\n\n";
 
 	# Write the parent proxy info, if needed.
 	if ($remotehost ne '')
 	{
-		print FILE "cache_peer $remotehost parent $remoteport 3130 default no-query";
+		print $fh "cache_peer $remotehost parent $remoteport 3130 default no-query";
 
 		# Enter authentication for the parent cache. Option format is
 		# login=user:password   ($proxy1='YES')
@@ -3976,33 +2763,32 @@ END
 		# login=*:password      ($proxysettings{'FORWARD_USERNAME'} eq 'on')
 		if (($proxy1 eq 'YES') || ($proxy1 eq 'PASS'))
 		{
-			$proxysettings{'UPSTREAM_USER'} = &Header::escape($proxysettings{'UPSTREAM_USER'});
-			print FILE " login=$proxysettings{'UPSTREAM_USER'}";
+			# Squid accepts URL escapes in the credentials
+			print $fh " login=" . &URI::Escape::uri_escape($proxysettings{'UPSTREAM_USER'});
 			if ($proxy1 eq 'YES')
 			{
-				$proxysettings{'UPSTREAM_PASSWORD'} = &Header::escape($proxysettings{'UPSTREAM_PASSWORD'});
-				print FILE ":$proxysettings{'UPSTREAM_PASSWORD'}";
+				print $fh ":" . &URI::Escape::uri_escape($proxysettings{'UPSTREAM_PASSWORD'});
 			}
 		}
-		elsif ($proxysettings{'FORWARD_USERNAME'} eq 'on') { print FILE " login=*:password"; }
+		elsif ($proxysettings{'FORWARD_USERNAME'} eq 'on') { print $fh " login=*:password"; }
 
-		print FILE "\nalways_direct allow IPFire_ips\n";
-		print FILE "never_direct  allow all\n\n";
+		print $fh "\nalways_direct allow IPFire_ips\n";
+		print $fh "never_direct  allow all\n\n";
 	}
 	if (($proxysettings{'ENABLE_FILTER'} eq 'on') || ($proxysettings{'ENABLE_UPDXLRATOR'} eq 'on'))
 	{
-		print FILE "url_rewrite_program /usr/sbin/redirect_wrapper\n";
-		print FILE "url_rewrite_children ", &General::number_cpu_cores();
-		print FILE " startup=", &General::number_cpu_cores();
-		print FILE " idle=", &General::number_cpu_cores();
-		print FILE " queue-size=", &General::number_cpu_cores() * 32, "\n\n";
+		print $fh "url_rewrite_program /usr/sbin/redirect_wrapper\n";
+		print $fh "url_rewrite_children ", &General::number_cpu_cores();
+		print $fh " startup=", &General::number_cpu_cores();
+		print $fh " idle=", &General::number_cpu_cores();
+		print $fh " queue-size=", &General::number_cpu_cores() * 32, "\n\n";
 	}
 
 	# Include file with user defined settings.
 	if (-e "/etc/squid/squid.conf.local") {
-		print FILE "include /etc/squid/squid.conf.local\n";
+		print $fh "include /etc/squid/squid.conf.local\n";
 	}
-	close FILE;
+	&General::close_file($fh);
 }
 
 # -------------------------------------------------------------------
@@ -4014,26 +2800,26 @@ sub adduser
 
 	if ($str_pass eq 'lEaVeAlOnE')
 	{
-		open(FILE, "$userdb");
-		@groupmembers = <FILE>;
-		close(FILE);
-		foreach $line (@groupmembers) {	if ($line =~ /^$str_user:/i) { $str_pass = substr($line,index($line,":")); } }
+		@groupmembers = &General::read_file($userdb, { keep_newlines => 1 });
+		foreach $line (@groupmembers) {	if ($line =~ /^\Q$str_user\E:/i) { $str_pass = substr($line,index($line,":")); } }
+
+		# The user does not exist, so there is no password to keep
+		return if ($str_pass eq 'lEaVeAlOnE');
+
 		&deluser($str_user);
-		open(FILE, ">>$userdb");
-		flock FILE,2;
-		print FILE "$str_user$str_pass";
-		close(FILE);
+		&General::append_file($userdb, "$str_user$str_pass");
 	} else {
 		&deluser($str_user);
 		&General::system("/usr/bin/htpasswd", "-bB", "-C 10", "$userdb", "$str_user", "$str_pass");
 	}
 
-	if ($str_group eq 'standard') { open(FILE, ">>$stdgrp");
-	} elsif ($str_group eq 'extended') { open(FILE, ">>$extgrp");
-	} elsif ($str_group eq 'disabled') { open(FILE, ">>$disgrp"); }
-	flock FILE, 2;
-	print FILE "$str_user\n";
-	close(FILE);
+	if ($str_group eq 'standard') {
+		&General::append_file($stdgrp, "$str_user\n");
+	} elsif ($str_group eq 'extended') {
+		&General::append_file($extgrp, "$str_user\n");
+	} elsif ($str_group eq 'disabled') {
+		&General::append_file($disgrp, "$str_user\n");
+	}
 
 	return;
 }
@@ -4050,25 +2836,15 @@ sub deluser
 	foreach $groupfile ($stdgrp, $extgrp, $disgrp)
 	{
 		undef @templist;
-		open(FILE, "$groupfile");
-		@groupmembers = <FILE>;
-		close(FILE);
-		foreach $line (@groupmembers) { if (!($line =~ /^$str_user$/i)) { push(@templist, $line); } }
-		open(FILE, ">$groupfile");
-		flock FILE, 2;
-		print FILE @templist;
-		close(FILE);
+		@groupmembers = &General::read_file($groupfile, { keep_newlines => 1 });
+		foreach $line (@groupmembers) { if (!($line =~ /^\Q$str_user\E$/i)) { push(@templist, $line); } }
+		&General::write_file($groupfile, @templist);
 	}
 
 	undef @templist;
-	open(FILE, "$userdb");
-	@groupmembers = <FILE>;
-	close(FILE);
-	foreach $line (@groupmembers) { if (!($line =~ /^$str_user:/i)) { push(@templist, $line); } }
-	open(FILE, ">$userdb");
-	flock FILE, 2;
-	print FILE @templist;
-	close(FILE);
+	@groupmembers = &General::read_file($userdb, { keep_newlines => 1 });
+	foreach $line (@groupmembers) { if (!($line =~ /^\Q$str_user\E:/i)) { push(@templist, $line); } }
+	&General::write_file($userdb, @templist);
 
 	return;
 }
@@ -4077,13 +2853,13 @@ sub deluser
 
 sub writecachemgr
 {
-	open(FILE, ">${General::swroot}/proxy/cachemgr.conf");
-	flock(FILE, 2);
+	my @hosts = ();
+
 	if (&Header::green_used()) {
-		print FILE "$netsettings{'GREEN_ADDRESS'}:$proxysettings{'PROXY_PORT'}\n";
+		push(@hosts, "$netsettings{'GREEN_ADDRESS'}:$proxysettings{'PROXY_PORT'}\n");
 	}
-	print FILE "localhost";
-	close(FILE);
+
+	&General::write_file("${General::swroot}/proxy/cachemgr.conf", @hosts, "localhost");
   return;
 }
 

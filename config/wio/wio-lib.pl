@@ -212,22 +212,29 @@ sub checkinto {
 sub clearfile {
 	my $file = $_[0];
 
-	open(FILE, "> $file");
-	close(FILE);
+	&General::write_file($file);
 }
 
 ############################################################################################################################
 
 sub color_devices() {
-	my $output = shift;
+	my $device = shift;
 
-	if ( uc($output) eq "GREEN0" ) { $output = "<b><font color ='$Header::colourgreen'>$output</b>";}
-	elsif ( uc($output) eq "BLUE0" ) { $output = "<b><font color ='$Header::colourblue'>$output</b>"; }
-	elsif ( uc($output) eq "ORANGE0" ) { $output = "<b><font color ='$Header::colourorange'>$output</b>"; }
-	elsif ( uc($output) eq "RED0" ) { $output = "<b><font color ='$Header::colourred'>$output</b>"; }
-	else { return $output = "<b><font color ='#696565'>$output</b>"; }
+	my %zones = (
+		"GREEN0"  => "green",
+		"BLUE0"   => "blue",
+		"ORANGE0" => "orange",
+		"RED0"    => "red",
+	);
 
-	return $output;
+	my $zone = $zones{uc($device)};
+
+	# Show the devices of zones in their colour
+	if ($zone) {
+		return "<strong class='has-text-zone $zone'>" . &Header::escape($device) . "</strong>";
+	}
+
+	return "<strong>" . &Header::escape($device) . "</strong>";
 }
 
 return 1;

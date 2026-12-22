@@ -32,18 +32,16 @@ require '/var/ipfire/general-functions.pl';
 require "${General::swroot}/lang.pl";
 require "${General::swroot}/header.pl";
 
-#workaround to suppress a warning when a variable is used only once
-my @dummy = ( ${Header::colouryellow} );
-undef (@dummy);
+use UI::Form;
+use UI::Table;
+use UI::Validate;
 
 # Files used
 my $setting = "${General::swroot}/main/settings";
 our $datafile = "${General::swroot}/ethernet/wireless";
 
-my %color = ();
 my %mainsettings = ();
 &General::readhash("${General::swroot}/main/settings", \%mainsettings);
-&General::readhash("/srv/web/ipfire/html/themes/ipfire/include/colors.txt", \%color);
 
 our %settings = ();
 our %netsettings = ();
@@ -56,6 +54,7 @@ $settings{'WPA_MODE'} = '';
 $settings{'SSID'} = '';
 $settings{'PSK'} = '';
 $settings{'PRIO'} = '';
+$settings{'AUTH'} = '';
 
 $settings{'ACTION'} = '';		# add/edit/remove
 $settings{'ID'} = '';			# point record for ACTION
@@ -63,20 +62,42 @@ $settings{'ID'} = '';			# point record for ACTION
 my $errormessage = '';
 my $warnmessage = '';
 
+# Only accept the values that the form offers
+our @rules = (
+	"ENCRYPTION" => { label => _('Encryption:'), type => "one_of", required => 1,
+		choices => [ "NONE", "EAP", "WPA3", "WPA2", "WPA" ], message => _('Invalid Input') },
+	"WPA_MODE"   => { label => _('WPA Mode:'), type => "one_of",
+		choices => [ "", "CCMP-CCMP", "CCMP-TKIP", "TKIP-TKIP" ], message => _('Invalid Input') },
+	"AUTH"       => { label => _('EAP Authentication Method:'), type => "one_of",
+		choices => [ "", "PEAP", "TTLS" ], message => _('Invalid Input') },
+	"PRIO"       => { label => _('Priority:'), type => "one_of", required => 1,
+		choices => [ 0 .. 4 ], message => _('Invalid Input') },
+
+	# Control characters would break the configuration files (commas are fine, they are encoded)
+	map { $_ => { type => "pattern", pattern => qr/[^\x00-\x1f\x7f]*/, message => _('Invalid Input') } }
+		('SSID', 'PSK', 'ANONYMOUS', 'IDENTITY', 'PASSWORD'),
+	"INTERFACE"  => { type => "pattern", pattern => qr/[^,\x00-\x1f\x7f]*/, message => _('Invalid Input') },
+);
+
 &Header::showhttpheaders();
 
 #Get GUI values
 &Header::getcgihash(\%settings);
 
 # Load multiline data
-our @configs = ();
-if (open(FILE, "$datafile")) {
-    @configs = <FILE>;
-    close (FILE);
-}
+our @configs = &General::read_file($datafile, { keep_newlines => 1 });
 
 &General::readhash("${General::swroot}/main/settings", \%settings);
 &General::readhash("${General::swroot}/ethernet/settings", \%netsettings);
+
+# Check if the ID belongs to an existing entry.
+if (($settings{'ACTION'} eq _('Enable or Disable')) || ($settings{'ACTION'} eq _('Edit'))
+		|| ($settings{'ACTION'} eq _('Update')) || ($settings{'ACTION'} eq _('Remove'))) {
+	unless (&General::is_number($settings{'ID'}) && (grep { (split(/\,/, $_))[0] eq $settings{'ID'} } @configs)) {
+		$errormessage = _('Invalid Input');
+		$settings{'ACTION'} = '';
+	}
+}
 
 # Toggle enable/disable field.
 if ($settings{'ACTION'} eq _('Enable or Disable')) {
@@ -103,9 +124,7 @@ if ($settings{'ACTION'} eq _('Enable or Disable')) {
 	}
 
     # Save updated configuration settings.
-    open(FILE, ">$datafile") or die 'wlan client datafile error';
-    print FILE @update;
-    close(FILE);
+    &General::write_file($datafile, @update) or die 'wlan client datafile error';
 
 	@configs = @update;
 
@@ -129,22 +148,20 @@ if ($settings{'ACTION'} eq _('Add')) {
 		push(@config, $settings{'ENABLED'});
 		push(@config, $settings{'ENCRYPTION'});
 		push(@config, $settings{'WPA_MODE'});
-		push(@config, $settings{'SSID'});
-		push(@config, $settings{'PSK'});
+		push(@config, &General::encode_csv_value($settings{'SSID'}));
+		push(@config, &General::encode_csv_value($settings{'PSK'}));
 		push(@config, $settings{'PRIO'});
 		push(@config, $settings{'AUTH'});
-		push(@config, $settings{'ANONYMOUS'});
-		push(@config, $settings{'IDENTITY'});
-		push(@config, $settings{'PASSWORD'});
+		push(@config, &General::encode_csv_value($settings{'ANONYMOUS'}));
+		push(@config, &General::encode_csv_value($settings{'IDENTITY'}));
+		push(@config, &General::encode_csv_value($settings{'PASSWORD'}));
 
 		# Add the new configuration and write all the stuff to the configuration file.
 		my $line = join(',', @config) . "\n";
 		push(@configs, $line);
 
 		# Save updated configuration settings.
-		open(FILE, ">$datafile") or die 'wlan client datafile error';
-		print FILE @configs;
-		close(FILE);
+		&General::write_file($datafile, @configs) or die 'wlan client datafile error';
 
 		# Update configuration files.
 		&BuildConfiguration();
@@ -165,13 +182,13 @@ if ($settings{'ACTION'} eq _('Edit')) {
 			$settings{'ENABLED'}    = $config[2];
 			$settings{'ENCRYPTION'} = $config[3];
 			$settings{'WPA_MODE'}   = $config[4];
-			$settings{'SSID'}       = $config[5];
-			$settings{'PSK'}        = $config[6];
+			$settings{'SSID'}       = &General::decode_csv_value($config[5]);
+			$settings{'PSK'}        = &General::decode_csv_value($config[6]);
 			$settings{'PRIO'}       = $config[7];
 			$settings{'AUTH'}	= $config[8];
-			$settings{'ANONYMOUS'}	= $config[9];
-			$settings{'IDENTITY'}	= $config[10];
-			$settings{'PASSWORD'}	= $config[11];
+			$settings{'ANONYMOUS'}	= &General::decode_csv_value($config[9]);
+			$settings{'IDENTITY'}	= &General::decode_csv_value($config[10]);
+			$settings{'PASSWORD'}	= &General::decode_csv_value($config[11]);
 		}
 	}
 }
@@ -192,13 +209,13 @@ if ($settings{'ACTION'} eq _('Update')) {
 				$config[2]  = $settings{'ENABLED'};
 				$config[3]  = $settings{'ENCRYPTION'};
 				$config[4]  = $settings{'WPA_MODE'};
-				$config[5]  = $settings{'SSID'};
-				$config[6]  = $settings{'PSK'};
+				$config[5]  = &General::encode_csv_value($settings{'SSID'});
+				$config[6]  = &General::encode_csv_value($settings{'PSK'});
 				$config[7]  = $settings{'PRIO'};
 				$config[8]  = $settings{'AUTH'};
-				$config[9]  = $settings{'ANONYMOUS'};
-				$config[10] = $settings{'IDENTITY'};
-				$config[11] = $settings{'PASSWORD'};
+				$config[9]  = &General::encode_csv_value($settings{'ANONYMOUS'});
+				$config[10] = &General::encode_csv_value($settings{'IDENTITY'});
+				$config[11] = &General::encode_csv_value($settings{'PASSWORD'});
 
 				$line = join(',', @config);
 			}
@@ -207,9 +224,7 @@ if ($settings{'ACTION'} eq _('Update')) {
 		}
 
 		# Save updated configuration settings.
-		open(FILE, ">$datafile") or die 'wlan client datafile error';
-		print FILE @update;
-		close(FILE);
+		&General::write_file($datafile, @update) or die 'wlan client datafile error';
 
 		@configs = @update;
 
@@ -237,9 +252,7 @@ if ($settings{'ACTION'} eq _('Remove')) {
 	}
 
     # Save updated configuration settings.
-    open(FILE, ">$datafile") or die 'wlan client datafile error';
-    print FILE @update;
-    close(FILE);
+    &General::write_file($datafile, @update) or die 'wlan client datafile error';
 
 	@configs = @update;
 
@@ -259,34 +272,23 @@ if ($settings{'ACTION'} eq '') { # First launch from GUI
 
 sub showMainBox() {
 	&Header::openpage(_('Wireless Client Configuration'), 1, '');
-	&Header::openbigbox('100%', 'left', '', $errormessage);
+
+	&Header::errorbox($errormessage);
 
 	&Header::openbox('100%', 'left', _('Wireless Client Configuration'));
 
-	print <<END;
-		<form method='POST' action='$ENV{'SCRIPT_NAME'}' style='text-align: center;'>
-			<input type='submit' name='ACTION' value='@{[ _('New Network') ]}' />
-		</form>
+	print UI::Form::button_bar(
+		{ label => _('New Network') },
+	);
 
-		<br><hr><br>
+	print "<hr>\n";
 
-		<table width="100%" class='tbl'>
-			<tr>
-				<th align='center'>@{[ _('SSID') ]}</th>
-				<th align='center'>@{[ _('Encryption') ]}</th>
-				<th align='center'>@{[ _('Priority') ]}</th>
-				<th></th>
-				<th></th>
-				<th></th>
-			</tr>
-END
+	my $table = UI::Table->new(columns => [
+		{ title => _('SSID'),       align => "center" },
+		{ title => _('Encryption'), align => "center", html => 1 },
+		{ title => _('Priority'),   align => "center" },
+	]);
 
-	#
-	# Print each line of @configs list
-	#
-
-	my $key = 0;
-	my $col="";
 	foreach my $line (@configs) {
 		# Skip commented lines.
 		my $firstchar = substr($line, 0, 1);
@@ -294,26 +296,6 @@ END
 
 		chomp($line);
 		my @config = split(/\,/,$line);
-
-		#Choose icon for checkbox
-		my $gif = '';
-		my $gdesc = '';
-		if ($config[2] eq 'on' ) {
-			$gif = 'on.gif';
-			$gdesc = _('Enabled (click to disable)');
-		} else {
-			$gif = 'off.gif';
-			$gdesc = _('Disabled (click to enable)');
-		}
-
-		# Colorize each line
-		if ($key % 2) {
-			print "<tr>";
-			$col="bgcolor='$color{'color20'}'";
-		} else {
-			print "<tr>";
-			$col="bgcolor='$color{'color22'}'";
-		}
 
 		my $encryption_mode = _('UNKNOWN');
 		if ($config[3] eq "NONE") {
@@ -341,14 +323,14 @@ END
 
 			if ($config[10]) {
 				$encryption_mode .= "<strong>@{[ _('Identity') ]}</strong>: ";
-				$encryption_mode .= $config[10];
+				$encryption_mode .= &Header::escape(&General::decode_csv_value($config[10]));
 			}
 
 			# Anonymous identity
 			if ($config[9]) {
 				$encryption_mode .= "<br>";
 				$encryption_mode .= "<strong>@{[ _('Anonymous Identity') ]}</strong>: ";
-				$encryption_mode .= $config[9];
+				$encryption_mode .= &Header::escape(&General::decode_csv_value($config[9]));
 			}
 
 		} elsif (($config[3] eq "WPA") || ($config[3] eq "WPA2")) {
@@ -374,77 +356,27 @@ END
 			$encryption_mode .= $wpa_group;
 		}
 
-		print <<END;
-				<td align='center' $col>$config[5]</td>
-				<td align='center' $col>$encryption_mode</td>
-				<td align='center' $col>$config[7]</td>
-				<td align='center' width='5%' $col>
-					<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-						<input type='hidden' name='ACTION' value='@{[ _('Enable or Disable') ]}' />
-						<input type='image' name='@{[ _('Enable or Disable') ]}' src='/images/$gif' alt='$gdesc' title='$gdesc' />
-						<input type='hidden' name='ID' value='$config[0]' />
-					</form>
-				</td>
-				<td align='center' width='5%' $col>
-					<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-						<input type='hidden' name='ACTION' value='@{[ _('Edit') ]}' />
-						<input type='image' name='@{[ _('Edit') ]}' src='/images/edit.gif' alt='@{[ _('Edit') ]}' title='@{[ _('Edit') ]}' />
-						<input type='hidden' name='ID' value='$config[0]' />
-					</form>
-				</td>
-				<td align='center' width='5%' $col>
-					<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-						<input type='hidden' name='ACTION' value='@{[ _('Remove') ]}' />
-						<input type='image' name='@{[ _('Remove') ]}' src='/images/delete.gif' alt='@{[ _('Remove') ]}' title='@{[ _('Remove') ]}' />
-						<input type='hidden' name='ID' value='$config[0]' />
-					</form>
-				</td>
-			</tr>
-END
-		$key++;
+		$table->add_row([ &General::decode_csv_value($config[5]), $encryption_mode, $config[7] ], actions => [
+			{ action => _('Enable or Disable'), image => ($config[2] eq 'on') ? "on" : "off", hidden => { ID => $config[0] } },
+			{ action => _('Edit'),   image => "edit",   hidden => { ID => $config[0] } },
+			{ action => _('Remove'), image => "remove", hidden => { ID => $config[0] } },
+		]);
 	}
-	print "</table>";
 
-	# If table contains entries, print 'Key to action icons'
-	if ($key) {
-		print <<END;
-			<table>
-				<tr>
-					<td class='boldbase'>&nbsp;<b>@{[ _('Legend:') ]}&nbsp;</b></td>
-					<td><img src='/images/on.gif' alt='@{[ _('Enabled (click to disable)') ]}' /></td>
-					<td class='base'>@{[ _('Enabled (click to disable)') ]}</td>
-					<td>&nbsp;&nbsp;</td>
-					<td><img src='/images/off.gif' alt='@{[ _('Disabled (click to enable)') ]}' /></td>
-					<td class='base'>@{[ _('Disabled (click to enable)') ]}</td>
-					<td>&nbsp;&nbsp;</td>
-					<td><img src='/images/edit.gif' alt='@{[ _('Edit') ]}' /></td>
-					<td class='base'>@{[ _('Edit') ]}</td>
-					<td>&nbsp;&nbsp;</td>
-					<td><img src='/images/delete.gif' alt='@{[ _('Remove') ]}' /></td>
-					<td class='base'>@{[ _('Remove') ]}</td>
-				</tr>
-			</table>
-END
-	}
+	print $table->render();
 
 	&Header::closebox();
 
 	# Show status box.
 	&ShowStatus();
 
-	&Header::closebigbox();
 	&Header::closepage();
 }
 
 sub showEditBox() {
 	&Header::openpage(_('Wireless Client Configuration'), 1, '');
-	&Header::openbigbox('100%', 'left', '', $errormessage);
 
-	if ($errormessage) {
-		&Header::openbox('100%', 'left', _('Error Messages'));
-		print "<font class='base'>$errormessage&nbsp;</font>";
-		&Header::closebox();
-	}
+	&Header::errorbox($errormessage);
 
 	my $buttontext = _('Add');
 	if ($settings{'ID'} ne '') {
@@ -452,181 +384,62 @@ sub showEditBox() {
 		&Header::openbox('100%', 'left', _('Edit Wireless Client Configuration'));
 	} else {
 		&Header::openbox('100%', 'left', _('Create New Wireless Client Configuration'));
-		$settings{'ENABLED'} = 'on';
+		# New networks are enabled, unless the form has been submitted with an error
+		$settings{'ENABLED'} = 'on' unless ($errormessage);
 	}
 	my $action = $buttontext;
 
-	my %checked = ();
-	$checked{'ENABLED'} = ($settings{'ENABLED'} ne 'on' ) ? '' : "checked='checked'";
+	my $form = UI::Form->new(values => \%settings, rules => \@rules, hidden => {
+		"ID"     => $settings{'ID'},
+		"ACTION" => $action,
+	});
 
-	my %selected = ();
-	$selected{'ENCRYPTION'} = ();
-	$selected{'ENCRYPTION'}{'NONE'} = '';
-	$selected{'ENCRYPTION'}{'WPA3'} = '';
-	$selected{'ENCRYPTION'}{'WPA2'} = '';
-	$selected{'ENCRYPTION'}{'WPA'} = '';
-	$selected{'ENCRYPTION'}{$settings{'ENCRYPTION'}} = "selected='selected'";
+	$form->checkbox("ENABLED", _('Enabled:'));
+	$form->text("SSID", _('SSID:'));
+	$form->select("ENCRYPTION", _('Encryption:'), options => [
+		[ "NONE", _('None') ],
+		[ "EAP",  _('EAP') ],
+		[ "WPA3", _('WPA3') ],
+		[ "WPA2", _('WPA2') ],
+		[ "WPA",  _('WPA') ],
+	]);
+	$form->password("PSK", _('Pre-Shared Key:'), value => $settings{'PSK'});
 
-	$selected{'WPA_MODE'} = ();
-	$selected{'WPA_MODE'}{''} = '';
-	$selected{'WPA_MODE'}{'CCMP-CCMP'} = '';
-	$selected{'WPA_MODE'}{'CCMP-TKIP'} = '';
-	$selected{'WPA_MODE'}{'TKIP-TKIP'} = '';
-	$selected{'WPA_MODE'}{$settings{'WPA_MODE'}} = "selected='selected'";
+	$form->section(_('Authentication Settings'));
 
-	$selected{'AUTH'} = ();
-	$selected{'AUTH'}{''} = '';
-	$selected{'AUTH'}{'PEAP'} = '';
-	$selected{'AUTH'}{'TTLS'} = '';
-	$selected{'AUTH'}{$settings{'AUTH'}} = "selected='selected'";
+	$form->select("AUTH", _('EAP Authentication Method:'), options => [
+		[ "",     _('Auto') ],
+		[ "PEAP", _('PEAP') ],
+		[ "TTLS", _('TTLS') ],
+	]);
+	$form->text("ANONYMOUS", _('Anonymous Identity:'));
+	$form->text("IDENTITY", _('Identity:'));
+	$form->password("PASSWORD", _('Password:'), value => $settings{'PASSWORD'});
 
-	$selected{'PRIO'} = ();
-	$selected{'PRIO'}{'0'} = '';
-	$selected{'PRIO'}{'1'} = '';
-	$selected{'PRIO'}{'2'} = '';
-	$selected{'PRIO'}{'3'} = '';
-	$selected{'PRIO'}{'4'} = '';
-	$selected{'PRIO'}{$settings{'PRIO'}} = "selected='selected'";
+	$form->section(_('Advanced Settings'));
 
-	print <<END;
-		<form method='POST' action='$ENV{'SCRIPT_NAME'}'>
-			<input type='hidden' name='ID' value='$settings{'ID'}'>
+	$form->select("WPA_MODE", _('WPA Mode:'), options => [
+		[ "",          _('Auto') ],
+		[ "CCMP-CCMP", _('CCMP-CCMP') ],
+		[ "CCMP-TKIP", _('CCMP-TKIP') ],
+		[ "TKIP-TKIP", _('TKIP-TKIP') ],
+	], help_html => "<em>(" . &Header::escape(_('Pairwise Key/Group Key')) . ")</em>");
+	$form->select("PRIO", _('Priority:'), options => [
+		[ "0", "0 (" . _('Least Preferred') . ")" ],
+		1 .. 3,
+		[ "4", "4 (" . _('Most Preferred') . ")" ],
+	]);
 
-			<table width='100%'>
-				<tr>
-					<td class='base' width='20%'>@{[ _('SSID:') ]}</td>
-					<td width='40%'><input type='text' name='SSID' value="$settings{'SSID'}" size='25'/></td>
-					<td class='base' width='10%'>@{[ _('Enabled:') ]}</td>
-					<td width='30%'><input type='checkbox' name='ENABLED' $checked{'ENABLED'} /></td>
-				</tr>
-				<tr>
-					<td class='base' width='20%'>@{[ _('Encryption:') ]}</td>
-					<td width='40%'>
-						<select name='ENCRYPTION'>
-							<option value="NONE" $selected{'ENCRYPTION'}{'NONE'}>@{[ _('None') ]}</option>
-							<option value="EAP"  $selected{'ENCRYPTION'}{'EAP'}>@{[ _('EAP') ]}</option>
-							<option value="WPA3" $selected{'ENCRYPTION'}{'WPA3'}>@{[ _('WPA3') ]}</option>
-							<option value="WPA2" $selected{'ENCRYPTION'}{'WPA2'}>@{[ _('WPA2') ]}</option>
-							<option value="WPA"  $selected{'ENCRYPTION'}{'WPA'}>@{[ _('WPA') ]}</option>
-						</select>
-					</td>
-					<td colspan="2" width='40%'></td>
-				</tr>
-				<tr>
-					<td class='base' width='20%'>@{[ _('Pre-Shared Key:') ]}&nbsp;</td>
-					<td width='40%'><input type='password' name='PSK' value="$settings{'PSK'}" size='25'/></td>
-					<td colspan="2" width='40%'></td>
-				</tr>
-			</table>
+	$form->submit($buttontext, name => "SUBMIT");
 
-			<br>
-			<hr>
+	# The Back button submits the empty form below to open the main page
+	$form->submit(_('Back'), name => undef, form => "wirelessclient-return", formnovalidate => 1);
 
-			<strong>
-				@{[ _('Authentication Settings:') ]}
-			</strong>
+	print $form->render();
+	print "<form method='get' action='/cgi-bin/wirelessclient.cgi' id='wirelessclient-return'></form>\n";
 
-			<table width='100%'>
-				<tr>
-					<td class='base' width='20%'>
-						@{[ _('EAP Authentication Method:') ]}
-					</td>
-					<td width='40%'>
-						<select name='AUTH'>
-							<option value="" $selected{'AUTH'}{''}>@{[ _('Auto') ]}</option>
-							<option value="PEAP" $selected{'AUTH'}{'PEAP'}>@{[ _('PEAP') ]}</option>
-							<option value="TTLS" $selected{'AUTH'}{'TTLS'}>@{[ _('TTLS') ]}</option>
-						</select>
-					</td>
-					<td colspan="2" width='40%'></td>
-				</tr>
-				<tr>
-					<td class='base' width='20%'>
-						@{[ _('Anonymous Identity:') ]}
-					</td>
-					<td width='40%'>
-						<input type="text" name="ANONYMOUS" value="$settings{"ANONYMOUS"}" size="25" />
-					</td>
-					<td colspan="2" width='40%'></td>
-				</tr>
-				<tr>
-					<td class='base' width='20%'>
-						@{[ _('Identity:') ]}
-					</td>
-					<td width='40%'>
-						<input type="text" name="IDENTITY" value="$settings{"IDENTITY"}" size="25" />
-					</td>
-					<td colspan="2" width='40%'></td>
-				</tr>
-				<tr>
-					<td class='base' width='20%'>
-						@{[ _('Password:') ]}
-					</td>
-					<td width='40%'>
-						<input type="password" name="PASSWORD" value="$settings{"PASSWORD"}" size="25" />
-					</td>
-					<td colspan="2" width='40%'></td>
-				</tr>
-			</table>
-
-			<br>
-			<hr>
-
-
-			<strong>
-				@{[ _('Advanced Settings:') ]}
-			</strong>
-
-			<table width='100%'>
-				<tr>
-					<td class='base' width='20%'>
-						@{[ _('WPA Mode:') ]}
-					</td>
-					<td width='40%'>
-						<select name='WPA_MODE'>
-							<option value="" $selected{'WPA_MODE'}{''}>@{[ _('Auto') ]}</option>
-							<option value="CCMP-CCMP" $selected{'WPA_MODE'}{'CCMP-CCMP'}>@{[ _('CCMP-CCMP') ]}</option>
-							<option value="CCMP-TKIP" $selected{'WPA_MODE'}{'CCMP-TKIP'}>@{[ _('CCMP-TKIP') ]}</option>
-							<option value="TKIP-TKIP" $selected{'WPA_MODE'}{'TKIP-TKIP'}>@{[ _('TKIP-TKIP') ]}</option>
-						</select>
-					</td>
-					<td colspan="2" width='40%'>
-						<em>(@{[ _('Pairwise Key/Group Key') ]})</em>
-					</td>
-				</tr>
-				<tr>
-					<td class='base' width='20%'>
-						@{[ _('Priority:') ]}
-					</td>
-					<td width='40%'>
-						<select name='PRIO'>
-							<option value="0" $selected{'PRIO'}{'0'}>0 (@{[ _('Least Preferred') ]})</option>
-							<option value="1" $selected{'PRIO'}{'1'}>1</option>
-							<option value="2" $selected{'PRIO'}{'2'}>2</option>
-							<option value="3" $selected{'PRIO'}{'3'}>3</option>
-							<option value="4" $selected{'PRIO'}{'4'}>4 (@{[ _('Most Preferred') ]})</option>
-						</select>
-					</td>
-					<td colspan="2" width='40%'></td>
-				</tr>
-			</table>
-
-			<br>
-			<hr>
-
-			<table width='100%'>
-				<tr>
-					<td width='50%' align='center'>
-						<input type='hidden' name='ACTION' value='$action' />
-						<input type='submit' name='SUBMIT' value='$buttontext' />
-					</td>
-				</tr>
-			</table>
-		</form>
-END
 	&Header::closebox();
 
-	&Header::closebigbox();
 	&Header::closepage();
 }
 
@@ -639,17 +452,15 @@ sub ShowStatus() {
 	# Exit if wpa_supplicant is not running on this interface.
 	#return if (! -e "/var/run/wpa_supplicant/$device");
 
-	open(FILE, "/usr/local/bin/wirelessclient status |");
+	my @output = &General::system_output({ stderr => 0 }, "/usr/local/bin/wirelessclient", "status");
 
 	my %status = ();
-	while (<FILE>) {
+	foreach (@output) {
 		chomp($_);
 
 		my ($key, $value) = split("=", $_);
 		$status{$key} = $value;
 	}
-
-	close(FILE);
 
 	# End here, if no there is no input.
 	return if (!keys %status);
@@ -660,132 +471,42 @@ sub ShowStatus() {
 		print "<p>@{[ _('Disconnected') ]}</p>";
 
 	} else {
-		print <<END;
-			<table width='100%'>
-				<tr>
-					<td width='20%'>
-						@{[ _('SSID') ]}
-					</td>
-					<td width='80%'>
-						$status{'ssid'}
-					</td>
-				</tr>
-				<tr>
-					<td width='20%'>
-						@{[ _('BSSID') ]}
-					</td>
-					<td width='80%'>
-						$status{'bssid'}
-					</td>
-				</tr>
-END
+		my $table = UI::Table->new(
+			columns => [
+				{ row_header => 1 },
+				{ },
+			],
+			header => 0,
+		);
+
+		$table->add_row([ _('SSID'), $status{'ssid'} ]);
+		$table->add_row([ _('BSSID'), $status{'bssid'} ]);
 
 		if ($status{'pmf'} eq "1") {
-			print <<END;
-				<tr>
-					<td width='20%'>
-						@{[ _('Management Frame Protection') ]}
-					</td>
-					<td width='80%'>
-						@{[ _('Active') ]}
-					</td>
-				</tr>
-END
+			$table->add_row([ _('Management Frame Protection'), _('Active') ]);
 		}
 
 		if ($status{'EAP state'}) {
 			my $selected_method = $status{'selectedMethod'};
 			$selected_method =~ s/\d+ \((.*)\)/$1/e;
 
-			print <<END;
-				<tr>
-					<td colspan='2'>
-						<strong>@{[ _('EAP') ]}</strong>
-					</td>
-				</tr>
-				<tr>
-					<td width='20%'>
-						@{[ _('EAP Status') ]}
-					</td>
-					<td width='80%'>
-						$status{'EAP state'}
-					</td>
-				</tr>
-				<tr>
-					<td width='20%'>
-						@{[ _('Method') ]}
-					</td>
-					<td width='80%'>
-						$selected_method
-					</td>
-				</tr>
-				<tr>
-					<td width='20%'>
-						@{[ _('TLS Version') ]}
-					</td>
-					<td width='80%'>
-						$status{'eap_tls_version'}
-					</td>
-				</tr>
-				<tr>
-					<td width='20%'>
-						@{[ _('TLS Cipher') ]}
-					</td>
-					<td width='80%'>
-						$status{'EAP TLS cipher'}
-					</td>
-				</tr>
-				<tr>
-					<td width='20%'>
-						@{[ _('EAP Phase 2 Method') ]}
-					</td>
-					<td width='80%'>
-						$status{"${selected_method}v0 Phase2 method"}
-					</td>
-				</tr>
-END
+			$table->add_row([ { html => "<strong>@{[ &Header::escape(_('EAP')) ]}</strong>", colspan => 2 } ]);
+			$table->add_row([ _('EAP Status'), $status{'EAP state'} ]);
+			$table->add_row([ _('Method'), $selected_method ]);
+			$table->add_row([ _('TLS Version'), $status{'eap_tls_version'} ]);
+			$table->add_row([ _('TLS Cipher'), $status{'EAP TLS cipher'} ]);
+			$table->add_row([ _('EAP Phase 2 Method'), $status{"${selected_method}v0 Phase2 method"} ]);
 		}
 
 		if (($status{'pairwise_cipher'} ne "NONE") || ($status{'group_cipher'} ne "NONE")) {
-			if ($status{'key_mgmt'} eq "SAE") {
-				print <<END;
-				<tr>
-					<td colspan='2'>
-						<strong>@{[ _('WPA3') ]}</strong>
-					</td>
-				</tr>
-END
-			} else {
-				print <<END;
-				<tr>
-					<td colspan='2'>
-						<strong>@{[ _('WPA') ]}</strong>
-					</td>
-				</tr>
-END
-			}
+			my $title = ($status{'key_mgmt'} eq "SAE") ? _('WPA3') : _('WPA');
 
-			print <<END;
-				<tr>
-					<td width='20%'>
-						@{[ _('Pairwise Cipher') ]}
-					</td>
-					<td width='80%'>
-						$status{'pairwise_cipher'}
-					</td>
-				</tr>
-				<tr>
-					<td width='20%'>
-						@{[ _('Group Cipher') ]}
-					</td>
-					<td width='80%'>
-						$status{'group_cipher'}
-					</td>
-				</tr>
-END
+			$table->add_row([ { html => "<strong>@{[ &Header::escape($title) ]}</strong>", colspan => 2 } ]);
+			$table->add_row([ _('Pairwise Cipher'), $status{'pairwise_cipher'} ]);
+			$table->add_row([ _('Group Cipher'), $status{'group_cipher'} ]);
 		}
 
-		print "</table>";
+		print $table->render();
 	}
 
 	&Header::closebox();
@@ -820,7 +541,7 @@ sub DuplicateSSID($) {
 		next if ($firstchar eq "#");
 
 		my @config = split(/\,/, $line);
-		if ($config[5] eq $ssid) {
+		if (&General::decode_csv_value($config[5]) eq $ssid) {
 			return 1;
 		}
 	}
@@ -850,12 +571,17 @@ sub ValidKeyLength($$) {
 sub ValidateInput($) {
 	my $mode = shift;
 
+	my ($error) = &UI::Validate::check(\%settings, \@rules);
+	return $error if ($error);
+
 	# Check for duplicate SSIDs.
 	if (($mode eq "add") && (DuplicateSSID($settings{'SSID'}))) {
-		return "@{[ _('Duplicate SSID:') ]} $settings{'SSID'}";
+		&UI::Validate::mark("SSID");
+		return "@{[ _('Duplicate SSID:') ]} @{[ &Header::escape($settings{'SSID'}) ]}";
 
 	# Check for invalid key length.
 	} elsif (ValidKeyLength($settings{'ENCRYPTION'}, $settings{'PSK'})) {
+		&UI::Validate::mark("PSK");
 		return _('Invalid key length.');
 	}
 

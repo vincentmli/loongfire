@@ -24,7 +24,7 @@
 
 include Config
 
-VER        = 3.8.1
+VER        = 3.8.3
 
 THISAPP    = libffi-$(VER)
 DL_FILE    = $(THISAPP).tar.gz
@@ -40,7 +40,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = 67a84bb411d4cdf6eb0d307c2b9e733f731f58780aa8f7d817b63605d0f8ac5e87224fffa212d6f560e38bed98a5ccc19f15fe54b74274da4f8908f55d6d4377
+$(DL_FILE)_BLAKE2 = c9633c06860228f28a0fc3f924f3c05d1eab668633473c969af1df8e91c84f7f3479bc33f9194c2938dba6c3ef824e2bb6d3a8d01099129dfc3f536b58eef7ae
 
 install : $(TARGET)
 

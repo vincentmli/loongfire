@@ -24,7 +24,7 @@
 
 include Config
 
-VER        = 0.8.1
+VER        = 0.8.4
 
 THISAPP    = yoke-derive-$(VER)
 DL_FILE    = $(THISAPP).tar.gz
@@ -40,7 +40,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = 09953385df0b24b5cdbe4fed4c8788e20236c9f5a79d144799a31807a1a4e82380cd3ed451a46055ac21561c2f9a05ca91c953b7c8aa250a26a2e11fd11b7a9c
+$(DL_FILE)_BLAKE2 = bfe662d82b53b53cc6b07e6d830c89887e45594d4ab81fa22e265b438a295b371319b9b7dd26283a6e8c6db194ce75e6b80fcd9a1243ab18374ac127ee92a136
 
 install : $(TARGET)
 

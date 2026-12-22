@@ -313,7 +313,7 @@ sub FetchPublicIp {
 }
 
 #
-# This sub returns the red IP used to compare in DyndnsServiceSync
+# This sub returns the address that ddns publishes, to compare in DyndnsServiceSync
 #
 sub GetDyndnsRedIP {
 	my %settings;
@@ -322,33 +322,22 @@ sub GetDyndnsRedIP {
 	&General::readhash("${General::swroot}/ddns/settings", \%settings);
 
 	# Try to grab the address from the local-ipaddress file.
-	my $ip = &Network::grab_address_from_file("${General::swroot}/red/local-ipaddress") or return 'unavailable';
+	my $ip = &Network::grab_address_from_file("${General::swroot}/red/local-ipaddress");
 
-	# 100.64.0.0/10 is reserved for dual-stack lite (http://tools.ietf.org/html/rfc6598).
-	if (&Network::ip_address_in_network($ip, "10.0.0.0/255.0.0.0") ||
-		&Network::ip_address_in_network($ip, "172.16.0.0/255.240.0.0") ||
-		&Network::ip_address_in_network($ip, "192.168.0.0/255.255.0.0") ||
-		&Network::ip_address_in_network($ip, "100.64.0.0/255.192.0.0"))
-	{
-		if ($settings{'BEHINDROUTER'} eq 'FETCH_IP') {
-			# Call function to omit the real address.
-			my $RealIP = &FetchPublicIp;
+	# Like ddns, use the public address if asked to, or if RED is unknown or
+	# can't be reached from the Internet
+	if ($settings{'BEHINDROUTER'} eq 'FETCH_IP' || !&Network::ip_address_is_global($ip)) {
+		my $RealIP = &FetchPublicIp;
 
-			# Check if the grabbed address is valid.
-			$ip = (&Network::check_ip_address ($RealIP) ?  $RealIP : 'unavailable');
-		}
+		# Check if the grabbed address is valid.
+		$ip = (&Network::check_ip_address ($RealIP) ?  $RealIP : 'unavailable');
 	}
 
 	return $ip;
 }
 
 sub GetCoreUpdateVersion() {
-	my $core_update;
-
-	open(FILE, "/opt/pakfire/db/core/mine");
-	$core_update = <FILE>;
-	close(FILE);
-	chomp($core_update);
+	my ($core_update) = &General::read_file("/opt/pakfire/db/core/mine");
 
 	return $core_update;
 }
@@ -382,6 +371,16 @@ sub DyndnsServiceSync ($;$;$) {
 
     #fix me no ip GROUP, what is the name ?
     $hostName =~ s/$General::noipprefix//;
+
+    # "@" stands for the domain itself, which is being checked below
+    if ($hostName eq "@") {
+	$hostName = "";
+
+    # A wildcard record answers for any name in the domain, so we check one
+    } elsif ($hostName eq "*") {
+	$hostName = "ddns-wildcard-check";
+    }
+
     if ($hostName) { #may be empty
 	$hostName = "$hostName.$domain";
 	@addresses = gethostbyname($hostName);

@@ -32,7 +32,7 @@ THISAPP    = proxy-accounting-$(VER)
 DIR_APP    = $(DIR_SRC)/$(THISAPP)
 TARGET     = $(DIR_INFO)/$(THISAPP)
 PROG       = proxy-accounting
-PAK_VER    = 16
+PAK_VER    = 17
 
 DEPS       =
 

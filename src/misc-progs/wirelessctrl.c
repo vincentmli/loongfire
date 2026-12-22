@@ -17,21 +17,22 @@
 #include <sys/stat.h>
 #include <signal.h>
 #include <errno.h>
+#include <stdarg.h>
 
 #include "setuid.h"
 #include "netutil.h"
 
 FILE *fd = NULL;
 char blue_dev[STRING_SIZE] = "";
-char command[STRING_SIZE];
 
+/*
+	Runs iptables with the given arguments which must be terminated by NULL
+*/
 void exithandler(void) {
 	/* added comment mark to the drop rules to be able to collect the bytes by telemetryd */
 	if (strlen(blue_dev) > 0) {
-		snprintf(command, STRING_SIZE-1, "/sbin/iptables --wait -A WIRELESSINPUT -i %s -j DROP -m comment --comment 'DROP_Wirelessinput'", blue_dev);
-		safe_system(command);
-		snprintf(command, STRING_SIZE-1, "/sbin/iptables --wait -A WIRELESSFORWARD -i %s -j DROP -m comment --comment 'DROP_Wirelessforward'", blue_dev);
-		safe_system(command);
+		iptables(0, "-A", "WIRELESSINPUT", "-i", blue_dev, "-j", "DROP", "-m", "comment", "--comment", "DROP_Wirelessinput", NULL);
+		iptables(0, "-A", "WIRELESSFORWARD", "-i", blue_dev, "-j", "DROP", "-m", "comment", "--comment", "DROP_Wirelessforward", NULL);
 	}
 
 	if (fd)
@@ -48,8 +49,8 @@ int main(void) {
 		exit(1);
 
 	/* flush wireless iptables */
-	safe_system("/sbin/iptables --wait -F WIRELESSINPUT > /dev/null 2> /dev/null");
-	safe_system("/sbin/iptables --wait -F WIRELESSFORWARD > /dev/null 2> /dev/null");
+	iptables(RUN_DISCARD_OUTPUT, "-F", "WIRELESSINPUT", NULL);
+	iptables(RUN_DISCARD_OUTPUT, "-F", "WIRELESSFORWARD", NULL);
 
 	memset(buffer, 0, STRING_SIZE);
 
@@ -114,22 +115,16 @@ int main(void) {
 			exit(1);
 		}
 
-		snprintf(command, STRING_SIZE-1, "/sbin/iptables --wait -A WIRELESSFORWARD -i %s -p tcp  ! --dport %s -j DROP -m comment --comment 'DROP_Wirelessforward'", blue_dev, buffer);
-		safe_system(command);
-		snprintf(command, STRING_SIZE-1, "/sbin/iptables --wait -A WIRELESSINPUT -i %s -p tcp  ! --dport %s -j DROP -m comment --comment 'DROP_Wirelessinput'", blue_dev, buffer);
-		safe_system(command);
+		iptables(0, "-A", "WIRELESSFORWARD", "-i", blue_dev, "-p", "tcp", "!", "--dport", buffer, "-j", "DROP", "-m", "comment", "--comment", "DROP_Wirelessforward", NULL);
+		iptables(0, "-A", "WIRELESSINPUT", "-i", blue_dev, "-p", "tcp", "!", "--dport", buffer, "-j", "DROP", "-m", "comment", "--comment", "DROP_Wirelessinput", NULL);
 	}
 
 	/* not allow blue to acces a samba server running on local fire*/
 	if (findkey(kv, "DROPSAMBA", buffer) && strcmp(buffer, "on") == 0) {
-		snprintf(command, STRING_SIZE-1, "/sbin/iptables --wait -A WIRELESSFORWARD -i %s -p tcp -m multiport --ports 135,137,138,139,445,1025 -j DROP -m comment --comment 'DROP_Wirelessforward'", blue_dev);
-		safe_system(command);
-		snprintf(command, STRING_SIZE-1, "/sbin/iptables --wait -A WIRELESSINPUT -i %s -p tcp -m multiport --ports 135,137,138,139,445,1025 -j DROP -m comment --comment 'DROP_Wirelessinput'", blue_dev);
-		safe_system(command);
-		snprintf(command, STRING_SIZE-1, "/sbin/iptables --wait -A WIRELESSFORWARD -i %s -p udp -m multiport --ports 135,137,138,139,445,1025 -j DROP -m comment --comment 'DROP_Wirelessforward'", blue_dev);
-		safe_system(command);
-		snprintf(command, STRING_SIZE-1, "/sbin/iptables --wait -A WIRELESSINPUT -i %s -p udp -m multiport --ports 135,137,138,139,445,1025 -j DROP -m comment --comment 'DROP_Wirelessinput'", blue_dev);
-		safe_system(command);
+		iptables(0, "-A", "WIRELESSFORWARD", "-i", blue_dev, "-p", "tcp", "-m", "multiport", "--ports", "135,137,138,139,445,1025", "-j", "DROP", "-m", "comment", "--comment", "DROP_Wirelessforward", NULL);
+		iptables(0, "-A", "WIRELESSINPUT", "-i", blue_dev, "-p", "tcp", "-m", "multiport", "--ports", "135,137,138,139,445,1025", "-j", "DROP", "-m", "comment", "--comment", "DROP_Wirelessinput", NULL);
+		iptables(0, "-A", "WIRELESSFORWARD", "-i", blue_dev, "-p", "udp", "-m", "multiport", "--ports", "135,137,138,139,445,1025", "-j", "DROP", "-m", "comment", "--comment", "DROP_Wirelessforward", NULL);
+		iptables(0, "-A", "WIRELESSINPUT", "-i", blue_dev, "-p", "udp", "-m", "multiport", "--ports", "135,137,138,139,445,1025", "-j", "DROP", "-m", "comment", "--comment", "DROP_Wirelessinput", NULL);
 	}
 
 	while (fgets(buffer, STRING_SIZE, fd)) {
@@ -143,24 +138,18 @@ int main(void) {
 		if (strcmp(enabled, "on") == 0) {
 			/* both specified, added security */
 			if ((strlen(macaddress) == 17) && (VALID_IP_AND_MASK(ipaddress))) {
-				snprintf(command, STRING_SIZE-1, "/sbin/iptables --wait -A WIRELESSINPUT -m mac --mac-source %s -s %s -i %s -j RETURN", macaddress, ipaddress, blue_dev);
-				safe_system(command);
-				snprintf(command, STRING_SIZE-1, "/sbin/iptables --wait -A WIRELESSFORWARD -m mac --mac-source %s -s %s -i %s -j RETURN", macaddress, ipaddress, blue_dev);
-				safe_system(command);
+				iptables(0, "-A", "WIRELESSINPUT", "-m", "mac", "--mac-source", macaddress, "-s", ipaddress, "-i", blue_dev, "-j", "RETURN", NULL);
+				iptables(0, "-A", "WIRELESSFORWARD", "-m", "mac", "--mac-source", macaddress, "-s", ipaddress, "-i", blue_dev, "-j", "RETURN", NULL);
 			} else {
 				/* correctly formed mac address is 17 chars */
 				if (strlen(macaddress) == 17) {
-					snprintf(command, STRING_SIZE-1, "/sbin/iptables --wait -A WIRELESSINPUT -m mac --mac-source %s -i %s -j RETURN", macaddress, blue_dev);
-					safe_system(command);
-					snprintf(command, STRING_SIZE-1, "/sbin/iptables --wait -A WIRELESSFORWARD -m mac --mac-source %s -i %s -j RETURN", macaddress, blue_dev);
-					safe_system(command);
+					iptables(0, "-A", "WIRELESSINPUT", "-m", "mac", "--mac-source", macaddress, "-i", blue_dev, "-j", "RETURN", NULL);
+					iptables(0, "-A", "WIRELESSFORWARD", "-m", "mac", "--mac-source", macaddress, "-i", blue_dev, "-j", "RETURN", NULL);
 				}
 
 				if (VALID_IP_AND_MASK(ipaddress)) {
-					snprintf(command, STRING_SIZE-1, "/sbin/iptables --wait -A WIRELESSINPUT -s %s -i %s -j RETURN", ipaddress, blue_dev);
-					safe_system(command);
-					snprintf(command, STRING_SIZE-1, "/sbin/iptables --wait -A WIRELESSFORWARD -s %s -i %s -j RETURN", ipaddress, blue_dev);
-					safe_system(command);
+					iptables(0, "-A", "WIRELESSINPUT", "-s", ipaddress, "-i", blue_dev, "-j", "RETURN", NULL);
+					iptables(0, "-A", "WIRELESSFORWARD", "-s", ipaddress, "-i", blue_dev, "-j", "RETURN", NULL);
 				}
 			}
 		}
@@ -168,14 +157,12 @@ int main(void) {
 
 	/* with this rule you can disable the logging of the dropped wireless input packets*/
 	if (findkey(kv, "DROPWIRELESSINPUT", buffer) && strcmp(buffer, "on") == 0) {
-		snprintf(command, STRING_SIZE-1, "/sbin/iptables --wait -A WIRELESSINPUT -i %s -j LOG --log-prefix 'DROP_Wirelessinput '", blue_dev);
-		safe_system(command);
+		iptables(0, "-A", "WIRELESSINPUT", "-i", blue_dev, "-j", "LOG", "--log-prefix", "DROP_Wirelessinput ", NULL);
 	}
 
 	/* with this rule you can disable the logging of the dropped wireless forward packets*/
 	if (findkey(kv, "DROPWIRELESSFORWARD", buffer) && strcmp(buffer, "on") == 0) {
-		snprintf(command, STRING_SIZE-1, "/sbin/iptables --wait -A WIRELESSFORWARD -i %s -j LOG --log-prefix 'DROP_Wirelessforward '", blue_dev);
-		safe_system(command);
+		iptables(0, "-A", "WIRELESSFORWARD", "-i", blue_dev, "-j", "LOG", "--log-prefix", "DROP_Wirelessforward ", NULL);
 	}
 
 	return 0;

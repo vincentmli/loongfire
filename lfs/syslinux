@@ -82,16 +82,21 @@ $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
 	cd $(DIR_APP) && patch -Np1 < $(DIR_SRC)/src/patches/syslinux-6.04-libinstaller-Fix-build-with-glibc-2.36.patch
 	cd $(DIR_APP) && patch -Np1 < $(DIR_SRC)/src/patches/syslinux-6.04-pre1-fix-build-with-gcc-14.patch
 
-	# Build
-	cd $(DIR_APP) && make bios $(MAKETUNING)
+	# The utilities that run on the host set their own LDFLAGS and are linked
+	# using the compiler, so they can take our flags
+	cd $(DIR_APP) && sed -i 's/^LDFLAGS[[:space:]]*=.*/& $(LDFLAGS)/' \
+		linux/Makefile extlinux/Makefile mtools/Makefile utils/Makefile
+
+	# Build, syslinux passes LDFLAGS to ld, which does not understand -Wl,
+	cd $(DIR_APP) && env -u LDFLAGS make bios $(MAKETUNING)
 ifeq "$(BUILD_ARCH)" "x86_64"
-	cd $(DIR_APP) && make efi64 $(MAKETUNING)
+	cd $(DIR_APP) && env -u LDFLAGS make efi64 $(MAKETUNING)
 endif
 
 	# Install
-	cd $(DIR_APP) && make bios install
+	cd $(DIR_APP) && env -u LDFLAGS make bios install
 ifeq "$(BUILD_ARCH)" "x86_64"
-	cd $(DIR_APP) && make efi64 install
+	cd $(DIR_APP) && env -u LDFLAGS make efi64 install
 endif
 
 	@rm -rf $(DIR_APP)

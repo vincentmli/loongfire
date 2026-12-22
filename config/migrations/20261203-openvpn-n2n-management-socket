@@ -1,0 +1,38 @@
+#!/bin/bash
+###############################################################################
+#                                                                             #
+# IPFire.org - A linux based firewall                                         #
+# Copyright (C) 2007-2026  IPFire Team  <info@ipfire.org>                     #
+#                                                                             #
+# This program is free software: you can redistribute it and/or modify        #
+# it under the terms of the GNU General Public License as published by        #
+# the Free Software Foundation, either version 3 of the License, or           #
+# (at your option) any later version.                                         #
+#                                                                             #
+# This program is distributed in the hope that it will be useful,             #
+# but WITHOUT ANY WARRANTY; without even the implied warranty of              #
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the               #
+# GNU General Public License for more details.                                #
+#                                                                             #
+# You should have received a copy of the GNU General Public License           #
+# along with this program.  If not, see <http://www.gnu.org/licenses/>.       #
+#                                                                             #
+###############################################################################
+#
+# Moves the management interface of all OpenVPN N2N connections from a TCP port to a UNIX socket
+#
+
+shopt -s nullglob
+
+for config in /var/ipfire/ovpn/n2nconf/*/*.conf; do
+	name="$(basename "${config}" .conf)"
+
+	sed -i "${config}" \
+		-e "/^#.*Logfile/d" \
+		-e "/^status\(-version\)\? /d" \
+		-e "s|^# Activate Management Interface and Port\$|# Activate the Management Interface|" \
+		-e "s|^management localhost .*|management /var/run/openvpn/${name}-n2n.sock unix|" || exit $?
+
+	# Remove the status file which is no longer being used
+	rm -f "/var/run/openvpn/${name}-n2n"
+done

@@ -106,8 +106,11 @@ usr/lib/libupsclient.so.7.1.0
 #usr/lib/pkgconfig/libnutclientstub.pc
 #usr/lib/pkgconfig/libnutscan.pc
 #usr/lib/pkgconfig/libupsclient.pc
-#usr/lib/python3.10/site-packages/PyNUT.py
-#usr/lib/python3.10/site-packages/test_nutclient.py
+#usr/lib/python3.14/site-packages/PyNUT.py
+#usr/lib/python3.14/site-packages/__pycache__
+#usr/lib/python3.14/site-packages/__pycache__/PyNUT.cpython-314.pyc
+#usr/lib/python3.14/site-packages/__pycache__/test_nutclient.cpython-314.pyc
+#usr/lib/python3.14/site-packages/test_nutclient.py
 #usr/libexec/sockdebug
 usr/sbin/upsd
 usr/sbin/upsdrvctl

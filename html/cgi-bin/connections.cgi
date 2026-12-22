@@ -20,7 +20,6 @@
 ###############################################################################
 
 use strict;
-use Switch;
 
 # only enable the following for debugging purposes
 #use warnings;
@@ -29,10 +28,10 @@ use Switch;
 require '/var/ipfire/general-functions.pl';
 require "${General::swroot}/lang.pl";
 require "${General::swroot}/header.pl";
-require "${General::swroot}/ids-functions.pl";
+require "${General::swroot}/network-functions.pl";
 require "${General::swroot}/location-functions.pl";
 
-my $colour_multicast = "#A0A0A0";
+use UI::Table;
 
 my %settings = ();
 &General::readhash("/var/ipfire/ethernet/settings", \%settings);
@@ -42,47 +41,47 @@ my %settings = ();
 # Collect all known networks
 my %networks = (
 	# Localhost
-	"127.0.0.0/8" => ${Header::colourfw},
+	"127.0.0.0/8" => "firewall",
 
 	# Multicast
-	"224.0.0.0/3" => $colour_multicast,
+	"224.0.0.0/3" => "multicast",
 
 	# GREEN
-	"$settings{'GREEN_ADDRESS'}/32" => ${Header::colourfw},
-	"$settings{'GREEN_NETADDRESS'}/$settings{'GREEN_NETMASK'}" => ${Header::colourgreen},
+	"$settings{'GREEN_ADDRESS'}/32" => "firewall",
+	"$settings{'GREEN_NETADDRESS'}/$settings{'GREEN_NETMASK'}" => "green",
 
 	# BLUE
-	"$settings{'BLUE_ADDRESS'}/32" => ${Header::colourfw},
-	"$settings{'BLUE_NETADDRESS'}/$settings{'BLUE_NETMASK'}" => ${Header::colourblue},
+	"$settings{'BLUE_ADDRESS'}/32" => "firewall",
+	"$settings{'BLUE_NETADDRESS'}/$settings{'BLUE_NETMASK'}" => "blue",
 
 	# ORANGE
-	"$settings{'ORANGE_ADDRESS'}/32" => ${Header::colourfw},
-	"$settings{'ORANGE_NETADDRESS'}/$settings{'ORANGE_NETMASK'}" => ${Header::colourorange},
+	"$settings{'ORANGE_ADDRESS'}/32" => "firewall",
+	"$settings{'ORANGE_NETADDRESS'}/$settings{'ORANGE_NETMASK'}" => "orange",
 );
 
 # RED Address
-my $address = &IDS::get_red_address();
+my $address = &Network::grab_address_from_file("${General::swroot}/red/local-ipaddress");
 if ($address) {
-	$networks{"${address}/32"} = ${Header::colourfw};
+	$networks{"${address}/32"} = "firewall";
 }
 
 # Add all aliases
 my @aliases = &Network::get_aliases();
 for my $alias (@aliases) {
-	$networks{"${alias}/32"} = ${Header::colourfw};
+	$networks{"${alias}/32"} = "firewall";
 }
 
 my %interfaces = (
-	$settings{'GREEN_DEV'}  => ${Header::colourgreen},
-	$settings{'BLUE_DEV'}   => ${Header::colourblue},
-	$settings{'ORANGE_DEV'} => ${Header::colourorange},
+	$settings{'GREEN_DEV'}  => "green",
+	$settings{'BLUE_DEV'}   => "blue",
+	$settings{'ORANGE_DEV'} => "orange",
 
 	# IPsec
-	"gre[0-9]+"             => ${Header::colourvpn},
-	"vti[0-9]+"             => ${Header::colourvpn},
+	"gre[0-9]+"             => "ipsec",
+	"vti[0-9]+"             => "ipsec",
 
 	# OpenVPN
-	"tun[0-9]+"             => ${Header::colourovpn},
+	"tun[0-9]+"             => "openvpn",
 );
 
 my @routes = &General::system_output("ip", "route", "show");
@@ -105,7 +104,7 @@ if (-e "/var/ipfire/wireguard/settings") {
 
 	&General::readhash("/var/ipfire/wireguard/settings", \%wgsettings);
 
-	$networks{$wgsettings{'CLIENT_POOL'}} = ${Header::colourwg};
+	$networks{$wgsettings{'CLIENT_POOL'}} = "wireguard";
 }
 
 # Load routed WireGuard networks
@@ -122,7 +121,7 @@ if (-e "/var/ipfire/wireguard/peers") {
 		my @networks = split(/\|/, $networks);
 
 		foreach my $network (@networks) {
-			$networks{$network} = ${Header::colourwg};
+			$networks{$network} = "wireguard";
 		}
 	}
 }
@@ -132,123 +131,86 @@ if (-e "${General::swroot}/ovpn/settings") {
 	my %ovpnsettings = ();
 	&General::readhash("${General::swroot}/ovpn/settings", \%ovpnsettings);
 
-	$networks{$ovpnsettings{'DOVPN_SUBNET'}} = ${Header::colourovpn};
+	$networks{$ovpnsettings{'DOVPN_SUBNET'}} = "openvpn";
 }
 
 # Add OpenVPN net for custom OVPNs
 if (-e "${General::swroot}/ovpn/ccd.conf") {
-	open(OVPNSUB, "${General::swroot}/ovpn/ccd.conf");
-	foreach my $line (<OVPNSUB>) {
+	foreach my $line (&General::read_file("${General::swroot}/ovpn/ccd.conf")) {
 		my @ovpn = split(',', $line);
 
-		$networks{$ovpn[3]} = ${Header::colourovpn};
+		$networks{$ovpn[3]} = "openvpn";
 	}
-	close(OVPNSUB);
 }
 
-open(IPSEC, "${General::swroot}/vpn/config");
-my @ipsec = <IPSEC>;
-close(IPSEC);
-
-foreach my $line (@ipsec) {
+foreach my $line (&General::read_file("${General::swroot}/vpn/config")) {
 	my @vpn = split(',', $line);
 
 	my @subnets = split(/\|/, $vpn[12]);
 	for my $subnet (@subnets) {
-		$networks{$subnet} = ${Header::colourvpn};
+		$networks{$subnet} = "ipsec";
 	}
 }
 
 if (-e "${General::swroot}/ovpn/n2nconf") {
-	open(OVPNN2N, "${General::swroot}/ovpn/ovpnconfig");
-	foreach my $line (<OVPNN2N>) {
+	foreach my $line (&General::read_file("${General::swroot}/ovpn/ovpnconfig")) {
 		my @ovpn = split(',', $line);
 		next if ($ovpn[4] ne 'net');
 
-		$networks{$ovpn[12]} = ${Header::colourovpn};
+		$networks{$ovpn[12]} = "openvpn";
 	}
-	close(OVPNN2N);
 }
+
+# Sort all networks so we find the best match, but skip any default
+# networks (e.g. 0.0.0.0/0 of an IPsec tunnel with GRE/VTI) because
+# they would match every address, although not all traffic is going
+# through them
+my @networks = reverse sort {
+	&Network::get_prefix($a) <=> &Network::get_prefix($b)
+} grep { &Network::get_prefix($_) } keys %networks;
 
 # Show the page.
 &Header::openpage(_('Connections'), 1, '');
-&Header::openbigbox('100%', 'left');
 &Header::opensection();
 
 # Print legend.
-print <<END;
-	<table style='width:100%'>
-		<tr>
-			<td style='text-align:center;'>
-				<b>@{[ _('Legend') ]} :</b>
-			</td>
-			<td style='text-align:center; color:#FFFFFF; background-color:${Header::colourgreen}; font-weight:bold;'>
-				<b>@{[ _('LAN') ]}</b>
-			</td>
-			<td style='text-align:center; color:#FFFFFF; background-color:${Header::colourred};'>
-				<b>@{[ _('INTERNET') ]}</b>
-			</td>
-			<td style='text-align:center; color:#FFFFFF; background-color:${Header::colourorange};'>
-				<b>@{[ _('DMZ') ]}</b>
-			</td>
-			<td style='text-align:center; color:#FFFFFF; background-color:${Header::colourblue};'>
-				<b>@{[ _('Wireless') ]}</b>
-			</td>
-			<td style='text-align:center; color:#FFFFFF; background-color:${Header::colourfw};'>
-				<b>IPFire</b>
-			</td>
-			<td style='text-align:center; color:#FFFFFF; background-color:${Header::colourvpn};'>
-				<b>@{[ _('VPN') ]}</b>
-			</td>
-			<td style='text-align:center; color:#FFFFFF; background-color:${Header::colourwg};'>
-				<b>@{[ _('WireGuard') ]}</b>
-			</td>
-			<td style='text-align:center; color:#FFFFFF; background-color:${Header::colourovpn};'>
-				<b>@{[ _('OpenVPN') ]}</b>
-			</td>
-			<td style='text-align:center; color:#FFFFFF; background-color:$colour_multicast;'>
-				<b>Multicast</b>
-			</td>
-		</tr>
-	</table>
-	<br>
-END
+print &Header::legend(
+	{ description => _('LAN'),       class => "zone green" },
+	{ description => _('INTERNET'),  class => "zone red" },
+	{ description => _('DMZ'),       class => "zone orange" },
+	{ description => _('Wireless'),  class => "zone blue" },
+	{ description => "IPFire",       class => "zone firewall" },
+	{ description => _('VPN'),       class => "zone ipsec" },
+	{ description => _('WireGuard'), class => "zone wireguard" },
+	{ description => _('OpenVPN'),   class => "zone openvpn" },
+	{ description => "Multicast",    class => "zone multicast" },
+);
 
-# Print table header
-print <<END;
-	<table class="tbl">
-		<tr>
-			<th>
-				@{[ _('Protocol') ]}
-			</th>
-			<th colspan='2'>
-				@{[ _('Source IP: Port') ]}
-			</th>
-			<th></th>
-			<th colspan='2'>
-				@{[ _('Dest. IP: Port') ]}
-			</th>
-			<th></th>
-			<th colspan='2'>
-				@{[ _('Data Transfer') ]}
-			</th>
-			<th>
-				@{[ _('Connection') ]}<br>@{[ _('Status') ]}
-			</th>
-			<th>
-				@{[ _('Expires') ]}<br>(@{[ _('H:M:S') ]})
-			</th>
-		</tr>
-END
+# Create the table
+my $table = UI::Table->new(
+	columns => [
+		{ title => _('Protocol'), align => "center" },
+		{ title => _('Source IP: Port'), header_span => 2, align => "center" },
+		{ align => "center" },
+		{ align => "center" },
+		{ title => _('Dest. IP: Port'), header_span => 2, align => "center" },
+		{ align => "center" },
+		{ align => "center" },
+		{ title => _('Data Transfer'), header_span => 2 },
+		{ },
+		{ title_html => "@{[ _('Connection') ]}<br>@{[ _('Status') ]}", align => "center" },
+		{ title_html => "@{[ _('Expires') ]}<br>(@{[ _('H:M:S') ]})", align => "center" },
+	],
+	legend => 0,
+);
 
 # Read and sort the connection tracking table
-open(CONNTRACK, "-|", "/usr/local/bin/getconntracktable")
-	or die "Unable to read conntrack table";
+my @output = &General::system_output({ stderr => 0 }, "/usr/local/bin/getconntracktable");
 
 # Sort by the remaining lifetime which is in the fifth column
 my @conntrack = map { $_->[1] }
 	sort { $b->[0] <=> $a->[0] }
-	map { [ (split(' ', $_))[4], $_ ] } <CONNTRACK>;
+	map { [ (split(' ', $_))[4], $_ ] } @output;
 
 foreach my $line (@conntrack) {
 	my @conn = split(' ', $line);
@@ -310,47 +272,40 @@ foreach my $line (@conntrack) {
 	foreach my $item (@conn) {
 		my ($key, $val) = split('=', $item);
 
-		switch ($key) {
-			case "src" {
-				if ($sip == "") {
-					$sip = $val;
-				} else {
-					$dip_ret = $val;
-				}
+		if ($key eq "src") {
+			if ($sip == "") {
+				$sip = $val;
+			} else {
+				$dip_ret = $val;
 			}
-			case "dst" {
-				if ($dip == "") {
-					$dip = $val;
-				} else {
-					$sip_ret = $val;
-				}
+		} elsif ($key eq "dst") {
+			if ($dip == "") {
+				$dip = $val;
+			} else {
+				$sip_ret = $val;
 			}
-			case "sport" {
-				if ($sport == "") {
-					$sport = $val;
-				} else {
-					$dport_ret = $val;
-				}
+		} elsif ($key eq "sport") {
+			if ($sport == "") {
+				$sport = $val;
+			} else {
+				$dport_ret = $val;
 			}
-			case "dport" {
-				if ($dport == "") {
-					$dport = $val;
-				} else {
-					$sport_ret = $val;
-				}
+		} elsif ($key eq "dport") {
+			if ($dport == "") {
+				$dport = $val;
+			} else {
+				$sport_ret = $val;
 			}
-			case "packets" {
-				push(@packets, $val);
-			}
-			case "bytes" {
-				push(@bytes, $val);
-			}
+		} elsif ($key eq "packets") {
+			push(@packets, $val);
+		} elsif ($key eq "bytes") {
+			push(@bytes, $val);
 		}
 	}
 
-	my $sip_colour = ipcolour($sip);
-	# use colour of destination network for DNAT
-	my $dip_colour = $dip ne $dip_ret ? ipcolour($dip_ret) : ipcolour($dip);
+	my $sip_zone = &zone($sip);
+	# use the zone of the destination network for DNAT
+	my $dip_zone = $dip ne $dip_ret ? &zone($dip_ret) : &zone($dip);
 
 	my $sserv = '';
 	if ($sport < 1024) {
@@ -377,17 +332,17 @@ foreach my $line (@conntrack) {
 
 	my $sip_extra;
 	if ($sip_ret && $sip ne $sip_ret) {
-		$sip_extra = "<span style='color:#FFFFFF;'>&gt;</span> ";
-		$sip_extra .= "<a href='/cgi-bin/ipinfo.cgi?ip=$sip_ret'>";
-		$sip_extra .= "	<span style='color:#FFFFFF;'>$sip_ret</span>";
+		$sip_extra = "&gt; ";
+		$sip_extra .= "<a href='/cgi-bin/ipinfo.cgi?ip=" . &Header::escape($sip_ret) . "'>";
+		$sip_extra .= &Header::escape($sip_ret);
 		$sip_extra .= "</a>";
 	}
 
 	my $dip_extra;
 	if ($dip_ret && $dip ne $dip_ret) {
-		$dip_extra = "<span style='color:#FFFFFF;'>&gt;</span> ";
-		$dip_extra .= "<a href='/cgi-bin/ipinfo.cgi?ip=$dip_ret'>";
-		$dip_extra .= " <span style='color:#FFFFFF;'>$dip_ret</span>";
+		$dip_extra = "&gt; ";
+		$dip_extra .= "<a href='/cgi-bin/ipinfo.cgi?ip=" . &Header::escape($dip_ret) . "'>";
+		$dip_extra .= &Header::escape($dip_ret);
 		$dip_extra .= "</a>";
 	}
 
@@ -398,9 +353,9 @@ foreach my $line (@conntrack) {
 			$sserv_ret = uc(getservbyport($sport_ret, lc($l4proto)));
 		}
 
-		$sport_extra = "<span style='color:#FFFFFF;'>&gt;</span> ";
-		$sport_extra .= "<a href='https://isc.sans.edu/port.html?port=$sport_ret' target='top' title='$sserv_ret'>";
-		$sport_extra .= " <span style='color:#FFFFFF;'>$sport_ret</span>";
+		$sport_extra = "&gt; ";
+		$sport_extra .= "<a href='https://isc.sans.edu/port.html?port=" . &Header::escape($sport_ret) . "' target='top' title='" . &Header::escape($sserv_ret) . "'>";
+		$sport_extra .= &Header::escape($sport_ret);
 		$sport_extra .= "</a>";
 	}
 
@@ -411,73 +366,54 @@ foreach my $line (@conntrack) {
 			$dserv_ret = uc(getservbyport($dport_ret, lc($l4proto)));
 		}
 
-		$dport_extra = "<span style='color:#FFFFFF;'>&gt;</span> ";
-		$dport_extra .= "<a href='https://isc.sans.edu/port.html?port=$dport_ret' target='top' title='$dserv_ret'>";
-		$dport_extra .= " <span style='color:#FFFFFF;'>$dport_ret</span>";
+		$dport_extra = "&gt; ";
+		$dport_extra .= "<a href='https://isc.sans.edu/port.html?port=" . &Header::escape($dport_ret) . "' target='top' title='" . &Header::escape($dserv_ret) . "'>";
+		$dport_extra .= &Header::escape($dport_ret);
 		$dport_extra .= "</a>";
 	}
 
-	print <<END;
-	<tr>
-		<td style='text-align:center'>$l4proto</td>
-		<td style='text-align:center; background-color:$sip_colour;'>
-			<a href='/cgi-bin/ipinfo.cgi?ip=$sip'>
-				<span style='color:#FFFFFF;'>$sip</span>
-			</a>
-			$sip_extra
-		</td>
-		<td style='text-align:center; background-color:$sip_colour;'>
-			<a href='https://isc.sans.edu/port.html?port=$sport' target='top' title='$sserv'>
-				<span style='color:#FFFFFF;'>$sport</span>
-			</a>
-			$sport_extra
-		</td>
-		<td style='text-align:center; background-color:$sip_colour;'>
-			<a href='country.cgi#$srcccode'><img src='$src_flag_icon' border='0' align='absmiddle' alt='$srcccode' title='$srcccode' /></a>
-		</td>
-		<td style='text-align:center; background-color:$dip_colour;'>
-			<a href='/cgi-bin/ipinfo.cgi?ip=$dip'>
-				<span style='color:#FFFFFF;'>$dip</span>
-			</a>
-			$dip_extra
-		</td>
-		<td style='text-align:center; background-color:$dip_colour;'>
-			<a href='https://isc.sans.edu/port.html?port=$dport' target='top' title='$dserv'>
-				<span style='color:#FFFFFF;'>$dport</span>
-			</a>
-			$dport_extra
-		</td>
-		<td style='text-align:center; background-color:$dip_colour;'>
-			<a href='country.cgi#$dstccode'><img src='$dst_flag_icon' border='0' align='absmiddle' alt='$dstccode' title='$dstccode' /></a>
-		</td>
-		<td class="text-right">
-			&gt; $bytes_in
-		</td>
-		<td class="text-right">
-			&lt; $bytes_out
-		</td>
-		<td style='text-align:center'>$state</td>
-		<td style='text-align:center'>$ttl</td>
-	</tr>
-END
+	$table->add_row([
+		$l4proto,
+		{
+			class => "zone $sip_zone",
+			html  => "<a href='/cgi-bin/ipinfo.cgi?ip=@{[ &Header::escape($sip) ]}'>@{[ &Header::escape($sip) ]}</a> " . ($sip_extra // ""),
+		},
+		{
+			class => "zone $sip_zone",
+			html  => "<a href='https://isc.sans.edu/port.html?port=@{[ &Header::escape($sport) ]}' target='top' title='@{[ &Header::escape($sserv) ]}'>@{[ &Header::escape($sport) ]}</a> " . ($sport_extra // ""),
+		},
+		{
+			class => "zone $sip_zone",
+			html  => "<a href='country.cgi#@{[ &Header::escape($srcccode) ]}'>" . &Header::icon($src_flag_icon, title => $srcccode) . "</a>",
+		},
+		{
+			class => "zone $dip_zone",
+			html  => "<a href='/cgi-bin/ipinfo.cgi?ip=@{[ &Header::escape($dip) ]}'>@{[ &Header::escape($dip) ]}</a> " . ($dip_extra // ""),
+		},
+		{
+			class => "zone $dip_zone",
+			html  => "<a href='https://isc.sans.edu/port.html?port=@{[ &Header::escape($dport) ]}' target='top' title='@{[ &Header::escape($dserv) ]}'>@{[ &Header::escape($dport) ]}</a> " . ($dport_extra // ""),
+		},
+		{
+			class => "zone $dip_zone",
+			html  => "<a href='country.cgi#@{[ &Header::escape($dstccode) ]}'>" . &Header::icon($dst_flag_icon, title => $dstccode) . "</a>",
+		},
+		{ class => "has-text-right", text => "> $bytes_in" },
+		{ class => "has-text-right", text => "< $bytes_out" },
+		$state,
+		$ttl,
+	]);
 }
 
-close(CONNTRACK);
+print $table->render();
 
-# Close the main table.
-print "</table>";
 
 &Header::closesection();
-&Header::closebigbox();
 &Header::closepage();
 
-sub ipcolour($) {
+# Returns the zone of an IP address
+sub zone($) {
 	my $address = shift;
-
-	# Sort all networks so we find the best match
-	my @networks = reverse sort {
-		&Network::get_prefix($a) <=> &Network::get_prefix($b)
-	} keys %networks;
 
 	foreach my $network (@networks) {
 		if (defined $network) {
@@ -490,7 +426,7 @@ sub ipcolour($) {
 	}
 
 	# If we don't know the network, the address must be from the RED network
-	return ${Header::colourred};
+	return "red";
 }
 
 1;

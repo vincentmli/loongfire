@@ -24,7 +24,7 @@
 
 include Config
 
-VER        = 0.22.22
+VER        = 0.25.20+spec-1.1.0
 
 THISAPP    = toml_edit-$(VER)
 DL_FILE    = $(THISAPP).tar.gz
@@ -40,7 +40,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = c658eef2dc8420266a6928d7ef46340372af2593e4db0d3a67ec88aaf8f601d37d1e9b5bac231a799be8a2ee68a7d98b5f651e9c109d23d8b19b60cf75debddb
+$(DL_FILE)_BLAKE2 = b4d8025a5b6c39d53a0b1dfbb0c7f75c48397f4e2feb025ed602c9db04970d9099e1618de530adda01aa995ff1f718734537448bac691c90757503d27cd8aa29
 
 install : $(TARGET)
 

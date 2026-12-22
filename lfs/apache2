@@ -25,7 +25,7 @@
 
 include Config
 
-VER        = 2.4.71
+VER        = 2.4.72
 
 THISAPP    = httpd-$(VER)
 DL_FILE    = $(THISAPP).tar.bz2
@@ -45,7 +45,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = 9c5d780fee12a6ce993c337bfbc4ea37128348beb90e87d4614a4b7588b5917b31e618785c35cae4768ecc1451039fe47bd17b421fff2d4b4e3f6a9ac096b8af
+$(DL_FILE)_BLAKE2 = eaa6830596d078eaa60243d53d968839efd1a5c7954553ee65517accfac18a53814607c27fb31075a33c309822cb89f0edfff68ab244fbac690c634bd2ed7ef8
 
 install : $(TARGET)
 

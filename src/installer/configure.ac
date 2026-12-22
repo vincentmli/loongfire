@@ -72,6 +72,7 @@ PKG_CHECK_MODULES(BLKID, [blkid])
 PKG_CHECK_MODULES(PCI, [libpci])
 PKG_CHECK_MODULES(LIBSMOOTH, [libsmooth])
 PKG_CHECK_MODULES(UDEV, [libudev])
+PKG_CHECK_MODULES(BTRFSUTIL, [libbtrfsutil])
 
 AC_ARG_WITH([distro-name],
 	AS_HELP_STRING([--with-distro-name] [The name of the distribution]),

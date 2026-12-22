@@ -36,9 +36,9 @@ require "${General::swroot}/lang.pl";
 require "${General::swroot}/header.pl";
 require "${General::swroot}/countries.pl";
 
-#workaround to suppress a warning when a variable is used only once
-my @dummy = ( ${Header::colourgreen}, ${Header::colourblue} );
-undef (@dummy);
+use UI::Form;
+use UI::Table;
+use UI::Validate;
 
 ###
 ### Initialize variables
@@ -47,17 +47,13 @@ my $sleepDelay = 4; # after a call to ipsecctrl S or R, wait this delay (seconds
 my %netsettings=();
 our %cgiparams=();
 our %vpnsettings=();
-my %checked=();
 my %confighash=();
 my %cahash=();
-my %selected=();
 my $warnmessage = '';
 my $errormessage = '';
 
-my %color = ();
 my %mainsettings = ();
 &General::readhash("${General::swroot}/main/settings", \%mainsettings);
-&General::readhash("/srv/web/ipfire/html/themes/ipfire/include/colors.txt", \%color);
 
 &General::readhash("${General::swroot}/ethernet/settings", \%netsettings);
 
@@ -76,7 +72,6 @@ my %INACTIVITY_TIMEOUTS = (
 my %aliases;
 &Network::get_aliases(\%aliases);
 
-my $col="";
 
 $cgiparams{'ENABLED'} = 'off';
 $cgiparams{'EDIT_ADVANCED'} = 'off';
@@ -127,6 +122,12 @@ $cgiparams{'INTERFACE_ADDRESS'} = "";
 $cgiparams{'INTERFACE_MTU'} = 1500;
 $cgiparams{'DNS_SERVERS'} = "";
 &Header::getcgihash(\%cgiparams, {'wantfile' => 1, 'filevar' => 'FH'});
+
+# The rules to upload a CA certificate
+my @CA_RULES = (
+	"CA_NAME" => { type => "pattern", pattern => qr/[a-zA-Z0-9 ]+/, required => 1,
+		message => _('CA Name must only contain characters or spaces.') },
+);
 
 my %APPLE_CIPHERS = (
 	"aes256gcm128" => "AES-256-GCM",
@@ -180,34 +181,18 @@ sub valid_dns_host {
 sub vpnenabled {
 	return ($vpnsettings{'ENABLED'} eq 'on');
 }
-###
-### old version: maintain serial number to one, without explication.
-### this: let the counter go, so that each cert is numbered.
-###
-sub cleanssldatabase {
-	if (open(FILE, ">${General::swroot}/certs/serial")) {
-		print FILE "01";
-		close FILE;
-	}
-	if (open(FILE, ">${General::swroot}/certs/index.txt")) {
-		print FILE "";
-		close FILE;
-	}
-	if (open(FILE, ">${General::swroot}/certs/index.txt.attr")) {
-		print FILE "unique_subject = yes";
-		close FILE;
-	}
-	unlink ("${General::swroot}/certs/index.txt.old");
-	unlink ("${General::swroot}/certs/index.txt.attr.old");
-	unlink ("${General::swroot}/certs/serial.old");
-}
 
 ###
 ### Call openssl and return errormessage if any
 ###
-sub callssl ($) {
-	my $opt = shift;
-	my $retssl = `/usr/bin/openssl $opt 2>&1`; #redirect stderr
+sub callssl {
+	# Takes optional options for General::system_output() (e.g. input)
+	my $options = (ref $_[0] eq "HASH") ? shift : {};
+	my @opt = @_;
+
+	# Run openssl without a shell; the output contains stderr
+	my @output = &General::system_output($options, "/usr/bin/openssl", @opt);
+	my $retssl = join("", @output);
 	my $ret = '';
 
 	if ($?) {
@@ -285,25 +270,24 @@ sub writeipsecfiles {
 	&General::readhasharray("${General::swroot}/vpn/config", \%lconfighash);
 	&General::readhash("${General::swroot}/vpn/settings", \%lvpnsettings);
 
-	open(CONF, ">${General::swroot}/vpn/ipsec.conf") or die "Unable to open ${General::swroot}/vpn/ipsec.conf: $!";
-	open(SECRETS, ">${General::swroot}/vpn/ipsec.secrets") or die "Unable to open ${General::swroot}/vpn/ipsec.secrets: $!";
-	flock CONF, 2;
-	flock SECRETS, 2;
-	print CONF "version 2\n\n";
-	print CONF "conn %default\n";
-	print CONF "\tkeyingtries=%forever\n";
-	print CONF "\n";
+	my @conf = ();
+	my @secrets = ();
+
+	push(@conf, "version 2\n\n");
+	push(@conf, "conn %default\n");
+	push(@conf, "\tkeyingtries=%forever\n");
+	push(@conf, "\n");
 
 	# Add user includes to config file
 	if (-e "/etc/ipsec.user.conf") {
-		print CONF "include /etc/ipsec.user.conf\n";
-		print CONF "\n";
+		push(@conf, "include /etc/ipsec.user.conf\n");
+		push(@conf, "\n");
 	}
 
-	print SECRETS "include /etc/ipsec.user.secrets\n";
+	push(@secrets, "include /etc/ipsec.user.secrets\n");
 
 	if (-f "${General::swroot}/certs/hostkey.pem") {
-		print SECRETS ": RSA ${General::swroot}/certs/hostkey.pem\n"
+		push(@secrets, ": RSA ${General::swroot}/certs/hostkey.pem\n");
 	}
 	my $last_secrets = ''; # old the less specifics connections
 
@@ -327,57 +311,57 @@ sub writeipsecfiles {
 
 		my $interface_mode = $lconfighash{$key}[36];
 
-		print CONF "conn $lconfighash{$key}[1]\n";
-		print CONF "\tleft=$localside\n";
+		push(@conf, "conn $lconfighash{$key}[1]\n");
+		push(@conf, "\tleft=$localside\n");
 
 		if ($interface_mode eq "gre") {
-			print CONF "\tleftprotoport=gre\n";
+			push(@conf, "\tleftprotoport=gre\n");
 		} elsif ($interface_mode eq "vti") {
-			print CONF "\tleftsubnet=0.0.0.0/0\n";
+			push(@conf, "\tleftsubnet=0.0.0.0/0\n");
 		} else {
-			print CONF "\tleftsubnet=" . &make_subnets("left", $lconfighash{$key}[8]) . "\n";
+			push(@conf, "\tleftsubnet=" . &make_subnets("left", $lconfighash{$key}[8]) . "\n");
 		}
 
-		print CONF "\tleftfirewall=yes\n";
-		print CONF "\tlefthostaccess=yes\n";
+		push(@conf, "\tleftfirewall=yes\n");
+		push(@conf, "\tlefthostaccess=yes\n");
 
 		# Always send the host certificate
 		if ($lconfighash{$key}[3] eq 'host') {
-			print CONF "\tleftsendcert=always\n";
+			push(@conf, "\tleftsendcert=always\n");
 		}
 
-		print CONF "\tright=$lconfighash{$key}[10]\n";
+		push(@conf, "\tright=$lconfighash{$key}[10]\n");
 
 		if ($lconfighash{$key}[3] eq 'net') {
 			if ($interface_mode eq "gre") {
-				print CONF "\trightprotoport=gre\n";
+				push(@conf, "\trightprotoport=gre\n");
 			} elsif ($interface_mode eq "vti") {
-				print CONF "\trightsubnet=0.0.0.0/0\n";
+				push(@conf, "\trightsubnet=0.0.0.0/0\n");
 			} else {
-				print CONF "\trightsubnet=" . &make_subnets("right", $lconfighash{$key}[11]) . "\n";
+				push(@conf, "\trightsubnet=" . &make_subnets("right", $lconfighash{$key}[11]) . "\n");
 			}
 		}
 
 		# Local Cert and Remote Cert (unless auth is DN dn-auth)
 		if ($lconfighash{$key}[4] eq 'cert') {
-			print CONF "\tleftcert=${General::swroot}/certs/hostcert.pem\n";
-			print CONF "\trightcert=${General::swroot}/certs/$lconfighash{$key}[1]cert.pem\n" if ($lconfighash{$key}[2] ne '%auth-dn');
+			push(@conf, "\tleftcert=${General::swroot}/certs/hostcert.pem\n");
+			push(@conf, "\trightcert=${General::swroot}/certs/$lconfighash{$key}[1]cert.pem\n") if ($lconfighash{$key}[2] ne '%auth-dn');
 		}
 
 		# Local and Remote IDs
-		print CONF "\tleftid=\"$lconfighash{$key}[7]\"\n" if ($lconfighash{$key}[7]);
-		print CONF "\trightid=\"$lconfighash{$key}[9]\"\n" if ($lconfighash{$key}[9]);
+		push(@conf, "\tleftid=\"$lconfighash{$key}[7]\"\n") if ($lconfighash{$key}[7]);
+		push(@conf, "\trightid=\"$lconfighash{$key}[9]\"\n") if ($lconfighash{$key}[9]);
 
 		# Set mode
 		if ($lconfighash{$key}[35] eq "transport") {
-			print CONF "\ttype=transport\n";
+			push(@conf, "\ttype=transport\n");
 		} else {
-			print CONF "\ttype=tunnel\n";
+			push(@conf, "\ttype=tunnel\n");
 		}
 
 		# Add mark for VTI
 		if ($interface_mode eq "vti") {
-			print CONF "\tmark=$key\n";
+			push(@conf, "\tmark=$key\n");
 		}
 
 		# Is PFS enabled?
@@ -390,12 +374,12 @@ sub writeipsecfiles {
 			my @groups	= split('\|', $lconfighash{$key}[20]);
 
 			my @algos = &make_algos("ike", \@encs, \@ints, \@groups, 1);
-			print CONF "\tike=" . join(",", @algos);
+			push(@conf, "\tike=" . join(",", @algos));
 
 			if ($lconfighash{$key}[24] eq 'on') { #only proposed algorythms?
-				print CONF "!\n";
+				push(@conf, "!\n");
 			} else {
-				print CONF "\n";
+				push(@conf, "\n");
 			}
 		}
 
@@ -411,12 +395,12 @@ sub writeipsecfiles {
 			}
 
 			my @algos = &make_algos("esp", \@encs, \@ints, \@groups, ($pfs eq "on"));
-			print CONF "\tesp=" . join(",", @algos);
+			push(@conf, "\tesp=" . join(",", @algos));
 
 			if ($lconfighash{$key}[24] eq 'on') { #only proposed algorythms?
-				print CONF "!\n";
+				push(@conf, "!\n");
 			} else {
-				print CONF "\n";
+				push(@conf, "\n");
 			}
 		}
 
@@ -425,41 +409,41 @@ sub writeipsecfiles {
 			$lconfighash{$key}[29] = "ikev1";
 		}
 
-		print CONF "\tkeyexchange=$lconfighash{$key}[29]\n";
+		push(@conf, "\tkeyexchange=$lconfighash{$key}[29]\n");
 
 		# Lifetimes
-		print CONF "\tikelifetime=$lconfighash{$key}[16]h\n" if ($lconfighash{$key}[16]);
-		print CONF "\tkeylife=$lconfighash{$key}[17]h\n" if ($lconfighash{$key}[17]);
+		push(@conf, "\tikelifetime=$lconfighash{$key}[16]h\n") if ($lconfighash{$key}[16]);
+		push(@conf, "\tkeylife=$lconfighash{$key}[17]h\n") if ($lconfighash{$key}[17]);
 
 		# Compression
-		print CONF "\tcompress=yes\n" if ($lconfighash{$key}[13] eq 'on');
+		push(@conf, "\tcompress=yes\n") if ($lconfighash{$key}[13] eq 'on');
 
 		# Force MOBIKE?
 		if (($lconfighash{$key}[29] eq "ikev2") && ($lconfighash{$key}[32] eq 'on')) {
-			print CONF "\tmobike=yes\n";
+			push(@conf, "\tmobike=yes\n");
 		}
 
 		# Dead Peer Detection
 		my $dpdaction = $lconfighash{$key}[27];
-		print CONF "\tdpdaction=$dpdaction\n";
+		push(@conf, "\tdpdaction=$dpdaction\n");
 
 		# If the dead peer detection is disabled and IKEv2 is used,
 		# dpddelay must be set to zero, too.
 		if ($dpdaction eq "none") {
 			if ($lconfighash{$key}[29] eq "ikev2") {
-				print CONF "\tdpddelay=0\n";
+				push(@conf, "\tdpddelay=0\n");
 			}
 		} else {
 			my $dpddelay = $lconfighash{$key}[31];
 			if (!$dpddelay) {
 				$dpddelay = 30;
 			}
-			print CONF "\tdpddelay=$dpddelay\n";
+			push(@conf, "\tdpddelay=$dpddelay\n");
 			my $dpdtimeout = $lconfighash{$key}[30];
 			if (!$dpdtimeout) {
 				$dpdtimeout = 120;
 			}
-			print CONF "\tdpdtimeout=$dpdtimeout\n";
+			push(@conf, "\tdpdtimeout=$dpdtimeout\n");
 		}
 
 		# Build Authentication details: LEFTid RIGHTid : PSK psk
@@ -477,13 +461,13 @@ sub writeipsecfiles {
 			if ($psk_line =~ /%any/) {
 				$last_secrets .= $psk_line;
 			} else {
-				print SECRETS $psk_line;
+				push(@secrets, $psk_line);
 			}
-			print CONF "\tauthby=secret\n";
+			push(@conf, "\tauthby=secret\n");
 		} else {
-			print CONF "\tauthby=rsasig\n";
-			print CONF "\tleftrsasigkey=%cert\n";
-			print CONF "\trightrsasigkey=%cert\n";
+			push(@conf, "\tauthby=rsasig\n");
+			push(@conf, "\tleftrsasigkey=%cert\n");
+			push(@conf, "\trightrsasigkey=%cert\n");
 		}
 
 		my $start_action = $lconfighash{$key}[33];
@@ -498,41 +482,44 @@ sub writeipsecfiles {
 
 		# Automatically start only if a net-to-net connection
 		if ($lconfighash{$key}[3] eq 'host') {
-			print CONF "\tauto=add\n";
-			print CONF "\trightsourceip=$lvpnsettings{'RW_NET'}\n";
+			push(@conf, "\tauto=add\n");
+			push(@conf, "\trightsourceip=$lvpnsettings{'RW_NET'}\n");
 		} else {
-			print CONF "\tauto=$start_action\n";
+			push(@conf, "\tauto=$start_action\n");
 
 			# If in on-demand mode, we terminate the tunnel
 			# after 15 min of no traffic
 			if ($start_action eq 'route' && $inactivity_timeout > 0) {
-				print CONF "\tinactivity=$inactivity_timeout\n";
+				push(@conf, "\tinactivity=$inactivity_timeout\n");
 			}
 		}
 
 		# Fragmentation
-		print CONF "\tfragmentation=yes\n";
+		push(@conf, "\tfragmentation=yes\n");
 
 		# DNS Servers for RW
 		if ($lconfighash{$key}[3] eq 'host') {
 			my @servers = split(/\|/, $lconfighash{$key}[39]);
 
-			print CONF "\trightdns=" . join(",", @servers) . "\n";
+			push(@conf, "\trightdns=" . join(",", @servers) . "\n");
 		}
 
-		print CONF "\n";
+		push(@conf, "\n");
 	} #foreach key
 
 	# Add post user includes to config file
 	# After the GUI-connections allows to patch connections.
 	if (-e "/etc/ipsec.user-post.conf") {
-		print CONF "include /etc/ipsec.user-post.conf\n";
-		print CONF "\n";
+		push(@conf, "include /etc/ipsec.user-post.conf\n");
+		push(@conf, "\n");
 	}
 
-	print SECRETS $last_secrets if ($last_secrets);
-	close(CONF);
-	close(SECRETS);
+	push(@secrets, $last_secrets) if ($last_secrets);
+
+	&General::write_file("${General::swroot}/vpn/ipsec.conf", @conf)
+		or die "Unable to open ${General::swroot}/vpn/ipsec.conf: $!";
+	&General::write_file("${General::swroot}/vpn/ipsec.secrets", @secrets)
+		or die "Unable to open ${General::swroot}/vpn/ipsec.secrets: $!";
 }
 
 # Hook to regenerate the configuration files.
@@ -547,15 +534,13 @@ if ($ENV{"REMOTE_ADDR"} eq "") {
 if ($cgiparams{'ACTION'} eq _('Save') && $cgiparams{'TYPE'} eq '' && $cgiparams{'KEY'} eq '') {
 	&General::readhash("${General::swroot}/vpn/settings", \%vpnsettings);
 
-	if ($cgiparams{'RW_ENDPOINT'} ne '' && !&Network::check_ip_address($cgiparams{'RW_ENDPOINT'}) && !&Network::check_fqdn($cgiparams{'RW_ENDPOINT'})) {
-		$errormessage = _('Invalid IP address or FQDN for Host-to-Net Endpoint');
-		goto SAVE_ERROR;
-	}
-
-	if ( $cgiparams{'RW_NET'} ne '' and !&Network::check_subnet($cgiparams{'RW_NET'}) ) {
-		$errormessage = _('Invalid IP Address or Network Mask');
-		goto SAVE_ERROR;
-	}
+	($errormessage) = &UI::Validate::check(\%cgiparams, [
+		"RW_ENDPOINT" => { type => "ip_address_or_fqdn",
+			message => _('Invalid IP address or FQDN for Host-to-Net Endpoint') },
+		"RW_NET"  => { type => "subnet", message => _('Invalid IP Address or Network Mask') },
+		"ENABLED" => { type => "one_of", choices => [ "on", "off" ], message => _('Invalid Input') },
+	]);
+	goto SAVE_ERROR if ($errormessage);
 
 	$vpnsettings{'ENABLED'} = $cgiparams{'ENABLED'};
 	$vpnsettings{'RW_ENDPOINT'} = $cgiparams{'RW_ENDPOINT'};
@@ -583,11 +568,8 @@ if ($cgiparams{'ACTION'} eq _('Save') && $cgiparams{'TYPE'} eq '' && $cgiparams{
 	while (my $file = glob("${General::swroot}/{ca,certs,crls,private}/*")) {
 		unlink $file
 	}
-	&cleanssldatabase();
-	if (open(FILE, ">${General::swroot}/vpn/caconfig")) {
-		print FILE "";
-		close FILE;
-	}
+	&General::cleanssldatabase("${General::swroot}/certs", "unique_subject = yes");
+	&General::write_file("${General::swroot}/vpn/caconfig");
 	&General::writehasharray("${General::swroot}/vpn/config", \%confighash);
 	&writeipsecfiles();
 	&General::system('/usr/local/bin/ipsecctrl', 'R');
@@ -599,27 +581,16 @@ if ($cgiparams{'ACTION'} eq _('Save') && $cgiparams{'TYPE'} eq '' && $cgiparams{
 } elsif ($cgiparams{'ACTION'} eq _('Remove x509')) {
 	&Header::showhttpheaders();
 	&Header::openpage(_('IPsec'), 1, '');
-	&Header::openbigbox('100%', 'left', '', '');
 	&Header::openbox('100%', 'left', _('Are you sure?'));
-	print <<END
-	<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-		<table width='100%'>
-			<tr>
-				<td align='center'>
-					<input type='hidden' name='AREUSURE' value='yes' />
-					<b><font color='${Header::colourred}'>@{[ _('WARNING') ]}</font></b>:&nbsp;@{[ _('Resetting the X509 remove the root CA, the host certificate and all certificate based connections.') ]}
-				</td>
-			</tr><tr>
-				<td align='center'>
-					<input type='submit' name='ACTION' value='@{[ _('Remove x509') ]}' />
-		<input type='submit' name='ACTION' value='@{[ _('Cancel') ]}' /></td>
-			</tr>
-		</table>
-	</form>
-END
-;
+	my $form = UI::Form->new(hidden => { AREUSURE => "yes" });
+
+	$form->html("<p class='has-text-centered'><strong class='has-text-danger'>@{[ _('WARNING') ]}</strong>: @{[ _('Resetting the X509 remove the root CA, the host certificate and all certificate based connections.') ]}</p>");
+
+	$form->submit(_('Remove x509'));
+	$form->submit(_('Cancel'));
+
+	print $form->render();
 	&Header::closebox();
-	&Header::closebigbox();
 	&Header::closepage();
 	exit (0);
 
@@ -629,47 +600,52 @@ END
 } elsif ($cgiparams{'ACTION'} eq _('Upload CA Certificate')) {
 	&General::readhasharray("${General::swroot}/vpn/caconfig", \%cahash);
 
-	if ($cgiparams{'CA_NAME'} !~ /^[a-zA-Z0-9 ]*$/) {
-		$errormessage = _('CA Name must only contain characters or spaces.');
-		goto UPLOADCA_ERROR;
-	}
+	($errormessage) = &UI::Validate::check(\%cgiparams, \@CA_RULES);
+	goto UPLOADCA_ERROR if ($errormessage);
 
 	if (length($cgiparams{'CA_NAME'}) >60) {
 		$errormessage = _('User\'s full name or system hostname is too long');
-		goto VPNCONF_ERROR;
+		&UI::Validate::mark("CA_NAME");
+		goto UPLOADCA_ERROR;
 	}
 
 	if ($cgiparams{'CA_NAME'} eq 'ca') {
 		$errormessage = _('Name is invalid');
-		goto UPLOAD_CA_ERROR;
+		&UI::Validate::mark("CA_NAME");
+		goto UPLOADCA_ERROR;
 	}
 
 	# Check if there is no other entry with this name
 	foreach my $key (keys %cahash) {
 		if ($cahash{$key}[0] eq $cgiparams{'CA_NAME'}) {
 			$errormessage = _('A CA certificate with this name already exists.');
+			&UI::Validate::mark("CA_NAME");
 			goto UPLOADCA_ERROR;
 		}
 	}
 
 	unless (ref ($cgiparams{'FH'})) {
 		$errormessage = _('There was no file upload.');
+		&UI::Validate::mark("FH");
 		goto UPLOADCA_ERROR;
 	}
 	# Move uploaded ca to a temporary file
 	(my $fh, my $filename) = tempfile( );
 	if (copy ($cgiparams{'FH'}, $fh) != 1) {
 		$errormessage = $!;
+		&UI::Validate::mark("FH");
 		goto UPLOADCA_ERROR;
 	}
-	my $temp = `/usr/bin/openssl x509 -text -in $filename`;
+	my $temp = join("", &General::system_output("/usr/bin/openssl", "x509", "-text", "-in", $filename));
 	if ($temp !~ /CA:TRUE/i) {
 		$errormessage = _('Not a valid CA certificate.');
+		&UI::Validate::mark("FH");
 		unlink ($filename);
 		goto UPLOADCA_ERROR;
 	} else {
 		unless(move($filename, "${General::swroot}/ca/$cgiparams{'CA_NAME'}cert.pem")) {
 			$errormessage = "@{[ _('Certificate File Move Failed:') ]} $!";
+			&UI::Validate::mark("FH");
 			unlink ($filename);
 			goto UPLOADCA_ERROR;
 		}
@@ -677,7 +653,7 @@ END
 
 	my $key = &General::findhasharraykey (\%cahash);
 	$cahash{$key}[0] = $cgiparams{'CA_NAME'};
-	$cahash{$key}[1] = &Header::escape(getsubjectfromcert ("${General::swroot}/ca/$cgiparams{'CA_NAME'}cert.pem"));
+	$cahash{$key}[1] = getsubjectfromcert ("${General::swroot}/ca/$cgiparams{'CA_NAME'}cert.pem");
 	&General::writehasharray("${General::swroot}/vpn/caconfig", \%cahash);
 
 	&General::system('/usr/local/bin/ipsecctrl', 'R');
@@ -694,14 +670,12 @@ END
 	if ( -f "${General::swroot}/ca/$cahash{$cgiparams{'KEY'}}[0]cert.pem") {
 		&Header::showhttpheaders();
 		&Header::openpage(_('IPsec'), 1, '');
-		&Header::openbigbox('100%', 'left', '', '');
-		&Header::openbox('100%', 'left', "@{[ _('CA Certificate:') ]}");
+		&Header::openbox('100%', 'left', "@{[ _('CA Certificate') ]}");
 		my @output = &General::system_output("/usr/bin/openssl", "x509", "-text", "-in", "${General::swroot}/ca/$cahash{$cgiparams{'KEY'}}[0]cert.pem");
 		my $output = &Header::escape(join("", @output));
 		print "<pre>$output</pre>\n";
 		&Header::closebox();
-		print "<div align='center'><a href='/cgi-bin/vpnmain.cgi'>@{[ _('Back') ]}</a></div>";
-		&Header::closebigbox();
+		print "<p class='has-text-centered'><a href='/cgi-bin/vpnmain.cgi'>@{[ _('Back') ]}</a></p>";
 		&Header::closepage();
 		exit(0);
 	} else {
@@ -715,9 +689,7 @@ END
 	&General::readhasharray("${General::swroot}/vpn/caconfig", \%cahash);
 
 	if ( -f "${General::swroot}/ca/$cahash{$cgiparams{'KEY'}}[0]cert.pem" ) {
-		print "Content-Type: application/force-download\n";
-		print "Content-Type: application/octet-stream\r\n";
-		print "Content-Disposition: attachment; filename=$cahash{$cgiparams{'KEY'}}[0]cert.pem\r\n\r\n";
+		&Header::download_headers("$cahash{$cgiparams{'KEY'}}[0]cert.pem", "application/octet-stream");
 
 		my @cert = &General::system_output("/usr/bin/openssl", "x509", "-in", "${General::swroot}/ca/$cahash{$cgiparams{'KEY'}}[0]cert.pem");
 		print "@cert";
@@ -772,29 +744,16 @@ END
 		if ($assignedcerts) {
 			&Header::showhttpheaders();
 			&Header::openpage(_('IPsec'), 1, '');
-			&Header::openbigbox('100%', 'left', '', '');
 			&Header::openbox('100%', 'left', _('Are you sure?'));
-			print <<END
-			<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-				<table width='100%'>
-					<tr>
-						<td align='center'>
-							<input type='hidden' name='KEY' value='$cgiparams{'KEY'}' />
-			<input type='hidden' name='AREUSURE' value='yes' /></td>
-					</tr><tr>
-						<td align='center'>
-							<b><font color='${Header::colourred}'>@{[ _('WARNING') ]}</font></b>&nbsp;@{[ _('Connections are associated with this CA. Deleting the CA will delete these connections as well.') ]}</td>
-					</tr><tr>
-						<td align='center'>
-							<input type='submit' name='ACTION' value='@{[ _('Remove CA Certificate') ]}' />
-			<input type='submit' name='ACTION' value='@{[ _('Cancel') ]}' /></td>
-					</tr>
-				</table>
-			</form>
-END
-;
+			my $form = UI::Form->new(hidden => { KEY => $cgiparams{'KEY'}, AREUSURE => "yes" });
+
+			$form->html("<p class='has-text-centered'><strong class='has-text-danger'>@{[ _('WARNING') ]}</strong> @{[ _('Connections are associated with this CA. Deleting the CA will delete these connections as well.') ]}</p>");
+
+			$form->submit(_('Remove CA Certificate'));
+			$form->submit(_('Cancel'));
+
+			print $form->render();
 			&Header::closebox();
-			&Header::closebigbox();
 			&Header::closepage();
 			exit (0);
 		} else {
@@ -816,19 +775,17 @@ END
 	my @output;
 	&Header::showhttpheaders();
 	&Header::openpage(_('IPsec'), 1, '');
-	&Header::openbigbox('100%', 'left', '', '');
 	if ($cgiparams{'ACTION'} eq _('Show Root Certificate')) {
-		&Header::openbox('100%', 'left', "@{[ _('Root Certificate:') ]}");
+		&Header::openbox('100%', 'left', "@{[ _('Root Certificate') ]}");
 		@output = &General::system_output("/usr/bin/openssl", "x509", "-text", "-in", "${General::swroot}/ca/cacert.pem");
 	} else {
-		&Header::openbox('100%', 'left', "@{[ _('Host Certificate:') ]}");
+		&Header::openbox('100%', 'left', "@{[ _('Host Certificate') ]}");
 		@output = &General::system_output("/usr/bin/openssl", "x509", "-text", "-in", "${General::swroot}/certs/hostcert.pem");
 	}
 	my $output = &Header::escape(join("", @output));
 	print "<pre>$output</pre>\n";
 	&Header::closebox();
-	print "<div align='center'><a href='/cgi-bin/vpnmain.cgi'>@{[ _('Back') ]}</a></div>";
-	&Header::closebigbox();
+	print "<p class='has-text-centered'><a href='/cgi-bin/vpnmain.cgi'>@{[ _('Back') ]}</a></p>";
 	&Header::closepage();
 	exit(0);
 
@@ -837,8 +794,7 @@ END
 ###
 } elsif ($cgiparams{'ACTION'} eq _('Download Root Certificate')) {
 	if ( -f "${General::swroot}/ca/cacert.pem" ) {
-		print "Content-Type: application/force-download\n";
-		print "Content-Disposition: attachment; filename=cacert.pem\r\n\r\n";
+		&Header::download_headers("cacert.pem", "application/force-download");
 
 		my @cert = &General::system_output("/usr/bin/openssl", "x509", "-in", "${General::swroot}/ca/cacert.pem");
 		print join("", @cert);
@@ -849,8 +805,7 @@ END
 ###
 } elsif ($cgiparams{'ACTION'} eq _('Download Host Certificate')) {
 	if ( -f "${General::swroot}/certs/hostcert.pem" ) {
-		print "Content-Type: application/force-download\n";
-		print "Content-Disposition: attachment; filename=hostcert.pem\r\n\r\n";
+		&Header::download_headers("hostcert.pem", "application/force-download");
 
 		my @cert = &General::system_output("/usr/bin/openssl", "x509", "-in", "${General::swroot}/certs/hostcert.pem");
 		print join("", @cert);
@@ -876,10 +831,7 @@ END
 	&General::readhash("${General::swroot}/vpn/settings", \%vpnsettings);
 	# fill in initial values
 	if ($cgiparams{'ROOTCERT_HOSTNAME'} eq '') {
-		if (-e "${General::swroot}/red/active" && open(IPADDR, "${General::swroot}/red/local-ipaddress")) {
-			my $ipaddr = <IPADDR>;
-			close IPADDR;
-			chomp ($ipaddr);
+		if (-e "${General::swroot}/red/active" && (my ($ipaddr) = &General::read_file("${General::swroot}/red/local-ipaddress"))) {
 			$cgiparams{'ROOTCERT_HOSTNAME'} = (gethostbyaddr(pack("C4", split(/\./, $ipaddr)), 2))[0];
 			$cgiparams{'SUBJECTALTNAME'} = "DNS:" . $cgiparams{'ROOTCERT_HOSTNAME'};
 			if ($cgiparams{'ROOTCERT_HOSTNAME'} eq '') {
@@ -893,6 +845,7 @@ END
 
 		unless (ref ($cgiparams{'FH'})) {
 			$errormessage = _('There was no file upload.');
+			&UI::Validate::mark("FH");
 			goto ROOTCERT_ERROR;
 		}
 
@@ -900,47 +853,33 @@ END
 		(my $fh, my $filename) = tempfile( );
 		if (copy ($cgiparams{'FH'}, $fh) != 1) {
 			$errormessage = $!;
+			&UI::Validate::mark("FH");
 			goto ROOTCERT_ERROR;
 		}
 
 		# Extract the CA certificate from the file
 		&General::log("charon", "Extracting caroot from p12...");
-		if (open(STDIN, "-|")) {
-			my $opt = " pkcs12 -legacy -cacerts -nokeys";
-			$opt .= " -in $filename";
-			$opt .= " -out /tmp/newcacert";
-			$errormessage = &callssl ($opt);
-		} else { #child
-			print "$cgiparams{'P12_PASS'}\n";
-			exit (0);
-		}
+		my @opt = ("pkcs12", "-legacy", "-cacerts", "-nokeys");
+		push(@opt, "-in", "$filename");
+		push(@opt, "-out", "/tmp/newcacert");
+		$errormessage = &callssl({ input => "$cgiparams{'P12_PASS'}\n" }, @opt);
 
 		# Extract the Host certificate from the file
 		if (!$errormessage) {
 			&General::log("charon", "Extracting host cert from p12...");
-			if (open(STDIN, "-|")) {
-				my $opt = " pkcs12 -legacy -clcerts -nokeys";
-				$opt .= " -in $filename";
-				$opt .= " -out /tmp/newhostcert";
-				$errormessage = &callssl ($opt);
-			} else { #child
-				print "$cgiparams{'P12_PASS'}\n";
-				exit (0);
-			}
+			my @opt = ("pkcs12", "-legacy", "-clcerts", "-nokeys");
+			push(@opt, "-in", "$filename");
+			push(@opt, "-out", "/tmp/newhostcert");
+			$errormessage = &callssl({ input => "$cgiparams{'P12_PASS'}\n" }, @opt);
 		}
 
 		# Extract the Host key from the file
 		if (!$errormessage) {
 			&General::log("charon", "Extracting private key from p12...");
-			if (open(STDIN, "-|")) {
-				my $opt = " pkcs12 -legacy -nocerts -nodes";
-				$opt .= " -in $filename";
-				$opt .= " -out /tmp/newhostkey";
-				$errormessage = &callssl ($opt);
-			} else { #child
-				print "$cgiparams{'P12_PASS'}\n";
-				exit (0);
-			}
+			my @opt = ("pkcs12", "-legacy", "-nocerts", "-nodes");
+			push(@opt, "-in", "$filename");
+			push(@opt, "-out", "/tmp/newhostkey");
+			$errormessage = &callssl({ input => "$cgiparams{'P12_PASS'}\n" }, @opt);
 		}
 
 		if (!$errormessage) {
@@ -973,6 +912,7 @@ END
 			unlink ("${General::swroot}/ca/cacert.pem");
 			unlink ("${General::swroot}/certs/hostcert.pem");
 			unlink ("${General::swroot}/certs/hostkey.pem");
+			&UI::Validate::mark("FH", "P12_PASS");
 			goto ROOTCERT_ERROR;
 		}
 
@@ -988,46 +928,22 @@ END
 		# Validate input since the form was submitted
 		if ($cgiparams{'ROOTCERT_ORGANIZATION'} eq ''){
 			$errormessage = _('Organization can\'t be empty.');
+			&UI::Validate::mark("ROOTCERT_ORGANIZATION");
 			goto ROOTCERT_ERROR;
 		}
 		if (length($cgiparams{'ROOTCERT_ORGANIZATION'}) >60) {
 			$errormessage = _('Organization is too long; it should not be longer than 60 characters.');
+			&UI::Validate::mark("ROOTCERT_ORGANIZATION");
 			goto ROOTCERT_ERROR;
 		}
-		if ($cgiparams{'ROOTCERT_ORGANIZATION'} !~ /^[a-zA-Z0-9 ,\.\-_]*$/) {
-			$errormessage = _('Invalid Input for Organization');
-			goto ROOTCERT_ERROR;
-		}
-		if ($cgiparams{'ROOTCERT_HOSTNAME'} eq ''){
-			$errormessage = _('Hostname cannot be empty.');
-			goto ROOTCERT_ERROR;
-		}
-		unless (&Network::check_fqdn($cgiparams{'ROOTCERT_HOSTNAME'}) || &Network::check_ip_address($cgiparams{'ROOTCERT_HOSTNAME'})) {
-			$errormessage = _('Invalid input for hostname.');
-			goto ROOTCERT_ERROR;
-		}
-		if ($cgiparams{'ROOTCERT_EMAIL'} ne '' && (! &General::validemail($cgiparams{'ROOTCERT_EMAIL'}))) {
-			$errormessage = _('Invalid input for email address.');
-			goto ROOTCERT_ERROR;
-		}
+		($errormessage) = &UI::Validate::check(\%cgiparams, [
+			"ROOTCERT_HOSTNAME" => { type => "ip_address_or_fqdn", required => 1,
+				empty_message => _('Hostname cannot be empty.'), message => _('Invalid input for hostname.') },
+		]);
+		goto ROOTCERT_ERROR if ($errormessage);
 		if (length($cgiparams{'ROOTCERT_EMAIL'}) > 40) {
 			$errormessage = _('Email address is too long; it should not be longer than 40 characters.');
-			goto ROOTCERT_ERROR;
-		}
-		if ($cgiparams{'ROOTCERT_OU'} ne '' && $cgiparams{'ROOTCERT_OU'} !~ /^[a-zA-Z0-9 ,\.\-_]*$/) {
-			$errormessage = _('Invalid input for department.');
-			goto ROOTCERT_ERROR;
-		}
-		if ($cgiparams{'ROOTCERT_CITY'} ne '' && $cgiparams{'ROOTCERT_CITY'} !~ /^[a-zA-Z0-9 ,\.\-_]*$/) {
-			$errormessage = _('Invalid input for city.');
-			goto ROOTCERT_ERROR;
-		}
-		if ($cgiparams{'ROOTCERT_STATE'} ne '' && $cgiparams{'ROOTCERT_STATE'} !~ /^[a-zA-Z0-9 ,\.\-_]*$/) {
-			$errormessage = _('Invalid input for state or province.');
-			goto ROOTCERT_ERROR;
-		}
-		if ($cgiparams{'ROOTCERT_COUNTRY'} !~ /^[A-Z]*$/) {
-			$errormessage = _('Invalid input for country.');
+			&UI::Validate::mark("ROOTCERT_EMAIL");
 			goto ROOTCERT_ERROR;
 		}
 		#the exact syntax is a list comma separated of
@@ -1040,13 +956,27 @@ END
 
 		if ($cgiparams{'SUBJECTALTNAME'} eq '') {
 			$errormessage = _('SubjectAlternativeName cannot be empty.');
+			&UI::Validate::mark("SUBJECTALTNAME");
 			goto ROOTCERT_ERROR;
 		}
 
-		if ($cgiparams{'SUBJECTALTNAME'} ne '' && $cgiparams{'SUBJECTALTNAME'} !~ /^(email|URI|DNS|RID|IP):[a-zA-Z0-9 :\/,\.\-_@]*$/) {
-			$errormessage = _('SubjectAltName is a comma separated list of email, dns, uri, rid and ip objects.<br />email:an email address. Syntax email:copy takes the email field from the cert to be used.<br />DNS:a valid domain name.<br />URI:any valid uri.<br />RID:registered object identifier.<br />IP:an IP address.<br />Note:charset is limited and case is significant.<br />Example:<br /><b>email:</b>ipfire@foo.org<b>,email:</b>copy<b>,DNS:</b>www.ipfire.org<b>,IP:</b>127.0.0.1<b>,URI:</b>http://url/to/something');
-			goto VPNCONF_ERROR;
-		}
+		($errormessage) = &UI::Validate::check(\%cgiparams, [
+			"ROOTCERT_ORGANIZATION" => { type => "pattern", pattern => qr/[a-zA-Z0-9 ,&\.\-_]*/,
+				message => _('Invalid Input for Organization') },
+			"ROOTCERT_EMAIL"        => { type => "email", message => _('Invalid input for email address.') },
+			"ROOTCERT_OU"           => { type => "pattern", pattern => qr/[a-zA-Z0-9 ,\.\-_]*/,
+				message => _('Invalid input for department.') },
+			"ROOTCERT_CITY"         => { type => "pattern", pattern => qr/[a-zA-Z0-9 ,\.\-_]*/,
+				message => _('Invalid input for city.') },
+			"ROOTCERT_STATE"        => { type => "pattern", pattern => qr/[a-zA-Z0-9 ,\.\-_]*/,
+				message => _('Invalid input for state or province.') },
+			"ROOTCERT_COUNTRY"      => { type => "pattern", pattern => qr/[A-Z]*/,
+				message => _('Invalid input for country.') },
+			"SUBJECTALTNAME"        => { type => "pattern",
+				pattern => qr/(email|URI|DNS|RID|IP):[a-zA-Z0-9 :\/,\.\-_@]*/,
+				message => _('SubjectAltName is a comma separated list of email, dns, uri, rid and ip objects.<br>email:an email address. Syntax email:copy takes the email field from the cert to be used.<br>DNS:a valid domain name.<br>URI:any valid uri.<br>RID:registered object identifier.<br>IP:an IP address.<br>Note:charset is limited and case is significant.<br>Example:<br><strong>email:</strong>ipfire@foo.org<strong>,email:</strong>copy<strong>,DNS:</strong>www.ipfire.org<strong>,IP:</strong>127.0.0.1<strong>,URI:</strong>http://url/to/something') },
+		]);
+		goto ROOTCERT_ERROR if ($errormessage);
 
 		# Copy the cgisettings to vpnsettings and save the configfile
 		$vpnsettings{'ROOTCERT_ORGANIZATION'}	= $cgiparams{'ROOTCERT_ORGANIZATION'};
@@ -1066,47 +996,48 @@ END
 		# Create the CA certificate
 		if (!$errormessage) {
 			&General::log("charon", "Creating cacert...");
-			if (open(STDIN, "-|")) {
-				my $opt = " req -x509 -sha256 -nodes";
-				$opt .= " -days 3650";
-				$opt .= " -newkey rsa:4096";
-				$opt .= " -keyout ${General::swroot}/private/cakey.pem";
-				$opt .= " -out ${General::swroot}/ca/cacert.pem";
+			my @opt = ("req", "-x509", "-sha256", "-nodes");
+			push(@opt, "-days", "3650");
+			push(@opt, "-newkey", "rsa:4096");
+			push(@opt, "-keyout", "${General::swroot}/private/cakey.pem");
+			push(@opt, "-out", "${General::swroot}/ca/cacert.pem");
 
-				$errormessage = &callssl ($opt);
-			} else { #child
-				print "$cgiparams{'ROOTCERT_COUNTRY'}\n";
-				print "$state\n";
-				print "$city\n";
-				print "$cgiparams{'ROOTCERT_ORGANIZATION'}\n";
-				print "$ou\n";
-				print "$cgiparams{'ROOTCERT_ORGANIZATION'} CA\n";
-				print "$cgiparams{'ROOTCERT_EMAIL'}\n";
-				exit (0);
-			}
+			# Pass the subject on standard input
+			my $input = join("", map { "$_\n" } (
+				$cgiparams{'ROOTCERT_COUNTRY'},
+				$state,
+				$city,
+				$cgiparams{'ROOTCERT_ORGANIZATION'},
+				$ou,
+				"$cgiparams{'ROOTCERT_ORGANIZATION'} CA",
+				$cgiparams{'ROOTCERT_EMAIL'},
+			));
+
+			$errormessage = &callssl({ input => $input }, @opt);
 		}
 
 		# Create the Host certificate request
 		if (!$errormessage) {
 			&General::log("charon", "Creating host cert...");
-			if (open(STDIN, "-|")) {
-				my $opt = " req -sha256 -nodes";
-				$opt .= " -newkey rsa:4096";
-				$opt .= " -keyout ${General::swroot}/certs/hostkey.pem";
-				$opt .= " -out ${General::swroot}/certs/hostreq.pem";
-				$errormessage = &callssl ($opt);
-			} else { #child
-				print "$cgiparams{'ROOTCERT_COUNTRY'}\n";
-				print "$state\n";
-				print "$city\n";
-				print "$cgiparams{'ROOTCERT_ORGANIZATION'}\n";
-				print "$ou\n";
-				print "$cgiparams{'ROOTCERT_HOSTNAME'}\n";
-				print "$cgiparams{'ROOTCERT_EMAIL'}\n";
-				print ".\n";
-				print ".\n";
-				exit (0);
-			}
+			my @opt = ("req", "-sha256", "-nodes");
+			push(@opt, "-newkey", "rsa:4096");
+			push(@opt, "-keyout", "${General::swroot}/certs/hostkey.pem");
+			push(@opt, "-out", "${General::swroot}/certs/hostreq.pem");
+
+			# Pass the subject on standard input
+			my $input = join("", map { "$_\n" } (
+				$cgiparams{'ROOTCERT_COUNTRY'},
+				$state,
+				$city,
+				$cgiparams{'ROOTCERT_ORGANIZATION'},
+				$ou,
+				$cgiparams{'ROOTCERT_HOSTNAME'},
+				$cgiparams{'ROOTCERT_EMAIL'},
+				".",
+				".",
+			));
+
+			$errormessage = &callssl({ input => $input }, @opt);
 		}
 
 		# Sign the host certificate request
@@ -1126,12 +1057,12 @@ END
 			print $fh "subjectAltName=$cgiparams{'SUBJECTALTNAME'}" if ($cgiparams{'SUBJECTALTNAME'});
 			close ($fh);
 
-			my $opt = " ca -md sha256 -days 825";
-			$opt .= " -batch -notext";
-			$opt .= " -in ${General::swroot}/certs/hostreq.pem";
-			$opt .= " -out ${General::swroot}/certs/hostcert.pem";
-			$opt .= " -extfile $v3extname";
-			$errormessage = &callssl ($opt);
+			my @opt = ("ca", "-md", "sha256", "-days", "825");
+			push(@opt, "-batch", "-notext");
+			push(@opt, "-in", "${General::swroot}/certs/hostreq.pem");
+			push(@opt, "-out", "${General::swroot}/certs/hostcert.pem");
+			push(@opt, "-extfile", "$v3extname");
+			$errormessage = &callssl(@opt);
 			unlink ("${General::swroot}/certs/hostreq.pem"); #no more needed
 			unlink ($v3extname);
 		}
@@ -1139,9 +1070,9 @@ END
 		# Create an empty CRL
 		if (!$errormessage) {
 			&General::log("charon", "Creating emptycrl...");
-			my $opt = " ca -gencrl";
-			$opt .= " -out ${General::swroot}/crls/cacrl.pem";
-			$errormessage = &callssl ($opt);
+			my @opt = ("ca", "-gencrl");
+			push(@opt, "-out", "${General::swroot}/crls/cacrl.pem");
+			$errormessage = &callssl(@opt);
 		}
 
 		# Successfully build CA / CERT!
@@ -1154,70 +1085,47 @@ END
 		unlink ("${General::swroot}/certs/hostkey.pem");
 		unlink ("${General::swroot}/certs/hostcert.pem");
 		unlink ("${General::swroot}/crls/cacrl.pem");
-		&cleanssldatabase();
+		&General::cleanssldatabase("${General::swroot}/certs", "unique_subject = yes");
 	}
 
 	ROOTCERT_ERROR:
 	&Header::showhttpheaders();
 	&Header::openpage(_('IPsec'), 1, '');
-	&Header::openbigbox('100%', 'left', '', $errormessage);
-	if ($errormessage) {
-		&Header::openbox('100%', 'left', _('Error Messages'));
-		print "<class name='base'>$errormessage";
-		print "&nbsp;</class>";
-		&Header::closebox();
-	}
-	&Header::openbox('100%', 'left', "@{[ _('Generate Root/Host Certificates:') ]}");
-	print <<END
-	<form method='post' enctype='multipart/form-data' action='$ENV{'SCRIPT_NAME'}'>
-		<table width='100%' border='0' cellspacing='1' cellpadding='0'>
-	<tr><td width='40%' class='base'>@{[ _('Organization Name:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
-		<td width='60%' class='base' nowrap='nowrap'><input type='text' name='ROOTCERT_ORGANIZATION' value='$cgiparams{'ROOTCERT_ORGANIZATION'}' size='32' /></td></tr>
-	<tr><td class='base'>@{[ _('IPFire\'s Hostname:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
-		<td class='base' nowrap='nowrap'><input type='text' name='ROOTCERT_HOSTNAME' value='$cgiparams{'ROOTCERT_HOSTNAME'}' size='32' /></td></tr>
-	<tr><td class='base'>@{[ _('Your email address:') ]}</td>
-		<td class='base' nowrap='nowrap'><input type='text' name='ROOTCERT_EMAIL' value='$cgiparams{'ROOTCERT_EMAIL'}' size='32' /></td></tr>
-	<tr><td class='base'>@{[ _('Your department:') ]}</td>
-		<td class='base' nowrap='nowrap'><input type='text' name='ROOTCERT_OU' value='$cgiparams{'ROOTCERT_OU'}' size='32' /></td></tr>
-	<tr><td class='base'>@{[ _('City:') ]}</td>
-		<td class='base' nowrap='nowrap'><input type='text' name='ROOTCERT_CITY' value='$cgiparams{'ROOTCERT_CITY'}' size='32' /></td></tr>
-	<tr><td class='base'>@{[ _('State or Province:') ]}</td>
-		<td class='base' nowrap='nowrap'><input type='text' name='ROOTCERT_STATE' value='$cgiparams{'ROOTCERT_STATE'}' size='32' /></td></tr>
-	<tr><td class='base'>@{[ _('Country:') ]}</td>
-		<td class='base'><select name='ROOTCERT_COUNTRY'>
-END
-;
-	foreach my $country (sort keys %{Countries::countries}) {
-		print "<option value='$Countries::countries{$country}'";
-		if ( $Countries::countries{$country} eq $cgiparams{'ROOTCERT_COUNTRY'} ) {
-			print " selected='selected'";
-		}
-		print ">$country</option>";
-	}
-	print <<END
-		</select></td></tr>
-	<tr><td class='base'>@{[ _('SubjectAlternativeName') ]} (subjectAltName=email:*,URI:*,DNS:*,RID:*)&nbsp;<img src='/blob.gif' alt='*' /></td>
-	<td class='base' nowrap='nowrap'><input type='text' name='SUBJECTALTNAME' value='$cgiparams{'SUBJECTALTNAME'}' size='32' /></td></tr>
-	<tr><td>&nbsp;</td>
-		<td><br /><input type='submit' name='ACTION' value='@{[ _('Generate Root/Host Certificates') ]}' /><br /><br /></td></tr>
-	<tr><td class='base' colspan='2' align='left'>
-		<b><font color='${Header::colourred}'>@{[ _('WARNING') ]}</font></b>:
-		@{[ _('Generating the root and host certificates may take a long time. It can take up to several minutes on older hardware. Please be patient.') ]}
-	</td></tr>
-	<tr><td colspan='2'><hr></td></tr>
-	<tr><td class='base' nowrap='nowrap'>@{[ _('Upload PKCS12 File:') ]}</td>
-		<td nowrap='nowrap'><input type='file' name='FH' size='32' /></td></tr>
-	<tr><td class='base'>@{[ _('PKCS12 File Password:') ]}</td>
-		<td class='base' nowrap='nowrap'><input type='password' name='P12_PASS' value='$cgiparams{'P12_PASS'}' size='32' /></td></tr>
-	<tr><td>&nbsp;</td>
-		<td><input type='submit' name='ACTION' value='@{[ _('Upload PKCS12 File') ]}' /></td></tr>
-	<tr><td class='base' colspan='2' align='left'>
-		<img src='/blob.gif' alt='*' />&nbsp;@{[ _('Required Field') ]}</td></tr>
-	</table></form>
-END
-;
+	&Header::errorbox($errormessage);
+	&Header::openbox('100%', 'left', "@{[ _('Generate Root/Host Certificates') ]}");
+
+	my $form = UI::Form->new(values => \%cgiparams, upload => 1);
+
+	$form->text("ROOTCERT_ORGANIZATION", _('Organization Name:'), mark_required => 1);
+	$form->text("ROOTCERT_HOSTNAME", _('IPFire\'s Hostname:'), mark_required => 1);
+	$form->text("ROOTCERT_EMAIL", _('Your email address:'));
+	$form->text("ROOTCERT_OU", _('Your department:'));
+	$form->text("ROOTCERT_CITY", _('City:'));
+	$form->text("ROOTCERT_STATE", _('State or Province:'));
+	$form->select("ROOTCERT_COUNTRY", _('Country:'), options => [
+		map { [ $Countries::countries{$_}, $_ ] } sort keys %{Countries::countries}
+	]);
+	$form->text("SUBJECTALTNAME", _('SubjectAlternativeName') . " (subjectAltName=email:*,URI:*,DNS:*,RID:*)",
+		mark_required => 1);
+
+	$form->row("", $form->button(_('Generate Root/Host Certificates')));
+
+	$form->row(undef, "<strong class='has-text-danger'>@{[ _('WARNING') ]}</strong>: "
+		. &Header::escape(_('Generating the root and host certificates may take a long time. It can take up to several minutes on older hardware. Please be patient.')));
+
+	$form->html("<hr>");
+
+	$form->file("FH", _('Upload PKCS12 File:'));
+	$form->password("P12_PASS", _('PKCS12 File Password:'), value => $cgiparams{'P12_PASS'});
+
+	$form->row("", $form->button(_('Upload PKCS12 File')));
+
+	$form->row(undef, &Header::required() . " " . &Header::escape(_('Required Field')));
+
+	$form->submit(_('Back'), formnovalidate => 1);
+
+	print $form->render();
 	&Header::closebox();
-	&Header::closebigbox();
 	&Header::closepage();
 	exit(0);
 
@@ -1232,14 +1140,7 @@ END
 ###
 } elsif ($cgiparams{'ACTION'} eq _('Download PKCS12 File')) {
 	&General::readhasharray("${General::swroot}/vpn/config", \%confighash);
-	print "Content-Type: application/force-download\n";
-	print "Content-Disposition: attachment; filename=" . $confighash{$cgiparams{'KEY'}}[1] . ".p12\r\n";
-	print "Content-Type: application/octet-stream\r\n\r\n";
-
-	open(FILE, "${General::swroot}/certs/$confighash{$cgiparams{'KEY'}}[1].p12");
-	my @p12 = <FILE>;
-	close(FILE);
-	print join("", @p12);
+	&Header::send_file("${General::swroot}/certs/$confighash{$cgiparams{'KEY'}}[1].p12", undef, "application/octet-stream");
 
 	exit (0);
 
@@ -1270,21 +1171,13 @@ END
 		my $cert_path = "${General::swroot}/certs/$confighash{$key}[1].p12";
 
 		# Read the CA and encode it into Base64
-		open(CA, "<${ca_path}");
-		local($/) = undef; # slurp
-		$ca = MIME::Base64::encode_base64(<CA>);
-		close(CA);
+		$ca = MIME::Base64::encode_base64(scalar &General::read_file($ca_path));
 
 		# Read certificate and encode it into Base64
-		open(CERT, "<${cert_path}");
-		local($/) = undef; # slurp
-		$cert = MIME::Base64::encode_base64(<CERT>);
-		close(CERT);
+		$cert = MIME::Base64::encode_base64(scalar &General::read_file($cert_path));
 	}
 
-	print "Content-Type: application/octet-stream\n";
-	print "Content-Disposition: attachment; filename=" . $confighash{$key}[1] . ".mobileconfig\n";
-	print "\n"; # end headers
+	&Header::download_headers("$confighash{$key}[1].mobileconfig", "application/octet-stream");
 
 	# Use our own FQDN if nothing else is configured
 	my $endpoint = ($vpnsettings{'RW_ENDPOINT'} ne "") ? $vpnsettings{'RW_ENDPOINT'} : &hostname();
@@ -1517,14 +1410,12 @@ END
 	if ( -f "${General::swroot}/certs/$confighash{$cgiparams{'KEY'}}[1]cert.pem") {
 		&Header::showhttpheaders();
 		&Header::openpage(_('IPsec'), 1, '');
-		&Header::openbigbox('100%', 'left', '', '');
-		&Header::openbox('100%', 'left', "@{[ _('Certificate:') ]}");
+		&Header::openbox('100%', 'left', "@{[ _('Certificate') ]}");
 		my @output = &General::system_output("/usr/bin/openssl", "x509", "-text", "-in", "${General::swroot}/certs/$confighash{$cgiparams{'KEY'}}[1]cert.pem");
 		my $output = &Header::escape(join("", @output));
 		print "<pre>$output</pre>\n";
 		&Header::closebox();
-		print "<div align='center'><a href='/cgi-bin/vpnmain.cgi'>@{[ _('Back') ]}</a></div>";
-		&Header::closebigbox();
+		print "<p class='has-text-centered'><a href='/cgi-bin/vpnmain.cgi'>@{[ _('Back') ]}</a></p>";
 		&Header::closepage();
 		exit(0);
 	}
@@ -1536,13 +1427,7 @@ END
 	&General::readhasharray("${General::swroot}/vpn/config", \%confighash);
 
 	if ( -f "${General::swroot}/certs/$confighash{$cgiparams{'KEY'}}[1]cert.pem") {
-		print "Content-Type: application/force-download\n";
-		print "Content-Disposition: attachment; filename=" . $confighash{$cgiparams{'KEY'}}[1] . "cert.pem\n\n";
-
-		open(FILE, "${General::swroot}/certs/$confighash{$cgiparams{'KEY'}}[1]cert.pem");
-		my @pem = <FILE>;
-		close(FILE);
-		print "@pem";
+		&Header::send_file("${General::swroot}/certs/$confighash{$cgiparams{'KEY'}}[1]cert.pem", undef, "application/force-download");
 
 		exit (0);
 	}
@@ -1599,8 +1484,8 @@ END
                 # Revoke the removed certificate
                 if (!$errormessage) {
                         &General::log("charon", "Revoking the removed client cert...");
-                        my $opt = " ca -revoke ${General::swroot}/certs/$confighash{$cgiparams{'KEY'}}[1]cert.pem";
-                        $errormessage = &callssl($opt);
+                        my @opt = ("ca", "-revoke", "${General::swroot}/certs/$confighash{$cgiparams{'KEY'}}[1]cert.pem");
+                        $errormessage = &callssl(@opt);
                         unlink ("${General::swroot}/certs/$confighash{$cgiparams{'KEY'}}[1]cert.pem");
                         unlink ("${General::swroot}/certs/$confighash{$cgiparams{'KEY'}}[1].p12");
                         delete $confighash{$cgiparams{'KEY'}};
@@ -1620,25 +1505,19 @@ END
 } elsif ($cgiparams{'ACTION'} eq _('Add') && $cgiparams{'TYPE'} eq '') {
 	&Header::showhttpheaders();
 	&Header::openpage(_('IPsec'), 1, '');
-	&Header::openbigbox('100%', 'left', '', '');
 	&Header::openbox('100%', 'left', _('Connection Type'));
-	print <<END
-		<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-		<b>@{[ _('Connection Type:') ]}</b><br />
-		<table>
-		<tr><td><input type='radio' name='TYPE' value='host' checked='checked' /></td>
-		<td class='base'>@{[ _('Host-to-Net Virtual Private Network (RoadWarrior)') ]}</td>
-		</tr><tr>
-		<td><input type='radio' name='TYPE' value='net' /></td>
-		<td class='base'>@{[ _('Net-to-Net Virtual Private Network') ]}</td>
-		</tr><tr>
-		<td align='center' colspan='2'><input type='submit' name='ACTION' value='@{[ _('Add') ]}' /></td>
-		</tr>
-		</table></form>
-END
-;
+	my $form = UI::Form->new();
+
+	$form->radio("TYPE", _('Connection Type:'), value => "host", options => [
+		[ "host", _('Host-to-Net Virtual Private Network (RoadWarrior)') ],
+		[ "net",  _('Net-to-Net Virtual Private Network') ],
+	]);
+
+	$form->submit(_('Add'));
+	$form->submit(_('Back'), formnovalidate => 1);
+
+	print $form->render();
 	&Header::closebox();
-	&Header::closebigbox();
 	&Header::closepage();
 	exit (0);
 ###
@@ -1724,24 +1603,69 @@ END
 		}
 
 	} elsif ($cgiparams{'ACTION'} eq _('Save')) {
-		$cgiparams{'REMARK'} = &Header::escape($cgiparams{'REMARK'});
-		if ($cgiparams{'TYPE'} !~ /^(host|net)$/) {
-			$errormessage = _('Connection type is invalid.');
+		if (($cgiparams{'KEY'} ne '') && !$confighash{$cgiparams{'KEY'}}) {
+			$errormessage = _('Invalid key.');
 			goto VPNCONF_ERROR;
 		}
 
-		if ($cgiparams{'NAME'} !~ /^[a-zA-Z0-9]+$/) {
-			$errormessage = _('Name must only contain characters.');
-			goto VPNCONF_ERROR;
+		my @rules = (
+			# Commas would break the configuration file
+			"REMARK" => { type => "pattern", pattern => qr/[^,]*/, message => _('Invalid characters in remark.') },
+			"TYPE"   => { type => "one_of", choices => [ "host", "net" ], required => 1,
+				message => _('Connection type is invalid.') },
+			# Letters and numbers, and dashes and underscores to group connections. The name is used
+			# in file names, so it must not start with a dash.
+			"NAME"   => { type => "pattern", pattern => qr/[a-zA-Z0-9][a-zA-Z0-9_\-]*/, required => 1,
+				message => _('Name must only contain characters.') },
+			"LOCAL"  => { type => "ip_address", message => _('Invalid Input for Local IP Address') },
+		);
+
+		if ($cgiparams{'TYPE'} eq 'net') {
+			push(@rules,
+				"MODE"           => { type => "one_of", choices => [ "tunnel", "transport" ], required => 1,
+					message => _('Invalid Input for Mode') },
+				"INTERFACE_MODE" => { type => "one_of", choices => [ "gre", "vti" ],
+					message => _('Invalid Input for Interface Mode') },
+			);
+
+			# The interface needs an address
+			push(@rules, "INTERFACE_ADDRESS" => { type => "subnet", required => 1,
+				message => _('Invalid Input for Interface Address') }) if ($cgiparams{'INTERFACE_MODE'} ne "");
+
+			push(@rules, "INTERFACE_MTU" => { type => "number", required => 1,
+				message => _('Invalid Input to Interface MTU') });
 		}
 
-		if ($cgiparams{'NAME'} =~ /^(host|01|block|private|clear|packetdefault)$/) {
+		push(@rules,
+			"ENABLED"       => { type => "one_of", choices => [ "on", "off" ], required => 1, message => _('Invalid Input') },
+			"EDIT_ADVANCED" => { type => "one_of", choices => [ "on", "off" ], required => 1, message => _('Invalid Input') },
+
+			# The advanced settings are passed through hidden fields
+			(map { $_ => { type => "pattern", pattern => qr/[a-z0-9_\-\|]*/, message => _('Invalid Input') } }
+				('IKE_ENCRYPTION', 'IKE_INTEGRITY', 'IKE_GROUPTYPE', 'ESP_ENCRYPTION', 'ESP_INTEGRITY', 'ESP_GROUPTYPE')),
+			(map { $_ => { type => "number", message => _('Invalid Input') } }
+				('IKE_LIFETIME', 'ESP_KEYLIFE', 'DPD_DELAY', 'DPD_TIMEOUT', 'INACTIVITY_TIMEOUT')),
+			"COMPRESSION"   => { type => "one_of", choices => [ "on", "off" ], message => _('Invalid Input') },
+			"FORCE_MOBIKE"  => { type => "one_of", choices => [ "on", "off", "no" ], message => _('Invalid Input') },
+			"ONLY_PROPOSED" => { type => "one_of", choices => [ "on", "off" ], message => _('Invalid Input') },
+			"PFS"           => { type => "one_of", choices => [ "on", "off" ], message => _('Invalid Input') },
+			"IKE_VERSION"   => { type => "one_of", choices => [ "ikev1", "ikev2" ], message => _('Invalid Input') },
+			"DPD_ACTION"    => { type => "one_of", choices => [ "none", "clear", "hold", "restart" ], message => _('Invalid Input') },
+			"START_ACTION"  => { type => "one_of", choices => [ "add", "route", "start" ], message => _('Invalid Input') },
+		);
+
+		($errormessage) = &UI::Validate::check(\%cgiparams, \@rules);
+		goto VPNCONF_ERROR if ($errormessage);
+
+		if (&General::is_one_of($cgiparams{'NAME'}, 'host', '01', 'block', 'private', 'clear', 'packetdefault')) {
 			$errormessage = _('Name is invalid');
+			&UI::Validate::mark("NAME");
 			goto VPNCONF_ERROR;
 		}
 
 		if (length($cgiparams{'NAME'}) >60) {
 			$errormessage = _('User\'s full name or system hostname is too long');
+			&UI::Validate::mark("NAME");
 			goto VPNCONF_ERROR;
 		}
 
@@ -1750,6 +1674,7 @@ END
 			foreach my $key (keys %confighash) {
 				if ($confighash{$key}[1] eq $cgiparams{'NAME'}) {
 					$errormessage = _('A connection with this name already exists.');
+					&UI::Validate::mark("NAME");
 					goto VPNCONF_ERROR;
 				}
 			}
@@ -1757,36 +1682,28 @@ END
 
 		if (($cgiparams{'TYPE'} eq 'net') && (! $cgiparams{'REMOTE'})) {
 			$errormessage = _('Invalid input for remote host/ip.');
+			&UI::Validate::mark("REMOTE");
 			goto VPNCONF_ERROR;
-		}
-
-		if ($cgiparams{'LOCAL'}) {
-			if (($cgiparams{'LOCAL'} ne "") && (!&Network::check_ip_address($cgiparams{'LOCAL'}))) {
-				$errormessage = _('Invalid Input for Local IP Address');
-				goto VPNCONF_ERROR;
-			}
 		}
 
 		if ($cgiparams{'REMOTE'}) {
 			if (($cgiparams{'REMOTE'} ne '%any') && (! &Network::check_ip_address($cgiparams{'REMOTE'}))) {
 				if (! &Network::check_fqdn ($cgiparams{'REMOTE'})) {
 					$errormessage = _('Invalid input for remote host/ip.');
+					&UI::Validate::mark("REMOTE");
 					goto VPNCONF_ERROR;
 				} else {
 					if (&valid_dns_host($cgiparams{'REMOTE'})) {
-						$warnmessage = sprintf(_('Check %s. DNS check failed'), $cgiparams{'REMOTE'});
+						$warnmessage = sprintf(_('Check %s. DNS check failed'), &Header::escape($cgiparams{'REMOTE'}));
 					}
 				}
 			}
 		}
 
-		my @local_subnets = split(",", $cgiparams{'LOCAL_SUBNET'});
-		foreach my $subnet (@local_subnets) {
-			unless (&Network::check_subnet($subnet)) {
-				$errormessage = _('Local subnet is invalid.');
-				goto VPNCONF_ERROR;
-			}
-		}
+		($errormessage) = &UI::Validate::check(\%cgiparams, [
+			"LOCAL_SUBNET" => { type => "subnet", list_no_empty => qr/,/, message => _('Local subnet is invalid.') },
+		]);
+		goto VPNCONF_ERROR if ($errormessage);
 
 		# Allow only one roadwarrior/psk without remote IP-address
 		if ($cgiparams{'REMOTE'} eq '' && $cgiparams{'AUTH'} eq 'psk') {
@@ -1795,63 +1712,32 @@ END
 					($confighash{$key}[4] eq 'psk') &&
 					($confighash{$key}[10] eq '') ) {
 					$errormessage = _('You can only define one Roadwarrior connection when using pre-shared key authentication.<br />Either you already have a Roadwarrior connection with pre-shared key authentication, or you\'re trying to add one now.');
+					&UI::Validate::mark("REMOTE");
 					goto VPNCONF_ERROR;
 				}
 			}
 		}
 
 		if ($cgiparams{'TYPE'} eq 'net') {
-			my @remote_subnets = split(",", $cgiparams{'REMOTE_SUBNET'});
-			foreach my $subnet (@remote_subnets) {
-				unless (&Network::check_subnet($subnet)) {
-					$errormessage = _('Remote subnet is invalid.');
-					goto VPNCONF_ERROR;
-				}
-			}
-
-			if ($cgiparams{'MODE'} !~ /^(tunnel|transport)$/) {
-				$errormessage = _('Invalid Input for Mode');
-				goto VPNCONF_ERROR;
-			}
-
-			if ($cgiparams{'INTERFACE_MODE'} !~ /^(|gre|vti)$/) {
-				$errormessage = _('Invalid Input for Interface Mode');
-				goto VPNCONF_ERROR;
-			}
+			($errormessage) = &UI::Validate::check(\%cgiparams, [
+				"REMOTE_SUBNET" => { type => "subnet", list_no_empty => qr/,/, message => _('Remote subnet is invalid.') },
+			]);
+			goto VPNCONF_ERROR if ($errormessage);
 
 			if (($cgiparams{'INTERFACE_MODE'} eq "vti") && ($cgiparams{'MODE'} eq "transport")) {
 				$errormessage = _('VTI is not support in transport mode');
-				goto VPNCONF_ERROR;
-			}
-
-			if (($cgiparams{'INTERFACE_MODE'} ne "") && !&Network::check_subnet($cgiparams{'INTERFACE_ADDRESS'})) {
-				$errormessage = _('Invalid Input for Interface Address');
-				goto VPNCONF_ERROR;
-			}
-
-			if ($cgiparams{'INTERFACE_MTU'} !~ /^\d+$/) {
-				$errormessage = _('Invalid Input to Interface MTU');
+				&UI::Validate::mark("MODE");
+				&UI::Validate::mark("INTERFACE_MODE");
 				goto VPNCONF_ERROR;
 			}
 		}
 
 		if ($cgiparams{'TYPE'} eq 'host') {
-			my @servers = split(",", $cgiparams{'DNS_SERVERS'});
-			foreach my $server (@servers) {
-				unless (&Network::check_ip_address($server)) {
-					$errormessage = _('Invalid DNS Server IP address(es)');
-					goto VPNCONF_ERROR;
-				}
-			}
-		}
-
-		if ($cgiparams{'ENABLED'} !~ /^(on|off)$/) {
-			$errormessage = _('Invalid Input');
-			goto VPNCONF_ERROR;
-		}
-		if ($cgiparams{'EDIT_ADVANCED'} !~ /^(on|off)$/) {
-			$errormessage = _('Invalid Input');
-			goto VPNCONF_ERROR;
+			($errormessage) = &UI::Validate::check(\%cgiparams, [
+				"DNS_SERVERS" => { type => "ip_address", list_no_empty => qr/,/,
+					message => _('Invalid DNS Server IP address(es)') },
+			]);
+			goto VPNCONF_ERROR if ($errormessage);
 		}
 
 		# Allow nothing or a string (DN,FDQN,) beginning with @
@@ -1865,6 +1751,8 @@ END
 			'FQDN: @ipfire.org<br />' .
 			'USER_FQDN: info@ipfire.org<br />' .
 			'IPV4_ADDR: 123.123.123.123';
+			&UI::Validate::mark("LOCAL_ID");
+			&UI::Validate::mark("REMOTE_ID");
 			goto VPNCONF_ERROR;
 		}
 		# If Auth is DN, verify existance of Remote ID.
@@ -1872,24 +1760,31 @@ END
 			$cgiparams{'AUTH'} eq 'auth-dn'|| # while creation
 			$confighash{$cgiparams{'KEY'}}[2] eq '%auth-dn')){ # while editing
 				$errormessage = _('You must specify a correct Distinguished Name (DN) for this authentication.');
+				&UI::Validate::mark("REMOTE_ID");
 				goto VPNCONF_ERROR;
 		}
 
 		if ($cgiparams{'TYPE'} eq 'net'){
 			$warnmessage=&General::checksubnets('',$cgiparams{'REMOTE_SUBNET'},'ipsec');
 			if ($warnmessage ne ''){
-				$warnmessage=_('Remote Subnet:')." ($cgiparams{'REMOTE_SUBNET'}) <br>".$warnmessage;
+				$warnmessage=_('Remote Subnet:')." (" . &Header::escape($cgiparams{'REMOTE_SUBNET'}) . ") <br>".$warnmessage;
 			}
 		}
 
 		if ($cgiparams{'AUTH'} eq 'psk') {
 			if (! length($cgiparams{'PSK'}) ) {
 				$errormessage = _('Pre-shared key is too short.');
+				&UI::Validate::mark("PSK");
 				goto VPNCONF_ERROR;
 			}
 			if ($cgiparams{'PSK'} =~ /'/) {
-				$cgiparams{'PSK'} =~ tr/'/ /;
 				$errormessage = _('Invalid single quotation mark found in pre-shared key.');
+				&UI::Validate::mark("PSK");
+				goto VPNCONF_ERROR;
+			}
+			if ($cgiparams{'PSK'} =~ /[\r\n]/) {
+				$errormessage = _('Invalid Input');
+				&UI::Validate::mark("PSK");
 				goto VPNCONF_ERROR;
 			}
 	} elsif ($cgiparams{'AUTH'} eq 'certreq') {
@@ -1899,6 +1794,7 @@ END
 		}
 		unless (ref ($cgiparams{'FH'})) {
 			$errormessage = _('There was no file upload.');
+			&UI::Validate::mark("FH");
 			goto VPNCONF_ERROR;
 		}
 
@@ -1906,17 +1802,18 @@ END
 		(my $fh, my $filename) = tempfile( );
 		if (copy ($cgiparams{'FH'}, $fh) != 1) {
 			$errormessage = $!;
+			&UI::Validate::mark("FH");
 			goto VPNCONF_ERROR;
 		}
 
 		# Sign the certificate request
 		&General::log("charon", "Signing your cert $cgiparams{'NAME'}...");
-		my $opt = " ca -md sha256 -days 825";
-		$opt .= " -batch -notext";
-		$opt .= " -in $filename";
-		$opt .= " -out ${General::swroot}/certs/$cgiparams{'NAME'}cert.pem";
+		my @opt = ("ca", "-md", "sha256", "-days", "825");
+		push(@opt, "-batch", "-notext");
+		push(@opt, "-in", "$filename");
+		push(@opt, "-out", "${General::swroot}/certs/$cgiparams{'NAME'}cert.pem");
 
-		if ( $errormessage = &callssl ($opt) ) {
+		if ( $errormessage = &callssl(@opt) ) {
 			unlink ($filename);
 			unlink ("${General::swroot}/certs/$cgiparams{'NAME'}cert.pem");
 			goto VPNCONF_ERROR;
@@ -1927,6 +1824,7 @@ END
 		$cgiparams{'CERT_NAME'} = getCNfromcert ("${General::swroot}/certs/$cgiparams{'NAME'}cert.pem");
 		if ($cgiparams{'CERT_NAME'} eq '') {
 			$errormessage = _('Could not retrieve common name from certificate.');
+			&UI::Validate::mark("FH");
 			goto VPNCONF_ERROR;
 		}
 	} elsif ($cgiparams{'AUTH'} eq 'pkcs12') {
@@ -1934,46 +1832,38 @@ END
 
 		unless (ref ($cgiparams{'FH'})) {
 			$errormessage = _('There was no file upload.');
-			goto ROOTCERT_ERROR;
+			&UI::Validate::mark("FH");
+			goto VPNCONF_ERROR;
 		}
 
 		# Move uploaded certificate request to a temporary file
 		(my $fh, my $filename) = tempfile( );
 		if (copy ($cgiparams{'FH'}, $fh) != 1) {
 			$errormessage = $!;
-			goto ROOTCERT_ERROR;
+			&UI::Validate::mark("FH");
+			goto VPNCONF_ERROR;
 		}
 
 		# Extract the CA certificate from the file
 		&General::log("charon", "Extracting caroot from p12...");
-		if (open(STDIN, "-|")) {
-			my $opt = " pkcs12 -legacy -cacerts -nokeys";
-			$opt .= " -in $filename";
-			$opt .= " -out /tmp/newcacert";
-			$errormessage = &callssl ($opt);
-		} else { #child
-			print "$cgiparams{'P12_PASS'}\n";
-			exit (0);
-		}
+		my @opt = ("pkcs12", "-legacy", "-cacerts", "-nokeys");
+		push(@opt, "-in", "$filename");
+		push(@opt, "-out", "/tmp/newcacert");
+		$errormessage = &callssl({ input => "$cgiparams{'P12_PASS'}\n" }, @opt);
 
 		# Extract the Host certificate from the file
 		if (!$errormessage) {
 			&General::log("charon", "Extracting host cert from p12...");
-			if (open(STDIN, "-|")) {
-				my $opt = " pkcs12 -legacy -clcerts -nokeys";
-				$opt .= " -in $filename";
-				$opt .= " -out /tmp/newhostcert";
-				$errormessage = &callssl ($opt);
-			} else { #child
-				print "$cgiparams{'P12_PASS'}\n";
-				exit (0);
-			}
+			my @opt = ("pkcs12", "-legacy", "-clcerts", "-nokeys");
+			push(@opt, "-in", "$filename");
+			push(@opt, "-out", "/tmp/newhostcert");
+			$errormessage = &callssl({ input => "$cgiparams{'P12_PASS'}\n" }, @opt);
 		}
 
 		if (!$errormessage) {
 			&General::log("charon", "Moving cacert...");
 			#If CA have new subject, add it to our list of CA
-			my $casubject = &Header::escape(getsubjectfromcert ('/tmp/newcacert'));
+			my $casubject = getsubjectfromcert ('/tmp/newcacert');
 			my @names;
 			foreach my $x (keys %cahash) {
 				$casubject='' if ($cahash{$x}[1] eq $casubject);
@@ -1983,12 +1873,13 @@ END
 				my @temp = &General::system_output("/usr/bin/openssl", "x509", "-text", "-in", "/tmp/newcacert");
 				if (! grep(/CA:TRUE/, @temp)) {
 					$errormessage = _('Not a valid CA certificate.');
+					&UI::Validate::mark("FH");
 				} else {
 					#compute a name for it
 					my $idx=0;
 					while (grep(/Imported-$idx/, @names) ) {$idx++};
 					$cgiparams{'CA_NAME'}="Imported-$idx";
-					$cgiparams{'CERT_NAME'}=&Header::escape(getCNfromcert ('/tmp/newhostcert'));
+					$cgiparams{'CERT_NAME'}=getCNfromcert ('/tmp/newhostcert');
 
 					unless(move("/tmp/newcacert", "${General::swroot}/ca/$cgiparams{'CA_NAME'}cert.pem")) {
 						$errormessage = "@{[ _('Certificate File Move Failed:') ]} $!";
@@ -2028,12 +1919,14 @@ END
 		}
 		unless (ref ($cgiparams{'FH'})) {
 			$errormessage = _('There was no file upload.');
+			&UI::Validate::mark("FH");
 			goto VPNCONF_ERROR;
 		}
 		# Move uploaded certificate to a temporary file
 		(my $fh, my $filename) = tempfile( );
 		if (copy ($cgiparams{'FH'}, $fh) != 1) {
 			$errormessage = $!;
+			&UI::Validate::mark("FH");
 			goto VPNCONF_ERROR;
 		}
 
@@ -2053,11 +1946,13 @@ END
 		}
 		if (! $validca) {
 			$errormessage = _('Certificate does not have a valid CA associated with it.');
+			&UI::Validate::mark("FH");
 			unlink ($filename);
 			goto VPNCONF_ERROR;
 		} else {
 			unless (move($filename, "${General::swroot}/certs/$cgiparams{'NAME'}cert.pem")) {
 				$errormessage = "@{[ _('Certificate File Move Failed') ]} ($filename): $!";
+				&UI::Validate::mark("FH");
 				unlink ($filename);
 				goto VPNCONF_ERROR;
 			}
@@ -2067,6 +1962,7 @@ END
 		if ($cgiparams{'CERT_NAME'} eq '') {
 			unlink ("${General::swroot}/certs/$cgiparams{'NAME'}cert.pem");
 			$errormessage = _('Could not retrieve common name from certificate.');
+			&UI::Validate::mark("FH");
 			goto VPNCONF_ERROR;
 		}
 	} elsif ($cgiparams{'AUTH'} eq 'certgen') {
@@ -2077,67 +1973,61 @@ END
 		# Validate input since the form was submitted
 		if (length($cgiparams{'CERT_NAME'}) >60) {
 			$errormessage = _('User\'s full name or system hostname is too long');
-			goto VPNCONF_ERROR;
-		}
-		if ($cgiparams{'CERT_NAME'} !~ /^[a-zA-Z0-9 ,\.\-_]+$/) {
-			$errormessage = _('Invalid input for user\'s full name or system hostname');
-			goto VPNCONF_ERROR;
-		}
-		if ($cgiparams{'CERT_EMAIL'} ne '' && (! &General::validemail($cgiparams{'CERT_EMAIL'}))) {
-			$errormessage = _('Invalid input for email address.');
+			&UI::Validate::mark("CERT_NAME");
 			goto VPNCONF_ERROR;
 		}
 		if (length($cgiparams{'CERT_EMAIL'}) > 40) {
 			$errormessage = _('Email address is too long; it should not be longer than 40 characters.');
-			goto VPNCONF_ERROR;
-		}
-		if ($cgiparams{'CERT_OU'} ne '' && $cgiparams{'CERT_OU'} !~ /^[a-zA-Z0-9 ,\.\-_]*$/) {
-			$errormessage = _('Invalid input for department.');
+			&UI::Validate::mark("CERT_EMAIL");
 			goto VPNCONF_ERROR;
 		}
 		if (length($cgiparams{'CERT_ORGANIZATION'}) >60) {
 			$errormessage = _('Organization is too long; it should not be longer than 60 characters.');
+			&UI::Validate::mark("CERT_ORGANIZATION");
 			goto VPNCONF_ERROR;
 		}
-		if ($cgiparams{'CERT_ORGANIZATION'} !~ /^[a-zA-Z0-9 ,\.\-_]+$/) {
-			$errormessage = _('Invalid Input for Organization');
-			goto VPNCONF_ERROR;
-		}
-		if ($cgiparams{'CERT_CITY'} ne '' && $cgiparams{'CERT_CITY'} !~ /^[a-zA-Z0-9 ,\.\-_]*$/) {
-			$errormessage = _('Invalid input for city.');
-			goto VPNCONF_ERROR;
-		}
-		if ($cgiparams{'CERT_STATE'} ne '' && $cgiparams{'CERT_STATE'} !~ /^[a-zA-Z0-9 ,\.\-_]*$/) {
-			$errormessage = _('Invalid input for state or province.');
-			goto VPNCONF_ERROR;
-		}
-		if ($cgiparams{'CERT_COUNTRY'} !~ /^[A-Z]*$/) {
-			$errormessage = _('Invalid input for country.');
-			goto VPNCONF_ERROR;
-		}
-		#the exact syntax is a list comma separated of
+
+		#the exact syntax of the subjectAltName is a list comma separated of
 		#	email:any-validemail
 		#	URI: a uniform resource indicator
 		#	DNS: a DNS domain name
 		#	RID: a registered OBJECT IDENTIFIER
 		#	IP: an IP address
 		# example: email:franck@foo.com,IP:10.0.0.10,DNS:franck.foo.com
-
-		if ($cgiparams{'SUBJECTALTNAME'} ne '' && $cgiparams{'SUBJECTALTNAME'} !~ /^(email|URI|DNS|RID|IP):[a-zA-Z0-9 :\/,\.\-_@]*$/) {
-			$errormessage = _('SubjectAltName is a comma separated list of email, dns, uri, rid and ip objects.<br />email:an email address. Syntax email:copy takes the email field from the cert to be used.<br />DNS:a valid domain name.<br />URI:any valid uri.<br />RID:registered object identifier.<br />IP:an IP address.<br />Note:charset is limited and case is significant.<br />Example:<br /><b>email:</b>ipfire@foo.org<b>,email:</b>copy<b>,DNS:</b>www.ipfire.org<b>,IP:</b>127.0.0.1<b>,URI:</b>http://url/to/something');
-			goto VPNCONF_ERROR;
-		}
+		($errormessage) = &UI::Validate::check(\%cgiparams, [
+			"CERT_NAME"         => { type => "pattern", pattern => qr/[a-zA-Z0-9 ,\.\-_]+/, required => 1,
+				message => _('Invalid input for user\'s full name or system hostname') },
+			"CERT_EMAIL"        => { type => "email", message => _('Invalid input for email address.') },
+			"CERT_OU"           => { type => "pattern", pattern => qr/[a-zA-Z0-9 ,\.\-_]*/,
+				message => _('Invalid input for department.') },
+			"CERT_ORGANIZATION" => { type => "pattern", pattern => qr/[a-zA-Z0-9 ,&\.\-_]+/, required => 1,
+				message => _('Invalid Input for Organization') },
+			"CERT_CITY"         => { type => "pattern", pattern => qr/[a-zA-Z0-9 ,\.\-_]*/,
+				message => _('Invalid input for city.') },
+			"CERT_STATE"        => { type => "pattern", pattern => qr/[a-zA-Z0-9 ,\.\-_]*/,
+				message => _('Invalid input for state or province.') },
+			"CERT_COUNTRY"      => { type => "pattern", pattern => qr/[A-Z]*/,
+				message => _('Invalid input for country.') },
+			"SUBJECTALTNAME"    => { type => "pattern",
+				pattern => qr/(email|URI|DNS|RID|IP):[a-zA-Z0-9 :\/,\.\-_@]*/,
+				message => _('SubjectAltName is a comma separated list of email, dns, uri, rid and ip objects.<br>email:an email address. Syntax email:copy takes the email field from the cert to be used.<br>DNS:a valid domain name.<br>URI:any valid uri.<br>RID:registered object identifier.<br>IP:an IP address.<br>Note:charset is limited and case is significant.<br>Example:<br><strong>email:</strong>ipfire@foo.org<strong>,email:</strong>copy<strong>,DNS:</strong>www.ipfire.org<strong>,IP:</strong>127.0.0.1<strong>,URI:</strong>http://url/to/something') },
+		]);
+		goto VPNCONF_ERROR if ($errormessage);
 
 		if (length($cgiparams{'CERT_PASS1'}) < 5) {
 			$errormessage = _('Password is too short.');
+			&UI::Validate::mark("CERT_PASS1");
 			goto VPNCONF_ERROR;
 		}
 		if ($cgiparams{'CERT_PASS1'} =~ /["]/) {
 			$errormessage = _('Password contains an illegal double quotation mark.');
+			&UI::Validate::mark("CERT_PASS1");
 			goto VPNCONF_ERROR;
 		}
 		if ($cgiparams{'CERT_PASS1'} ne $cgiparams{'CERT_PASS2'}) {
 			$errormessage = _('Passwords do not match.');
+			&UI::Validate::mark("CERT_PASS1");
+			&UI::Validate::mark("CERT_PASS2");
 			goto VPNCONF_ERROR;
 		}
 
@@ -2149,28 +2039,28 @@ END
 		# Create the Client certificate request
 		&General::log("charon", "Creating a cert...");
 
-		if (open(STDIN, "-|")) {
-			my $opt = " req -nodes";
-			$opt .= " -newkey rsa:4096";
-			$opt .= " -keyout ${General::swroot}/certs/$cgiparams{'NAME'}key.pem";
-			$opt .= " -out ${General::swroot}/certs/$cgiparams{'NAME'}req.pem";
+		my @opt = ("req", "-nodes");
+		push(@opt, "-newkey", "rsa:4096");
+		push(@opt, "-keyout", "${General::swroot}/certs/$cgiparams{'NAME'}key.pem");
+		push(@opt, "-out", "${General::swroot}/certs/$cgiparams{'NAME'}req.pem");
 
-			if ( $errormessage = &callssl ($opt) ) {
-				unlink ("${General::swroot}/certs/$cgiparams{'NAME'}key.pem");
-				unlink ("${General::swroot}/certs/$cgiparams{'NAME'}req.pem");
-				goto VPNCONF_ERROR;
-			}
-		} else { #child
-			print "$cgiparams{'CERT_COUNTRY'}\n";
-			print "$state\n";
-			print "$city\n";
-			print "$cgiparams{'CERT_ORGANIZATION'}\n";
-			print "$ou\n";
-			print "$cgiparams{'CERT_NAME'}\n";
-			print "$cgiparams{'CERT_EMAIL'}\n";
-			print ".\n";
-			print ".\n";
-			exit (0);
+		# Pass the subject on standard input
+		my $input = join("", map { "$_\n" } (
+			$cgiparams{'CERT_COUNTRY'},
+			$state,
+			$city,
+			$cgiparams{'CERT_ORGANIZATION'},
+			$ou,
+			$cgiparams{'CERT_NAME'},
+			$cgiparams{'CERT_EMAIL'},
+			".",
+			".",
+		));
+
+		if ( $errormessage = &callssl({ input => $input }, @opt) ) {
+			unlink ("${General::swroot}/certs/$cgiparams{'NAME'}key.pem");
+			unlink ("${General::swroot}/certs/$cgiparams{'NAME'}req.pem");
+			goto VPNCONF_ERROR;
 		}
 
 		# Sign the client certificate request
@@ -2189,17 +2079,17 @@ END
 		print $fh "subjectAltName=$cgiparams{'SUBJECTALTNAME'}" if ($cgiparams{'SUBJECTALTNAME'});
 		close ($fh);
 
-		my $opt = " ca -md sha256 -days 825 -batch -notext";
-		$opt .= " -in ${General::swroot}/certs/$cgiparams{'NAME'}req.pem";
-		$opt .= " -out ${General::swroot}/certs/$cgiparams{'NAME'}cert.pem";
-		$opt .= " -extfile $v3extname";
+		@opt = ("ca", "-md", "sha256", "-days", "825", "-batch", "-notext");
+		push(@opt, "-in", "${General::swroot}/certs/$cgiparams{'NAME'}req.pem");
+		push(@opt, "-out", "${General::swroot}/certs/$cgiparams{'NAME'}cert.pem");
+		push(@opt, "-extfile", "$v3extname");
 
-		if ( $errormessage = &callssl ($opt) ) {
+		if ( $errormessage = &callssl(@opt) ) {
 			unlink ($v3extname);
 			unlink ("${General::swroot}/certs/$cgiparams{'NAME'}key.pem");
 			unlink ("${General::swroot}/certs/$cgiparams{'NAME'}req.pem");
 			unlink ("${General::swroot}/certs/$cgiparams{'NAME'}cert.pem");
-			&cleanssldatabase();
+			&General::cleanssldatabase("${General::swroot}/certs", "unique_subject = yes");
 			goto VPNCONF_ERROR;
 		} else {
 			unlink ($v3extname);
@@ -2208,16 +2098,21 @@ END
 
 		# Create the pkcs12 file
 		&General::log("charon", "Packing a pkcs12 file...");
-		$opt = " pkcs12 -legacy -export";
-		$opt .= " -inkey ${General::swroot}/certs/$cgiparams{'NAME'}key.pem";
-		$opt .= " -in ${General::swroot}/certs/$cgiparams{'NAME'}cert.pem";
-		$opt .= " -name \"$cgiparams{'NAME'}\"";
-		$opt .= " -passout pass:\"$cgiparams{'CERT_PASS1'}\"";
-		$opt .= " -certfile ${General::swroot}/ca/cacert.pem";
-		$opt .= " -caname \"$vpnsettings{'ROOTCERT_ORGANIZATION'} CA\"";
-		$opt .= " -out ${General::swroot}/certs/$cgiparams{'NAME'}.p12";
+		@opt = ("pkcs12", "-legacy", "-export");
+		push(@opt, "-inkey", "${General::swroot}/certs/$cgiparams{'NAME'}key.pem");
+		push(@opt, "-in", "${General::swroot}/certs/$cgiparams{'NAME'}cert.pem");
+		push(@opt, "-name", $cgiparams{'NAME'});
+		push(@opt, "-passout", "env:CERT_PASS");
+		push(@opt, "-certfile", "${General::swroot}/ca/cacert.pem");
+		push(@opt, "-caname", "$vpnsettings{'ROOTCERT_ORGANIZATION'} CA");
+		push(@opt, "-out", "${General::swroot}/certs/$cgiparams{'NAME'}.p12");
 
-		if ( $errormessage = &callssl ($opt) ) {
+		# Pass the password through the environment so that it never reaches the shell
+		$ENV{'CERT_PASS'} = $cgiparams{'CERT_PASS1'};
+		$errormessage = &callssl(@opt);
+		delete $ENV{'CERT_PASS'};
+
+		if ($errormessage) {
 			unlink ("${General::swroot}/certs/$cgiparams{'NAME'}key.pem");
 			unlink ("${General::swroot}/certs/$cgiparams{'NAME'}cert.pem");
 			unlink ("${General::swroot}/certs/$cgiparams{'NAME'}.p12");
@@ -2231,6 +2126,7 @@ END
 		$cgiparams{'CERT_NAME'} = '%auth-dn'; # a special value saying 'no cert file'
 	} else {
 		$errormessage = _('Invalid input for authentication method.');
+		&UI::Validate::mark("AUTH");
 		goto VPNCONF_ERROR;
 	}
 
@@ -2392,103 +2288,36 @@ END
 }
 
 VPNCONF_ERROR:
-	$checked{'ENABLED'}{'off'} = '';
-	$checked{'ENABLED'}{'on'} = '';
-	$checked{'ENABLED'}{$cgiparams{'ENABLED'}} = "checked='checked'";
-
-	$checked{'EDIT_ADVANCED'}{'off'} = '';
-	$checked{'EDIT_ADVANCED'}{'on'} = '';
-	$checked{'EDIT_ADVANCED'}{$cgiparams{'EDIT_ADVANCED'}} = "checked='checked'";
-
-	$checked{'AUTH'}{'psk'} = '';
-	$checked{'AUTH'}{'certreq'} = '';
-	$checked{'AUTH'}{'certgen'} = '';
-	$checked{'AUTH'}{'certfile'} = '';
-	$checked{'AUTH'}{'pkcs12'} = '';
-	$checked{'AUTH'}{'auth-dn'} = '';
-	$checked{'AUTH'}{$cgiparams{'AUTH'}} = "checked='checked'";
-
-	$selected{'MODE'}{'tunnel'} = '';
-	$selected{'MODE'}{'transport'} = '';
-	$selected{'MODE'}{$cgiparams{'MODE'}} = "selected='selected'";
-
-	$selected{'INTERFACE_MODE'}{''} = '';
-	$selected{'INTERFACE_MODE'}{'gre'} = '';
-	$selected{'INTERFACE_MODE'}{'vti'} = '';
-	$selected{'INTERFACE_MODE'}{$cgiparams{'INTERFACE_MODE'}} = "selected='selected'";
-
-	$selected{'LOCAL'}{''} = '';
-	foreach my $alias (sort keys %aliases) {
-		my $address = $aliases{$alias}{'IPT'};
-
-		$selected{'LOCAL'}{$address} = '';
-	}
-	$selected{'LOCAL'}{$cgiparams{'LOCAL'}} = "selected='selected'";
-
 	&Header::showhttpheaders();
 	&Header::openpage(_('IPsec'), 1, '');
-	&Header::openbigbox('100%', 'left', '', $errormessage);
-	if ($errormessage) {
-		&Header::openbox('100%', 'left', _('Error Messages'));
-		print "<class name='base'>$errormessage";
-		print "&nbsp;</class>";
-		&Header::closebox();
+	&Header::errorbox($errormessage);
+
+	&Header::warningbox($warnmessage);
+
+	my $form = UI::Form->new(values => \%cgiparams, upload => 1);
+
+	foreach my $field ("TYPE", "IKE_VERSION", "IKE_ENCRYPTION", "IKE_INTEGRITY", "IKE_GROUPTYPE",
+			"IKE_LIFETIME", "ESP_ENCRYPTION", "ESP_INTEGRITY", "ESP_GROUPTYPE", "ESP_KEYLIFE",
+			"COMPRESSION", "ONLY_PROPOSED", "PFS", "DPD_ACTION", "DPD_DELAY", "DPD_TIMEOUT",
+			"FORCE_MOBIKE", "START_ACTION", "INACTIVITY_TIMEOUT") {
+		$form->hidden($field, $cgiparams{$field});
 	}
 
-	if ($warnmessage) {
-		&Header::openbox('100%', 'left', "@{[ _('Warning Messages:') ]}");
-		print "<class name='base'>$warnmessage";
-		print "&nbsp;</class>";
-		&Header::closebox();
-	}
-
-	print "<form method='post' enctype='multipart/form-data' action='$ENV{'SCRIPT_NAME'}'>";
-	print<<END
-	<input type='hidden' name='TYPE' value='$cgiparams{'TYPE'}' />
-	<input type='hidden' name='IKE_VERSION' value='$cgiparams{'IKE_VERSION'}' />
-	<input type='hidden' name='IKE_ENCRYPTION' value='$cgiparams{'IKE_ENCRYPTION'}' />
-	<input type='hidden' name='IKE_INTEGRITY' value='$cgiparams{'IKE_INTEGRITY'}' />
-	<input type='hidden' name='IKE_GROUPTYPE' value='$cgiparams{'IKE_GROUPTYPE'}' />
-	<input type='hidden' name='IKE_LIFETIME' value='$cgiparams{'IKE_LIFETIME'}' />
-	<input type='hidden' name='ESP_ENCRYPTION' value='$cgiparams{'ESP_ENCRYPTION'}' />
-	<input type='hidden' name='ESP_INTEGRITY' value='$cgiparams{'ESP_INTEGRITY'}' />
-	<input type='hidden' name='ESP_GROUPTYPE' value='$cgiparams{'ESP_GROUPTYPE'}' />
-	<input type='hidden' name='ESP_KEYLIFE' value='$cgiparams{'ESP_KEYLIFE'}' />
-	<input type='hidden' name='COMPRESSION' value='$cgiparams{'COMPRESSION'}' />
-	<input type='hidden' name='ONLY_PROPOSED' value='$cgiparams{'ONLY_PROPOSED'}' />
-	<input type='hidden' name='PFS' value='$cgiparams{'PFS'}' />
-	<input type='hidden' name='DPD_ACTION' value='$cgiparams{'DPD_ACTION'}' />
-	<input type='hidden' name='DPD_DELAY' value='$cgiparams{'DPD_DELAY'}' />
-	<input type='hidden' name='DPD_TIMEOUT' value='$cgiparams{'DPD_TIMEOUT'}' />
-	<input type='hidden' name='FORCE_MOBIKE' value='$cgiparams{'FORCE_MOBIKE'}' />
-	<input type='hidden' name='START_ACTION' value='$cgiparams{'START_ACTION'}' />
-	<input type='hidden' name='INACTIVITY_TIMEOUT' value='$cgiparams{'INACTIVITY_TIMEOUT'}' />
-END
-;
 	if ($cgiparams{'KEY'}) {
-		print "<input type='hidden' name='KEY' value='$cgiparams{'KEY'}' />";
-		print "<input type='hidden' name='NAME' value='$cgiparams{'NAME'}' />";
-		print "<input type='hidden' name='AUTH' value='$cgiparams{'AUTH'}' />";
+		$form->hidden("KEY", $cgiparams{'KEY'});
+		$form->hidden("NAME", $cgiparams{'NAME'});
+		$form->hidden("AUTH", $cgiparams{'AUTH'});
 	}
+
+	print $form->start();
 
 	&Header::openbox('100%', 'left', "@{[ _('Connection:') ]} $cgiparams{'NAME'}");
-	print "<table width='100%'>";
-	if (!$cgiparams{'KEY'}) {
-		print <<EOF;
-			<tr>
-				<td width='20%'>@{[ _('Name:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
-				<td width='30%'>
-					<input type='text' name='NAME' value='$cgiparams{'NAME'}' size='25' />
-				</td>
-				<td colspan="2"></td>
-			</tr>
-EOF
-	}
 
-	my $blob = "";
-	if ($cgiparams{'TYPE'} eq 'net') {
-		$blob = "<img src='/blob.gif' alt='*' />";
-	};
+	$form->checkbox("ENABLED", _('Enabled:'));
+
+	if (!$cgiparams{'KEY'}) {
+		$form->text("NAME", _('Name:'), mark_required => 1);
+	}
 
 	my @local_subnets = split(/\|/, $cgiparams{'LOCAL_SUBNET'});
 	my $local_subnets = join(",", @local_subnets);
@@ -2499,219 +2328,125 @@ EOF
 	my @dns_servers = split(/\|/, $cgiparams{'DNS_SERVERS'});
 	my $dns_servers = join(",", @dns_servers);
 
-	print <<END;
-	<tr>
-		<td width='20%'>@{[ _('Enabled:') ]}</td>
-		<td width='30%'>
-			<input type='checkbox' name='ENABLED' $checked{'ENABLED'}{'on'} />
-		</td>
-		<td colspan="2"></td>
-	</tr>
-	<tr>
-		<td class='boldbase' width='20%'>@{[ _('Local IP Address:') ]}</td>
-		<td width='30%'>
-			<select name="LOCAL">
-				<option value="" $selected{'LOCAL'}{''}>- @{[ _('Default IP Address') ]} -</option>
-END
+	$form->select("LOCAL", _('Local IP Address:'), options => [
+		[ "", "- " . _('Default IP Address') . " -" ],
+		map { [ $aliases{$_}{'IPT'}, "$_ ($aliases{$_}{'IPT'})" ] } sort keys %aliases
+	]);
 
-				foreach my $alias (sort keys %aliases) {
-					my $address = $aliases{$alias}{'IPT'};
-					print <<END;
-						<option value="$address" $selected{'LOCAL'}{$address}>$alias ($address)</option>
-END
-				}
+	$form->text("REMOTE", _('Remote Host/IP:'), mark_required => ($cgiparams{'TYPE'} eq 'net'));
 
-	print <<END;
-			</select>
-		</td>
-		<td class='boldbase' width='20%'>@{[ _('Remote Host/IP:') ]}&nbsp;$blob</td>
-		<td width='30%'>
-			<input type='text' name='REMOTE' value='$cgiparams{'REMOTE'}' size="25" />
-		</td>
-	</tr>
-	<tr>
-		<td class='boldbase' nowrap='nowrap' width='20%'>@{[ _('Local Subnet:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
-		<td width='30%'>
-			<input type='text' name='LOCAL_SUBNET' value='$local_subnets' size="25" />
-		</td>
-END
+	$form->text("LOCAL_SUBNET", _('Local Subnet:'), value => $local_subnets, mark_required => 1);
 
 	if ($cgiparams{'TYPE'} eq "net") {
-		print <<END;
-		<td class='boldbase' nowrap='nowrap' width='20%'>@{[ _('Remote Subnet:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
-		<td width='30%'>
-			<input type='text' name='REMOTE_SUBNET' value='$remote_subnets' size="25" />
-		</td>
-END
+		$form->text("REMOTE_SUBNET", _('Remote Subnet:'), value => $remote_subnets, mark_required => 1);
 
 	} elsif ($cgiparams{'TYPE'} eq "host") {
-		print <<END;
-		<td class='boldbase' nowrap='nowrap' width='20%'>@{[ _('DNS Servers:') ]}</td>
-		<td width='30%'>
-			<input type='text' name='DNS_SERVERS' value='$dns_servers' size="25" />
-		</td>
-END
+		$form->text("DNS_SERVERS", _('DNS Servers:'), value => $dns_servers);
 	}
 
-	print <<END;
-	</tr>
-	<tr>
-		<td class='boldbase' width='20%'>@{[ _('Local ID:') ]}</td>
-		<td width='30%'>
-			<input type='text' name='LOCAL_ID' value='$cgiparams{'LOCAL_ID'}' size="25" />
-		</td>
-		<td class='boldbase' width='20%'>@{[ _('Remote ID:') ]}</td>
-		<td width='30%'>
-			<input type='text' name='REMOTE_ID' value='$cgiparams{'REMOTE_ID'}' size="25" />
-		</td>
-	</tr>
-	<tr><td colspan="4"><br /></td></tr>
-	<tr>
-		<td class='boldbase' width='20%'>@{[ _('Remark:') ]}</td>
-		<td colspan='3'>
-			<input type='text' name='REMARK' value='$cgiparams{'REMARK'}' maxlength='50' size="73" />
-		</td>
-	</tr>
-END
-;
+	$form->text("LOCAL_ID", _('Local ID:'));
+	$form->text("REMOTE_ID", _('Remote ID:'));
+	$form->text("REMARK", _('Remark:'), maxlength => 50);
+
 	if (!$cgiparams{'KEY'}) {
-		print "<tr><td colspan='3'><input type='checkbox' name='EDIT_ADVANCED' $checked{'EDIT_ADVANCED'}{'on'} /> @{[ _('Edit advanced settings when done.') ]}</td></tr>";
+		$form->checkbox("EDIT_ADVANCED", undef, label_after => _('Edit advanced settings when done.'));
 	}
-	print "</table>";
+
+	print $form->fields();
+
 	&Header::closebox();
 
 	if ($cgiparams{'TYPE'} eq 'net') {
 		&Header::openbox('100%', 'left', _('IPsec Settings'));
-		print <<EOF;
-		<table width='100%'>
-			<tbody>
-				<tr>
-					<td class='boldbase' width='20%'>@{[ _('Mode:') ]}</td>
-					<td width='30%'>
-						<select name='MODE'>
-							<option value='tunnel' $selected{'MODE'}{'tunnel'}>@{[ _('Tunnel') ]}</option>
-							<option value='transport' $selected{'MODE'}{'transport'}>@{[ _('Transport') ]}</option>
-						</select>
-					</td>
-					<td colspan='2'></td>
-				</tr>
 
-				<tr>
-					<td class='boldbase' width='20%'>@{[ _('Interface Mode:') ]}</td>
-					<td width='30%'>
-						<select name='INTERFACE_MODE'>
-							<option value='' $selected{'INTERFACE_MODE'}{''}>@{[ _('- None (Default) -') ]}</option>
-							<option value='gre' $selected{'INTERFACE_MODE'}{'gre'}>@{[ _('GRE') ]}</option>
-							<option value='vti' $selected{'INTERFACE_MODE'}{'vti'}>@{[ _('VTI') ]}</option>
-						</select>
-					</td>
+		$form->select("MODE", _('Mode:'), options => [
+			[ "tunnel",    _('Tunnel') ],
+			[ "transport", _('Transport') ],
+		]);
 
-					<td class='boldbase' width='20%'>@{[ _('IP Address') ]}/@{[ _('Subnet Mask:') ]}</td>
-					<td width='30%'>
-						<input type="text" name="INTERFACE_ADDRESS" value="$cgiparams{'INTERFACE_ADDRESS'}">
-					</td>
-				</tr>
+		$form->select("INTERFACE_MODE", _('Interface Mode:'), options => [
+			[ "",    _('- None (Default) -') ],
+			[ "gre", _('GRE') ],
+			[ "vti", _('VTI') ],
+		]);
 
-				<tr>
-					<td class='boldbase' width='20%'>@{[ _('MTU:') ]}</td>
-					<td width='30%'>
-						<input type="number" name="INTERFACE_MTU" value="$cgiparams{'INTERFACE_MTU'}" min="576" max="9000">
-					</td>
-					<td colspan='2'></td>
-				</tr>
-			</tbody>
-		</table>
-EOF
+		$form->text("INTERFACE_ADDRESS", _('IP Address') . "/" . _('Subnet Mask:'));
+		$form->number("INTERFACE_MTU", _('MTU:'), min => 576, max => 9000);
+
+		print $form->fields();
+
 		&Header::closebox();
 	}
 
 	if ($cgiparams{'KEY'} && $cgiparams{'AUTH'} eq 'psk') {
-		&Header::openbox('100%', 'left', _('Authentication:'));
-		print <<END
-		<table width='100%' cellpadding='0' cellspacing='5' border='0'>
-		<tr><td class='base' width='50%'>@{[ _('Use a Pre-Shared Key:') ]}</td>
-			<td class='base' width='50%'><input type='password' name='PSK' size='30' value='$cgiparams{'PSK'}' /></td>
-		</tr>
-		</table>
-END
-;
+		&Header::openbox('100%', 'left', _('Authentication'));
+
+		$form->password("PSK", _('Pre-Shared Key'), value => $cgiparams{'PSK'});
+
+		print $form->fields();
+
 		&Header::closebox();
 	} elsif (! $cgiparams{'KEY'}) {
-		my $cakeydisabled = ( ! -f "${General::swroot}/private/cakey.pem" ) ? "disabled='disabled'" : '';
+		my $cakeydisabled = ! -f "${General::swroot}/private/cakey.pem";
 		$cgiparams{'CERT_NAME'} = _('Missing private key to generate certificate') if ($cakeydisabled);
-		my $cacrtdisabled = ( ! -f "${General::swroot}/ca/cacert.pem" ) ? "disabled='disabled'" : '';
+		my $cacrtdisabled = ! -f "${General::swroot}/ca/cacert.pem";
 
-		&Header::openbox('100%', 'left', _('Authentication:'));
-		print <<END
-		<table width='100%' cellpadding='0' cellspacing='5' border='0'>
-		<tr><td width='5%'><input type='radio' name='AUTH' value='psk' $checked{'AUTH'}{'psk'} /></td>
-			<td class='base' width='55%'>@{[ _('Use a Pre-Shared Key:') ]}</td>
-			<td class='base' width='40%'><input type='password' name='PSK' size='30' value='$cgiparams{'PSK'}' /></td></tr>
-		<tr><td colspan='3' bgcolor='#000000'></td></tr>
-		<tr><td><input type='radio' name='AUTH' value='certreq' $checked{'AUTH'}{'certreq'} $cakeydisabled /></td>
-			<td class='base'><hr />@{[ _('Upload a Certificate Request:') ]}</td>
-			<td class='base' rowspan='3' valign='middle'><input type='file' name='FH' size='30' $cacrtdisabled /></td></tr>
-		<tr><td><input type='radio' name='AUTH' value='certfile' $checked{'AUTH'}{'certfile'} $cacrtdisabled /></td>
-			<td class='base'>@{[ _('Upload a Certificate:') ]}</td></tr>
-		<tr><td><input type='radio' name='AUTH' value='pkcs12' $cacrtdisabled /></td>
-			<td class='base'>@{[ _('Upload PKCS12 File') ]} @{[ _('PKCS12 File Password:') ]}<input type='password' name='P12_PASS'/></td></tr>
-		<tr><td><input type='radio' name='AUTH' value='auth-dn' $checked{'AUTH'}{'auth-dn'} $cacrtdisabled /></td>
-			<td class='base'><hr />@{[ _('Peer is identified by either IPV4_ADDR, FQDN, USER_FQDN or DER_ASN1_DN string in remote ID field') ]}</td></tr>
-		<tr><td colspan='3' bgcolor='#000000'></td></tr>
-		<tr><td><input type='radio' name='AUTH' value='certgen' $checked{'AUTH'}{'certgen'} $cakeydisabled /></td>
-			<td class='base'><hr />@{[ _('Generate a Certificate:') ]}</td><td>&nbsp;</td></tr>
-		<tr><td>&nbsp;</td>
-			<td class='base'>@{[ _('User\'s Full Name or System Hostname:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
-			<td class='base' nowrap='nowrap'><input type='text' name='CERT_NAME' value='$cgiparams{'CERT_NAME'}' size='32' $cakeydisabled /></td></tr>
-		<tr><td>&nbsp;</td>
-			<td class='base'>@{[ _('User\'s Email Address:') ]}</td>
-			<td class='base' nowrap='nowrap'><input type='text' name='CERT_EMAIL' value='$cgiparams{'CERT_EMAIL'}' size='32' $cakeydisabled /></td></tr>
-		<tr><td>&nbsp;</td>
-			<td class='base'>@{[ _('User\'s Department:') ]}</td>
-			<td class='base' nowrap='nowrap'><input type='text' name='CERT_OU' value='$cgiparams{'CERT_OU'}' size='32' $cakeydisabled /></td></tr>
-		<tr><td>&nbsp;</td>
-			<td class='base'>@{[ _('Organization Name:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
-			<td class='base' nowrap='nowrap'><input type='text' name='CERT_ORGANIZATION' value='$cgiparams{'CERT_ORGANIZATION'}' size='32' $cakeydisabled /></td></tr>
-		<tr><td>&nbsp;</td>
-			<td class='base'>@{[ _('City:') ]}</td>
-			<td class='base' nowrap='nowrap'><input type='text' name='CERT_CITY' value='$cgiparams{'CERT_CITY'}' size='32' $cakeydisabled /></td></tr>
-		<tr><td>&nbsp;</td>
-			<td class='base'>@{[ _('State or Province:') ]}</td>
-			<td class='base' nowrap='nowrap'><input type='text' name='CERT_STATE' value='$cgiparams{'CERT_STATE'}' size='32' $cakeydisabled /></td></tr>
-		<tr><td>&nbsp;</td>
-			<td class='base'>@{[ _('Country:') ]}</td>
-			<td class='base'><select name='CERT_COUNTRY' $cakeydisabled>
-END
-;
-		foreach my $country (sort keys %{Countries::countries}) {
-			print "\t\t\t<option value='$Countries::countries{$country}'";
-			if ( $Countries::countries{$country} eq $cgiparams{'CERT_COUNTRY'} ) {
-				print " selected='selected'";
-			}
-			print ">$country</option>\n";
-		}
-		print <<END
-			</select></td></tr>
+		&Header::openbox('100%', 'left', _('Authentication'));
 
-		<tr><td>&nbsp;</td><td class='base'>@{[ _('SubjectAlternativeName') ]} (subjectAltName=email:*,URI:*,DNS:*,RID:*)</td>
-			<td class='base' nowrap='nowrap'><input type='text' name='SUBJECTALTNAME' value='$cgiparams{'SUBJECTALTNAME'}' size='32' $cakeydisabled /></td></tr>
-		<tr><td>&nbsp;</td>
-			<td class='base'>@{[ _('PKCS12 File Password:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
-			<td class='base' nowrap='nowrap'><input type='password' name='CERT_PASS1' value='$cgiparams{'CERT_PASS1'}' size='32' $cakeydisabled /></td></tr>
-		<tr><td>&nbsp;</td><td class='base'>@{[ _('PKCS12 File Password') ]}&nbsp;(@{[ _('Confirmation') ]}):&nbsp;<img src='/blob.gif' alt='*' /></td>
-			<td class='base' nowrap='nowrap'><input type='password' name='CERT_PASS2' value='$cgiparams{'CERT_PASS2'}' size='32' $cakeydisabled /></td></tr>
-		</table>
-END
-;
+		# How the peer is authenticated (the fields that belong to each method follow below)
+		$form->radio("AUTH", _('Authentication Method'), options => [
+			[ "psk",      _('Use a Pre-Shared Key') ],
+			[ "certreq",  _('Upload a Certificate Request'), disabled => $cakeydisabled ],
+			[ "certfile", _('Upload a Certificate'), disabled => $cacrtdisabled ],
+			[ "pkcs12",   _('Upload PKCS12 File'), disabled => $cacrtdisabled ],
+			[ "auth-dn",  _('Peer is identified by either IPV4_ADDR, FQDN, USER_FQDN or DER_ASN1_DN string in remote ID field'),
+				disabled => $cacrtdisabled ],
+			[ "certgen",  _('Generate a Certificate'), disabled => $cakeydisabled ],
+		]);
+
+		$form->section(_('Pre-Shared Key'));
+
+		$form->password("PSK", _('Pre-Shared Key'), value => $cgiparams{'PSK'});
+
+		$form->section(_('Certificate or PKCS12 File'));
+
+		# The certificate (request) or PKCS12 file is uploaded with the same field
+		$form->file("FH", _('File'), disabled => $cacrtdisabled);
+		$form->password("P12_PASS", _('PKCS12 File Password'),
+			help => _('Only for PKCS12 files.'));
+
+		$form->section(_('Certificate to Generate'));
+
+		$form->text("CERT_NAME", _('User\'s Full Name or System Hostname:'), mark_required => 1,
+			disabled => $cakeydisabled);
+		$form->text("CERT_EMAIL", _('User\'s Email Address:'), disabled => $cakeydisabled);
+		$form->text("CERT_OU", _('User\'s Department:'), disabled => $cakeydisabled);
+		$form->text("CERT_ORGANIZATION", _('Organization Name:'), mark_required => 1,
+			disabled => $cakeydisabled);
+		$form->text("CERT_CITY", _('City:'), disabled => $cakeydisabled);
+		$form->text("CERT_STATE", _('State or Province:'), disabled => $cakeydisabled);
+		$form->select("CERT_COUNTRY", _('Country:'), options => [
+			map { [ $Countries::countries{$_}, $_ ] } sort keys %{Countries::countries}
+		], disabled => $cakeydisabled);
+		$form->text("SUBJECTALTNAME", _('SubjectAlternativeName') . " (subjectAltName=email:*,URI:*,DNS:*,RID:*)",
+			disabled => $cakeydisabled);
+		$form->password("CERT_PASS1", _('PKCS12 File Password:'), value => $cgiparams{'CERT_PASS1'},
+			mark_required => 1, disabled => $cakeydisabled);
+		$form->password("CERT_PASS2", _('PKCS12 File Password') . " (" . _('Confirmation') . "):",
+			value => $cgiparams{'CERT_PASS2'}, mark_required => 1, disabled => $cakeydisabled);
+
+		print $form->fields();
+
 		&Header::closebox();
 	}
 
-	print "<div align='center'><input type='submit' name='ACTION' value='@{[ _('Save') ]}' />";
+	$form->submit(_('Save'));
 	if ($cgiparams{'KEY'}) {
-		print "<input type='submit' name='ACTION' value='@{[ _('Advanced') ]}' />";
+		$form->submit(_('Advanced'));
 	}
-	print "<input type='submit' name='ACTION' value='@{[ _('Cancel') ]}' /></div></form>";
-	&Header::closebigbox();
+	$form->submit(_('Cancel'), formnovalidate => 1);
+
+	print $form->fields() . $form->end();
 	&Header::closepage();
 	exit (0);
 
@@ -2730,110 +2465,57 @@ if(($cgiparams{'ACTION'} eq _('Advanced')) ||
 		goto ADVANCED_END;
 	}
 
+	# The algorithms are lists separated by |
+	my $encryption = qr/aes(256|192|128)(gcm(128|96|64))?|3des|chacha20poly1305|camellia(256|192|128)/;
+	my $ike_integrity = qr/sha2_(512|384|256)|sha|md5|aesxcbc/;
+	my $esp_integrity = qr/sha2_(512|384|256)|sha1|md5|aesxcbc/;
+	my $ike_grouptype = qr/(x25519|curve448)-ke1_mlkem(1024|768|512)|curve448|curve25519|e521|e384|e256|e224|e192|e512bp|e384bp|e256bp|e224bp|768|1024|1536|2048|3072|4096|6144|8192/;
+	my $esp_grouptype = qr/$ike_grouptype|none/;
+
+	my @rules = (
+		"IKE_ENCRYPTION"     => { type => "pattern", pattern => qr/(?:$encryption)(?:\|(?:$encryption))*\|*/,
+			required => 1, message => _('Invalid Input') },
+		"IKE_INTEGRITY"      => { type => "pattern", pattern => qr/(?:$ike_integrity)(?:\|(?:$ike_integrity))*\|*/,
+			required => 1, message => _('Invalid Input') },
+		"IKE_GROUPTYPE"      => { type => "pattern", pattern => qr/(?:$ike_grouptype)(?:\|(?:$ike_grouptype))*\|*/,
+			required => 1, message => _('Invalid Input') },
+		"IKE_LIFETIME"       => { type => "number", required => 1, message => _('Invalid Input for IKE Lifetime') },
+		"ESP_ENCRYPTION"     => { type => "pattern", pattern => qr/(?:$encryption)(?:\|(?:$encryption))*\|*/,
+			required => 1, message => _('Invalid Input') },
+		"ESP_INTEGRITY"      => { type => "pattern", pattern => qr/(?:$esp_integrity)(?:\|(?:$esp_integrity))*\|*/,
+			required => 1, message => _('Invalid Input') },
+		"ESP_GROUPTYPE"      => { type => "pattern", pattern => qr/(?:$esp_grouptype)(?:\|(?:$esp_grouptype))*\|*/,
+			required => 1, message => _('Invalid Input') },
+		"ESP_KEYLIFE"        => { type => "number", required => 1, message => _('Invalid Input for ESP Keylife') },
+		"COMPRESSION"        => { type => "one_of", choices => [ "on", "off" ], message => _('Invalid Input') },
+		"FORCE_MOBIKE"       => { type => "one_of", choices => [ "on", "off" ], message => _('Invalid Input') },
+		"ONLY_PROPOSED"      => { type => "one_of", choices => [ "on", "off" ], message => _('Invalid Input') },
+		"PFS"                => { type => "one_of", choices => [ "on", "off" ], message => _('Invalid Input') },
+		"DPD_DELAY"          => { type => "number", required => 1, message => _('Invalid Input for DPD Delay') },
+		"DPD_TIMEOUT"        => { type => "number", required => 1, message => _('Invalid Input for DPD Timeout') },
+		"INACTIVITY_TIMEOUT" => { type => "one_of", choices => [ keys %INACTIVITY_TIMEOUTS ], required => 1,
+			message => _('Invalid Input for Inactivity Timeout') },
+		"IKE_VERSION"        => { type => "one_of", choices => [ "ikev1", "ikev2" ], required => 1,
+			message => _('Invalid Input') },
+		"DPD_ACTION"         => { type => "one_of", choices => [ "none", "clear", "hold", "restart" ], required => 1,
+			message => _('Invalid Input') },
+		"START_ACTION"       => { type => "one_of", choices => [ "add", "route", "start" ], required => 1,
+			message => _('Invalid Input') },
+	);
+
 	if ($cgiparams{'ACTION'} eq _('Save')) {
-		my @temp = split('\|', $cgiparams{'IKE_ENCRYPTION'});
-		if ($#temp < 0) {
-			$errormessage = _('Invalid Input');
-			goto ADVANCED_ERROR;
-		}
-		foreach my $val (@temp) {
-			if ($val !~ /^(aes(256|192|128)(gcm(128|96|64))?|3des|chacha20poly1305|camellia(256|192|128))$/) {
-				$errormessage = _('Invalid Input');
-				goto ADVANCED_ERROR;
-			}
-		}
-		@temp = split('\|', $cgiparams{'IKE_INTEGRITY'});
-		if ($#temp < 0) {
-			$errormessage = _('Invalid Input');
-			goto ADVANCED_ERROR;
-		}
-		foreach my $val (@temp) {
-			if ($val !~ /^(sha2_(512|384|256)|sha|md5|aesxcbc)$/) {
-				$errormessage = _('Invalid Input');
-				goto ADVANCED_ERROR;
-			}
-		}
-		@temp = split('\|', $cgiparams{'IKE_GROUPTYPE'});
-		if ($#temp < 0) {
-			$errormessage = _('Invalid Input');
-			goto ADVANCED_ERROR;
-		}
-		foreach my $val (@temp) {
-			if ($val !~ /^((x25519|curve448)-ke1_mlkem(1024|768|512)|curve448|curve25519|e521|e384|e256|e224|e192|e512bp|e384bp|e256bp|e224bp|768|1024|1536|2048|3072|4096|6144|8192)$/) {
-				$errormessage = _('Invalid Input');
-				goto ADVANCED_ERROR;
-			}
-		}
-		if ($cgiparams{'IKE_LIFETIME'} !~ /^\d+$/) {
-			$errormessage = _('Invalid Input for IKE Lifetime');
-			goto ADVANCED_ERROR;
-		}
+		($errormessage) = &UI::Validate::check(\%cgiparams, \@rules);
+		goto ADVANCED_ERROR if ($errormessage);
+
 		if ($cgiparams{'IKE_LIFETIME'} < 1 || $cgiparams{'IKE_LIFETIME'} > 24) {
 			$errormessage = _('IKE lifetime should be between 1 and 24 hours.');
+			&UI::Validate::mark("IKE_LIFETIME");
 			goto ADVANCED_ERROR;
 		}
-		@temp = split('\|', $cgiparams{'ESP_ENCRYPTION'});
-		if ($#temp < 0) {
-			$errormessage = _('Invalid Input');
-			goto ADVANCED_ERROR;
-		}
-		foreach my $val (@temp) {
-			if ($val !~ /^(aes(256|192|128)(gcm(128|96|64))?|3des|chacha20poly1305|camellia(256|192|128))$/) {
-				$errormessage = _('Invalid Input');
-				goto ADVANCED_ERROR;
-			}
-		}
-		@temp = split('\|', $cgiparams{'ESP_INTEGRITY'});
-		if ($#temp < 0) {
-			$errormessage = _('Invalid Input');
-			goto ADVANCED_ERROR;
-		}
-		foreach my $val (@temp) {
-			if ($val !~ /^(sha2_(512|384|256)|sha1|md5|aesxcbc)$/) {
-				$errormessage = _('Invalid Input');
-				goto ADVANCED_ERROR;
-			}
-		}
-		@temp = split('\|', $cgiparams{'ESP_GROUPTYPE'});
-		if ($#temp < 0) {
-			$errormessage = _('Invalid Input');
-			goto ADVANCED_ERROR;
-		}
-		foreach my $val (@temp) {
-			if ($val !~ /^((x25519|curve448)-ke1_mlkem(1024|768|512)|curve448|curve25519|e521|e384|e256|e224|e192|e512bp|e384bp|e256bp|e224bp|768|1024|1536|2048|3072|4096|6144|8192|none)$/) {
-				$errormessage = _('Invalid Input');
-				goto ADVANCED_ERROR;
-			}
-		}
-		if ($cgiparams{'ESP_KEYLIFE'} !~ /^\d+$/) {
-			$errormessage = _('Invalid Input for ESP Keylife');
-			goto ADVANCED_ERROR;
-		}
+
 		if ($cgiparams{'ESP_KEYLIFE'} < 1 || $cgiparams{'ESP_KEYLIFE'} > 24) {
 			$errormessage = _('ESP keylife should be between 1 and 24 hours.');
-			goto ADVANCED_ERROR;
-		}
-
-		if (($cgiparams{'COMPRESSION'} !~ /^(|on|off)$/) ||
-			($cgiparams{'FORCE_MOBIKE'} !~ /^(|on|off)$/) ||
-			($cgiparams{'ONLY_PROPOSED'} !~ /^(|on|off)$/) ||
-			($cgiparams{'PFS'} !~ /^(|on|off)$/)) {
-			$errormessage = _('Invalid Input');
-			goto ADVANCED_ERROR;
-		}
-
-		if ($cgiparams{'DPD_DELAY'} !~ /^\d+$/) {
-			$errormessage = _('Invalid Input for DPD Delay');
-			goto ADVANCED_ERROR;
-		}
-
-		if ($cgiparams{'DPD_TIMEOUT'} !~ /^\d+$/) {
-			$errormessage = _('Invalid Input for DPD Timeout');
-			goto ADVANCED_ERROR;
-		}
-
-		if ($cgiparams{'INACTIVITY_TIMEOUT'} !~ /^\d+$/) {
-			$errormessage = _('Invalid Input for Inactivity Timeout');
+			&UI::Validate::mark("ESP_KEYLIFE");
 			goto ADVANCED_ERROR;
 		}
 
@@ -2913,400 +2595,160 @@ if(($cgiparams{'ACTION'} eq _('Advanced')) ||
 	}
 
 	ADVANCED_ERROR:
-	$checked{'IKE_ENCRYPTION'}{'chacha20poly1305'} = '';
-	$checked{'IKE_ENCRYPTION'}{'aes256'} = '';
-	$checked{'IKE_ENCRYPTION'}{'aes192'} = '';
-	$checked{'IKE_ENCRYPTION'}{'aes128'} = '';
-	$checked{'IKE_ENCRYPTION'}{'aes256gcm128'} = '';
-	$checked{'IKE_ENCRYPTION'}{'aes192gcm128'} = '';
-	$checked{'IKE_ENCRYPTION'}{'aes128gcm128'} = '';
-	$checked{'IKE_ENCRYPTION'}{'aes256gcm96'} = '';
-	$checked{'IKE_ENCRYPTION'}{'aes192gcm96'} = '';
-	$checked{'IKE_ENCRYPTION'}{'aes128gcm96'} = '';
-	$checked{'IKE_ENCRYPTION'}{'aes256gcm64'} = '';
-	$checked{'IKE_ENCRYPTION'}{'aes192gcm64'} = '';
-	$checked{'IKE_ENCRYPTION'}{'aes128gcm64'} = '';
-	$checked{'IKE_ENCRYPTION'}{'3des'} = '';
-	$checked{'IKE_ENCRYPTION'}{'camellia256'} = '';
-	$checked{'IKE_ENCRYPTION'}{'camellia192'} = '';
-	$checked{'IKE_ENCRYPTION'}{'camellia128'} = '';
-	my @temp = split('\|', $cgiparams{'IKE_ENCRYPTION'});
-	foreach my $key (@temp) {$checked{'IKE_ENCRYPTION'}{$key} = "selected='selected'"; }
-	$checked{'IKE_INTEGRITY'}{'sha2_512'} = '';
-	$checked{'IKE_INTEGRITY'}{'sha2_384'} = '';
-	$checked{'IKE_INTEGRITY'}{'sha2_256'} = '';
-	$checked{'IKE_INTEGRITY'}{'sha'} = '';
-	$checked{'IKE_INTEGRITY'}{'md5'} = '';
-	$checked{'IKE_INTEGRITY'}{'aesxcbc'} = '';
-	@temp = split('\|', $cgiparams{'IKE_INTEGRITY'});
-	foreach my $key (@temp) {$checked{'IKE_INTEGRITY'}{$key} = "selected='selected'"; }
-	$checked{'IKE_GROUPTYPE'}{'curve448-ke1_mlkem1024'} = '';
-	$checked{'IKE_GROUPTYPE'}{'x25519-ke1_mlkem1024'} = '';
-	$checked{'IKE_GROUPTYPE'}{'x25519-ke1_mlkem768'} = '';
-	$checked{'IKE_GROUPTYPE'}{'x25519-ke1_mlkem512'} = '';
-	$checked{'IKE_GROUPTYPE'}{'curve448'} = '';
-	$checked{'IKE_GROUPTYPE'}{'curve25519'} = '';
-	$checked{'IKE_GROUPTYPE'}{'768'} = '';
-	$checked{'IKE_GROUPTYPE'}{'1024'} = '';
-	$checked{'IKE_GROUPTYPE'}{'1536'} = '';
-	$checked{'IKE_GROUPTYPE'}{'2048'} = '';
-	$checked{'IKE_GROUPTYPE'}{'3072'} = '';
-	$checked{'IKE_GROUPTYPE'}{'4096'} = '';
-	$checked{'IKE_GROUPTYPE'}{'6144'} = '';
-	$checked{'IKE_GROUPTYPE'}{'8192'} = '';
-	@temp = split('\|', $cgiparams{'IKE_GROUPTYPE'});
-	foreach my $key (@temp) {$checked{'IKE_GROUPTYPE'}{$key} = "selected='selected'"; }
-
-	$checked{'ESP_ENCRYPTION'}{'chacha20poly1305'} = '';
-	$checked{'ESP_ENCRYPTION'}{'aes256'} = '';
-	$checked{'ESP_ENCRYPTION'}{'aes192'} = '';
-	$checked{'ESP_ENCRYPTION'}{'aes128'} = '';
-	$checked{'ESP_ENCRYPTION'}{'aes256gcm128'} = '';
-	$checked{'ESP_ENCRYPTION'}{'aes192gcm128'} = '';
-	$checked{'ESP_ENCRYPTION'}{'aes128gcm128'} = '';
-	$checked{'ESP_ENCRYPTION'}{'aes256gcm96'} = '';
-	$checked{'ESP_ENCRYPTION'}{'aes192gcm96'} = '';
-	$checked{'ESP_ENCRYPTION'}{'aes128gcm96'} = '';
-	$checked{'ESP_ENCRYPTION'}{'aes256gcm64'} = '';
-	$checked{'ESP_ENCRYPTION'}{'aes192gcm64'} = '';
-	$checked{'ESP_ENCRYPTION'}{'aes128gcm64'} = '';
-	$checked{'ESP_ENCRYPTION'}{'3des'} = '';
-	$checked{'ESP_ENCRYPTION'}{'camellia256'} = '';
-	$checked{'ESP_ENCRYPTION'}{'camellia192'} = '';
-	$checked{'ESP_ENCRYPTION'}{'camellia128'} = '';
-	@temp = split('\|', $cgiparams{'ESP_ENCRYPTION'});
-	foreach my $key (@temp) {$checked{'ESP_ENCRYPTION'}{$key} = "selected='selected'"; }
-	$checked{'ESP_INTEGRITY'}{'sha2_512'} = '';
-	$checked{'ESP_INTEGRITY'}{'sha2_384'} = '';
-	$checked{'ESP_INTEGRITY'}{'sha2_256'} = '';
-	$checked{'ESP_INTEGRITY'}{'sha1'} = '';
-	$checked{'ESP_INTEGRITY'}{'md5'} = '';
-	$checked{'ESP_INTEGRITY'}{'aesxcbc'} = '';
-	@temp = split('\|', $cgiparams{'ESP_INTEGRITY'});
-	foreach my $key (@temp) {$checked{'ESP_INTEGRITY'}{$key} = "selected='selected'"; }
-	$checked{'ESP_GROUPTYPE'}{'curve448-ke1_mlkem1024'} = '';
-	$checked{'ESP_GROUPTYPE'}{'x25519-ke1_mlkem1024'} = '';
-	$checked{'ESP_GROUPTYPE'}{'x25519-ke1_mlkem768'} = '';
-	$checked{'ESP_GROUPTYPE'}{'x25519-ke1_mlkem512'} = '';
-	$checked{'ESP_GROUPTYPE'}{'curve448'} = '';
-	$checked{'ESP_GROUPTYPE'}{'curve25519'} = '';
-	$checked{'ESP_GROUPTYPE'}{'768'} = '';
-	$checked{'ESP_GROUPTYPE'}{'1024'} = '';
-	$checked{'ESP_GROUPTYPE'}{'1536'} = '';
-	$checked{'ESP_GROUPTYPE'}{'2048'} = '';
-	$checked{'ESP_GROUPTYPE'}{'3072'} = '';
-	$checked{'ESP_GROUPTYPE'}{'4096'} = '';
-	$checked{'ESP_GROUPTYPE'}{'6144'} = '';
-	$checked{'ESP_GROUPTYPE'}{'8192'} = '';
-	$checked{'ESP_GROUPTYPE'}{'none'} = '';
-	@temp = split('\|', $cgiparams{'ESP_GROUPTYPE'});
-	foreach my $key (@temp) {$checked{'ESP_GROUPTYPE'}{$key} = "selected='selected'"; }
-
-	$checked{'COMPRESSION'} = $cgiparams{'COMPRESSION'} eq 'on' ? "checked='checked'" : '' ;
-	$checked{'FORCE_MOBIKE'} = $cgiparams{'FORCE_MOBIKE'} eq 'on' ? "checked='checked'" : '' ;
-	$checked{'ONLY_PROPOSED'} = $cgiparams{'ONLY_PROPOSED'} eq 'on' ? "checked='checked'" : '' ;
-	$checked{'PFS'} = $cgiparams{'PFS'} eq 'on' ? "checked='checked'" : '' ;
-
-	$selected{'IKE_VERSION'}{'ikev1'} = '';
-	$selected{'IKE_VERSION'}{'ikev2'} = '';
-	$selected{'IKE_VERSION'}{$cgiparams{'IKE_VERSION'}} = "selected='selected'";
-
-	$selected{'DPD_ACTION'}{'clear'} = '';
-	$selected{'DPD_ACTION'}{'hold'} = '';
-	$selected{'DPD_ACTION'}{'restart'} = '';
-	$selected{'DPD_ACTION'}{'none'} = '';
-	$selected{'DPD_ACTION'}{$cgiparams{'DPD_ACTION'}} = "selected='selected'";
-
-	$selected{'START_ACTION'}{'add'} = '';
-	$selected{'START_ACTION'}{'route'} = '';
-	$selected{'START_ACTION'}{'start'} = '';
-	$selected{'START_ACTION'}{$cgiparams{'START_ACTION'}} = "selected='selected'";
-
-	$selected{'INACTIVITY_TIMEOUT'} = ();
-	foreach my $timeout (keys %INACTIVITY_TIMEOUTS) {
-		$selected{'INACTIVITY_TIMEOUT'}{$timeout} = "";
-	}
-	$selected{'INACTIVITY_TIMEOUT'}{$cgiparams{'INACTIVITY_TIMEOUT'}} = "selected";
+	my @ike_encryption = split('\|', $cgiparams{'IKE_ENCRYPTION'});
+	my @ike_integrity  = split('\|', $cgiparams{'IKE_INTEGRITY'});
+	my @ike_grouptype  = split('\|', $cgiparams{'IKE_GROUPTYPE'});
+	my @esp_encryption = split('\|', $cgiparams{'ESP_ENCRYPTION'});
+	my @esp_integrity  = split('\|', $cgiparams{'ESP_INTEGRITY'});
+	my @esp_grouptype  = split('\|', $cgiparams{'ESP_GROUPTYPE'});
 
 	&Header::showhttpheaders();
 	&Header::openpage(_('IPsec'), 1, '');
-	&Header::openbigbox('100%', 'left', '', $errormessage);
 
-	if ($errormessage) {
-		&Header::openbox('100%', 'left', _('Error Messages'));
-		print "<class name='base'>$errormessage";
-		print "&nbsp;</class>";
-		&Header::closebox();
-	}
+	&Header::errorbox($errormessage);
 
-	if ($warnmessage) {
-		&Header::openbox('100%', 'left', _('Warning Messages'));
-		print "<class name='base'>$warnmessage";
-		print "&nbsp;</class>";
-		&Header::closebox();
-	}
+	&Header::warningbox($warnmessage);
 
-	&Header::openbox('100%', 'left', "@{[ _('Advanced:') ]}");
-	print <<EOF;
-	<form method='post' enctype='multipart/form-data' action='$ENV{'SCRIPT_NAME'}'>
-	<input type='hidden' name='ADVANCED' value='yes' />
-	<input type='hidden' name='KEY' value='$cgiparams{'KEY'}' />
+	&Header::openbox('100%', 'left', "@{[ _('Advanced') ]}");
+	my $form = UI::Form->new(values => \%cgiparams, upload => 1, rules => \@rules, hidden => {
+		"ADVANCED" => "yes",
+		"KEY"      => $cgiparams{'KEY'},
+	});
 
-	<table width='100%'>
-	<thead>
-		<tr>
-			<th width="15%"></th>
-			<th>IKE</th>
-			<th>ESP</th>
-		</tr>
-	</thead>
-	<tbody>
-		<tr>
-			<td>@{[ _('Key Exchange:') ]}</td>
-			<td>
-				<select name='IKE_VERSION'>
-					<option value='ikev2' $selected{'IKE_VERSION'}{'ikev2'}>IKEv2</option>
-					<option value='ikev1' $selected{'IKE_VERSION'}{'ikev1'}>IKEv1</option>
-				</select>
-			</td>
-			<td></td>
-		</tr>
-		<tr>
-			<td class='boldbase' width="15%">@{[ _('Encryption:') ]}</td>
-			<td class='boldbase'>
-				<select name='IKE_ENCRYPTION' multiple='multiple' size='6' style='width: 100%'>
-					<option value='chacha20poly1305' $checked{'IKE_ENCRYPTION'}{'chacha20poly1305'}>256 bit ChaCha20-Poly1305/128 bit ICV</option>
-					<option value='aes256gcm128' $checked{'IKE_ENCRYPTION'}{'aes256gcm128'}>256 bit AES-GCM/128 bit ICV</option>
-					<option value='aes256gcm96' $checked{'IKE_ENCRYPTION'}{'aes256gcm96'}>256 bit AES-GCM/96 bit ICV</option>
-					<option value='aes256gcm64' $checked{'IKE_ENCRYPTION'}{'aes256gcm64'}>256 bit AES-GCM/64 bit ICV</option>
-					<option value='aes256' $checked{'IKE_ENCRYPTION'}{'aes256'}>256 bit AES-CBC</option>
-					<option value='camellia256' $checked{'IKE_ENCRYPTION'}{'camellia256'}>256 bit Camellia-CBC</option>
-					<option value='aes192gcm128' $checked{'IKE_ENCRYPTION'}{'aes192gcm128'}>192 bit AES-GCM/128 bit ICV</option>
-					<option value='aes192gcm96' $checked{'IKE_ENCRYPTION'}{'aes192gcm96'}>192 bit AES-GCM/96 bit ICV</option>
-					<option value='aes192gcm64' $checked{'IKE_ENCRYPTION'}{'aes192gcm64'}>192 bit AES-GCM/64 bit ICV</option>
-					<option value='aes192' $checked{'IKE_ENCRYPTION'}{'aes192'}>192 bit AES-CBC</option>
-					<option value='camellia192' $checked{'IKE_ENCRYPTION'}{'camellia192'}>192 bit Camellia-CBC</option>
-					<option value='aes128gcm128' $checked{'IKE_ENCRYPTION'}{'aes128gcm128'}>128 bit AES-GCM/128 bit ICV</option>
-					<option value='aes128gcm96' $checked{'IKE_ENCRYPTION'}{'aes128gcm96'}>128 bit AES-GCM/96 bit ICV</option>
-					<option value='aes128gcm64' $checked{'IKE_ENCRYPTION'}{'aes128gcm64'}>128 bit AES-GCM/64 bit ICV</option>
-					<option value='aes128' $checked{'IKE_ENCRYPTION'}{'aes128'}>128 bit AES-CBC</option>
-					<option value='camellia128' $checked{'IKE_ENCRYPTION'}{'camellia128'}>128 bit Camellia-CBC</option>
-					<option value='3des' $checked{'IKE_ENCRYPTION'}{'3des'}>168 bit 3DES-EDE-CBC (@{[ _('Weak') ]})</option>
-				</select>
-			</td>
-			<td class='boldbase'>
-				<select name='ESP_ENCRYPTION' multiple='multiple' size='6' style='width: 100%'>
-					<option value='chacha20poly1305' $checked{'ESP_ENCRYPTION'}{'chacha20poly1305'}>256 bit ChaCha20-Poly1305/128 bit ICV</option>
-					<option value='aes256gcm128' $checked{'ESP_ENCRYPTION'}{'aes256gcm128'}>256 bit AES-GCM/128 bit ICV</option>
-					<option value='aes256gcm96' $checked{'ESP_ENCRYPTION'}{'aes256gcm96'}>256 bit AES-GCM/96 bit ICV</option>
-					<option value='aes256gcm64' $checked{'ESP_ENCRYPTION'}{'aes256gcm64'}>256 bit AES-GCM/64 bit ICV</option>
-					<option value='aes256' $checked{'ESP_ENCRYPTION'}{'aes256'}>256 bit AES-CBC</option>
-					<option value='camellia256' $checked{'ESP_ENCRYPTION'}{'camellia256'}>256 bit Camellia-CBC</option>
-					<option value='aes192gcm128' $checked{'ESP_ENCRYPTION'}{'aes192gcm128'}>192 bit AES-GCM/128 bit ICV</option>
-					<option value='aes192gcm96' $checked{'ESP_ENCRYPTION'}{'aes192gcm96'}>192 bit AES-GCM/96 bit ICV</option>
-					<option value='aes192gcm64' $checked{'ESP_ENCRYPTION'}{'aes192gcm64'}>192 bit AES-GCM/64 bit ICV</option>
-					<option value='aes192' $checked{'ESP_ENCRYPTION'}{'aes192'}>192 bit AES-CBC</option>
-					<option value='camellia192' $checked{'ESP_ENCRYPTION'}{'camellia192'}>192 bit Camellia-CBC</option>
-					<option value='aes128gcm128' $checked{'ESP_ENCRYPTION'}{'aes128gcm128'}>128 bit AES-GCM/128 bit ICV</option>
-					<option value='aes128gcm96' $checked{'ESP_ENCRYPTION'}{'aes128gcm96'}>128 bit AES-GCM/96 bit ICV</option>
-					<option value='aes128gcm64' $checked{'ESP_ENCRYPTION'}{'aes128gcm64'}>128 bit AES-GCM/64 bit ICV</option>
-					<option value='aes128' $checked{'ESP_ENCRYPTION'}{'aes128'}>128 bit AES-CBC</option>
-					<option value='camellia128' $checked{'ESP_ENCRYPTION'}{'camellia128'}>128 bit Camellia-CBC</option>
-					<option value='3des' $checked{'ESP_ENCRYPTION'}{'3des'}>168 bit 3DES-EDE-CBC (@{[ _('Weak') ]})</option>
-				</select>
-			</td>
-		</tr>
+	print $form->start();
 
-		<tr>
-			<td class='boldbase' width="15%">@{[ _('Integrity:') ]}</td>
-			<td class='boldbase'>
-				<select name='IKE_INTEGRITY' multiple='multiple' size='6' style='width: 100%'>
-					<option value='sha2_512' $checked{'IKE_INTEGRITY'}{'sha2_512'}>SHA2 512 bit</option>
-					<option value='sha2_384' $checked{'IKE_INTEGRITY'}{'sha2_384'}>SHA2 384 bit</option>
-					<option value='sha2_256' $checked{'IKE_INTEGRITY'}{'sha2_256'}>SHA2 256 bit</option>
-					<option value='aesxcbc' $checked{'IKE_INTEGRITY'}{'aesxcbc'}>AES XCBC</option>
-					<option value='sha' $checked{'IKE_INTEGRITY'}{'sha'}>SHA1 (@{[ _('Weak') ]})</option>
-					<option value='md5' $checked{'IKE_INTEGRITY'}{'md5'}>MD5 (@{[ _('Broken') ]})</option>
-				</select>
-			</td>
-			<td class='boldbase'>
-				<select name='ESP_INTEGRITY' multiple='multiple' size='6' style='width: 100%'>
-					<option value='sha2_512' $checked{'ESP_INTEGRITY'}{'sha2_512'}>SHA2 512 bit</option>
-					<option value='sha2_384' $checked{'ESP_INTEGRITY'}{'sha2_384'}>SHA2 384 bit</option>
-					<option value='sha2_256' $checked{'ESP_INTEGRITY'}{'sha2_256'}>SHA2 256 bit</option>
-					<option value='aesxcbc' $checked{'ESP_INTEGRITY'}{'aesxcbc'}>AES XCBC</option>
-					<option value='sha1' $checked{'ESP_INTEGRITY'}{'sha1'}>SHA1 (@{[ _('Weak') ]})</option>
-					<option value='md5' $checked{'ESP_INTEGRITY'}{'md5'}>MD5 (@{[ _('Broken') ]})</option>
-				</select>
-			</td>
-		</tr>
-		<tr>
-			<td class='boldbase' width="15%">@{[ _('Lifetime:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
-			<td class='boldbase'>
-				<input type='text' name='IKE_LIFETIME' value='$cgiparams{'IKE_LIFETIME'}' size='5' /> @{[ _('Hours') ]}
-			</td>
-			<td class='boldbase'>
-				<input type='text' name='ESP_KEYLIFE' value='$cgiparams{'ESP_KEYLIFE'}' size='5' /> @{[ _('Hours') ]}
-			</td>
-		</tr>
-		<tr>
-			<td class='boldbase' width="15%">@{[ _('Group Type:') ]}</td>
-			<td class='boldbase'>
-				<select name='IKE_GROUPTYPE' multiple='multiple' size='6' style='width: 100%'>
-					<option value='curve448-ke1_mlkem1024' $checked{'IKE_GROUPTYPE'}{'curve448-ke1_mlkem1024'}>Curve 448 x ML-KEM 1024 (256 bit)</option>
-					<option value='x25519-ke1_mlkem1024' $checked{'IKE_GROUPTYPE'}{'x25519-ke1_mlkem1024'}>Curve 25519 x ML-KEM 1024 (256 bit)</option>
-					<option value='x25519-ke1_mlkem768' $checked{'IKE_GROUPTYPE'}{'x25519-ke1_mlkem768'}>Curve 25519 x ML-KEM 768 (192 bit)</option>
-					<option value='x25519-ke1_mlkem512' $checked{'IKE_GROUPTYPE'}{'x25519-ke1_mlkem512'}>Curve 25519 x ML-KEM 512 (128 bit)</option>
-					<option value='curve448' $checked{'IKE_GROUPTYPE'}{'curve448'}>Curve 448 (224 bit)</option>
-					<option value='curve25519' $checked{'IKE_GROUPTYPE'}{'curve25519'}>Curve 25519 (128 bit)</option>
-					<option value='e521' $checked{'IKE_GROUPTYPE'}{'e521'}>ECP-521 (NIST)</option>
-					<option value='e512bp' $checked{'IKE_GROUPTYPE'}{'e512bp'}>ECP-512 (Brainpool)</option>
-					<option value='e384' $checked{'IKE_GROUPTYPE'}{'e384'}>ECP-384 (NIST)</option>
-					<option value='e384bp' $checked{'IKE_GROUPTYPE'}{'e384bp'}>ECP-384 (Brainpool)</option>
-					<option value='e256' $checked{'IKE_GROUPTYPE'}{'e256'}>ECP-256 (NIST)</option>
-					<option value='e256bp' $checked{'IKE_GROUPTYPE'}{'e256bp'}>ECP-256 (Brainpool)</option>
-					<option value='e224' $checked{'IKE_GROUPTYPE'}{'e224'}>ECP-224 (NIST)</option>
-					<option value='e224bp' $checked{'IKE_GROUPTYPE'}{'e224bp'}>ECP-224 (Brainpool)</option>
-					<option value='e192' $checked{'IKE_GROUPTYPE'}{'e192'}>ECP-192 (NIST)</option>
-					<option value='8192' $checked{'IKE_GROUPTYPE'}{'8192'}>MODP-8192</option>
-					<option value='6144' $checked{'IKE_GROUPTYPE'}{'6144'}>MODP-6144</option>
-					<option value='4096' $checked{'IKE_GROUPTYPE'}{'4096'}>MODP-4096</option>
-					<option value='3072' $checked{'IKE_GROUPTYPE'}{'3072'}>MODP-3072</option>
-					<option value='2048' $checked{'IKE_GROUPTYPE'}{'2048'}>MODP-2048 (@{[ _('Weak') ]})</option>
-					<option value='1536' $checked{'IKE_GROUPTYPE'}{'1536'}>MODP-1536 (@{[ _('Broken') ]})</option>
-					<option value='1024' $checked{'IKE_GROUPTYPE'}{'1024'}>MODP-1024 (@{[ _('Broken') ]})</option>
-					<option value='768' $checked{'IKE_GROUPTYPE'}{'768'}>MODP-768 (@{[ _('Broken') ]})</option>
-				</select>
-			</td>
-			<td class='boldbase'>
-				<select name='ESP_GROUPTYPE' multiple='multiple' size='6' style='width: 100%'>
-					<option value='curve448-ke1_mlkem1024' $checked{'ESP_GROUPTYPE'}{'curve448-ke1_mlkem1024'}>Curve 448 x ML-KEM 1024 (256 bit)</option>
-					<option value='x25519-ke1_mlkem1024' $checked{'ESP_GROUPTYPE'}{'x25519-ke1_mlkem1024'}>Curve 25519 x ML-KEM 1024 (256 bit)</option>
-					<option value='x25519-ke1_mlkem768' $checked{'ESP_GROUPTYPE'}{'x25519-ke1_mlkem768'}>Curve 25519 x ML-KEM 768 (192 bit)</option>
-					<option value='x25519-ke1_mlkem512' $checked{'ESP_GROUPTYPE'}{'x25519-ke1_mlkem512'}>Curve 25519 x ML-KEM 512 (128 bit)</option>
-					<option value='curve448' $checked{'ESP_GROUPTYPE'}{'curve448'}>Curve 448 (224 bit)</option>
-					<option value='curve25519' $checked{'ESP_GROUPTYPE'}{'curve25519'}>Curve 25519 (128 bit)</option>
-					<option value='e521' $checked{'ESP_GROUPTYPE'}{'e521'}>ECP-521 (NIST)</option>
-					<option value='e512bp' $checked{'ESP_GROUPTYPE'}{'e512bp'}>ECP-512 (Brainpool)</option>
-					<option value='e384' $checked{'ESP_GROUPTYPE'}{'e384'}>ECP-384 (NIST)</option>
-					<option value='e384bp' $checked{'ESP_GROUPTYPE'}{'e384bp'}>ECP-384 (Brainpool)</option>
-					<option value='e256' $checked{'ESP_GROUPTYPE'}{'e256'}>ECP-256 (NIST)</option>
-					<option value='e256bp' $checked{'ESP_GROUPTYPE'}{'e256bp'}>ECP-256 (Brainpool)</option>
-					<option value='e224' $checked{'ESP_GROUPTYPE'}{'e224'}>ECP-224 (NIST)</option>
-					<option value='e224bp' $checked{'ESP_GROUPTYPE'}{'e224bp'}>ECP-224 (Brainpool)</option>
-					<option value='e192' $checked{'ESP_GROUPTYPE'}{'e192'}>ECP-192 (NIST)</option>
-					<option value='8192' $checked{'ESP_GROUPTYPE'}{'8192'}>MODP-8192</option>
-					<option value='6144' $checked{'ESP_GROUPTYPE'}{'6144'}>MODP-6144</option>
-					<option value='4096' $checked{'ESP_GROUPTYPE'}{'4096'}>MODP-4096</option>
-					<option value='3072' $checked{'ESP_GROUPTYPE'}{'3072'}>MODP-3072</option>
-					<option value='2048' $checked{'ESP_GROUPTYPE'}{'2048'}>MODP-2048 (@{[ _('Weak') ]})</option>
-					<option value='1536' $checked{'ESP_GROUPTYPE'}{'1536'}>MODP-1536 (@{[ _('Broken') ]})</option>
-					<option value='1024' $checked{'ESP_GROUPTYPE'}{'1024'}>MODP-1024 (@{[ _('Broken') ]})</option>
-					<option value='768' $checked{'ESP_GROUPTYPE'}{'768'}>MODP-768 (@{[ _('Broken') ]})</option>
-					<option value='none' $checked{'ESP_GROUPTYPE'}{'none'}>- @{[ _('None', 'group type') ]} -</option>
-				</select>
-			</td>
-		</tr>
-	</tbody>
-	</table>
+	# The algorithms that can be selected
+	my @encryption = (
+		[ "chacha20poly1305", "256 bit ChaCha20-Poly1305/128 bit ICV" ],
+		[ "aes256gcm128",     "256 bit AES-GCM/128 bit ICV" ],
+		[ "aes256gcm96",      "256 bit AES-GCM/96 bit ICV" ],
+		[ "aes256gcm64",      "256 bit AES-GCM/64 bit ICV" ],
+		[ "aes256",           "256 bit AES-CBC" ],
+		[ "camellia256",      "256 bit Camellia-CBC" ],
+		[ "aes192gcm128",     "192 bit AES-GCM/128 bit ICV" ],
+		[ "aes192gcm96",      "192 bit AES-GCM/96 bit ICV" ],
+		[ "aes192gcm64",      "192 bit AES-GCM/64 bit ICV" ],
+		[ "aes192",           "192 bit AES-CBC" ],
+		[ "camellia192",      "192 bit Camellia-CBC" ],
+		[ "aes128gcm128",     "128 bit AES-GCM/128 bit ICV" ],
+		[ "aes128gcm96",      "128 bit AES-GCM/96 bit ICV" ],
+		[ "aes128gcm64",      "128 bit AES-GCM/64 bit ICV" ],
+		[ "aes128",           "128 bit AES-CBC" ],
+		[ "camellia128",      "128 bit Camellia-CBC" ],
+		[ "3des",             "168 bit 3DES-EDE-CBC (" . _('Weak') . ")" ],
+	);
 
-	<br><br>
+	my @ike_integrity_options = (
+		[ "sha2_512", "SHA2 512 bit" ],
+		[ "sha2_384", "SHA2 384 bit" ],
+		[ "sha2_256", "SHA2 256 bit" ],
+		[ "aesxcbc",  "AES XCBC" ],
+		[ "sha",      "SHA1 (" . _('Weak') . ")" ],
+		[ "md5",      "MD5 (" . _('Broken') . ")" ],
+	);
 
-	<h2>@{[ _('Dead Peer Detection') ]}</h2>
+	my @esp_integrity_options = (
+		[ "sha2_512", "SHA2 512 bit" ],
+		[ "sha2_384", "SHA2 384 bit" ],
+		[ "sha2_256", "SHA2 256 bit" ],
+		[ "aesxcbc",  "AES XCBC" ],
+		[ "sha1",     "SHA1 (" . _('Weak') . ")" ],
+		[ "md5",      "MD5 (" . _('Broken') . ")" ],
+	);
 
-	<table width="100%">
-	<tr>
-		<td width="15%">@{[ _('Dead Peer Detection Action:') ]}</td>
-		<td>
-			<select name='DPD_ACTION'>
-				<option value='none' $selected{'DPD_ACTION'}{'none'}>- @{[ _('Disabled') ]} -</option>
-				<option value='clear' $selected{'DPD_ACTION'}{'clear'}>clear</option>
-				<option value='hold' $selected{'DPD_ACTION'}{'hold'}>hold</option>
-				<option value='restart' $selected{'DPD_ACTION'}{'restart'}>restart</option>
-			</select>
-		</td>
-	</tr>
-	<tr>
-		<td width="15%">@{[ _('Timeout:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
-		<td>
-			<input type='text' name='DPD_TIMEOUT' size='5' value='$cgiparams{'DPD_TIMEOUT'}' />
-		</td>
-	</tr>
-	<tr>
-		<td width="15%">@{[ _('Delay:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
-		<td>
-			<input type='text' name='DPD_DELAY' size='5' value='$cgiparams{'DPD_DELAY'}' />
-		</td>
-	</tr>
-	</table>
+	my @grouptype = (
+		[ "curve448-ke1_mlkem1024", "Curve 448 x ML-KEM 1024 (256 bit)" ],
+		[ "x25519-ke1_mlkem1024", "Curve 25519 x ML-KEM 1024 (256 bit)" ],
+		[ "x25519-ke1_mlkem768",  "Curve 25519 x ML-KEM 768 (192 bit)" ],
+		[ "x25519-ke1_mlkem512",  "Curve 25519 x ML-KEM 512 (128 bit)" ],
+		[ "curve448",             "Curve 448 (224 bit)" ],
+		[ "curve25519",           "Curve 25519 (128 bit)" ],
+		[ "e521",                 "ECP-521 (NIST)" ],
+		[ "e512bp",               "ECP-512 (Brainpool)" ],
+		[ "e384",                 "ECP-384 (NIST)" ],
+		[ "e384bp",               "ECP-384 (Brainpool)" ],
+		[ "e256",                 "ECP-256 (NIST)" ],
+		[ "e256bp",               "ECP-256 (Brainpool)" ],
+		[ "e224",                 "ECP-224 (NIST)" ],
+		[ "e224bp",               "ECP-224 (Brainpool)" ],
+		[ "e192",                 "ECP-192 (NIST)" ],
+		[ "8192",                 "MODP-8192" ],
+		[ "6144",                 "MODP-6144" ],
+		[ "4096",                 "MODP-4096" ],
+		[ "3072",                 "MODP-3072" ],
+		[ "2048",                 "MODP-2048 (" . _('Weak') . ")" ],
+		[ "1536",                 "MODP-1536 (" . _('Broken') . ")" ],
+		[ "1024",                 "MODP-1024 (" . _('Broken') . ")" ],
+		[ "768",                  "MODP-768 (" . _('Broken') . ")" ],
+	);
 
-	<hr>
+	# ESP can do without a key exchange
+	my @esp_grouptype_options = (@grouptype, [ "none", "- " . _('None', 'group type') . " -" ]);
 
-	<table width="100%">
-	<tr>
-		<td>
-			<label>
-				<input type='checkbox' name='ONLY_PROPOSED' $checked{'ONLY_PROPOSED'} />
-				IKE+ESP: @{[ _('Use only proposed settings.') ]}
-			</label>
-		</td>
-		<td>
-			<label>@{[ _('Start Action') ]}</label>
-			<select name="START_ACTION">
-				<option value="route" $selected{'START_ACTION'}{'route'}>@{[ _('On Demand') ]}</option>
-				<option value="start" $selected{'START_ACTION'}{'start'}>@{[ _('Always On') ]}</option>
-				<option value="add"   $selected{'START_ACTION'}{'add'}  >@{[ _('Wait for Connection Initiation') ]}</option>
-			</select>
-		</td>
-	</tr>
-	<tr>
-		<td>
-			<label>
-				<input type='checkbox' name='PFS' $checked{'PFS'} />
-				@{[ _('Perfect Forward Secrecy (PFS)') ]}
-			</label>
-		</td>
-		<td>
-			<label>@{[ _('Inactivity Timeout') ]}</label>
-			<select name="INACTIVITY_TIMEOUT">
-EOF
-	foreach my $t (sort { $a <=> $b } keys %INACTIVITY_TIMEOUTS) {
-		print "<option value=\"$t\" $selected{'INACTIVITY_TIMEOUT'}{$t}>$INACTIVITY_TIMEOUTS{$t}</option>\n";
-	}
+	my ($ike, $esp) = $form->columns("IKE", "ESP");
 
-	print <<EOF;
+	$ike->select("IKE_VERSION", _('Key Exchange:'), options => [
+		[ "ikev2", "IKEv2" ],
+		[ "ikev1", "IKEv1" ],
+	]);
 
-			</select>
-		</td>
-	</tr>
-	<tr>
-		<td colspan="2">
-			<label>
-				<input type='checkbox' name='COMPRESSION' $checked{'COMPRESSION'} />
-				@{[ _('Negotiate Payload Compression') ]}
-			</label>
-		</td>
-	</tr>
-	<tr>
-		<td colspan="2">
-			<label>
-				<input type='checkbox' name='FORCE_MOBIKE' $checked{'FORCE_MOBIKE'} />
-				@{[ _('Force Using MOBIKE (only IKEv2)') ]}
-			</label>
-		</td>
-	</tr>
-	<tr>
-		<td align='left'><img src='/blob.gif' align='top' alt='*' />&nbsp;@{[ _('Required Field') ]}</td>
-		<td align='right'>
-			<input type='submit' name='ACTION' value='@{[ _('Save') ]}' />
-			<input type='submit' name='ACTION' value='@{[ _('Cancel') ]}' />
-		</td>
-	</tr>
-	</table></form>
-EOF
+	$ike->select("IKE_ENCRYPTION", _('Encryption:'), options => \@encryption,
+		selected => \@ike_encryption, multiple => 1, size => 6);
+	$esp->select("ESP_ENCRYPTION", _('Encryption:'), options => \@encryption,
+		selected => \@esp_encryption, multiple => 1, size => 6);
+
+	$ike->select("IKE_INTEGRITY", _('Integrity:'), options => \@ike_integrity_options,
+		selected => \@ike_integrity, multiple => 1, size => 6);
+	$esp->select("ESP_INTEGRITY", _('Integrity:'), options => \@esp_integrity_options,
+		selected => \@esp_integrity, multiple => 1, size => 6);
+
+	$ike->text("IKE_LIFETIME", _('Lifetime:'), size => 5, mark_required => 1, help => _('Hours'));
+	$esp->text("ESP_KEYLIFE", _('Lifetime:'), size => 5, mark_required => 1, help => _('Hours'));
+
+	$ike->select("IKE_GROUPTYPE", _('Group Type:'), options => \@grouptype,
+		selected => \@ike_grouptype, multiple => 1, size => 6);
+	$esp->select("ESP_GROUPTYPE", _('Group Type:'), options => \@esp_grouptype_options,
+		selected => \@esp_grouptype, multiple => 1, size => 6);
+
+	$form->section(_('Dead Peer Detection'));
+
+	$form->select("DPD_ACTION", _('Dead Peer Detection Action:'), options => [
+		[ "none",    "- " . _('Disabled') . " -" ],
+		[ "clear",   "clear" ],
+		[ "hold",    "hold" ],
+		[ "restart", "restart" ],
+	]);
+
+	$form->text("DPD_TIMEOUT", _('Timeout:'), size => 5, mark_required => 1);
+	$form->text("DPD_DELAY", _('Delay:'), size => 5, mark_required => 1);
+
+	$form->section(_('Starting the Connection'));
+
+	$form->select("START_ACTION", _('Start Action'), options => [
+		[ "route", _('On Demand') ],
+		[ "start", _('Always On') ],
+		[ "add",   _('Wait for Connection Initiation') ],
+	]);
+
+	$form->select("INACTIVITY_TIMEOUT", _('Inactivity Timeout'), options => [
+		map { [ $_, $INACTIVITY_TIMEOUTS{$_} ] } sort { $a <=> $b } keys %INACTIVITY_TIMEOUTS
+	], help => _('The connection is closed after this time without any traffic.'));
+
+	$form->section(_('Options'));
+
+	$form->checkbox("ONLY_PROPOSED", undef, label_after => "IKE+ESP: " . _('Use only proposed settings.'));
+	$form->checkbox("PFS", undef, label_after => _('Perfect Forward Secrecy (PFS)'));
+	$form->checkbox("COMPRESSION", undef, label_after => _('Negotiate Payload Compression'));
+	$form->checkbox("FORCE_MOBIKE", undef, label_after => _('Force Using MOBIKE (only IKEv2)'));
+
+	$form->row(undef, &Header::required() . " " . &Header::escape(_('Required Field')));
+
+	$form->submit(_('Save'));
+	$form->submit(_('Cancel'), formnovalidate => 1);
+
+	print $form->fields() . $form->end();
 
 	&Header::closebox();
-	&Header::closebigbox();
 	&Header::closepage();
 	exit(0);
 
@@ -3316,6 +2758,8 @@ EOF
 ###
 ### Default status page
 ###
+	my %submitted = %cgiparams;
+
 	%cgiparams = ();
 	%cahash = ();
 	%confighash = ();
@@ -3324,75 +2768,57 @@ EOF
 	&General::readhasharray("${General::swroot}/vpn/config", \%confighash);
 	$cgiparams{'CA_NAME'} = '';
 
-	my @status = &General::system_output("/usr/local/bin/ipsecctrl", "I");
+	# After an error show what has been entered and not what has been stored
+	if ($errormessage) {
+		if ($submitted{'ACTION'} eq _('Save') && $submitted{'TYPE'} eq '' && $submitted{'KEY'} eq '') {
+			$cgiparams{$_} = $submitted{$_} foreach ('ENABLED', 'RW_ENDPOINT', 'RW_NET');
 
-	$checked{'ENABLED'} = $cgiparams{'ENABLED'} eq 'on' ? "checked='checked'" : '';
+		} elsif ($submitted{'ACTION'} eq _('Upload CA Certificate')) {
+			$cgiparams{'CA_NAME'} = $submitted{'CA_NAME'};
+		}
+	}
+
+	my @status = &General::system_output("/usr/local/bin/ipsecctrl", "I");
 
 	&Header::showhttpheaders();
 	&Header::openpage(_('IPsec'), 1, '');
-	&Header::openbigbox('100%', 'left', '', $errormessage);
 
-	if ($errormessage) {
-		&Header::openbox('100%', 'left', _('Error Messages'));
-		print "<class name='base'>$errormessage\n";
-		print "&nbsp;</class>\n";
-		&Header::closebox();
-	}
+	&Header::errorbox($errormessage);
 
 	if ($warnmessage) {
-		&Header::openbox('100%', 'left', _('Warning Messages'));
-		print "$warnmessage<br>";
-		print "@{[ _('This might lead to firewall rules which are applied to networks for which they are not intended to be.') ]}<br>";
-		&Header::closebox();
-		print"<center><form method='post'><input type='submit' name='ACTION' value='@{[ _('OK') ]}' style='width: 5em;'></form>";
+		&Header::warningbox("$warnmessage<br>" . _('This might lead to firewall rules which are applied to networks for which they are not intended to be.'));
+		print UI::Form::button_bar({ label => _('OK') });
 		&Header::closepage();
 		exit 0;
 	}
 
 	&Header::openbox('100%', 'left', _('Global Settings'));
-	print <<END
-	<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-	<table width='100%'>
-		<tr>
-			<td width='60%' class='base'>
-				@{[ _('Enabled:') ]}
-			</td>
-			<td width="40%">
-				<input type='checkbox' name='ENABLED' $checked{'ENABLED'} />
-			</td>
-		</tr>
-		<tr>
-			<td class='base' nowrap='nowrap' width="60%">@{[ _('Host-to-Net Endpoint:') ]}</td>
-			<td width="40%"><input type='text' name='RW_ENDPOINT' value='$cgiparams{'RW_ENDPOINT'}' /></td>
-		</tr>
-		<tr>
-			<td class='base' nowrap='nowrap' width="60%">@{[ _('Host-to-Net Virtual Private Network (RoadWarrior):') ]}</td>
-			<td width="40%"><input type='text' name='RW_NET' value='$cgiparams{'RW_NET'}' /></td>
-		</tr>
-		<tr>
-			<td width='100%' colspan="2" align='right' class='base'><input type='submit' name='ACTION' value='@{[ _('Save') ]}' /></td>
-		</tr>
-</table>
-END
-;
-	print "</form>";
+
+	my $form = UI::Form->new(values => \%cgiparams);
+
+	$form->checkbox("ENABLED", _('Enabled:'));
+	$form->text("RW_ENDPOINT", _('Host-to-Net Endpoint:'));
+	$form->text("RW_NET", _('Host-to-Net Virtual Private Network (RoadWarrior):'));
+
+	$form->submit(_('Save'));
+
+	print $form->render();
+
 	&Header::closebox();
 
 	&Header::openbox('100%', 'left', _('Connection Status and -Control'));
-	print <<END
-	<table width='100%' cellspacing='1' cellpadding='0' class='tbl'>
-	<tr>
-	<th width='10%' class='boldbase' align='center'><b>@{[ _('Name') ]}</b></th>
-	<th width='22%' class='boldbase' align='center'><b>@{[ _('Type') ]}</b></th>
-	<th width='23%' class='boldbase' align='center'><b>@{[ _('Common Name') ]}</b></th>
-	<th width='30%' class='boldbase' align='center'><b>@{[ _('Remark') ]}</b></th>
-	<th width='10%' class='boldbase' align='center'><b>@{[ _('Status') ]}</b></th>
-	<th class='boldbase' align='center' colspan='8'><b>@{[ _('Action') ]}</b></th>
-	</tr>
-END
-;
-	my $id = 0;
-	my $gif;
+
+	my $table = UI::Table->new(
+		columns => [
+			{ title => _('Name'), row_header => 1 },
+			{ title => _('Type'), align => "center" },
+			{ title => _('Common Name') },
+			{ title => _('Remark'), align => "center" },
+			{ title => _('Status'), align => "center" },
+		],
+		legend => 0,
+	);
+
 	my %types = (
 		'host' => _('Host'),
 		'net'  => _('Net'),
@@ -3402,366 +2828,177 @@ END
 		'cert' => _('Certificate'),
 	);
 	foreach my $key (sort { ncmp ($confighash{$a}[1],$confighash{$b}[1]) } keys %confighash) {
-	if ($confighash{$key}[0] eq 'on') { $gif = 'on.gif'; } else { $gif = 'off.gif'; }
+	my $commonname = "";
 
-	if ($id % 2) {
-		print "<tr>";
-		$col="bgcolor='$color{'color20'}'";
-	} else {
-		print "<tr>";
-		$col="bgcolor='$color{'color22'}'";
-	}
-	print "<td align='center' nowrap='nowrap' $col>$confighash{$key}[1]</td>";
-	print "<td align='center' nowrap='nowrap' $col>$types{$confighash{$key}[3]} ($auths{$confighash{$key}[4]}) $confighash{$key}[29]</td>";
 	if ($confighash{$key}[2] eq '%auth-dn') {
-		print "<td align='left' nowrap='nowrap' $col>$confighash{$key}[9]</td>";
+		$commonname = $confighash{$key}[9];
 	} elsif ($confighash{$key}[4] eq 'cert') {
-		print "<td align='left' nowrap='nowrap' $col>$confighash{$key}[2]</td>";
-	} else {
-		print "<td align='left' $col>&nbsp;</td>";
+		$commonname = $confighash{$key}[2];
 	}
-	print "<td align='center' $col>$confighash{$key}[25]</td>";
-	my $col1="class='status is-disconnected'";
+
+	my $col1="status is-disconnected";
 	my $active = _('DISCONNECTED');
 	if ($confighash{$key}[33] eq "add") {
-		$col1="class='status is-connecting'";
+		$col1="status is-connecting";
 		$active = _('WAITING');
 	}
 	foreach my $line (@status) {
 		if (($line =~ /\"$confighash{$key}[1]\".*IPsec SA established/) ||
 		($line =~ /$confighash{$key}[1]\{.*INSTALLED/)) {
-			$col1="class='status is-connected'";
+			$col1="status is-connected";
 			$active = _('CONNECTED');
 			last;
 		} elsif ($line =~ /$confighash{$key}[1]\[.*CONNECTING/) {
-			$col1="class='status is-connecting'";
+			$col1="status is-connecting";
 			$active = _('CONNECTING');
 		} elsif ($line =~ /$confighash{$key}[1]\{.*ROUTED/) {
-			$col1="class='status is-connecting'";
+			$col1="status is-connecting";
 			$active = _('ON-DEMAND');
 		}
 	}
 	# move to blue if really down
-	if ($confighash{$key}[0] eq 'off' && $col1 =~ /${Header::colourred}/ ) {
-		$col1="class='status is-disabled'";
+	if ($confighash{$key}[0] eq 'off' && $col1 eq "status is-disconnected" ) {
+		$col1="status is-disabled";
 		$active = _('DISCONNECTED');
 	}
 	# Link to the graph of this connection
 	my $graph = &Graphs::icon("IPsecThroughput", $confighash{$key}[1]);
 
-	print <<END
-	<td align='center' $col1>$active</td>
-	<td align='center' $col>$graph</td>
-	<td align='center' $col>
-		<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-		<input type='image' name='@{[ _('Restart') ]}' src='/images/reload.gif' alt='@{[ _('Restart') ]}' title='@{[ _('Restart') ]}' />
-		<input type='hidden' name='ACTION' value='@{[ _('Restart') ]}' />
-		<input type='hidden' name='KEY' value='$key' />
-		</form>
-	</td>
-END
-;
+	my @actions = (
+		$graph ? { html => $graph } : undef,
+		{ action => _('Restart'), image => "reload", hidden => { KEY => $key } },
+	);
+
 	if (($confighash{$key}[4] eq 'cert') && ($confighash{$key}[2] ne '%auth-dn')) {
-		print <<END
-		<td align='center' $col>
-		<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-		<input type='image' name='@{[ _('Show File') ]}' src='/images/info.gif' alt='@{[ _('Show File') ]}' title='@{[ _('Show File') ]}' />
-		<input type='hidden' name='ACTION' value='@{[ _('Show File') ]}' />
-		<input type='hidden' name='KEY' value='$key' />
-		</form>
-		</td>
-END
-;
+		push(@actions, { action => _('Show File'), image => "info", title => _('Show File'), hidden => { KEY => $key } });
 	} else {
-		print "<td width='2%' $col>&nbsp;</td>";
+		push(@actions, undef);
 	}
+
 	if ($confighash{$key}[4] eq 'cert' && -f "${General::swroot}/certs/$confighash{$key}[1].p12") {
-		print <<END
-		<td align='center' $col>
-		<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-		<input type='image' name='@{[ _('Download PKCS12 File') ]}' src='/images/floppy.gif' alt='@{[ _('Download PKCS12 File') ]}' title='@{[ _('Download PKCS12 File') ]}' />
-		<input type='hidden' name='ACTION' value='@{[ _('Download PKCS12 File') ]}' />
-		<input type='hidden' name='KEY' value='$key' />
-		</form>
-	</td>
-END
-;
+		push(@actions, { action => _('Download PKCS12 File'), image => "save", hidden => { KEY => $key } });
 	} elsif (($confighash{$key}[4] eq 'cert') && ($confighash{$key}[2] ne '%auth-dn')) {
-		print <<END
-		<td align='center' $col>
-		<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-		<input type='image' name='@{[ _('Download File') ]}' src='/images/floppy.gif' alt='@{[ _('Download File') ]}' title='@{[ _('Download File') ]}' />
-		<input type='hidden' name='ACTION' value='@{[ _('Download File') ]}' />
-		<input type='hidden' name='KEY' value='$key' />
-		</form>
-	</td>
-END
-;
+		push(@actions, { action => _('Download File'), image => "save", hidden => { KEY => $key } });
 	} else {
-		print "<td width='2%' $col>&nbsp;</td>";
+		push(@actions, undef);
 	}
 
 	# Apple Profile
 	if ($confighash{$key}[3] eq 'host') {
-		print <<END;
-		<td align='center' $col>
-			<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-			<input type='image' name='@{[ _('Download Apple Configuration Profile') ]}' src='/images/apple.png' alt='@{[ _('Download Apple Configuration Profile') ]}' title='@{[ _('Download Apple Configuration Profile') ]}' />
-			<input type='hidden' name='ACTION' value='@{[ _('Download Apple Configuration Profile') ]}' />
-			<input type='hidden' name='KEY' value='$key' />
-			</form>
-		</td>
-END
+		push(@actions, { action => _('Download Apple Configuration Profile'), image => "apple", hidden => { KEY => $key } });
 	} else {
-		print "<td width='2%' $col>&nbsp;</td>";
+		push(@actions, undef);
 	}
 
-	print <<END
-	<td align='center' $col>
-		<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-		<input type='image' name='@{[ _('Enable or Disable') ]}' src='/images/$gif' alt='@{[ _('Enable or Disable') ]}' title='@{[ _('Enable or Disable') ]}' />
-		<input type='hidden' name='ACTION' value='@{[ _('Enable or Disable') ]}' />
-		<input type='hidden' name='KEY' value='$key' />
-		</form>
-	</td>
+	push(@actions,
+		{ action => _('Enable or Disable'), image => ($confighash{$key}[0] eq 'on') ? "on" : "off", title => _('Enable or Disable'), hidden => { KEY => $key } },
+		{ action => _('Edit'),   image => "edit",   hidden => { KEY => $key } },
+		{ action => _('Remove'), image => "remove", hidden => { KEY => $key } },
+	);
 
-	<td align='center' $col>
-		<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-		<input type='hidden' name='ACTION' value='@{[ _('Edit') ]}' />
-		<input type='image' name='@{[ _('Edit') ]}' src='/images/edit.gif' alt='@{[ _('Edit') ]}' title='@{[ _('Edit') ]}' />
-		<input type='hidden' name='KEY' value='$key' />
-		</form>
-	</td>
-	<td align='center' $col>
-		<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-		<input type='hidden' name='ACTION' value='@{[ _('Remove') ]}' />
-		<input type='image' name='@{[ _('Remove') ]}' src='/images/delete.gif' alt='@{[ _('Remove') ]}' title='@{[ _('Remove') ]}' />
-		<input type='hidden' name='KEY' value='$key' />
-		</form>
-	</td>
-	</tr>
-END
-;
-	$id++;
+	$table->add_row([
+		$confighash{$key}[1],
+		"$types{$confighash{$key}[3]} ($auths{$confighash{$key}[4]}) $confighash{$key}[29]",
+		$commonname,
+		$confighash{$key}[25],
+		{ text => $active, class => $col1 },
+	], actions => \@actions);
 	}
-	print "</table>";
+
+	print $table->render();
 
 	# If the config file contains entries, print Key to action icons
-	if ( $id ) {
-		print <<END
-		<table>
-		<tr>
-		<td class='boldbase'>&nbsp; <b>@{[ _('Legend:') ]}</b></td>
-		<td>&nbsp; <img src='/images/on.gif' alt='@{[ _('Enabled (click to disable)') ]}' /></td>
-		<td class='base'>@{[ _('Enabled (click to disable)') ]}</td>
-		<td>&nbsp; &nbsp; <img src='/images/info.gif' alt='@{[ _('Show File') ]}' /></td>
-		<td class='base'>@{[ _('Show File') ]}</td>
-		<td>&nbsp; &nbsp; <img src='/images/edit.gif' alt='@{[ _('Edit') ]}' /></td>
-		<td class='base'>@{[ _('Edit') ]}</td>
-		<td>&nbsp; &nbsp; <img src='/images/delete.gif' alt='@{[ _('Remove') ]}' /></td>
-		<td class='base'>@{[ _('Remove') ]}</td>
-		</tr>
-		<tr>
-		<td>&nbsp; </td>
-		<td>&nbsp; <img src='/images/off.gif' alt='?OFF' /></td>
-		<td class='base'>@{[ _('Disabled (click to enable)') ]}</td>
-		<td>&nbsp; &nbsp; <img src='/images/floppy.gif' alt='?FLOPPY' /></td>
-		<td class='base'>@{[ _('Download File') ]}</td>
-		<td>&nbsp; &nbsp; <img src='/images/reload.gif' alt='?RELOAD'/></td>
-		<td class='base'>@{[ _('Restart') ]}</td>
-		<td>&nbsp; &nbsp; <img src='/images/utilities-system-monitor.png' alt='@{[ _('Show Graph') ]}' /></td>
-		<td class='base'>@{[ _('Show Graph') ]}</td>
-		</tr>
-		</table>
-END
-;
+	if ($table->rows()) {
+		print &Header::legend(
+			"on",
+			"off",
+			[ "info", _('Show File') ],
+			[ "save", _('Download File') ],
+			"edit",
+			"remove",
+			[ "reload", _('Restart') ],
+			[ "monitor", _('Show Graph') ],
+		);
 	}
 
-	print <<END
-	<table width='100%'>
-	<tr><td align='right' colspan='9'>
-	<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-	<input type='submit' name='ACTION' value='@{[ _('Add') ]}' />
-	</form>
-	</td></tr>
-	</table>
-END
-;
+	print UI::Form::button_bar(
+		{ label => _('Add') },
+	);
+
 	&Header::closebox();
 
 	&Header::openbox('100%', 'left', _('Certificate Authorities and -Keys'));
-	print <<EOF
-	<table width='100%' cellspacing='1' cellpadding='0' class='tbl'>
-	<tr>
-	<th width='25%' class='boldbase' align='center'><b>@{[ _('Name') ]}</b></th>
-	<th width='65%' class='boldbase' align='center'><b>@{[ _('Subject') ]}</b></th>
-	<th width='10%' class='boldbase' colspan='3' align='center'><b>@{[ _('Action') ]}</b></th>
-	</tr>
-EOF
-;
-	my $col1="bgcolor='$color{'color22'}'";
-	my $col2="bgcolor='$color{'color20'}'";
+
+	my $table = UI::Table->new(
+		columns => [
+			{ title => _('Name'), row_header => 1 },
+			{ title => _('Subject') },
+		],
+		legend => 0,
+	);
+
 	if (-f "${General::swroot}/ca/cacert.pem") {
-		my $casubject = &Header::escape(getsubjectfromcert ("${General::swroot}/ca/cacert.pem"));
-		print <<END
-		<tr>
-		<td class='base' $col1>@{[ _('Root Certificate') ]}</td>
-		<td class='base' $col1>$casubject</td>
-		<td width='3%' align='center' $col1>
-			<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-			<input type='hidden' name='ACTION' value='@{[ _('Show Root Certificate') ]}' />
-			<input type='image' name='@{[ _('Edit') ]}' src='/images/info.gif' alt='@{[ _('Show Root Certificate') ]}' title='@{[ _('Show Root Certificate') ]}' />
-			</form>
-		</td>
-		<td width='3%' align='center' $col1>
-			<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-			<input type='image' name='@{[ _('Download Root Certificate') ]}' src='/images/floppy.gif' alt='@{[ _('Download Root Certificate') ]}' title='@{[ _('Download Root Certificate') ]}' />
-			<input type='hidden' name='ACTION' value='@{[ _('Download Root Certificate') ]}' />
-			</form>
-		</td>
-		<td width='4%' $col1>&nbsp;</td></tr>
-END
-;
+		my $casubject = getsubjectfromcert ("${General::swroot}/ca/cacert.pem");
+
+		$table->add_row([ _('Root Certificate'), $casubject ], actions => [
+			{ action => _('Show Root Certificate'), image => "info", title => _('Show Root Certificate') },
+			{ action => _('Download Root Certificate'), image => "save" },
+		]);
 	} else {
 		# display rootcert generation buttons
-		print <<END
-		<tr>
-		<td class='base' $col1>@{[ _('Root Certificate:') ]}</td>
-		<td class='base' $col1>@{[ _('<b>Not</b> present') ]}</td>
-		<td colspan='3' $col1>&nbsp;</td></tr>
-END
-;
+		$table->add_row([ _('Root Certificate:'), { html => _('<strong>Not</strong> present') } ]);
 	}
 
 	if (-f "${General::swroot}/certs/hostcert.pem") {
-		my $hostsubject = &Header::escape(getsubjectfromcert ("${General::swroot}/certs/hostcert.pem"));
+		my $hostsubject = getsubjectfromcert ("${General::swroot}/certs/hostcert.pem");
 
-		print <<END
-		<tr>
-		<td class='base' $col2>@{[ _('Host Certificate') ]}</td>
-		<td class='base' $col2>$hostsubject</td>
-		<td width='3%' align='center' $col2>
-			<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-			<input type='hidden' name='ACTION' value='@{[ _('Show Host Certificate') ]}' />
-			<input type='image' name='@{[ _('Show Host Certificate') ]}' src='/images/info.gif' alt='@{[ _('Show Host Certificate') ]}' title='@{[ _('Show Host Certificate') ]}' />
-			</form>
-		</td>
-		<td width='3%' align='center' $col2>
-			<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-			<input type='image' name="@{[ _('Download Host Certificate') ]}" src='/images/floppy.gif' alt="@{[ _('Download Host Certificate') ]}" title="@{[ _('Download Host Certificate') ]}" />
-			<input type='hidden' name='ACTION' value="@{[ _('Download Host Certificate') ]}" />
-			</form>
-		</td>
-		<td width='4%' align='center' $col2>
-			<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-				<input type='image' name='@{[ _('Renew Host Certificate') ]}' src='/images/reload.gif' alt='@{[ _('Renew Host Certificate') ]}' title='@{[ _('Renew Host Certificate') ]}' />
-				<input type='hidden' name='ACTION' value='@{[ _('Renew Host Certificate') ]}' />
-			</form>
-		</td></tr>
-END
-;
+		$table->add_row([ _('Host Certificate'), $hostsubject ], actions => [
+			{ action => _('Show Host Certificate'), image => "info", title => _('Show Host Certificate') },
+			{ action => _('Download Host Certificate'), image => "save" },
+			{ action => _('Renew Host Certificate'), image => "reload" },
+		]);
 	} else {
 		# Nothing
-		print <<END
-		<tr>
-		<td width='25%' class='base' $col2>@{[ _('Host Certificate:') ]}</td>
-		<td class='base' $col2>@{[ _('<b>Not</b> present') ]}</td>
-		<td colspan='3' $col2>&nbsp;</td></tr>
-END
-;
+		$table->add_row([ _('Host Certificate:'), { html => _('<strong>Not</strong> present') } ]);
 	}
 
-	my $rowcolor = 0;
-	if (keys %cahash > 0) {
-		foreach my $key (keys %cahash) {
-				if ($rowcolor++ % 2) {
-					print "<tr>";
-					$col="bgcolor='$color{'color20'}'";
-				} else {
-					print "<tr>";
-					$col="bgcolor='$color{'color22'}'";
-				}
-			print "<td class='base' $col>$cahash{$key}[0]</td>\n";
-			print "<td class='base' $col>$cahash{$key}[1]</td>\n";
-			print <<END
-			<td align='center' $col>
-			<form method='post' name='cafrm${key}a' action='$ENV{'SCRIPT_NAME'}'>
-			<input type='image' name='@{[ _('Show CA Certificate') ]}' src='/images/info.gif' alt='@{[ _('Show CA Certificate') ]}' title='@{[ _('Show CA Certificate') ]}' />
-			<input type='hidden' name='ACTION' value='@{[ _('Show CA Certificate') ]}' />
-			<input type='hidden' name='KEY' value='$key' />
-			</form>
-			</td>
-			<td align='center' $col>
-			<form method='post' name='cafrm${key}b' action='$ENV{'SCRIPT_NAME'}'>
-			<input type='image' name='@{[ _('Download CA Certificate') ]}' src='/images/floppy.gif' alt='@{[ _('Download CA Certificate') ]}' title='@{[ _('Download CA Certificate') ]}' />
-			<input type='hidden' name='ACTION' value='@{[ _('Download CA Certificate') ]}' />
-			<input type='hidden' name='KEY' value='$key' />
-			</form>
-			</td>
-			<td align='center' $col>
-			<form method='post' name='cafrm${key}c' action='$ENV{'SCRIPT_NAME'}'>
-			<input type='hidden' name='ACTION' value='@{[ _('Remove CA Certificate') ]}' />
-			<input type='image' name='@{[ _('Remove CA Certificate') ]}' src='/images/delete.gif' alt='@{[ _('Remove CA Certificate') ]}' title='@{[ _('Remove CA Certificate') ]}' />
-			<input type='hidden' name='KEY' value='$key' />
-			</form>
-			</td>
-			</tr>
-END
-;
-		}
+	foreach my $key (keys %cahash) {
+		$table->add_row([ $cahash{$key}[0], $cahash{$key}[1] ], actions => [
+			{ action => _('Show CA Certificate'), image => "info", title => _('Show CA Certificate'), hidden => { KEY => $key } },
+			{ action => _('Download CA Certificate'), image => "save", hidden => { KEY => $key } },
+			{ action => _('Remove CA Certificate'), image => "remove", title => _('Remove CA Certificate'), hidden => { KEY => $key } },
+		]);
 	}
-	print "</table>";
+
+	print $table->render();
 
 	# If the file contains entries, print Key to action icons
 	if ( -f "${General::swroot}/ca/cacert.pem") {
-		print <<END
-		<table><tr>
-		<td class='boldbase'>&nbsp; <b>@{[ _('Legend:') ]}</b></td>
-		<td>&nbsp; &nbsp; <img src='/images/info.gif' alt='@{[ _('Show File') ]}' /></td>
-		<td class='base'>@{[ _('Show File') ]}</td>
-		<td>&nbsp; &nbsp; <img src='/images/floppy.gif' alt='@{[ _('Download File') ]}' /></td>
-		<td class='base'>@{[ _('Download File') ]}</td>
-		</tr></table>
-END
-;
+		print &Header::legend(
+			[ "info", _('Show File') ],
+			[ "save", _('Download File') ],
+		);
 	}
-	my $createCA = -f "${General::swroot}/ca/cacert.pem" ? '' : "<tr><td colspan='3'></td><td><input type='submit' name='ACTION' value='@{[ _('Generate Root/Host Certificates') ]}' /></td></tr>";
-	print <<END
-	<br>
-	<hr />
-	<form method='post' enctype='multipart/form-data' action='$ENV{'SCRIPT_NAME'}'>
-	<table width='100%' border='0' cellspacing='1' cellpadding='0'>
-	$createCA
-	<tr>
-	<td class='base' nowrap='nowrap'>@{[ _('CA Name:') ]}&nbsp;<img src='/blob.gif' alt='*' /></td>
-	<td nowrap='nowrap'><input type='text' name='CA_NAME' value='$cgiparams{'CA_NAME'}' size='15' /> </td>
-	<td nowrap='nowrap'><input type='file' name='FH' size='30' /></td>
-	<td nowrap='nowrap'><input type='submit' name='ACTION' value='@{[ _('Upload CA Certificate') ]}' /></td>
-	</tr>
-	<tr>
-	<td colspan='3'>@{[ _('Resetting the X509 remove the root CA, the host certificate and all certificate based connections.') ]}:</td>
-	<td align='right'><input type='submit' name='ACTION' value='@{[ _('Remove x509') ]}' /></td>
-	</tr>
-	</table>
-	</form>
-END
-;
+	print "<hr />\n";
+
+	my $form = UI::Form->new(values => \%cgiparams, upload => 1, rules => \@CA_RULES);
+
+	unless (-f "${General::swroot}/ca/cacert.pem") {
+		$form->row(undef, $form->button(_('Generate Root/Host Certificates'), formnovalidate => 1));
+	}
+
+	$form->group(_('CA Name:'), [
+		{ type => "text", name => "CA_NAME", size => 15 },
+		{ type => "file", name => "FH", value => undef },
+		{ type => "submit", label => _('Upload CA Certificate') },
+	], mark_required => 1);
+
+	$form->row(undef, &Header::escape(_('Resetting the X509 remove the root CA, the host certificate and all certificate based connections.')) . ": "
+		. $form->button(_('Remove x509'), formnovalidate => 1));
+
+	print $form->render();
 	&Header::closebox();
-	&Header::closebigbox();
 	&Header::closepage();
-
-sub array_unique($) {
-	my $array = shift;
-	my @unique = ();
-
-	my %seen = ();
-	foreach my $e (@$array) {
-		next if $seen{$e}++;
-		push(@unique, $e);
-	}
-
-	return @unique;
-}
 
 sub make_algos($$$$$) {
 	my ($mode, $encs, $ints, $grps, $pfs) = @_;
@@ -3810,7 +3047,7 @@ sub make_algos($$$$$) {
 		}
 	}
 
-	return &array_unique(\@algos);
+	return &General::uniq(@algos);
 }
 
 sub make_subnets($$) {
@@ -3838,29 +3075,29 @@ sub regenerate_host_certificate() {
 	&General::log("charon", "Regenerating host certificate...");
 
 	# Create a CSR based on the existing certificate
-	my $opt = " x509 -x509toreq -copy_extensions copyall";
-	$opt .= " -signkey ${General::swroot}/certs/hostkey.pem";
-	$opt .= " -in ${General::swroot}/certs/hostcert.pem";
-	$opt .= " -out ${General::swroot}/certs/hostreq.pem";
-	$errormessage = &callssl($opt);
+	my @opt = ("x509", "-x509toreq", "-copy_extensions", "copyall");
+	push(@opt, "-signkey", "${General::swroot}/certs/hostkey.pem");
+	push(@opt, "-in", "${General::swroot}/certs/hostcert.pem");
+	push(@opt, "-out", "${General::swroot}/certs/hostreq.pem");
+	$errormessage = &callssl(@opt);
 
 	# Revoke the old certificate
 	if (!$errormessage) {
 		&General::log("charon", "Revoking the old host cert...");
 
-		my $opt = " ca -revoke ${General::swroot}/certs/hostcert.pem";
-		$errormessage = &callssl($opt);
+		my @opt = ("ca", "-revoke", "${General::swroot}/certs/hostcert.pem");
+		$errormessage = &callssl(@opt);
 	}
 
 	# Sign the host certificate request
 	if (!$errormessage) {
 		&General::log("charon", "Self signing host cert...");
 
-		my $opt = " ca -md sha256 -days 825";
-		$opt .= " -batch -notext";
-		$opt .= " -in ${General::swroot}/certs/hostreq.pem";
-		$opt .= " -out ${General::swroot}/certs/hostcert.pem";
-		$errormessage = &callssl ($opt);
+		my @opt = ("ca", "-md", "sha256", "-days", "825");
+		push(@opt, "-batch", "-notext");
+		push(@opt, "-in", "${General::swroot}/certs/hostreq.pem");
+		push(@opt, "-out", "${General::swroot}/certs/hostcert.pem");
+		$errormessage = &callssl(@opt);
 
 		unlink ("${General::swroot}/certs/hostreq.pem"); #no more needed
 	}

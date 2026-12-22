@@ -24,7 +24,7 @@
 
 include Config
 
-VER        = 2.7.9
+VER        = 2.7.10
 
 THISAPP    = openvpn-$(VER)
 DL_FILE    = $(THISAPP).tar.gz
@@ -40,7 +40,7 @@ objects = $(DL_FILE)
 
 $(DL_FILE) = $(DL_FROM)/$(DL_FILE)
 
-$(DL_FILE)_BLAKE2 = 543946533cac5805698f9397d066fe99c8d35e3aadc530c8239b2a586cff7ccbc0b0f60cb061c95a8934e2cfd12b3ebfef887ed76f51906ce4378882a0f418c2
+$(DL_FILE)_BLAKE2 = 1e89fbc062ef3fe30d4f5138c3e0c4762dce0fcb200ad0f6b530557b00153b9b89939709feaf5e038dcb56e20de1ab44d709baa3910e19ca93576db0400d8100
 
 install : $(TARGET)
 
@@ -106,9 +106,10 @@ $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
 		/usr/share/openvpn/
 	rmdir -v /var/ipfire/ovpn/openssl
 
-	# Install authenticator
+	# Install authenticator and remove from /var/ipfire/ovpn
 	install -v -m 755 $(DIR_SRC)/config/ovpn/openvpn-authenticator \
 		/usr/sbin/openvpn-authenticator
+	rm /var/ipfire/ovpn/openvpn-authenticator
 
 	@rm -rf $(DIR_APP)
 	@$(POSTBUILD)

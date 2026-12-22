@@ -90,13 +90,16 @@ usr/lib64
 #usr/local/bin
 #usr/local/bin/archive.files
 usr/local/bin/backupiso
+usr/local/bin/btrfs-migrate
 usr/local/bin/connscheduler
 usr/local/bin/consort.sh
 usr/local/bin/convert-dns-settings
+usr/local/bin/convert-html-entities
 usr/local/bin/convert-to-location
 usr/local/bin/filesystem-cleanup
 usr/local/bin/hddshutdown
 usr/local/bin/ipsec-interfaces
+usr/local/bin/migrate
 usr/local/bin/qosd
 usr/local/bin/readhash
 usr/local/bin/repair-mdraid
@@ -171,6 +174,4 @@ var/run
 #var/spool
 var/tmp
 run
-dev/console
-dev/null
 tmp

@@ -9,8 +9,8 @@ msgstr ""
 "Project-Id-Version: IPFire Project\n"
 "Report-Msgid-Bugs-To: \n"
 "POT-Creation-Date: 2026-10-06 16:28+0000\n"
-"PO-Revision-Date: 2026-10-07 08:59+0000\n"
-"Last-Translator: Anonymous <noreply@weblate.org>\n"
+"PO-Revision-Date: 2026-12-10 21:51+0000\n"
+"Last-Translator: Pavel Borecki <pavel@borecki.cz>\n"
 "Language-Team: Romanian <https://translate.ipfire.org/projects/ipfire-2/"
 "installer/ro/>\n"
 "Language: ro_RO\n"
@@ -19,7 +19,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=n==1 ? 0 : (n==0 || (n%100 > 0 && n%100 < "
 "20)) ? 1 : 2;\n"
-"X-Generator: Weblate 2026.9.1\n"
+"X-Generator: Weblate 2026.12\n"
 
 #: main.c:79 main.c:404 main.c:662 main.c:688 main.c:895
 msgid "OK"
@@ -28,7 +28,7 @@ msgstr "OK"
 #: main.c:80 main.c:461 main.c:488 main.c:517 main.c:605 main.c:615 main.c:662
 #: main.c:688
 msgid "Cancel"
-msgstr "Anulare"
+msgstr "Renunță"
 
 #: main.c:384
 msgid "Warning: Unattended installation will start in 10 seconds..."
@@ -40,7 +40,7 @@ msgstr "Selectare limba"
 
 #: main.c:403
 msgid "Select the language you wish to use for the installation."
-msgstr "Alege limba care vrei sa o folosesti pentru aceasta instalare"
+msgstr "Alege limba care vrei sa o folosesti pentru aceasta instalare."
 
 #: main.c:418
 msgid "Unattended mode"
@@ -59,7 +59,8 @@ msgid ""
 msgstr ""
 "Bine a-ti venit la %s instalare program.\n"
 "\n"
-"Selectare Cancel in oricare din urmatoarele ecrane duce la repornire calculator."
+"Selectare Cancel in oricare din urmatoarele ecrane duce la repornire "
+"calculator."
 
 #: main.c:429
 msgid "Start installation"
@@ -68,7 +69,7 @@ msgstr "Pornire instalare"
 #: main.c:450
 #, c-format
 msgid "The installer will now try downloading the installation image."
-msgstr "Instalatorul va incerca acum sa descarce imaginea pentru instalare"
+msgstr "Instalatorul va incerca acum sa descarce imaginea pentru instalare."
 
 #: main.c:453
 #, c-format
@@ -101,7 +102,7 @@ msgid ""
 msgstr ""
 "Reteaua nu s-a putut porni dar este necesar sa continui cu instalarea.\n"
 "\n"
-"Conecteaza calculatorulbin retea la server de  DHCP si reincearca."
+"Conecteaza calculatorulbin retea la server de DHCP si reincearca."
 
 #: main.c:488 main.c:517
 msgid "Retry"
@@ -109,7 +110,7 @@ msgstr "Reincearca"
 
 #: main.c:502
 msgid "Downloading installation image..."
-msgstr "Se descarca imaginea de instalare"
+msgstr "Se descarca imaginea de instalare..."
 
 #: main.c:511
 #, c-format
@@ -152,7 +153,8 @@ msgid ""
 "\n"
 "ALL DATA ON THE DISK WILL BE DESTROYED."
 msgstr ""
-"Selecteaza disk(uri) pe care vrei sa instalezi IPFire. Pentru inceput vor fi partitionate, apoi partitiile vor avea pe ele fisiere system.\n"
+"Selecteaza disk(uri) pe care vrei sa instalezi IPFire. Pentru inceput vor fi "
+"partitionate, apoi partitiile vor avea pe ele fisiere system.\n"
 "\n"
 "TOATE DATELE DE PE DISK VOR FI DISTRUSE."
 
@@ -199,7 +201,8 @@ msgid ""
 "\n"
 "Do you agree to continue?"
 msgstr ""
-"Programul de instalare va configura acum configuratia  RAID pe harddisk-urile selectate:\n"
+"Programul de instalare va configura acum configuratia  RAID pe harddisk-"
+"urile selectate:\n"
 "\n"
 "%s\n"
 "%s\n"
@@ -232,7 +235,7 @@ msgstr "Selectare Sistem de fisier"
 
 #: main.c:661
 msgid "Please choose your filesystem:"
-msgstr "Alege Sistemul de  fisiere:"
+msgstr "Alege Sistemul de fisiere:"
 
 #: main.c:673
 msgid "Your harddisk is too small."
@@ -356,7 +359,10 @@ msgid ""
 msgstr ""
 "%s a fost instalat cu succes!\n"
 "\n"
-"Elimina mediu de instalare din acest sistem si apasa butonul repornire. Dupa ce sistemul a reornit va trebui sa configurezi reteaua si parola sistemului. Dupa aceea, ar trebui sa verifici pagina web https://%s:444 (sau numele dat %s) pentru consola web de configurare."
+"Elimina mediu de instalare din acest sistem si apasa butonul repornire. Dupa "
+"ce sistemul a reornit va trebui sa configurezi reteaua si parola sistemului. "
+"Dupa aceea, ar trebui sa verifici pagina web https://%s:444 (sau numele dat "
+"%s) pentru consola web de configurare."
 
 #: main.c:884
 msgid "Congratulations!"

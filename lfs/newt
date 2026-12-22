@@ -74,8 +74,11 @@ $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
 				--prefix=/usr	\
 				--without-gpm-support \
 				--without-tcl \
-				--with-python=python3.10
+				--with-python=python3.14
 	cd $(DIR_APP) && make $(MAKETUNING)
 	cd $(DIR_APP) && make install
+
+	# Byte-compile the Python module
+	$(PYTHON_COMPILE) /usr/lib/python3.14/site-packages/snack.py
 	@rm -rf $(DIR_APP)
 	@$(POSTBUILD)

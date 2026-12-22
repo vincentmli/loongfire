@@ -29,28 +29,33 @@ require '/var/ipfire/general-functions.pl';
 require "${General::swroot}/lang.pl";
 require "${General::swroot}/header.pl";
 
-my %color = ();
+use UI::Table;
+
 my %mainsettings = ();
 
 &General::readhash("${General::swroot}/main/settings", \%mainsettings);
-&General::readhash("/srv/web/ipfire/html/themes/ipfire/include/colors.txt", \%color);
 
 &Header::showhttpheaders();
 &Header::openpage(_('Status Information'), 1, '');
-&Header::openbigbox('100%', 'left');
 
 my @modems = map { (split(/\//, $_))[4] } glob("/sys/class/atm/*/device");
 foreach (@modems){
 	chomp($_);
 	&Header::openbox('100%', 'left',"ATM MODEM $_ State");
-	my $lines=0;
-	print "<center><table>";
+	my $table = UI::Table->new(
+		columns => [
+			{ row_header => 1 },
+			{ },
+		],
+		header => 0,
+	);
 	my $modem=$_;
 	foreach my $file (glob("/sys/class/atm/$modem/parameters/*")) {
 		next unless (-f $file);
 
 		my $param = (split(/\//, $file))[6];
-		my $value = &read_file($file);
+		my $value = &General::read_file($file) // "";
+		chomp($value);
 
 		# Skip anything that is empty
 		next if ($value eq "");
@@ -60,20 +65,15 @@ foreach (@modems){
 		  && !($param eq "")
  		) {
 
-			$lines++;
-			if ($lines % 2){
-		    		print "<tr bgcolor='$color{'color22'}'>";
-			}else{
-				print "<tr bgcolor='$color{'color20'}'>";
-			}
-			print "<td align='left'>$param</td><td align='left'>$value</td> ";
+			$table->add_row([ $param, $value ]);
 		}
 	}
 	foreach my $file (glob("/sys/class/atm/$modem/device/*")) {
 		next unless (-f $file);
 
 		my $param = (split(/\//, $file))[6];
-		my $value = &read_file($file);
+		my $value = &General::read_file($file) // "";
+		chomp($value);
 
 		# Skip anything that is empty
 		next if ($value eq "");
@@ -88,32 +88,10 @@ foreach (@modems){
 		  && !($param eq "")
  		) {
 
-			$lines++;
-			if ($lines % 2){
-		    		print "<tr bgcolor='$color{'color22'}'>";
-			}else{
-				print "<tr bgcolor='$color{'color20'}'>";
-			}
-			print "<td align='left'>$param</td><td align='left'>$value</td> ";
+			$table->add_row([ $param, $value ]);
 		}
 	}
-	print "</table><br>\n";
+	print $table->render();
 	&Header::closebox();
 }
-&Header::closebigbox();
 &Header::closepage();
-
-sub read_file($) {
-	my $file = shift;
-
-	open(my $fh, "<", $file) or return "";
-	my $content = do { local $/; <$fh> };
-	close($fh);
-
-	# Some files in sysfs cannot be read
-	return "" unless (defined $content);
-
-	chomp($content);
-
-	return $content;
-}

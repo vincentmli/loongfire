@@ -33,18 +33,17 @@ require "${General::swroot}/header.pl";
 
 &Header::openpage(_('Credits'), 1, '');
 
-&Header::openbigbox('100%', 'center');
 
-&Header::openbox('100%', 'left', _('Donation'));
+&Header::openbox('100%', 'left', _('Sponsorship'));
 
 print <<END
-<p>@{[ _('<strong>IPFire</strong> is driven and maintained by volunteers in their free time. To keep this project running costs incurred, if you like to support us we would be pleased by a small donation.') ]}</p>
+<p>@{[ _('<strong>IPFire</strong> is developed and maintained as an independent open source project and is used to protect networks of all sizes. Its sponsors fund the work that keeps it secure and moves it forward: timely security updates, new features and support for new hardware. If your organisation relies on IPFire, please consider sponsoring the project.') ]}</p>
 
-<div align="center">
-	<a href="https://www.ipfire.org/donate">
-		<strong>@{[ _('Donation') ]}</strong>
+<p class="has-text-centered">
+	<a href="https://www.ipfire.org/sponsors">
+		<strong>@{[ _('Sponsor IPFire') ]}</strong>
 	</a>
-</div>
+</p>
 END
 ;
 &Header::closebox();
@@ -52,11 +51,9 @@ END
 &Header::openbox('100%', 'left',);
 
 print <<END
-<br>
-<center>
-	@{[ _('Visit Us At:') ]} <b><a href='https://www.ipfire.org/' target="_blank">https://www.ipfire.org/</a></b>
-</center>
-<br><br>
+<p class="has-text-centered">
+	@{[ _('Visit Us At:') ]} <strong><a href='https://www.ipfire.org/' target="_blank">https://www.ipfire.org/</a></strong>
+</p>
 
 <p>
 	<!-- CONTRIBUTORS -->
@@ -76,9 +73,11 @@ Marcel Lorenz,
 Leo-Andres Hofmann,
 Robin Roevens,
 Alf Høgemark,
+Pavel Borecki,
 Daniel Weismüller,
 Timo Eissler,
 Ben Schweikert,
+fang xn,
 Peter Pfeiffer,
 Daniel Glanzmann,
 Heiner Schmeling,
@@ -86,41 +85,45 @@ Stephan Feddersen,
 Jon Murphy,
 Stéphane Pautrel,
 Tim FitzGeorge,
+Antonio Quartulli,
 Stephen Cuka,
+Ersan Yildirim,
 Jan Lentfer,
 Marcus Scholz,
-Alexander Koch,
-Antonio Quartulli,
-Ersan Yildirim,
-Jörn-Ingo Weigert,
-Pavel Borecki,
-Peer Dietzmann,
-Roberto Peña,
 Tom H,
+Alexander Koch,
+Jörn-Ingo Weigert,
+Roberto Peña,
+Peer Dietzmann,
 Lars Schuhmacher,
 Wolfgang Apolinarski,
-fang xn,
 Alfred Haas,
 Bernhard Bitsch,
+Umberto Parma,
+Vincent Li,
+pekseg pek,
+Borut Hudina,
+D s,
+Fabio Fernandes,
 Rene Zingel,
 Sascha Kilian,
-Umberto Parma,
 Ronald Wiesinger,
-Vincent Li,
+Sebastien Gislain,
 Florian Bührle,
+Marcel Follert,
+Nicolas Gatinho,
 Justin Luth,
 Mathew McBride,
 Michael Eitelwein,
 Rico Hoppe,
 Rob Brewer,
-Borut Hudina,
 Dominik Hassler,
 Ramax Lo,
+paolo rossi,
 Frank Dekker,
 Gabriel Rolland,
 Hans Horsten,
 Julio Lira,
-Marcel Follert,
 Abdulaziz A,
 Adam Gibbons,
 Anton D. Seliverstov,
@@ -130,7 +133,6 @@ David Kleuker,
 Jakub Ratajczak,
 Jorrit de Jonge,
 Przemek Zdroik,
-Sebastien GISLAIN,
 Alexander Rudolf Gruber,
 Andrew Bellows,
 Axel Gembe,
@@ -139,7 +141,6 @@ Christoph Anderegg,
 Daniel Aleksandersen,
 Douglas Duckworth,
 Eberhard Beilharz,
-Ersan Yildirim Ersan,
 Gerd Hoerst,
 Giovanni Aneloni,
 Heino Gutschmidt,
@@ -156,7 +157,7 @@ Nico Prenzel,
 Oliver Fuhrer,
 Osmar Gonzalez,
 Paul T. Simmons,
-Philippe SCARSELLI,
+Philippe Scarselli,
 Robert Möker,
 Stefan Ernst,
 Stefan Ferstl,
@@ -171,6 +172,5 @@ END
 ;
 &Header::closebox();
 
-&Header::closebigbox();
 
 &Header::closepage();

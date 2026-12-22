@@ -906,6 +906,16 @@ volume_fs_type() {
 	stat -f --format="%T" ${1}
 }
 
+is_btrfs_read_only() {
+	if [ "$(btrfs property get / ro)" == "ro=true" ]; then
+		# BTRFS is read-only echo/return 0
+		echo 0
+	else
+		# BTRFS is write-able echo/return 1
+		echo 1
+	fi
+}
+
 readhash() {
 	local array="${1}"
 	local file="${2}"

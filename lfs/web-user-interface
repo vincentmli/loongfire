@@ -56,7 +56,7 @@ $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
 	cp -aR $(DIR_SRC)/html/* /srv/web/ipfire
 
 	# Add base64 encoded background image to Squid content access page
-	basedata="$$( base64 $(DIR_SRC)/html/html/images/background.gif | tr -d '\n' )"; \
+	basedata="$$( base64 $(DIR_SRC)/html/html/images/background.png | tr -d '\n' )"; \
 		sed -i "s|IMAGEDATAPLACEHOLDER|$${basedata}|g" \
 		/srv/web/ipfire/html/redirect-templates/legacy/template.html
 
@@ -69,19 +69,25 @@ $(TARGET) : $(patsubst %,$(DIR_DL)/%,$(objects))
 	chown -R root:root /srv/web/ipfire
 	chmod -R 755 /srv/web/ipfire/cgi-bin
 	chmod -R 644 /srv/web/ipfire/html
-	chmod 755 /srv/web/ipfire/html /srv/web/ipfire/html/{index.cgi,redirect.cgi,images,include,themes,themes/*,themes/*/*}
+	chmod 755 /srv/web/ipfire/html /srv/web/ipfire/html/{index.cgi,redirect.cgi,images,assets,assets/*}
 
 	# Reset permissions of redirect templates and theme directories
-	find /srv/web/ipfire/html/{captive,redirect-templates,themes} -type d | xargs chmod -v 755
+	find /srv/web/ipfire/html/{captive,redirect-templates,assets} -type d | xargs chmod -v 755
+
+	# Install the Perl modules of the web user interface
+	cd $(DIR_SRC)/config/perl && find . -name "*.pm" | while read -r file; do \
+		install -v -D -m 644 "$${file}" \
+			"$$(perl -MConfig -e 'print $$Config{installsitelib}')/$${file}"; \
+	done
 
 	# Web UI Font
-	mkdir -pv /srv/web/ipfire/html/themes/ipfire/include/fonts
+	mkdir -pv /srv/web/ipfire/html/assets/fonts
 	ln -svf --relative /usr/share/fonts/Prompt-Bold.ttf \
-		/srv/web/ipfire/html/themes/ipfire/include/fonts/Prompt-Bold.ttf
+		/srv/web/ipfire/html/assets/fonts/Prompt-Bold.ttf
 	ln -svf --relative /usr/share/fonts/Prompt-Medium.ttf \
-		/srv/web/ipfire/html/themes/ipfire/include/fonts/Prompt-Medium.ttf
+		/srv/web/ipfire/html/assets/fonts/Prompt-Medium.ttf
 	ln -svf --relative /usr/share/fonts/Prompt-Regular.ttf \
-		/srv/web/ipfire/html/themes/ipfire/include/fonts/Prompt-Regular.ttf
+		/srv/web/ipfire/html/assets/fonts/Prompt-Regular.ttf
 
 	# Captive Portal CSS
 	ln -svf --relative /usr/share/bootstrap/css/bootstrap-grid.min.css \

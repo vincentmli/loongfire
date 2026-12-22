@@ -29,6 +29,9 @@ require '/var/ipfire/general-functions.pl';
 require "${General::swroot}/lang.pl";
 require "${General::swroot}/header.pl";
 
+use UI::Form;
+use UI::Validate;
+
 #Initialize variables and hashes
 my $dmafile="${General::swroot}/dma/dma.conf";
 my $authfile="${General::swroot}/dma/auth.conf";
@@ -43,7 +46,6 @@ my $errormessage='';
 #Read all parameters for site
 &Header::getcgihash(\%cgiparams);
 &General::readhash("${General::swroot}/main/settings", \%mainsettings);
-&General::readhash("/srv/web/ipfire/html/themes/ipfire/include/colors.txt", \%color);
 
 #Show Headers
 &Header::showhttpheaders();
@@ -57,10 +59,10 @@ if ( -f $dmafile){
 		my $val = $2;
 		$dma{$key}=$val;
 	}
+	close FILE;
 }else{
-	open(FILE, ">$dmafile") or die $!;
+	&General::write_file($dmafile) or die $!;
 }
-close FILE;
 
 if (exists $dma{'AUTHPATH'}){
 	open (FILE, "<", $dma{'AUTHPATH'}) or die "$dma{'AUTHPATH'} nicht gefunden $! ";
@@ -90,11 +92,7 @@ if ($cgiparams{'ACTION'} eq _('Save')){ #SaveButton on configsite
 		%dma=();
 		%mail=();
 
-		#clear configfiles
-		open (TXT, ">$dmafile") or die("Could not open /var/ipfire/dma/dma.conf: $!\n");
-		open (TXT1, ">$authfile") or die("Could not open /var/ipfire/dma/auth.conf: $!\n");
-		open (TXT2, ">$mailfile") or die("Could not open /var/ipfire/dma/mail.conf: $!\n");
-		close TXT2;
+		my @authlines = ();
 
 		#Fill hashes with actual values
 		$mail{'USEMAIL'}		= $cgiparams{'USEMAIL'};
@@ -105,7 +103,7 @@ if ($cgiparams{'ACTION'} eq _('Save')){ #SaveButton on configsite
 			$auth{'AUTHNAME'}		= $cgiparams{'txt_mailuser'};
 			$auth{'AUTHPASS'}		= $cgiparams{'txt_mailpass'};
 			$auth{'AUTHHOST'}		= $cgiparams{'txt_mailserver'};
-			print TXT1 "$auth{'AUTHNAME'}|$auth{'AUTHHOST'}:$auth{'AUTHPASS'}\n";
+			push(@authlines, "$auth{'AUTHNAME'}|$auth{'AUTHHOST'}:$auth{'AUTHPASS'}\n");
 		}
 
 		$dma{'SMARTHOST'}		= $cgiparams{'txt_mailserver'};
@@ -119,16 +117,11 @@ if ($cgiparams{'ACTION'} eq _('Save')){ #SaveButton on configsite
 
 		#Create new configfiles
 		&General::writehash("$mailfile", \%mail);
-		while ( ($k,$v) = each %dma ) {
-			print TXT "$k $v\n";
-		}
-		close TXT;
-		close TXT1;
-		close TXT2;
+		&General::write_file($dmafile, map { "$_ $dma{$_}\n" } keys %dma)
+			or die("Could not open /var/ipfire/dma/dma.conf: $!\n");
+		&General::write_file($authfile, @authlines)
+			or die("Could not open /var/ipfire/dma/auth.conf: $!\n");
 
-	}else{
-		$cgiparams{'update'}='on';
-		&configsite;
 	}
 }
 if ($cgiparams{'ACTION'} eq _('Send Test Mail')){ #Testmail button on configsite
@@ -140,126 +133,66 @@ if ($cgiparams{'ACTION'} eq _('Send Test Mail')){ #Testmail button on configsite
 
 #FUNCTIONS
 sub configsite{
-	#If update set fieldvalues new
-	if($cgiparams{'update'} eq 'on'){
-		$mail{'USEMAIL'}	= 'on';
-		$mail{'SENDER'} 	=  $cgiparams{'txt_mailsender'};
-		$mail{'RECIPIENT'}	=  $cgiparams{'txt_recipient'};
-		$dma{'SMARTHOST'} 	= $cgiparams{'txt_mailserver'};
-		$dma{'PORT'} 		= $cgiparams{'txt_mailport'};
-		$auth{'AUTHNAME'} 	= $cgiparams{'txt_mailuser'};
-		$auth{'AUTHHOST'}	= $cgiparams{'txt_mailserver'};
-		$auth{'AUTHPASS'} 	= $cgiparams{'txt_mailpass'};
-		$dma{'STARTTLS'}	= $cgiparams{'mail_tls'};
-	}
-	#find preselections
-	$checked{'usemail'}{$mail{'USEMAIL'}}	= 'CHECKED';
-	$selected{'mail_tls'}{'explicit'} = 'selected' if exists $dma{'STARTTLS'};
-	$selected{'mail_tls'}{'implicit'} = 'selected' if (exists $dma{'SECURETRANSFER'}) and (not exists $dma{'STARTTLS'});
-	$selected{'mail_tls'}{'disabled'} = 'selected' if (not exists $dma{'SECURETRANSFER'}) and (not exists $dma{'STARTTLS'});
-
 	#Open site
 	&Header::openpage(_('Mail Service'), 1, '');
-	&Header::openbigbox('100%', 'center');
-	&error;
-	&info;
+	&Header::errorbox($errormessage);
 	&Header::openbox('100%', 'left', _('Configuration'));
 
-	#### JAVA SCRIPT ####
-	print<<END;
-<script>
-	\$(document).ready(function() {
-		// Show/Hide elements when USEMAIL checkbox is checked.
-		if (\$("#MAIL").attr("checked")) {
-			\$(".MAILSRV").show();
-		} else {
-			\$(".MAILSRV").hide();
+	# The values of the form (after an error these are the ones that have
+	# been submitted)
+	my %values = ();
+	my $usemail = ($mail{'USEMAIL'} eq 'on');
+
+	if ($errormessage) {
+		%values = %cgiparams;
+		$usemail = ($cgiparams{'USEMAIL'} eq 'on');
+
+	} else {
+		# The selected TLS mode
+		my $tls = "disabled";
+
+		if (exists $dma{'STARTTLS'}) {
+			$tls = "explicit";
+		} elsif (exists $dma{'SECURETRANSFER'}) {
+			$tls = "implicit";
 		}
 
-		// Toggle MAIL elements when "USEMAIL" checkbox is clicked
-		\$("#MAIL").change(function() {
-			\$(".MAILSRV").toggle();
-		});
-	});
-</script>
-END
-	##### JAVA SCRIPT END ####
-	my $col="style='background-color:$color{'color22'}'";
-	print<<END;
-	<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-	<table style='width:100%' border='0'>
-	<tr>
-		<th colspan='3'></th>
-	</tr>
-	<tr>
-		<td style='width:24em'>@{[ _('Activate Mail Service') ]}</td>
-		<td><label><input type='checkbox' name='USEMAIL' id='MAIL' $checked{'usemail'}{'on'}></label></td>
-		<td></td>
-	</tr>
-	</table><br>
+		%values = (
+			"txt_mailsender" => $mail{'SENDER'},
+			"txt_recipient"  => $mail{'RECIPIENT'},
+			"txt_mailserver" => $dma{'SMARTHOST'},
+			"txt_mailport"   => $dma{'PORT'},
+			"txt_mailuser"   => $auth{'AUTHNAME'},
+			"txt_mailpass"   => $auth{'AUTHPASS'},
+			"mail_tls"       => $tls,
+		);
+	}
 
-	<div class="MAILSRV">
-		<table style='width:100%;'>
-		<tr>
-			<td>@{[ _('Mail Sender') ]}<img src='/blob.gif' alt='*' /></td>
-			<td><input type='text' name='txt_mailsender' value='$mail{'SENDER'}' style='width:22em;'></td>
-		</tr>
-		<tr>
-			<td>@{[ _('Mail Recipient') ]}<img src='/blob.gif' alt='*' /></td>
-			<td><input type='text' name='txt_recipient' value='$mail{'RECIPIENT'}' style='width:22em;'></td>
-		</tr>
-		<tr>
-			<td style='width:24em'>@{[ _('Mail Server Address') ]}<img src='/blob.gif' alt='*' /></td>
-			<td><input type='text' name='txt_mailserver' value='$dma{'SMARTHOST'}' style='width:22em;'></td>
-		</tr>
-		<tr>
-			<td>@{[ _('Mail Server Port') ]}<img src='/blob.gif' alt='*' /></td>
-			<td><input type='text' name='txt_mailport' value='$dma{'PORT'}' size='3'></td>
-		</tr>
-		<tr>
-			<td>@{[ _('Username') ]}</td>
-			<td><input type='text' name='txt_mailuser'
-				value='@{[ &Header::escape($auth{'AUTHNAME'}) ]}' style='width:22em;'></td>
-		</tr>
-		<tr>
-			<td>@{[ _('Password') ]}</td>
-			<td><input type='password' name='txt_mailpass'
-				value='@{[ &Header::escape($auth{'AUTHPASS'}) ]}' style='width:22em;' ></td>
-		</tr>
-		<tr>
-			<td>@{[ _('TLS Mode') ]}</td>
-			<td>
-				<select name='mail_tls'>
-					<option value='implicit' $selected{'mail_tls'}{'implicit'}>@{[ _('implicit (TLS)') ]}</option>
-					<option value='explicit' $selected{'mail_tls'}{'explicit'}>@{[ _('explicit (STARTTLS)') ]}</option>
-					<option value='disabled' $selected{'mail_tls'}{'disabled'}>@{[ _('Disabled') ]}</option>
-				</select>
-			</td>
-		</tr>
-END
-		if (! -z $dmafile && $mail{'USEMAIL'} eq 'on' && !$errormessage){
-			print "<tr>";
-			print "<td></td>";
-			print "<td><input type='submit' name='ACTION' value='@{[ _('Send Test Mail') ]}'></td>";
-			print "</tr>";
-		}
-		print<<END;;
-		<tr>
-			<td colspan='2'>&nbsp;</td>
-		</tr>
-		</table>
-	</div>
+	my $form = UI::Form->new(values => \%values);
 
-	<table style='width:100%;'>
-	<tr>
-		<td colspan='3' display:inline align='right'><input type='submit' name='ACTION' value='@{[ _('Save') ]}'></td>
-	</tr>
-	</table>
-	<br>
-	</form>
-END
+	$form->checkbox("USEMAIL", _('Activate Mail Service'), checked => $usemail);
+
+	$form->text("txt_mailsender", _('Mail Sender'), mark_required => 1);
+	$form->text("txt_recipient", _('Mail Recipient'), mark_required => 1);
+	$form->text("txt_mailserver", _('Mail Server Address'), mark_required => 1);
+	$form->text("txt_mailport", _('Mail Server Port'), mark_required => 1);
+	$form->text("txt_mailuser", _('Username'));
+	$form->password("txt_mailpass", _('Password'), value => $values{'txt_mailpass'});
+	$form->select("mail_tls", _('TLS Mode'), options => [
+		[ "implicit", _('implicit (TLS)') ],
+		[ "explicit", _('explicit (STARTTLS)') ],
+		[ "disabled", _('Disabled') ],
+	]);
+
+	if (! -z $dmafile && $mail{'USEMAIL'} eq 'on' && !$errormessage) {
+		$form->row("", $form->button(_('Send Test Mail')));
+	}
+
+	$form->submit(_('Save'));
+
+	print $form->render();
+
 	&Header::closebox();
-	&Header::closebigbox();
 	&Header::closepage();
 	exit 0;
 }
@@ -268,27 +201,33 @@ sub checkmailsettings {
 	#Check if mailserver is an ip address or a domain
 	if ($cgiparams{'txt_mailserver'} =~ /^(\d+)\.(\d+)\.(\d+)\.(\d+)$/){
 		if (! &Network::check_ip_address($cgiparams{'txt_mailserver'})){
-			$errormessage .= _('Invalid Mail Server IP Address') . "<br>";
+			$errormessage .= _('The mail server must be an IP address or a fully qualified domain name (like mail.example.com).') . "<br>";
+			&UI::Validate::mark("txt_mailserver");
 		}
-	}elsif(! &Network::check_fqdn($cgiparams{'txt_mailserver'})){
-			$errormessage .= _('Invalid Mail Server Fqdn') . "<br>";
+	}elsif(! &Network::check_fqdn($cgiparams{'txt_mailserver'}) || $cgiparams{'txt_mailserver'} =~ /\s/){
+			$errormessage .= _('The mail server must be an IP address or a fully qualified domain name (like mail.example.com).') . "<br>";
+			&UI::Validate::mark("txt_mailserver");
 	}
-	#Check valid mailserverport
-	if($cgiparams{'txt_mailport'} < 1 || $cgiparams{'txt_mailport'} > 65535){
-		$errormessage .= _('Invalid Mail Server Port') . "<br>";
+
+	my @errors = &UI::Validate::check(\%cgiparams, [
+		"txt_mailsender" => { type => "email", required => 1, zero_is_empty => 1, message => _('The sender must be an email address (like firewall@example.com).') },
+		# USEMAIL is a checkbox
+		"USEMAIL"       => { type => "one_of", choices => [ "on" ], message => _('Invalid Input') },
+		"txt_mailport"  => { type => "number", min => 1, max => 65535, required => 1,
+			message => _('The port of the mail server must be a number between 1 and 65535.') },
+		"txt_recipient" => { type => "email", required => 1, message => _('The recipient must be an email address (like admin@example.com).') },
+
+		# The username is followed by "|" in auth.conf and both must fit on one line
+		"txt_mailuser"  => { type => "pattern", pattern => qr/[^|\r\n]*/,
+			message => _('The username must not contain the character | or line breaks.') },
+		"txt_mailpass"  => { type => "pattern", pattern => qr/[^\r\n]*/,
+			message => _('The password must not contain line breaks.') },
+	]);
+
+	foreach my $error (@errors) {
+		$errormessage .= "$error<br>";
 	}
-	#Check valid sender
-	if(! $cgiparams{'txt_mailsender'}){
-		$errormessage .= _('Empty Field') . "<br>";
-	}else{
-		if (! &General::validemail($cgiparams{'txt_mailsender'})){
-			$errormessage .= "@{[ _('Invalid Field') ]} @{[ _('Mail Sender') ]}<br>";
-		}
-	}
-	# Check for a valid recipient
-	if (!&General::validemail($cgiparams{'txt_recipient'})) {
-		$errormessage .= _('Invalid Email Recipient') . "<br>";
-	}
+
 	return $errormessage;
 }
 
@@ -309,22 +248,4 @@ sub testmail {
 	);
 
 	$msg->send_by_sendmail;
-}
-
-sub info {
-	if ($infomessage) {
-		&Header::openbox('100%', 'left', _('Info Messages'));
-		print "<class name='base'>$infomessage\n";
-		print "&nbsp;</class>\n";
-		&Header::closebox();
-	}
-}
-
-sub error {
-	if ($errormessage) {
-		&Header::openbox('100%', 'left', _('Error Messages'));
-		print "<class name='base'>$errormessage\n";
-		print "&nbsp;</class>\n";
-		&Header::closebox();
-	}
 }

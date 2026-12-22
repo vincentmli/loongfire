@@ -1,0 +1,48 @@
+#!/bin/bash
+###############################################################################
+#                                                                             #
+# IPFire.org - A linux based firewall                                         #
+# Copyright (C) 2007-2026  IPFire Team  <info@ipfire.org>                     #
+#                                                                             #
+# This program is free software: you can redistribute it and/or modify        #
+# it under the terms of the GNU General Public License as published by        #
+# the Free Software Foundation, either version 3 of the License, or           #
+# (at your option) any later version.                                         #
+#                                                                             #
+# This program is distributed in the hope that it will be useful,             #
+# but WITHOUT ANY WARRANTY; without even the implied warranty of              #
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the               #
+# GNU General Public License for more details.                                #
+#                                                                             #
+# You should have received a copy of the GNU General Public License           #
+# along with this program.  If not, see <http://www.gnu.org/licenses/>.       #
+#                                                                             #
+###############################################################################
+#
+# Creates the telemetry user and allows it to talk to the daemons it collects data from
+#
+
+if ! getent group telemetry &>/dev/null; then
+	groupadd -g 121 telemetry || exit $?
+fi
+
+if ! getent passwd telemetry &>/dev/null; then
+	useradd \
+		-c "Telemetry Daemon" \
+		-d /var/lib/telemetry \
+		-g telemetry \
+		-s /bin/false \
+		-u 121 \
+		telemetry || exit $?
+fi
+
+# Create the ipsec group which can talk to charon
+if ! getent group ipsec &>/dev/null; then
+	groupadd -g 122 ipsec || exit $?
+fi
+
+# Allow telemetryd to talk to charon, read the counters of Suricata
+# and talk to Knot Resolver
+for group in ipsec suricata knot-resolver; do
+	usermod -a -G "${group}" telemetry || exit $?
+done

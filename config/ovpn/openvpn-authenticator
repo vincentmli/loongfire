@@ -271,7 +271,7 @@ class OpenVPNAuthenticator(object):
 
 	@staticmethod
 	def _escape(s):
-		return s.replace(" ", "\ ")
+		return s.replace(" ", "\\ ")
 
 	def _find_connection(self, common_name):
 		with open(OPENVPN_CONFIG, "r") as f:

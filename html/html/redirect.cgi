@@ -20,8 +20,10 @@
 ###############################################################################
 
 use CGI;
-use HTML::Entities;
 use HTML::Template;
+
+require "/var/ipfire/general-functions.pl";
+require "${General::swroot}/header.pl";
 
 my $swroot="/var/ipfire";
 my $templateroot = "/srv/web/ipfire/html/redirect-templates";
@@ -29,12 +31,12 @@ my $templateroot = "/srv/web/ipfire/html/redirect-templates";
 my %netsettings;
 my %filtersettings;
 
-&readhash("$swroot/ethernet/settings", \%netsettings);
-&readhash("$swroot/urlfilter/settings", \%filtersettings);
+&General::readhash("$swroot/ethernet/settings", \%netsettings);
+&General::readhash("$swroot/urlfilter/settings", \%filtersettings) if (-e "$swroot/urlfilter/settings");
 
 # Read the template file.
 my $template = $filtersettings{'REDIRECT_TEMPLATE'};
-if (($template eq '') || (! -e "$templateroot/$template")) {
+if (($template !~ m/^[A-Za-z0-9_\-]+\z/) || (! -e "$templateroot/$template/template.html")) {
 	$template = "legacy";
 }
 my $tmpl = HTML::Template->new(
@@ -46,21 +48,21 @@ my $tmpl = HTML::Template->new(
 $tmpl->param(ADDRESS => "http://$netsettings{'GREEN_ADDRESS'}:81");
 
 # Message text 1
-my $msgtext1 = $filtersettings{'MSG_TEXT_1'};
+my $msgtext1 = &Header::escape($filtersettings{'MSG_TEXT_1'});
 if ($msgtext1 eq '') {
 	$msgtext1 = "A C C E S S &nbsp;&nbsp; D E N I E D";
 }
 $tmpl->param(MSG_TEXT_1 => $msgtext1);
 
 # Message text 2
-my $msgtext2 = $filtersettings{'MSG_TEXT_2'};
+my $msgtext2 = &Header::escape($filtersettings{'MSG_TEXT_2'});
 if ($msgtext2 eq '') {
 	$msgtext2 = "Access to the requested page has been denied";
 }
 $tmpl->param(MSG_TEXT_2 => $msgtext2);
 
 # Message text 3
-my $msgtext3 = $filtersettings{'MSG_TEXT_3'};
+my $msgtext3 = &Header::escape($filtersettings{'MSG_TEXT_3'});
 if ($msgtext3 eq '') {
 	$msgtext3 = "Please contact the Network Administrator if you think there has been an error";
 }
@@ -68,15 +70,21 @@ $tmpl->param(MSG_TEXT_3 => $msgtext3);
 
 # Category
 my $category = CGI::param("category");
-$tmpl->param(CATEGORY => &escape($category));
+$tmpl->param(CATEGORY => &Header::escape($category));
 
 # URL
 my $url = CGI::param("url");
-$tmpl->param(URL => &escape($url));
+
+# Only allow web URLs (or host:port for CONNECT requests) because the URL
+# is used as a link target and could otherwise be a javascript: URL
+if ($url !~ m/^(https?|ftp):\/\//i && $url !~ m/^(\[[0-9A-Fa-f:\.]+\]|[A-Za-z0-9\.\-]+):\d+$/) {
+	$url = "";
+}
+$tmpl->param(URL => &Header::escape($url));
 
 # IP address
 my $ip_address = CGI::param("ip");
-$tmpl->param(IP_ADDRESS => &escape($ip_address));
+$tmpl->param(IP_ADDRESS => &Header::escape($ip_address));
 
 # Print header
 print "Pragma: no-cache\n";
@@ -84,33 +92,3 @@ print "Cache-control: no-cache\n";
 print "Connection: close\n";
 print "Content-type: text/html\n\n";
 print $tmpl->output;
-
-sub escape($) {
-	my $s = shift;
-	return HTML::Entities::encode_entities($s);
-}
-
-sub readhash {
-	my $filename = $_[0];
-	my $hash = $_[1];
-	my ($var, $val);
-
-	if (-e $filename) {
-		open(FILE, $filename) or die "Unable to read file $filename";
-		while (<FILE>) {
-			chop;
-			($var, $val) = split /=/, $_, 2;
-			if ($var) {
-				$val =~ s/^\'//g;
-				$val =~ s/\'$//g;
-
-				# Untaint variables read from hash
-				$var =~ /([A-Za-z0-9_-]*)/;        $var = $1;
-				$val =~ /([\w\W]*)/; $val = $1;
-				$hash->{$var} = $val;
-			}
-		}
-
-		close FILE;
-	}
-}

@@ -1,0 +1,375 @@
+#!/usr/bin/python3
+###############################################################################
+#                                                                             #
+# IPFire.org - A linux based firewall                                         #
+# Copyright (C) 2026  IPFire Team  <info@ipfire.org>                          #
+#                                                                             #
+# This program is free software: you can redistribute it and/or modify        #
+# it under the terms of the GNU General Public License as published by        #
+# the Free Software Foundation, either version 3 of the License, or           #
+# (at your option) any later version.                                         #
+#                                                                             #
+# This program is distributed in the hope that it will be useful,             #
+# but WITHOUT ANY WARRANTY; without even the implied warranty of              #
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the               #
+# GNU General Public License for more details.                                #
+#                                                                             #
+# You should have received a copy of the GNU General Public License           #
+# along with this program.  If not, see <http://www.gnu.org/licenses/>.       #
+#                                                                             #
+###############################################################################
+
+"""
+Renders the pages of the web user interface on a test system and checks the
+HTML for broken markup (elements that are not closed or closed in the wrong
+order, nested forms, cells outside of rows, duplicate attributes and IDs), for
+forms that are submitted with POST without a token against cross-site request
+forgery, for inline scripts, event handlers, javascript: URLs and styles
+which the Content Security Policy does not allow, and for presentational
+markup (like <b>, align or <br> and &nbsp; for spacing) that belongs into the
+stylesheet.
+
+	tools/check-web-ui --host root@ipfire.localdomain
+	tools/check-web-ui --host root@ipfire.localdomain --page dhcp.cgi \
+		--request "dhcp.cgi ACTION=Edit&KEY=1"
+	tools/check-web-ui --local
+	tools/check-web-ui page1.html page2.html
+
+Pages are rendered as the web server would run them (as "nobody"), on the test
+system or with --local on this system (./make.sh check-web-ui does this in the
+build environment). Requests
+with parameters are sent as POST requests. ONLY use requests that do not
+change anything (e.g. opening an editor), because the CGI scripts process
+them for real.
+"""
+
+import argparse
+import collections
+import html.parser
+import shlex
+import subprocess
+import sys
+
+# Elements that have no content
+VOID = {
+	"area", "base", "br", "col", "embed", "hr", "img", "input", "link",
+	"meta", "param", "source", "track", "wbr",
+}
+
+# Elements that don't need to be closed explicitly
+OPTIONAL_END = {
+	"caption", "colgroup", "dd", "dt", "li", "optgroup", "option", "p",
+	"tbody", "td", "tfoot", "th", "thead", "tr",
+}
+
+# Types of scripts that are executed (others like application/json are data)
+SCRIPT_TYPES = {
+	"text/javascript", "application/javascript", "module",
+}
+
+# Presentational elements and attributes (the stylesheet does this)
+PRESENTATIONAL_ELEMENTS = {
+	"b", "big", "center", "font", "i", "strike", "tt", "u",
+}
+
+PRESENTATIONAL_ATTRIBUTES = {
+	"align", "bgcolor", "border", "cellpadding", "cellspacing", "face",
+	"hspace", "nowrap", "valign", "vspace",
+}
+
+# Elements that may have a size
+SIZED_ELEMENTS = {
+	"canvas", "iframe", "img", "svg", "video",
+}
+
+# Block elements that should not be separated with <br>
+BLOCKS = {
+	"div", "form", "h1", "h2", "h3", "h4", "h5", "h6", "header", "footer",
+	"nav", "ol", "p", "pre", "section", "table", "ul",
+}
+
+# The script that renders a page on the test system
+RENDER = """
+cd /srv/web/ipfire/cgi-bin || exit 1
+
+page="$1"
+query="$2"
+
+export REMOTE_ADDR=127.0.0.1 SERVER_NAME=ipfire HTTP_HOST=ipfire SERVER_PORT=444 HTTPS=on
+export SCRIPT_NAME="/cgi-bin/${page}" HTTP_REFERER="https://ipfire/cgi-bin/${page}"
+
+if [ -n "${query}" ]; then
+	# Send the token against cross-site request forgery
+	token="$(setpriv --reuid=nobody --regid=nobody --clear-groups perl -e \
+		'require "/var/ipfire/general-functions.pl"; require "/var/ipfire/header.pl"; print &Header::csrf_token();')"
+	query="${query}&CSRF_TOKEN=${token}"
+
+	export REQUEST_METHOD=POST CONTENT_TYPE=application/x-www-form-urlencoded
+	export CONTENT_LENGTH="${#query}"
+else
+	export REQUEST_METHOD=GET
+fi
+
+printf "%s" "${query}" | setpriv --reuid=nobody --regid=nobody --clear-groups \\
+	timeout 60 perl "${page}" 2>/dev/null
+"""
+
+class Checker(html.parser.HTMLParser):
+	def __init__(self):
+		super().__init__(convert_charrefs=True)
+
+		self.stack = []
+		self.issues = collections.Counter()
+
+		# The POST form that is currently open and whether it has a token
+		self.form = None
+
+		# All IDs on the page
+		self.ids = set()
+
+		# The last element (or text) that has been seen, to find spacing <br>s
+		self.last = None
+
+	def issue(self, message):
+		self.issues["%s (line %s)" % (message, self.getpos()[0])] += 1
+
+	def handle_starttag(self, tag, attrs):
+		names = [name for name, value in attrs]
+
+		for name in sorted(set(names)):
+			if names.count(name) > 1:
+				self.issue("duplicate attribute %s on <%s>" % (name, tag))
+
+		attributes = dict(attrs)
+
+		# Presentation belongs into the stylesheet
+		if tag in PRESENTATIONAL_ELEMENTS:
+			self.issue("presentational <%s>" % tag)
+
+		for name in names:
+			if name in PRESENTATIONAL_ATTRIBUTES or \
+					(name in ("width", "height") and tag not in SIZED_ELEMENTS):
+				self.issue("presentational attribute %s on <%s>" % (name, tag))
+
+		# <br> is only for line breaks in text, not for space between blocks
+		if tag == "br" and self.last in BLOCKS | {"br"}:
+			self.issue("<br> used for spacing after <%s>" % self.last)
+
+		self.last = tag
+
+		# The Content Security Policy only allows scripts and styles from files
+		for name, value in attrs:
+			if name.startswith("on"):
+				self.issue("inline event handler %s on <%s>" % (name, tag))
+
+			elif name == "style":
+				self.issue("inline style on <%s>" % tag)
+
+			elif name in ("href", "src", "action", "formaction") and \
+					(value or "").strip().lower().startswith("javascript:"):
+				self.issue("javascript: URL in %s on <%s>" % (name, tag))
+
+		if tag == "script" and not attributes.get("src") \
+				and (attributes.get("type") or "text/javascript").lower() in SCRIPT_TYPES:
+			self.issue("inline <script>")
+
+		if tag == "style":
+			self.issue("inline <style>")
+
+		# IDs must be unique (e.g. for labels that refer to them)
+		id = attributes.get("id")
+		if id:
+			if id in self.ids:
+				self.issue("duplicate ID %s" % id)
+
+			self.ids.add(id)
+
+		# Remember if a form contains the token against cross-site request forgery
+		if tag == "input" and attributes.get("name") == "CSRF_TOKEN" and self.form:
+			self.form["token"] = True
+
+		if tag == "form":
+			self.close_form()
+
+			if (attributes.get("method") or "get").lower() == "post":
+				self.form = { "line" : self.getpos()[0], "token" : False }
+
+		if tag in VOID:
+			return
+
+		if tag == "form" and "form" in self.stack:
+			self.issue("nested <form>")
+
+		if tag in ("td", "th") and self.stack and self.stack[-1] in ("table", "thead", "tbody", "tfoot"):
+			self.issue("<%s> outside of a row" % tag)
+
+		if tag == "tr" and self.stack and self.stack[-1] == "tr":
+			self.issue("<tr> inside of <tr>")
+
+		if tag == "form" and self.stack and self.stack[-1] in ("table", "thead", "tbody", "tfoot", "tr"):
+			self.issue("<form> inside of <%s>" % self.stack[-1])
+
+		self.stack.append(tag)
+
+	def handle_startendtag(self, tag, attrs):
+		self.handle_starttag(tag, attrs)
+
+		# Self-closing tags of elements that are not void are not closed
+		if tag not in VOID and self.stack and self.stack[-1] == tag:
+			self.stack.pop()
+
+	def close_form(self):
+		if self.form and not self.form["token"]:
+			self.issues["POST <form> without CSRF_TOKEN (line %s)" % self.form["line"]] += 1
+
+		self.form = None
+
+	def handle_data(self, data):
+		# Non-breaking spaces must not be used for spacing
+		if "\xa0" in data and not data.replace("\xa0", "").strip():
+			self.issue("&nbsp; used for spacing")
+
+		if data.strip():
+			self.last = None
+
+	def handle_endtag(self, tag):
+		self.last = tag
+
+		if tag == "form":
+			self.close_form()
+
+		if tag in VOID:
+			return
+
+		if tag not in self.stack:
+			self.issue("</%s> without <%s>" % (tag, tag))
+			return
+
+		while self.stack[-1] != tag:
+			t = self.stack.pop()
+
+			if t not in OPTIONAL_END:
+				self.issue("<%s> not closed before </%s>" % (t, tag))
+
+		self.stack.pop()
+
+	def close(self):
+		super().close()
+
+		self.close_form()
+
+		for tag in self.stack:
+			if tag not in OPTIONAL_END and tag not in ("html", "body", "head"):
+				self.issue("<%s> is never closed" % tag)
+
+def check(content):
+	# Strip the HTTP headers
+	header, sep, body = content.partition("\n\n")
+	if sep and not header.lstrip().startswith("<"):
+		content = body
+
+	if "<html" not in content.lower():
+		return None
+
+	checker = Checker()
+	checker.feed(content)
+	checker.close()
+
+	return checker.issues
+
+def run(host, command, **kwargs):
+	"""
+		Runs a shell command on the test system (or here if host is None)
+	"""
+	if host:
+		command = ["ssh", "-o", "BatchMode=yes", host, command]
+	else:
+		command = ["sh", "-c", command]
+
+	return subprocess.run(command, capture_output=True, text=True, errors="replace", **kwargs)
+
+def render(host, page, query=""):
+	p = run(host, "sh -s -- %s %s" % (shlex.quote(page), shlex.quote(query)), input=RENDER)
+
+	return p.stdout
+
+def list_pages(host):
+	p = run(host, "cd /srv/web/ipfire/cgi-bin && find . -name '*.cgi' -type f -o -name '*.dat' -type f",
+		check=True)
+
+	pages = [page.removeprefix("./") for page in p.stdout.split()]
+
+	# Skip binaries
+	return sorted(page for page in pages if page != "cachemgr.cgi")
+
+def main():
+	parser = argparse.ArgumentParser(description="Checks the HTML of the web user interface")
+	parser.add_argument("--host", help="The test system (e.g. root@ipfire)")
+	parser.add_argument("--local", action="store_true",
+		help="Render the pages on this system (e.g. inside the build environment)")
+	parser.add_argument("--page", action="append", default=[],
+		help="Only render this page (default: all pages)")
+	parser.add_argument("--request", action="append", default=[],
+		help="Render a page with these parameters (\"page.cgi A=1&B=2\")")
+	parser.add_argument("--save", help="Save all rendered pages into this directory")
+	parser.add_argument("files", nargs="*", help="Check these HTML files")
+
+	args = parser.parse_args()
+
+	results = {}
+
+	# Check files
+	for file in args.files:
+		with open(file, errors="replace") as f:
+			results[file] = check(f.read())
+
+	if args.host or args.local:
+		requests = []
+
+		if not args.files or args.page:
+			pages = args.page or list_pages(args.host)
+
+			requests += [(page, "") for page in pages]
+
+		for request in args.request:
+			page, _, query = request.partition(" ")
+			requests.append((page, query))
+
+		for page, query in requests:
+			content = render(args.host, page, query)
+
+			name = page + (" " + query if query else "")
+
+			if args.save:
+				import os
+
+				filename = (page + ("?" + query if query else "")).replace("/", "_")
+
+				with open(os.path.join(args.save, filename + ".html"), "w") as f:
+					f.write(content)
+
+			results[name] = check(content)
+
+	failed = 0
+
+	for name, issues in results.items():
+		if issues is None:
+			print("%s: no HTML page" % name)
+			continue
+
+		if not issues:
+			continue
+
+		failed += 1
+
+		print("%s: %s issue(s)" % (name, sum(issues.values())))
+
+		for issue, count in sorted(issues.items()):
+			print("	%s%s" % (issue, " (x%s)" % count if count > 1 else ""))
+
+	print("%s of %s page(s) have issues" % (failed, len(results)))
+
+	return 1 if failed else 0
+
+if __name__ == "__main__":
+	sys.exit(main())
