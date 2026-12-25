@@ -1,0 +1,10 @@
+--- borgbackup-1.4.5/pyproject.toml.orig	2026-10-05 23:12:26.930081528 +0200
++++ borgbackup-1.4.5/pyproject.toml	2026-10-05 23:19:05.418979242 +0200
+@@ -23,7 +23,6 @@
+     "Programming Language :: Python :: 3.11",
+     "Programming Language :: Python :: 3.12",
+     "Programming Language :: Python :: 3.13",
+-    "Programming Language :: Python :: 3.14",
+     "Topic :: Security :: Cryptography",
+     "Topic :: System :: Archiving :: Backup",
+ ]
