@@ -24,55 +24,48 @@ use strict;
 #use warnings;
 #use CGI::Carp 'fatalsToBrowser';
 
-use IO::Socket;
-
 require '/var/ipfire/general-functions.pl';
 require "${General::swroot}/location-functions.pl";
 require "${General::swroot}/lang.pl";
 require "${General::swroot}/header.pl";
 
-my %color = ();
-my %mainsettings = ();
-my %ddossettings=();
-my %checked=();
-my $errormessage='';
-my $counter = 0;
-my %tcp_ports=();
-my %udp_ports=();
+use UI::Form;
+use UI::Table;
+use UI::Validate;
+
+my %ddossettings = ();
+my $errormessage = '';
+my %tcp_ports = ();
 my $tcp_portfile = "${General::swroot}/ddos/tcp_ports";
 my $ddossettingfile = "${General::swroot}/ddos/tcp-ddos-settings";
 
 &get_tcp_ports();
 
-# Read configuration file.
-
-&General::readhash("${General::swroot}/main/settings", \%mainsettings);
-&General::readhash("/srv/web/ipfire/html/themes/ipfire/include/colors.txt", \%color);
-
 &Header::showhttpheaders();
 
+my %cgiparams = ();
+$cgiparams{'ACTION'} = '';
+&Header::getcgihash(\%cgiparams);
+
+# Read configuration file.
 $ddossettings{'ENABLE_TCP_DDOS'} = 'off';
-$ddossettings{'ACTION'} = '';
+&General::readhash($ddossettingfile, \%ddossettings);
 
-&Header::getcgihash(\%ddossettings);
-
-if ($ddossettings{'ACTION'} eq _('Save'))
+if ($cgiparams{'ACTION'} eq _('Save'))
 {
+	my %savedsettings = ();
 
-        # Loop through our locations array to prevent from
-        # non existing countries or code.
-        foreach my $p (values %tcp_ports) {
-                # Check if blocking for this country should be enabled/disabled.
-                if (exists $ddossettings{$p}) {
-                        $ddossettings{$p} = "on";
-                } else {
-                        $ddossettings{$p} = "off";
-                }
-        }
+	# Checkbox pre-selection: a checkbox is only submitted when checked.
+	$savedsettings{'ENABLE_TCP_DDOS'} = (($cgiparams{'ENABLE_TCP_DDOS'} // '') eq 'on') ? 'on' : 'off';
 
-	&General::writehash("$ddossettingfile", \%ddossettings);
+	# Loop through our ports array to prevent from non existing ports.
+	foreach my $p (values %tcp_ports) {
+		$savedsettings{$p} = (($cgiparams{$p} // '') eq 'on') ? 'on' : 'off';
+	}
 
-	if ($ddossettings{'ENABLE_TCP_DDOS'} eq 'on') {
+	&General::writehash($ddossettingfile, \%savedsettings);
+
+	if ($savedsettings{'ENABLE_TCP_DDOS'} eq 'on') {
 		&General::system('/usr/bin/touch', "${General::swroot}/ddos/enabletcpddos");
 		&General::system('/usr/local/bin/tcpddosctrl', 'start');
 	} else {
@@ -80,138 +73,54 @@ if ($ddossettings{'ACTION'} eq _('Save'))
 		unlink "${General::swroot}/ddos/enabletcpddos";
 	}
 
+	%ddossettings = %savedsettings;
 }
 
 &Header::openpage(_('XDP TCP DDoS Configuration'), 1, '');
 
-&Header::openbigbox('100%', 'left', '', $errormessage);
+&Header::errorbox($errormessage);
 
-if ($errormessage) {
-	&Header::openbox('100%', 'left', _('Error messages'));
-	print "<font class='base' color=red>$errormessage&nbsp;</font>\n";
-	&Header::closebox();
-}
+&Header::openbox('100%', 'left', _('XDP TCP DDoS'));
 
-# Read configuration file.
-&General::readhash("$ddossettingfile", \%ddossettings);
+my $form = UI::Form->new(values => \%ddossettings);
 
-# Checkbox pre-selection.
-my $checked;
-if ($ddossettings{'ENABLE_TCP_DDOS'} eq "on") {
-        $checked = "checked='checked'";
-}
+$form->checkbox("ENABLE_TCP_DDOS", _('Enable XDP TCP DDoS Protection'));
 
-# Print box to enable/disable locationblock.
-print"<form method='POST' action='$ENV{'SCRIPT_NAME'}'>\n";
+$form->section(_('TCP Port'));
 
-&Header::openbox('100%', 'center', _('XDP TCP DDoS'));
-print <<END;
-        <table width='95%'>
-                <tr>
-                        <td width='50%' class='base'>@{[ _('Enable XDP TCP DDoS Protection') ]}
-                        <td><input type='checkbox' name='ENABLE_TCP_DDOS' $checked></td>
-                        <td align='center'><input type='submit' name='ACTION' value='@{[ _('Save') ]}'></td>
-                </tr>
-        </table>
-
-END
-
-&Header::closebox();
-
-&Header::openbox('100%', 'center', _('TCP Port'));
-print <<END;
-
-<table width='95%' class='tbl' id="countries">
-        <tr>
-                <td width='5%' align='center' bgcolor='$color{'color20'}'></td>
-                <td width='5%' align='center' bgcolor='$color{'color20'}'>
-                        <b>@{[ _('Port') ]}</b>
-                </td>
-                <td with='35%' align='left' bgcolor='$color{'color20'}'>
-                        <b>@{[ _('Service') ]}</b>
-                </td>
-
-		<td width='5%' bgcolor='$color{'color20'}'>&nbsp;</td>
-
-                <td width='5%' align='center' bgcolor='$color{'color20'}'></td>
-                <td width='5%' align='center' bgcolor='$color{'color20'}'>
-                        <b>@{[ _('Port') ]}</b>
-                </td>
-                <td with='35%' align='left' bgcolor='$color{'color20'}'>
-                        <b>@{[ _('Service') ]}</b>
-                </td>
-
-        </tr>
-END
-
-my $lines;
-my $lines2;
-my $col;
-
+my $table = UI::Table->new(
+	columns => [
+		{ title => _('Enable'),  align => "center", html => 1 },
+		{ title => _('Port'),    align => "center" },
+		{ title => _('Service') },
+	],
+	legend => 0,
+);
 
 # Sort output based on hash value port number
-for my $service ( sort { $tcp_ports{$a} cmp $tcp_ports{$b} }
-    keys %tcp_ports )
+foreach my $service (sort { $tcp_ports{$a} <=> $tcp_ports{$b} || $a cmp $b } keys %tcp_ports)
 {
 	my $port = $tcp_ports{$service};
 
-        # Checkbox pre-selection.
-        my $checked;
-        if ($ddossettings{$port} eq "on") {
-                $checked = "checked='checked'";
-        }
+	my $checkbox = "<input type='checkbox' name='" . &Header::escape($port) . "' "
+		. &Header::checked($ddossettings{$port} eq 'on') . " />";
 
-        # Colour lines.
-        if ($lines % 2) {
-                $col="bgcolor='$color{'color20'}'";
-        } else {
-                $col="bgcolor='$color{'color22'}'";
-        }
-
-        # Grouping elements.
-        my $line_start;
-        my $line_end;
-        if ($lines2 % 2) {
-                # Increase lines (background color by once.
-                $lines++;
-
-                # Add empty column in front.
-                $line_start="<td $col>&nbsp;</td>";
-
-                # When the line number can be diveded by "2",
-                # we are going to close the line.
-                $line_end="</tr>";
-        } else {
-                # When the line number is  not divideable by "2",
-                # we are starting a new line.
-                $line_start="<tr>";
-                $line_end;
-        }
-
-        print "$line_start<td align='center' $col><input type='checkbox' name='$port' $checked></td>\n";
-	print "<td align='center' $col>$port</td>\n";
-        print "<td align='left' $col>$service</td>$line_end\n";
-
-$lines2++;
+	$table->add_row([ $checkbox, $port, $service ]);
 }
 
-print <<END;
-</table>
+$form->html($table->render());
 
-END
+$form->submit(_('Save'));
+
+print $form->render();
 
 &Header::closebox();
-
-print "</form>\n";
-
-&Header::closebigbox();
 
 &Header::closepage();
 
 sub get_tcp_ports()
 {
-	my $fh;
-	open($fh, '<', $tcp_portfile) or die "Unable to open file: $!";
+	open(my $fh, '<', $tcp_portfile) or die "Unable to open file: $!";
 	while (my $line = <$fh>) {
 		chomp $line;
 		next if $line =~ /^\s*#/; # Skip comments
@@ -221,63 +130,4 @@ sub get_tcp_ports()
 		}
 	}
 	close($fh);
-}
-
-sub printxdp()
-{
-	# print active SSH logins (grep outpout of "who -s")
-	my @output = &General::system_output("/usr/local/bin/tcpddosctrl", "status");
-	chomp(@output);
-
-		# list active logins...
-		foreach my $line (@output)
-		{
-			my $interface;
-			my $prio;
-			my $prog;
-			my $mode;
-			my $id;
-			my $tag;
-			my $action;
-			#comment next below when having issue
-			#next if $line  !~ /^red0/;
-			#next if $line  !~ /^\s=>/;
-			next if $line =~ /No XDP program loaded!/;
-			if ($line =~ /^red0/) {
-				my @arry = split(/\s+/, $line);
-				$interface = $arry[0];
-				$prio = "N/A";
-				$prog = $arry[1];
-				$mode = $arry[2];
-				$id = $arry[3];
-				$tag = $arry[4];
-				$action = "N/A";
-			} elsif ($line =~ /^\s=>/) {
-				my @arry = split(/\s+/, $line);
-				$interface = "red0";
-				$prio = $arry[2];
-				$prog = $arry[3];
-				$mode = "N/A";
-				$id = $arry[4];
-				$tag = $arry[5];
-				$action = $arry[6];
-			}
-			if ($line =~ /^red0/ or $line =~ /^\s=>/) {
-				my $table_colour = ($id % 2) ? $color{'color20'} : $color{'color22'};
-
-				print <<END;
-					<tr bgcolor='$table_colour'>
-						<td>$interface</td>
-						<td>$prio</td>
-						<td>$prog</td>
-						<td>$mode</td>
-						<td>$id</td>
-						<td>$tag</td>
-						<td>$action</td>
-					</tr>
-END
-;
-			}
-
-		}
 }

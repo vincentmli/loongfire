@@ -33,303 +33,194 @@ require "${General::swroot}/location-functions.pl";
 require "${General::swroot}/lang.pl";
 require "${General::swroot}/header.pl";
 
-#workaround to suppress a warning when a variable is used only once
-my @dummy = ( ${Header::colouryellow} );
-undef (@dummy);
+use UI::Form;
+use UI::Table;
+use UI::Validate;
 
-my %color = ();
 my %mainsettings = ();
-my %settings=();
-my %checked=();
-my $errormessage='';
+my %settings = ();
+my $errormessage = '';
 my $setting = "${General::swroot}/main/settings";
 my $xdpsnisettingfile = "${General::swroot}/xdpsni/settings";
 my $xdpsnidomainfile = "${General::swroot}/xdpsni/domainfile";
 
 # Read configuration file.
-
-&General::readhash("${General::swroot}/main/settings", \%mainsettings);
-&General::readhash("/srv/web/ipfire/html/themes/ipfire/include/colors.txt", \%color);
-
-&Header::showhttpheaders();
+&General::readhash($setting, \%mainsettings);
 
 $settings{'ENABLE_SNIBLOCK'} = 'off';
 $settings{'ACTION'} = '';
-
 $settings{'KEY1'} = '';                 # point record for ACTION
 $settings{'domainName'} = '';
-my @nosaved=('domainName', 'KEY1', 'SORT_domainNameLIST');
-
-#Define each field that can be used to sort columns
-my $sortstring='^domainName';
-$settings{'SORT_domainNameLIST'} = 'domainName';
+$settings{'SORT_domainNameLIST'} = $mainsettings{'SORT_domainNameLIST'} // 'domainName';
+$settings{'SORT_domainNameLIST'} = 'domainName'
+	unless ($settings{'SORT_domainNameLIST'} eq 'domainName' || $settings{'SORT_domainNameLIST'} eq 'domainNameRev');
 
 # Load multiline data
-our @current = ();
-if (open(FILE, "$xdpsnidomainfile")) {
-    @current = <FILE>;
-    close (FILE);
-}
+our @current = &General::read_file($xdpsnidomainfile, { keep_newlines => 1 });
+
+&Header::showhttpheaders();
 
 &Header::getcgihash(\%settings);
 
+# The column to sort by (never stored with the settings)
+my $sort_column = delete $settings{'SORT_COLUMN'} // "";
+
 if ($settings{'ACTION'} eq _('Save'))
 {
+	my %savedsettings = (
+		'ENABLE_SNIBLOCK' => (($settings{'ENABLE_SNIBLOCK'} // '') eq 'on') ? 'on' : 'off',
+	);
+	&General::writehash($xdpsnisettingfile, \%savedsettings);
 
-	map (delete ($settings{$_}) ,(@nosaved));
-	&General::writehash("$xdpsnisettingfile", \%settings);
-
-	if ($settings{'ENABLE_SNIBLOCK'} eq 'on') {
+	if ($savedsettings{'ENABLE_SNIBLOCK'} eq 'on') {
 		&General::system('/usr/bin/touch', "${General::swroot}/xdpsni/enablexdpsni");
 		&General::system('/usr/local/bin/xdpsnictrl', 'start');
 	} else {
 		&General::system('/usr/local/bin/xdpsnictrl', 'stop');
 		unlink "${General::swroot}/xdpsni/enablexdpsni";
 	}
-
 }
 
-if ($settings{'ACTION'} eq _('Add')) {
+if ($settings{'ACTION'} eq _('Add') || $settings{'ACTION'} eq _('Update')) {
+	if ($settings{'domainName'} =~ /^\s*$/) {
+		$errormessage = _('Invalid Input');
+	} elsif ($settings{'KEY1'} ne '' && !&General::is_number($settings{'KEY1'}, 0, $#current)) {
+		$errormessage = _('Invalid Input');
+	} elsif ($settings{'KEY1'} eq '') {
+		# Check for already existing entry
+		foreach my $line (@current) {
+			my $domain = $line;
+			chomp($domain);                           # remove newline
+			# Same domain already used?
+			if ($domain eq $settings{'domainName'}) {
+				$errormessage = _('CCD error: XDP DNS list entry already exists');
+				last;
+			}
+		}
+	}
 
-        #Check for already existing routing entry
-        foreach my $line (@current) {
-                chomp($line);                           # remove newline
-                #Same domain already used?
-                if($line eq $settings{'domainName'} && $settings{'KEY1'} eq ''){
-                        $errormessage = _('CCD error: XDP DNS list entry already exists');  # ⚠️ confirm against en.pl
-                        last;
-                }
-        }
+	unless ($errormessage) {
+		if ($settings{'KEY1'} eq '') { # add or edit ?
+			unshift (@current, "$settings{'domainName'}\n");
+			&General::log(_('XDPSNI domain added'));
+		} else {
+			@current[$settings{'KEY1'}] = "$settings{'domainName'}\n";
+			$settings{'KEY1'} = '';       # End edit mode
+			&General::log(_('XDPSNI domain changed'));
+		}
 
-    unless ($errormessage) {
-        if ($settings{'KEY1'} eq '') { #add or edit ?
-            unshift (@current, "$settings{'domainName'}\n");
-            &General::log(_('XDPSNI domain added'));       # ⚠️ confirm against en.pl
-        } else {
-            @current[$settings{'KEY1'}] = "$settings{'domainName'}\n";
-            $settings{'KEY1'} = '';       # End edit mode
-            &General::log(_('XDPSNI domain changed'));     # ⚠️ confirm against en.pl
-        }
+		&CreateDomain(%settings);
 
-        &CreateDomain(%settings);
-
-        # Write changes to config file.
-        &SortDataFile;                          # sort newly added/modified entry
-
-        #map ($settings{$_}='' ,@nosaved);      # Clear fields
-    }
+		# Write changes to config file.
+		&SortDataFile;                          # sort newly added/modified entry
+	}
 }
 
 if ($settings{'ACTION'} eq _('Remove')) {
+	if (!&General::is_number($settings{'KEY1'}, 0, $#current)) {
+		$errormessage = _('Invalid Input');
+	} else {
+		my $line = @current[$settings{'KEY1'}];     # KEY1 is the index in current
+		chomp($line);
+		$settings{'domainName'} = $line;
 
-    my $line = @current[$settings{'KEY1'}];     # KEY1 is the index in current
-    chomp($line);
-    $settings{'domainName'}=$line;
+		&DeleteDomain(%settings);
 
-    &DeleteDomain(%settings);
-
-    splice (@current,$settings{'KEY1'},1);              # Delete line
-    open(FILE, ">$xdpsnidomainfile") or die "$xdpsnidomainfile open error";
-    print FILE @current;
-    close(FILE);
-    $settings{'KEY1'} = '';                             # End remove mode
+		splice (@current, $settings{'KEY1'}, 1);              # Delete line
+		open(my $fh, ">", $xdpsnidomainfile) or die "$xdpsnidomainfile open error";
+		print $fh @current;
+		close($fh);
+		$settings{'KEY1'} = '';                             # End remove mode
+	}
 }
 
 ##  Check if sorting is asked
 # If same column clicked, reverse the sort.
-if ($ENV{'QUERY_STRING'} =~ /$sortstring/ ) {
-    my $newsort=$ENV{'QUERY_STRING'};
-    my $actual=$settings{'SORT_domainNameLIST'};
-    #Reverse actual sort ?
-    if ($actual =~ $newsort) {
-        my $Rev='';
-        if ($actual !~ 'Rev') {
-            $Rev='Rev';
-        }
-        $newsort.=$Rev;
-    }
-    $settings{'SORT_domainNameLIST'}=$newsort;
-    map (delete ($settings{$_}) ,(@nosaved,'ACTION','KEY1'));# Must never be saved
-    &General::writehash($setting, \%settings);
-    &SortDataFile;
-    $settings{'ACTION'} = 'SORT';                       # Create an 'ACTION'
-    map ($settings{$_} = '' ,@nosaved,'KEY1');          # and reinit vars to empty
+if ($sort_column eq 'domainName') {
+	my $actual = $settings{'SORT_domainNameLIST'};
+	my $newsort = ($actual eq 'domainName') ? 'domainNameRev' : 'domainName';
+	$settings{'SORT_domainNameLIST'} = $newsort;
+
+	# Only save the sort order, but not any other values from the form
+	$mainsettings{'SORT_domainNameLIST'} = $newsort;
+	&General::writehash($setting, \%mainsettings);
+
+	&SortDataFile;
 }
 
-if ($settings{'ACTION'} eq '' ) { # First launch from GUI
-    # Place here default value when nothing is initialized
-    $settings{'domainName'} = '';
-}
+# Read configuration file to show the saved state.
+&General::readhash($xdpsnisettingfile, \%settings);
 
 &Header::openpage(_('XDP SNI Blocklist'), 1, '');
 
-&Header::openbigbox('100%', 'left', '', $errormessage);
-
-if ($errormessage) {
-	&Header::openbox('100%', 'left', _('Error messages'));
-	print "<font class='base' color=red>$errormessage&nbsp;</font>\n";
-	&Header::closebox();
-}
-
-# Read configuration file.
-&General::readhash("$xdpsnisettingfile", \%settings);
-
-# Checkbox pre-selection.
-my $checked;
-if ($settings{'ENABLE_SNIBLOCK'} eq "on") {
-        $checked = "checked='checked'";
-}
-
-my $sactive = "<table cellpadding='2' cellspacing='0' bgcolor='${Header::colourred}' width='50%'><tr><td align='center'><b><font color='#FFFFFF'>@{[ _('STOPPED') ]}</font></b></td></tr></table>";
+&Header::errorbox($errormessage);
 
 my @status = &General::system_output('/usr/local/bin/xdpsnictrl', 'status');
+my $running = (grep { /is attached/ } @status) ? 1 : 0;
 
-if (grep(/is attached/, @status)){
-        $sactive = "<table cellpadding='2' cellspacing='0' bgcolor='${Header::colourgreen}' width='50%'><tr><td align='center'><b><font color='#FFFFFF'>@{[ _('RUNNING') ]}</font></b></td></tr></table>";
-}
+&Header::openbox('100%', 'left', _('XDPSNI status'));
 
-&Header::openbox('100%', 'center', _('XDPSNI status'));   # ⚠️ confirm against en.pl
+my $status_form = UI::Form->new(values => \%settings);
 
-print <<END;
-        <table width='100%'>
-	<form method='POST' action='$ENV{'SCRIPT_NAME'}'>
-	<td width='25%'>&nbsp;</td>
-	<td width='25%'>&nbsp;</td>
-	<td width='25%'>&nbsp;</td>
-	<tr><td class='boldbase'>@{[ _('XDPSNI status') ]}</td>
-	<td align='left'>$sactive</td>
-	</tr>
-	<tr>
-	<td width='50%' class='boldbase'>@{[ _('XDPSNI enable') ]}
-	<td><input type='checkbox' name='ENABLE_SNIBLOCK' $checked></td>
-	<td align='center'><input type='submit' name='ACTION' value='@{[ _('Save') ]}'></td>
-	</tr>
-END
+$status_form->row(_('XDPSNI status'),
+	$running ? "<span class='status is-running'>" . _('RUNNING') . "</span>"
+	         : "<span class='status is-stopped'>" . _('STOPPED') . "</span>");
+$status_form->checkbox("ENABLE_SNIBLOCK", _('XDPSNI enable'));
+$status_form->submit(_('Save'));
 
-print "</form> </table>\n";
+print $status_form->render();
 
 &Header::closebox();
-#
 
 my $buttontext = _('Add');
 if ($settings{'KEY1'} ne '') {
-    $buttontext = _('Update');
-    &Header::openbox('100%', 'left', _('XDPSNI domain edit'));   # ⚠️ confirm against en.pl
+	$buttontext = _('Update');
+	&Header::openbox('100%', 'left', _('XDPSNI domain edit'));
 } else {
-    &Header::openbox('100%', 'left', _('XDPSNI domain add'));    # ⚠️ confirm against en.pl
+	&Header::openbox('100%', 'left', _('XDPSNI domain add'));
 }
 
-my @INTERFACES = ("red0", "green0");
+my $add_form = UI::Form->new(values => \%settings,
+	hidden => { KEY1 => $settings{'KEY1'} });
 
-#Edited line number (KEY1) passed until cleared by 'save' or 'remove' or 'new sort order'
-print <<END;
-<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-<input type='hidden' name='KEY1' value='$settings{'KEY1'}' />
-<table width='100%'>
-<tr>
-    <td class='base'>@{[ _('XDPSNI domain name') ]}:&nbsp;</td>
-    <td><input type='text' name='domainName' value='$settings{'domainName'}' size='25'/></td>
-</tr>
+$add_form->text("domainName", _('XDPSNI domain name'), size => 25, required => 1);
+$add_form->submit($buttontext);
 
-</table>
-<br>
-<table width='100%'>
-<tr>
-    <td width='50%' align='right'><input type='hidden' name='ACTION' value='@{[ _('Add') ]}' /><input type='submit' name='SUBMIT' value='$buttontext' /></td>
-</tr>
-</table>
-</form>
-END
+print $add_form->render();
 
 &Header::closebox();
 
-&Header::openbox('100%', 'left', _('XDPSNI domain entries'));   # ⚠️ confirm against en.pl
+&Header::openbox('100%', 'left', _('XDPSNI domain entries'));
 
-print <<END;
-
-<table width='100%' class='tbl'>
-<tr>
-    <th width='10%' align='center'><a href='$ENV{'SCRIPT_NAME'}?domainName'><b>@{[ _('XDPSNI domain name') ]}</b></a></th>
-    <th width='10%' colspan='3' class='boldbase' align='center'><b>@{[ _('Action') ]}</b></th>
-</tr>
-END
+my $table = UI::Table->new(
+	columns => [
+		{ title => _('XDPSNI domain name'), sort => "domainName", align => "left" },
+	],
+	sorted_by => $settings{'SORT_domainNameLIST'},
+	empty => _('No entries at the moment.'),
+);
 
 #
 # Print each line of @current list
 #
+foreach my $key (0 .. $#current) {
+	my $line = $current[$key];
+	chomp($line);                               # remove newline
 
-my $key = 0;
-my $col="";
-foreach my $line (@current) {
-    chomp($line);                               # remove newline
+	# Skip empty lines
+	next if ($line eq '');
 
-    #Choose icon for checkbox
-    my $gif = '';
-    my $gdesc = '';
-    if ($line ne '' ) {
-        $gif = 'on.gif';
-        $gdesc = _('Enabled (click to disable)');
-    } else {
-        $gif = 'off.gif';
-        $gdesc = _('Disabled (click to enable)');
-    }
-
-    #Colorize each line
-    if ($settings{'KEY1'} eq $key) {
-        print "<tr bgcolor='${Header::colouryellow}'>";
-    } elsif ($key % 2) {
-        print "<tr>";
-        $col="bgcolor='$color{'color20'}'";
-    } else {
-        print "<tr>";
-        $col="bgcolor='$color{'color22'}'";
-    }
-    print <<END;
-<td align='center' $col>$line</td>
-<td align='center' $col>
-<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-<input type='hidden' name='ACTION' value='@{[ _('Enable or disable') ]}' />
-<input type='image' name='@{[ _('Enable or disable') ]}' src='/images/$gif' alt='$gdesc' title='$gdesc' />
-<input type='hidden' name='KEY1' value='$key' />
-</form>
-</td>
-
-<td align='center' $col>
-<form method='post' action='$ENV{'SCRIPT_NAME'}'>
-<input type='hidden' name='ACTION' value='@{[ _('Remove') ]}' />
-<input type='image' name='@{[ _('Remove') ]}' src='/images/delete.gif' alt='@{[ _('Remove') ]}' title='@{[ _('Remove') ]}' />
-<input type='hidden' name='KEY1' value='$key' />
-</form>
-</td>
-</tr>
-END
-
-    $key++;
+	$table->add_row([ $line ],
+		actions => [
+			{ action => _('Remove'), image => "remove", hidden => { KEY1 => $key } },
+		],
+		highlight => ($settings{'KEY1'} ne '' && $settings{'KEY1'} eq $key),
+	);
 }
-print "</table>";
 
-# If table contains entries, print 'Key to action icons'
-if ($key) {
-print <<END;
-<table>
-<tr>
-    <td class='boldbase'>&nbsp;<b>@{[ _('Legend') ]}:&nbsp;</b></td>
-    <td><img src='/images/on.gif' alt='@{[ _('Enabled (click to disable)') ]}' /></td>
-    <td class='base'>@{[ _('Enabled (click to disable)') ]}</td>
-    <td>&nbsp;&nbsp;</td>
-    <td><img src='/images/off.gif' alt='@{[ _('Disabled (click to enable)') ]}' /></td>
-    <td class='base'>@{[ _('Disabled (click to enable)') ]}</td>
-    <td>&nbsp;&nbsp;</td>
-    <td><img src='/images/delete.gif' alt='@{[ _('Remove') ]}' /></td>
-    <td class='base'>@{[ _('Remove') ]}</td>
-</tr>
-</table>
-END
-}
+print $table->render();
 
 &Header::closebox();
-
-&Header::closebigbox();
 
 &Header::closepage();
 
@@ -339,95 +230,37 @@ END
 # Sort the "current" array according to choices
 sub SortDataFile
 {
-    our %entries = ();
+	my $reverse = ($settings{'SORT_domainNameLIST'} =~ /Rev\z/) ? 1 : 0;
 
-    # Sort pair of record received in $a $b special vars.
-    # When IP is specified use numeric sort else alpha.
-    # If sortname ends with 'Rev', do reverse sort.
-    #
-    sub fixedleasesort {
-        my $qs='';             # The sort field specified minus 'Rev'
-        if (rindex ($settings{'SORT_domainNameLIST'},'Rev') != -1) {
-            $qs=substr ($settings{'SORT_domainNameLIST'},0,length($settings{'SORT_domainNameLIST'})-3);
-            if ($qs eq 'domainName') {
-                my @a = split(/\./,$entries{$a}->{$qs});
-                my @b = split(/\./,$entries{$b}->{$qs});
-                ($b[0]<=>$a[0]) ||
-                ($b[1]<=>$a[1]) ||
-                ($b[2]<=>$a[2]) ||
-                ($b[3]<=>$a[3]);
-            } else {
-                $entries{$b}->{$qs} cmp $entries{$a}->{$qs};
-            }
-        } else { #not reverse
-            $qs=$settings{'SORT_domainNameLIST'};
-            if ($qs eq 'domainName') {
-                my @a = split(/\./,$entries{$a}->{$qs});
-                my @b = split(/\./,$entries{$b}->{$qs});
-                ($a[0]<=>$b[0]) ||
-                ($a[1]<=>$b[1]) ||
-                ($a[2]<=>$b[2]) ||
-                ($a[3]<=>$b[3]);
-            } else {
-                $entries{$a}->{$qs} cmp $entries{$b}->{$qs};
-            }
-        }
-    }
+	my @lines = map { my $line = $_; chomp($line); $line } @current;
+	my @sorted = sort { $a cmp $b } @lines;
+	@sorted = reverse(@sorted) if ($reverse);
 
-    #Use an associative array (%entries)
-    my $key = 0;
-    foreach my $line (@current) {
-        chomp( $line); #remove newline because can be on field 5 or 6 (addition of REMARK)
+	open(my $fh, ">", $xdpsnidomainfile) or die "$xdpsnidomainfile open error";
+	foreach my $line (@sorted) {
+		print $fh "$line\n";
+	}
+	close($fh);
 
-        # Build a pair 'Field Name',value for each of the data dataline.
-        # Each SORTABLE field must have is pair.
-        # Other data fields (non sortable) can be grouped in one
-
-        my @record = ('KEY',$key++,'domainName',$line);
-        my $record = {};                                # create a reference to empty hash
-        %{$record} = @record;                           # populate that hash with @record
-        $entries{$record->{KEY}} = $record;             # add this to a hash of hashes
-    }
-
-    open(FILE, ">$xdpsnidomainfile") or die "$xdpsnidomainfile open error";
-
-    # Each field value is printed , with the newline ! Don't forget separator and order of them.
-    foreach my $entry (sort fixedleasesort keys %entries) {
-        print FILE "$entries{$entry}->{domainName}\n";
-    }
-
-    close(FILE);
-    # Reload sorted  @current
-    open (FILE, "$xdpsnidomainfile");
-    @current = <FILE>;
-    close (FILE);
+	@current = map { "$_\n" } @sorted;
 }
 
 sub manageDomain {
-    my ($action, %settings) = @_;
-    my $map_path = "/sys/fs/bpf/xdp-sni/sni_denylist";
+	my ($action, %opts) = @_;
+	my $map_path = "/sys/fs/bpf/xdp-sni/sni_denylist";
 
-    # Initialize variables
-    my @xdpsni_options;
-    my $command = 'xdp_sni';
+	my $command = 'xdp_sni';
+	my $domain = $opts{'domainName'};
 
-    my $domain = $settings{'domainName'};
-
-    push(@xdpsni_options, $map_path, $action, $domain);
-
-    #debug and display output in UI
-    #my @output  = &General::system_output($command, @xdpsni_options);
-    #$errormessage = join('', @output);
-    &General::system($command, @xdpsni_options);
-
+	&General::system($command, $map_path, $action, $domain);
 }
 
 sub CreateDomain {
-    my (%settings) = @_;
-    manageDomain("add", %settings);
+	my (%opts) = @_;
+	manageDomain("add", %opts);
 }
 
 sub DeleteDomain {
-    my (%settings) = @_;
-    manageDomain("delete", %settings);
+	my (%opts) = @_;
+	manageDomain("delete", %opts);
 }
