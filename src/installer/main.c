@@ -217,12 +217,13 @@ static char* center_string(const char* str, int width) {
 }
 
 #define DEFAULT_LANG "en_US.utf8"
-#define NUM_LANGS 16
+#define NUM_LANGS 17
 
 static struct lang {
 	const char* code;
 	char* name;
 } languages[NUM_LANGS + 1] = {
+	{ "cs_CZ.utf8", "Čeština (Czech)" },
 	{ "da_DK.utf8", "Dansk (Danish)" },
 	{ "de_DE.utf8", "Deutsch (German)" },
 	{ "en_US.utf8", "English" },
