@@ -114,9 +114,18 @@ change_root() {
 	# paths are relative to the previous root from here on.
 	umount="$(readlink -f "${umount}")"
 
-	# Find the dynamic linker and the libraries that umount needs
+	# Find the dynamic linker and the libraries that umount needs. The ldd of
+	# the toolchain is in PATH, too, but it only knows the dynamic linker of
+	# the toolchain which cannot load the libraries of the host. Therefore
+	# ask the ldd of the host.
+	local ldd="$(PATH="/usr/bin:/bin:/usr/sbin:/sbin" command -v ldd)"
+
 	while read -r line; do
 		case "${line}" in
+			# Libraries that could not be found
+			*"not found"*)
+				;;
+
 			# Some systems (e.g. Arch Linux) list the dynamic linker with
 			# its absolute path in front of the arrow, too
 			/*"=>"*)
@@ -134,7 +143,7 @@ change_root() {
 				loader="$(readlink -f "${line%% *}")"
 				;;
 		esac
-	done < <(ldd "${umount}" 2>/dev/null || :)
+	done < <("${ldd:-false}" "${umount}" 2>/dev/null || :)
 
 	# Keep a reference to the previous root
 	local oldroot
