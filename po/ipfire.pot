@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IPFire\n"
 "Report-Msgid-Bugs-To: https://bugzilla.ipfire.org/\n"
-"POT-Creation-Date: 2026-12-18 12:14+0000\n"
+"POT-Creation-Date: 2026-12-28 21:18-0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -172,7 +172,7 @@ msgstr ""
 msgid "Core-Update"
 msgstr ""
 
-msgid "Sponsor IPFire"
+msgid "Support the LoongFire project with your donation"
 msgstr ""
 
 msgid "Oops, something went wrong..."
@@ -540,6 +540,12 @@ msgstr ""
 msgid "iptables"
 msgstr ""
 
+msgid "XDPDNS"
+msgstr ""
+
+msgid "XDPSNI"
+msgstr ""
+
 msgid "Credits"
 msgstr ""
 
@@ -547,6 +553,15 @@ msgid "Log Summary"
 msgstr ""
 
 msgid "Log Settings"
+msgstr ""
+
+msgid "xdpdns log"
+msgstr ""
+
+msgid "xdpsni log"
+msgstr ""
+
+msgid "wg log"
 msgstr ""
 
 msgid "Proxy Logs"
@@ -1219,6 +1234,9 @@ msgid ""
 "relies on IPFire, please consider sponsoring the project."
 msgstr ""
 
+msgid "Sponsor IPFire"
+msgstr ""
+
 msgid "Visit Us At:"
 msgstr ""
 
@@ -1752,6 +1770,12 @@ msgstr ""
 msgid "The system is offline."
 msgstr ""
 
+msgid "dnsbl xdp enabled"
+msgstr ""
+
+msgid "dnsbl xdp disabled"
+msgstr ""
+
 msgid "Unknown Network Zone"
 msgstr ""
 
@@ -1759,6 +1783,24 @@ msgid "Invalid host address or subnet."
 msgstr ""
 
 msgid "The domain cannot be allowed and blocked at the same time."
+msgstr ""
+
+msgid "Enable XDP Acceleration"
+msgstr ""
+
+msgid ""
+"XDP (eXpress Data Path) accelerates DNS filtering by processing packets "
+"directly in the network driver. This can significantly improve performance "
+"for high-traffic environments. Requires kernel support for XDP"
+msgstr ""
+
+msgid "XDP is active (RPZs disabled in knot-resolver)"
+msgstr ""
+
+msgid "RPZ filtering is disabled in knot-resolver (XDP active)"
+msgstr ""
+
+msgid "XDP is inactive (RPZs enabled in knot-resolver)"
 msgstr ""
 
 msgid "Lists"
@@ -1924,6 +1966,9 @@ msgid "Threads"
 msgstr ""
 
 msgid "CPU Features"
+msgstr ""
+
+msgid "Swap"
 msgstr ""
 
 msgid "Virtual machine"
@@ -2186,6 +2231,9 @@ msgid "Destination Port:"
 msgstr ""
 
 msgid "External Port (NAT):"
+msgstr ""
+
+msgid "Use SYNPROXY"
 msgstr ""
 
 msgctxt "firewall"
@@ -2974,10 +3022,34 @@ msgid ""
 "Firewall Rules and press Apply Changes."
 msgstr ""
 
+msgid "ipblocklist xdp notice"
+msgstr ""
+
 msgid "Enable IP Blocklists"
 msgstr ""
 
+msgid "XDP acceleration"
+msgstr ""
+
+msgid "Kernel-level acceleration for faster blocking (bypasses iptables)"
+msgstr ""
+
+msgid "ipblocklist xdp active"
+msgstr ""
+
+msgid "ipblocklist xdp blocking"
+msgstr ""
+
+msgid "ipblocklist iptables active"
+msgstr ""
+
+msgid "ipblocklist iptables blocking"
+msgstr ""
+
 msgid "Log Dropped Packets"
+msgstr ""
+
+msgid "ipblocklist log option"
 msgstr ""
 
 msgid "Blocklist Settings"
@@ -3499,6 +3571,30 @@ msgstr ""
 msgid "Client"
 msgstr ""
 
+msgid "WireGuard Log"
+msgstr ""
+
+msgid "WG hits"
+msgstr ""
+
+msgid "WG peer"
+msgstr ""
+
+msgid "DNS Query Log from XDP"
+msgstr ""
+
+msgid "Total number of DNS query log from XDP"
+msgstr ""
+
+msgid "Domain name"
+msgstr ""
+
+msgid "XDPSNI log"
+msgstr ""
+
+msgid "XDPSNI hits"
+msgstr ""
+
 msgid ""
 "This is not a valid MAC address. It has six pairs of the digits 0-9 and the "
 "letters a-f, like 00:01:02:0e:b8:d6 or 00-01-02-0e-b8-d6."
@@ -3799,6 +3895,33 @@ msgstr ""
 msgid "Masquerading Disabled"
 msgstr ""
 
+msgid "Firewall Mode"
+msgstr ""
+
+msgid "Firewall Bridge Mode"
+msgstr ""
+
+msgid "Firewall Bridge Mode Disabled"
+msgstr ""
+
+msgid "Firewall Bridge Mode Enabled"
+msgstr ""
+
+msgid "Firewall Bridge IP"
+msgstr ""
+
+msgid "Firewall Bridge Mask"
+msgstr ""
+
+msgid "Firewall Bridge Netfilter"
+msgstr ""
+
+msgid "Firewall Bridge Netfilter Disabled"
+msgstr ""
+
+msgid "Firewall Bridge Netfilter Enabled"
+msgstr ""
+
 msgid "Masquerading"
 msgstr ""
 
@@ -3815,9 +3938,9 @@ msgid "Firewall Options for RED Interface"
 msgstr ""
 
 msgid ""
-"Drop packets from and to hostile networks (listed at <a href=\"https://"
-"www.spamhaus.org/blocklists/do-not-route-or-peer/\" "
-"target=\"_blank\">Spamhaus DROP</a>, etc.)"
+"Drop packets from and to hostile networks (listed at <a href=\"https://www."
+"spamhaus.org/blocklists/do-not-route-or-peer/\" target=\"_blank\">Spamhaus "
+"DROP</a>, etc.)"
 msgstr ""
 
 msgid "Firewall Options for BLUE Interface"
@@ -4604,6 +4727,9 @@ msgid "Upgrades"
 msgstr ""
 
 msgid "Installed"
+msgstr ""
+
+msgid "Available"
 msgstr ""
 
 msgid "No upgrades available"
@@ -5856,6 +5982,57 @@ msgstr ""
 msgid "Software Interrupts"
 msgstr ""
 
+msgid "XDP TCP DDoS protection enabled."
+msgstr ""
+
+msgid "XDP TCP DDoS protection disabled."
+msgstr ""
+
+#, perl-format
+msgid "TCP port %s already exists."
+msgstr ""
+
+#, perl-format
+msgid "TCP port %s added."
+msgstr ""
+
+#, perl-format
+msgid "XDP protection enabled for TCP port %s."
+msgstr ""
+
+#, perl-format
+msgid "XDP protection disabled for TCP port %s."
+msgstr ""
+
+#, perl-format
+msgid "TCP port %s removed."
+msgstr ""
+
+msgid "XDP TCP DDoS Configuration"
+msgstr ""
+
+msgid "XDP TCP DDoS"
+msgstr ""
+
+msgid "Enable XDP TCP DDoS Protection"
+msgstr ""
+
+msgid "Custom TCP Ports"
+msgstr ""
+
+msgid "TCP Port"
+msgstr ""
+
+msgid ""
+"Enter a TCP port number between 1 and 65535 to protect with XDP SYNPROXY."
+msgstr ""
+
+msgid "XDP Protection"
+msgstr ""
+
+msgid "No custom TCP ports configured."
+msgstr ""
+
 msgid "Every"
 msgstr ""
 
@@ -6701,9 +6878,9 @@ msgid ""
 "from the cert to be used.<br>DNS:a valid domain name.<br>URI:any valid uri."
 "<br>RID:registered object identifier.<br>IP:an IP address.<br>Note:charset "
 "is limited and case is significant.<br>Example:<br><strong>email:</"
-"strong>ipfire@foo.org<strong>,email:</strong>copy<strong>,DNS:</"
-"strong>www.ipfire.org<strong>,IP:</strong>127.0.0.1<strong>,URI:</"
-"strong>http://url/to/something"
+"strong>ipfire@foo.org<strong>,email:</strong>copy<strong>,DNS:</strong>www."
+"ipfire.org<strong>,IP:</strong>127.0.0.1<strong>,URI:</strong>http://url/to/"
+"something"
 msgstr ""
 
 msgid "SubjectAlternativeName"
@@ -7424,6 +7601,9 @@ msgstr ""
 msgid "Invalid Client DNS Address:"
 msgstr ""
 
+msgid "Invalid wg0 address"
+msgstr ""
+
 msgid "Peer does not exist"
 msgstr ""
 
@@ -7476,6 +7656,9 @@ msgid ""
 msgstr ""
 
 msgid "Endpoint"
+msgstr ""
+
+msgid "Address"
 msgstr ""
 
 msgid "Host-to-Net Client Settings"
@@ -7907,6 +8090,81 @@ msgstr ""
 msgid "%d Retries, %d Failed"
 msgstr ""
 
+msgid "XDPDNS started"
+msgstr ""
+
+msgid "XDPDNS stopped"
+msgstr ""
+
+msgid "Reload"
+msgstr ""
+
+msgid "XDP DNS domain lists reloaded successfully"
+msgstr ""
+
+msgid "CCD error: XDP DNS list entry already exists"
+msgstr ""
+
+msgid "XDPDNS domain added"
+msgstr ""
+
+msgid "XDPDNS domain changed"
+msgstr ""
+
+msgid "XDP DNS Blocklist"
+msgstr ""
+
+msgid "Enable XDP DNS Deny"
+msgstr ""
+
+msgid "List Selection"
+msgstr ""
+
+msgid "Select List"
+msgstr ""
+
+msgid "Denylist"
+msgstr ""
+
+msgid "Allowlist"
+msgstr ""
+
+msgid "Edit Domain"
+msgstr ""
+
+msgid "Add Domain"
+msgstr ""
+
+msgid "Domain Blocklist Entries"
+msgstr ""
+
+msgid "XDPSNI domain added"
+msgstr ""
+
+msgid "XDPSNI domain changed"
+msgstr ""
+
+msgid "XDP SNI Blocklist"
+msgstr ""
+
+msgid "XDPSNI status"
+msgstr ""
+
+msgid "XDPSNI enable"
+msgstr ""
+
+msgid "XDPSNI domain edit"
+msgstr ""
+
+msgid "XDPSNI domain add"
+msgstr ""
+
+msgid "XDPSNI domain name"
+msgstr ""
+
+msgid "XDPSNI domain entries"
+msgstr ""
+
 msgid "The NIC used for RED in PPP mode cannot be accessed by any other zone."
 msgstr ""
 
@@ -8268,974 +8526,4 @@ msgid "Sum"
 msgstr ""
 
 msgid "VAT"
-msgstr ""
-
-#: config/cfgroot/header.pl
-msgid "Support the LoongFire project with your donation"
-msgstr ""
-
-#: config/menu/20-status.menu html/cgi-bin/traffic.cgi
-msgid "Net-Traffic"
-msgstr ""
-
-#: config/menu/30-network.menu html/cgi-bin/wakeonlan.cgi
-msgid "Wake on Lan"
-msgstr ""
-
-#: config/menu/60-ipfire.menu
-msgid "XDPDNS"
-msgstr ""
-
-#: config/menu/60-ipfire.menu
-msgid "XDPSNI"
-msgstr ""
-
-#: config/menu/70-log.menu
-msgid "xdpdns log"
-msgstr ""
-
-#: config/menu/70-log.menu
-msgid "xdpsni log"
-msgstr ""
-
-#: config/menu/70-log.menu
-msgid "wg log"
-msgstr ""
-
-#: config/menu/70-log.menu
-msgid "Firewall Log Graphs (IP)"
-msgstr ""
-
-#: config/menu/70-log.menu
-msgid "Firewall Log Graphs (Port)"
-msgstr ""
-
-#: config/menu/70-log.menu
-msgid "Firewall Log Graphs (Country)"
-msgstr ""
-
-#: config/menu/70-log.menu html/cgi-bin/logs.cgi/ipblocklists.dat
-msgid "IP Address Blocklist Logs"
-msgstr ""
-
-#: config/menu/70-log.menu html/cgi-bin/logs.cgi/ovpnclients.dat
-msgid "OpenVPN Roadwarrior Connections Log"
-msgstr ""
-
-#: config/menu/70-log.menu
-msgid "URL Filter Log"
-msgstr ""
-
-#: config/menu/70-log.menu
-msgid "OpenVPN Log"
-msgstr ""
-
-#: config/menu/70-log.menu
-msgid "User Proxy Log"
-msgstr ""
-
-#: config/menu/70-log.menu
-msgid "User Log"
-msgstr ""
-
-#: html/cgi-bin/aliases.cgi html/cgi-bin/backup.cgi html/cgi-bin/captive.cgi
-#: html/cgi-bin/ddns.cgi html/cgi-bin/dhcp.cgi html/cgi-bin/dns.cgi
-#: html/cgi-bin/dnsforward.cgi html/cgi-bin/extrahd.cgi
-#: html/cgi-bin/fireinfo.cgi html/cgi-bin/firewall.cgi html/cgi-bin/fwhosts.cgi
-#: html/cgi-bin/guardian.cgi html/cgi-bin/gui.cgi html/cgi-bin/hosts.cgi
-#: html/cgi-bin/ids.cgi html/cgi-bin/ipblocklist.cgi
-#: html/cgi-bin/location-block.cgi html/cgi-bin/logs.cgi/calamaris.dat
-#: html/cgi-bin/logs.cgi/config.dat html/cgi-bin/logs.cgi/firewalllog.dat
-#: html/cgi-bin/logs.cgi/firewalllogcountry.dat
-#: html/cgi-bin/logs.cgi/firewalllogip.dat
-#: html/cgi-bin/logs.cgi/firewalllogport.dat html/cgi-bin/logs.cgi/ids.dat
-#: html/cgi-bin/logs.cgi/ipblocklists.dat html/cgi-bin/logs.cgi/log.dat
-#: html/cgi-bin/logs.cgi/ovpnclients.dat html/cgi-bin/logs.cgi/proxylog.dat
-#: html/cgi-bin/logs.cgi/showrequestfromblocklist.dat
-#: html/cgi-bin/logs.cgi/showrequestfromcountry.dat
-#: html/cgi-bin/logs.cgi/showrequestfromip.dat
-#: html/cgi-bin/logs.cgi/showrequestfromport.dat
-#: html/cgi-bin/logs.cgi/summary.dat html/cgi-bin/logs.cgi/urlfilter.dat
-#: html/cgi-bin/mac.cgi html/cgi-bin/mail.cgi html/cgi-bin/modem.cgi
-#: html/cgi-bin/ovpnmain.cgi html/cgi-bin/pakfire.cgi html/cgi-bin/pppsetup.cgi
-#: html/cgi-bin/proxy.cgi html/cgi-bin/qos.cgi html/cgi-bin/remote.cgi
-#: html/cgi-bin/routing.cgi html/cgi-bin/samba.cgi html/cgi-bin/time.cgi
-#: html/cgi-bin/tor.cgi html/cgi-bin/updatexlrator.cgi
-#: html/cgi-bin/urlfilter.cgi html/cgi-bin/vpnmain.cgi
-#: html/cgi-bin/vulnerabilities.cgi html/cgi-bin/wakeonlan.cgi
-#: html/cgi-bin/wireless.cgi html/cgi-bin/wirelessclient.cgi
-#: src/squid-accounting/accounting.cgi
-msgid "Error Messages"
-msgstr ""
-
-#: html/cgi-bin/connections.cgi html/cgi-bin/xdpdns.cgi html/cgi-bin/xdpsni.cgi
-msgid "Legend"
-msgstr ""
-
-#: html/cgi-bin/country.cgi
-msgid "Country Codes and Flags:"
-msgstr ""
-
-#: html/cgi-bin/credits.cgi
-msgid "Donation"
-msgstr ""
-
-#: html/cgi-bin/dhcp.cgi
-msgid "Valid range required when \"Deny known clients:\" is checked"
-msgstr ""
-
-#: html/cgi-bin/dhcp.cgi
-msgid "List Options"
-msgstr ""
-
-#: html/cgi-bin/dhcp.cgi
-msgid "Green Interface"
-msgstr ""
-
-#: html/cgi-bin/dhcp.cgi
-msgid "Blue Interface"
-msgstr ""
-
-#: html/cgi-bin/dhcp.cgi
-msgid "Start Address:"
-msgstr ""
-
-#: html/cgi-bin/dhcp.cgi
-msgid "End Address:"
-msgstr ""
-
-#: html/cgi-bin/dhcp.cgi
-msgid "Deny Known Clients:"
-msgstr ""
-
-#: html/cgi-bin/dhcp.cgi
-msgid "Default Lease Time (mins):"
-msgstr ""
-
-#: html/cgi-bin/dhcp.cgi
-msgid "Max Lease Time (mins):"
-msgstr ""
-
-#: html/cgi-bin/dhcp.cgi
-msgid "Domain Name Suffix:"
-msgstr ""
-
-#: html/cgi-bin/dhcp.cgi
-msgid "Allow Bootp Clients:"
-msgstr ""
-
-#: html/cgi-bin/dhcp.cgi
-msgid "Primary WINS Server Address:"
-msgstr ""
-
-#: html/cgi-bin/dhcp.cgi
-msgid "Secondary WINS Server Address:"
-msgstr ""
-
-#: html/cgi-bin/dhcp.cgi
-msgid "Enable DNS Update (RFC2136):"
-msgstr ""
-
-#: html/cgi-bin/dhcp.cgi
-msgid "Key Name:"
-msgstr ""
-
-#: html/cgi-bin/dhcp.cgi
-msgid "Algorithm:"
-msgstr ""
-
-#: html/cgi-bin/dhcp.cgi
-msgid "Option Name:"
-msgstr ""
-
-#: html/cgi-bin/dhcp.cgi
-msgid "Option Value:"
-msgstr ""
-
-#: html/cgi-bin/dhcp.cgi
-msgid "Option Scope:"
-msgstr ""
-
-#: html/cgi-bin/dhcp.cgi
-msgid "Global scope or limit scope to checked interfaces."
-msgstr ""
-
-#: html/cgi-bin/dhcp.cgi
-msgid "Option Scope"
-msgstr ""
-
-#: html/cgi-bin/dhcp.cgi
-msgid "Global"
-msgstr ""
-
-#: html/cgi-bin/dhcp.cgi
-msgid "Current Fixed Leases"
-msgstr ""
-
-#: html/cgi-bin/dhcp.cgi
-msgid "Edit an Existing Lease"
-msgstr ""
-
-#: html/cgi-bin/dhcp.cgi
-msgid "Add a New Fixed Lease"
-msgstr ""
-
-#: html/cgi-bin/dhcp.cgi
-msgid "Enter optional bootp pxe data for this fixed lease"
-msgstr ""
-
-#: html/cgi-bin/dhcp.cgi
-msgid "Duplicate addresses are in <b>bold</b>"
-msgstr ""
-
-#: html/cgi-bin/dhcp.cgi
-msgid "IP Address Outside Subnets"
-msgstr ""
-
-#: html/cgi-bin/dhcp.cgi
-msgid "Fixed IP Address in Dynamic Range"
-msgstr ""
-
-#: html/cgi-bin/dnsbl.cgi
-msgid "dnsbl xdp enabled"
-msgstr ""
-
-#: html/cgi-bin/dnsbl.cgi
-msgid "dnsbl xdp disabled"
-msgstr ""
-
-#: html/cgi-bin/dnsbl.cgi
-msgid "Enable XDP Acceleration"
-msgstr ""
-
-#: html/cgi-bin/dnsbl.cgi
-msgid "XDP is active (RPZs disabled in knot-resolver)"
-msgstr ""
-
-#: html/cgi-bin/dnsbl.cgi
-msgid "RPZ filtering is disabled in knot-resolver (XDP active)"
-msgstr ""
-
-#: html/cgi-bin/dnsbl.cgi
-msgid "XDP is inactive (RPZs enabled in knot-resolver)"
-msgstr ""
-
-#: html/cgi-bin/fireinfo.cgi
-msgid "Why should I enable fireinfo?"
-msgstr ""
-
-#: html/cgi-bin/fireinfo.cgi
-msgid "System Versions"
-msgstr ""
-
-#: html/cgi-bin/firewall.cgi html/cgi-bin/fwhosts.cgi
-msgid "Note"
-msgstr ""
-
-#: html/cgi-bin/firewall.cgi
-msgid "Use SYNPROXY"
-msgstr ""
-
-#: html/cgi-bin/firewall.cgi
-msgid "Additional Settings"
-msgstr ""
-
-#: html/cgi-bin/fwhosts.cgi
-msgid "Used:"
-msgstr ""
-
-#: html/cgi-bin/fwhosts.cgi
-msgid "Services:"
-msgstr ""
-
-#: html/cgi-bin/gui.cgi
-msgid "Refresh index.cgi Page While Connected"
-msgstr ""
-
-#: html/cgi-bin/gui.cgi
-msgid "Show Ajax Speed Meter"
-msgstr ""
-
-#: html/cgi-bin/index.cgi
-msgid "Main Page"
-msgstr ""
-
-#: html/cgi-bin/index.cgi
-msgid "OpenVPN Networks"
-msgstr ""
-
-#: html/cgi-bin/index.cgi
-msgid "No Active OpenVPN Connections"
-msgstr ""
-
-#: html/cgi-bin/index.cgi
-msgid "Please enable the fireinfo service."
-msgstr ""
-
-#: html/cgi-bin/index.cgi
-#, perl-format
-msgid "Filesystem Full: %s <b>Free=%s</b>"
-msgstr ""
-
-#: html/cgi-bin/ipblocklist.cgi html/cgi-bin/vulnerabilities.cgi
-msgid "Notice"
-msgstr ""
-
-#: html/cgi-bin/ipblocklist.cgi
-msgid "Please reload the firewall ruleset in order to apply your changes."
-msgstr ""
-
-#: html/cgi-bin/ipblocklist.cgi
-msgid "ipblocklist xdp notice"
-msgstr ""
-
-#: html/cgi-bin/ipblocklist.cgi
-msgid "XDP acceleration"
-msgstr ""
-
-#: html/cgi-bin/ipblocklist.cgi
-msgid "ipblocklist xdp active"
-msgstr ""
-
-#: html/cgi-bin/ipblocklist.cgi
-msgid "ipblocklist xdp blocking"
-msgstr ""
-
-#: html/cgi-bin/ipblocklist.cgi
-msgid "ipblocklist iptables active"
-msgstr ""
-
-#: html/cgi-bin/ipblocklist.cgi
-msgid "ipblocklist iptables blocking"
-msgstr ""
-
-#: html/cgi-bin/ipblocklist.cgi
-msgid "ipblocklist log option"
-msgstr ""
-
-#: html/cgi-bin/iptables.cgi
-msgid "iptables:"
-msgstr ""
-
-#: html/cgi-bin/iptables.cgi
-msgid "IPTable Mangles:"
-msgstr ""
-
-#: html/cgi-bin/iptables.cgi
-msgid "IPTable Network Address Translation:"
-msgstr ""
-
-#: html/cgi-bin/logs.cgi/calamaris.dat
-msgid "Proxy Reports:"
-msgstr ""
-
-#: html/cgi-bin/logs.cgi/calamaris.dat html/cgi-bin/logs.cgi/ids.dat
-#: html/cgi-bin/logs.cgi/log.dat html/cgi-bin/logs.cgi/ovpnclients.dat
-#: html/cgi-bin/logs.cgi/proxylog.dat
-#: html/cgi-bin/logs.cgi/showrequestfromblocklist.dat
-#: html/cgi-bin/logs.cgi/showrequestfromcountry.dat
-#: html/cgi-bin/logs.cgi/showrequestfromip.dat
-#: html/cgi-bin/logs.cgi/showrequestfromport.dat
-#: html/cgi-bin/logs.cgi/summary.dat html/cgi-bin/logs.cgi/urlfilter.dat
-msgid "Settings:"
-msgstr ""
-
-#: html/cgi-bin/logs.cgi/calamaris.dat
-msgid "Available Reports:"
-msgstr ""
-
-#: html/cgi-bin/logs.cgi/calamaris.dat
-msgid "View Report:"
-msgstr ""
-
-#: html/cgi-bin/logs.cgi/ids.dat
-msgid "IPS Log Viewer"
-msgstr ""
-
-#: html/cgi-bin/logs.cgi/proxylog.dat
-msgid "Proxy Log Viewer"
-msgstr ""
-
-#: html/cgi-bin/logs.cgi/summary.dat
-msgid "DHCP Server:"
-msgstr ""
-
-#: html/cgi-bin/logs.cgi/summary.dat
-msgid "Disk Space:"
-msgstr ""
-
-#: html/cgi-bin/logs.cgi/summary.dat
-msgid "VPN:"
-msgstr ""
-
-#: html/cgi-bin/logs.cgi/summary.dat
-msgid "HTTP Server:"
-msgstr ""
-
-#: html/cgi-bin/logs.cgi/summary.dat
-msgid "Kernel and Firewall:"
-msgstr ""
-
-#: html/cgi-bin/logs.cgi/summary.dat
-msgid "Module Loader:"
-msgstr ""
-
-#: html/cgi-bin/logs.cgi/summary.dat
-msgid "Local User Logins:"
-msgstr ""
-
-#: html/cgi-bin/logs.cgi/summary.dat
-msgid "Remote User Logins:"
-msgstr ""
-
-#: html/cgi-bin/logs.cgi/summary.dat
-msgid "Syslogd:"
-msgstr ""
-
-#: html/cgi-bin/logs.cgi/urlfilter.dat
-msgid "URL Filter Log Viewer"
-msgstr ""
-
-#: html/cgi-bin/logs.cgi/wireguardlog.dat
-msgid "WireGuard Log"
-msgstr ""
-
-#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat html/cgi-bin/tcp-ddos.cgi
-#: html/cgi-bin/xdpdns.cgi html/cgi-bin/xdpsni.cgi
-msgid "Error messages"
-msgstr ""
-
-#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat
-msgid "Day before"
-msgstr ""
-
-#: html/cgi-bin/logs.cgi/wireguardlog.dat html/cgi-bin/logs.cgi/xdpdnslog.dat
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat
-msgid "Day after"
-msgstr ""
-
-#: html/cgi-bin/logs.cgi/wireguardlog.dat
-msgid "WG hits"
-msgstr ""
-
-#: html/cgi-bin/logs.cgi/wireguardlog.dat
-msgid "WG peer"
-msgstr ""
-
-#: html/cgi-bin/logs.cgi/xdpdnslog.dat
-msgid "Date not in logs"
-msgstr ""
-
-#: html/cgi-bin/logs.cgi/xdpdnslog.dat
-msgid "could not be opened"
-msgstr ""
-
-#: html/cgi-bin/logs.cgi/xdpdnslog.dat
-msgid "DNS Query Log from XDP"
-msgstr ""
-
-#: html/cgi-bin/logs.cgi/xdpdnslog.dat
-msgid "Total number of DNS query log from XDP"
-msgstr ""
-
-#: html/cgi-bin/logs.cgi/xdpdnslog.dat html/cgi-bin/logs.cgi/xdpsnilog.dat
-msgid "Domain name"
-msgstr ""
-
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat
-msgid "XDPSNI log"
-msgstr ""
-
-#: html/cgi-bin/logs.cgi/xdpsnilog.dat
-msgid "XDPSNI hits"
-msgstr ""
-
-#: html/cgi-bin/mac.cgi
-msgid "MAC addresse not valid!"
-msgstr ""
-
-#: html/cgi-bin/mac.cgi
-msgid "Successfully saved!"
-msgstr ""
-
-#: html/cgi-bin/mac.cgi
-msgid "Trying to reconnect!"
-msgstr ""
-
-#: html/cgi-bin/mac.cgi
-msgid "The MAC address settings are going to be saved."
-msgstr ""
-
-#: html/cgi-bin/mac.cgi
-msgid "Successfully deleted!"
-msgstr ""
-
-#: html/cgi-bin/mac.cgi
-msgid "MAC Address on red0"
-msgstr ""
-
-#: html/cgi-bin/mac.cgi
-msgid "new MAC address:"
-msgstr ""
-
-#: html/cgi-bin/mac.cgi
-msgid "new MAC address 1 (vdsl-inet):"
-msgstr ""
-
-#: html/cgi-bin/mac.cgi
-msgid "new MAC address 2 (vdsl-iptv):"
-msgstr ""
-
-#: html/cgi-bin/mail.cgi
-msgid "Invalid Mail Server IP Address"
-msgstr ""
-
-#: html/cgi-bin/mail.cgi
-msgid "Invalid Mail Server Fqdn"
-msgstr ""
-
-#: html/cgi-bin/mail.cgi
-msgid "Invalid Mail Server Port"
-msgstr ""
-
-#: html/cgi-bin/mail.cgi
-msgid "Empty Field"
-msgstr ""
-
-#: html/cgi-bin/mail.cgi
-msgid "Invalid Field"
-msgstr ""
-
-#: html/cgi-bin/mail.cgi
-msgid "Invalid Email Recipient"
-msgstr ""
-
-#: html/cgi-bin/mail.cgi
-msgid "Info Messages"
-msgstr ""
-
-#: html/cgi-bin/modem.cgi
-msgid "Modem Configuration:"
-msgstr ""
-
-#: html/cgi-bin/optionsfw.cgi
-msgid "Firewall Mode"
-msgstr ""
-
-#: html/cgi-bin/optionsfw.cgi
-msgid "Firewall Bridge Mode"
-msgstr ""
-
-#: html/cgi-bin/optionsfw.cgi
-msgid "Firewall Bridge Mode Disabled"
-msgstr ""
-
-#: html/cgi-bin/optionsfw.cgi
-msgid "Firewall Bridge Mode Enabled"
-msgstr ""
-
-#: html/cgi-bin/optionsfw.cgi
-msgid "Firewall Bridge IP"
-msgstr ""
-
-#: html/cgi-bin/optionsfw.cgi
-msgid "Firewall Bridge Mask"
-msgstr ""
-
-#: html/cgi-bin/optionsfw.cgi
-msgid "Firewall Bridge Netfilter"
-msgstr ""
-
-#: html/cgi-bin/optionsfw.cgi
-msgid "Firewall Bridge Netfilter Disabled"
-msgstr ""
-
-#: html/cgi-bin/optionsfw.cgi
-msgid "Firewall Bridge Netfilter Enabled"
-msgstr ""
-
-#: html/cgi-bin/ovpnmain.cgi html/cgi-bin/vpnmain.cgi
-msgid "CA Certificate:"
-msgstr ""
-
-#: html/cgi-bin/ovpnmain.cgi
-msgid "Broken Pipe"
-msgstr ""
-
-#: html/cgi-bin/ovpnmain.cgi
-msgid "Can't start OpenSSL:"
-msgstr ""
-
-#: html/cgi-bin/ovpnmain.cgi html/cgi-bin/vpnmain.cgi
-msgid "Generate Root/Host Certificates:"
-msgstr ""
-
-#: html/cgi-bin/ovpnmain.cgi html/cgi-bin/vpnmain.cgi
-msgid "Certificate:"
-msgstr ""
-
-#: html/cgi-bin/ovpnmain.cgi
-msgid "OTP QRCode:"
-msgstr ""
-
-#: html/cgi-bin/ovpnmain.cgi html/cgi-bin/vpnmain.cgi
-msgid "<b>Not</b> present"
-msgstr ""
-
-#: html/cgi-bin/ovpnmain.cgi
-msgid "Certificate Revocation List:"
-msgstr ""
-
-#: html/cgi-bin/ovpnmain.cgi html/cgi-bin/vpnmain.cgi
-msgid "Warning Messages:"
-msgstr ""
-
-#: html/cgi-bin/ovpnmain.cgi
-msgid "MTU Settings:"
-msgstr ""
-
-#: html/cgi-bin/ovpnmain.cgi
-msgid "Cryptographic Settings:"
-msgstr ""
-
-#: html/cgi-bin/ovpnmain.cgi html/cgi-bin/pppsetup.cgi html/cgi-bin/vpnmain.cgi
-msgid "Authentication:"
-msgstr ""
-
-#: html/cgi-bin/ovpnmain.cgi
-msgid "Advanced Client Options:"
-msgstr ""
-
-#: html/cgi-bin/ovpnmain.cgi
-msgid "Routing:"
-msgstr ""
-
-#: html/cgi-bin/pakfire.cgi
-msgid "System Status:"
-msgstr ""
-
-#: html/cgi-bin/pakfire.cgi
-msgid "Available Upgrades:"
-msgstr ""
-
-#: html/cgi-bin/pakfire.cgi
-#, perl-format
-msgid "Last update made %s ago."
-msgstr ""
-
-#: html/cgi-bin/pakfire.cgi
-#, perl-format
-msgid "Last server list update made %s ago."
-msgstr ""
-
-#: html/cgi-bin/pakfire.cgi
-#, perl-format
-msgid "Last core list update made %s ago."
-msgstr ""
-
-#: html/cgi-bin/pakfire.cgi
-#, perl-format
-msgid "Last packages list update made %s ago."
-msgstr ""
-
-#: html/cgi-bin/pakfire.cgi
-msgid "Available Add-ons:"
-msgstr ""
-
-#: html/cgi-bin/pakfire.cgi
-msgid "Installed Add-ons:"
-msgstr ""
-
-#: html/cgi-bin/pppsetup.cgi
-msgid "Not Running"
-msgstr ""
-
-#: html/cgi-bin/pppsetup.cgi
-msgid "Reconnection:"
-msgstr ""
-
-#: html/cgi-bin/pppsetup.cgi
-msgid "Additional PPTP Settings:"
-msgstr ""
-
-#: html/cgi-bin/pppsetup.cgi
-msgid "ATM Settings:"
-msgstr ""
-
-#: html/cgi-bin/pppsetup.cgi
-msgid "Additional PPPoE Settings:"
-msgstr ""
-
-#: html/cgi-bin/proxy.cgi
-msgid "No User Accounts Available"
-msgstr ""
-
-#: html/cgi-bin/qos.cgi
-msgid "Add Level7 Rule"
-msgstr ""
-
-#: html/cgi-bin/qos.cgi
-msgid "Choose <u>one</u> of the following rules."
-msgstr ""
-
-#: html/cgi-bin/qos.cgi
-msgid "Downlink Standard Class:"
-msgstr ""
-
-#: html/cgi-bin/qos.cgi
-msgid "Uplink Standard Class:"
-msgstr ""
-
-#: html/cgi-bin/qos.cgi
-msgid "Enter your Down- and Uplink-Speed <br /> and then press <i>Save</i>."
-msgstr ""
-
-#: html/cgi-bin/qos.cgi
-msgid "Enter your settings <br /> and then press <i>Save</i>."
-msgstr ""
-
-#: html/cgi-bin/qos.cgi
-msgid "Activate or deactivate TOS-bits <br /> and then press <i>Save</i>."
-msgstr ""
-
-#: html/cgi-bin/shutdown.cgi
-msgid "Reboot & Run &lsquo;fsck&rsquo;"
-msgstr ""
-
-#: html/cgi-bin/tcp-ddos.cgi
-msgid "XDP TCP DDoS Configuration"
-msgstr ""
-
-#: html/cgi-bin/tcp-ddos.cgi
-msgid "XDP TCP DDoS"
-msgstr ""
-
-#: html/cgi-bin/tcp-ddos.cgi
-msgid "Enable XDP TCP DDoS Protection"
-msgstr ""
-
-#: html/cgi-bin/tcp-ddos.cgi
-msgid "TCP Port"
-msgstr ""
-
-#: html/cgi-bin/time.cgi
-msgid "%Y-%M-%D at %H:%M:%S %Z"
-msgstr ""
-
-#: html/cgi-bin/time.cgi
-msgid "Update the Time:"
-msgstr ""
-
-#: html/cgi-bin/time.cgi
-msgid "Waiting to Synchronize Clock"
-msgstr ""
-
-#: html/cgi-bin/traffic.cgi
-msgid "Utilization-Overview"
-msgstr ""
-
-#: html/cgi-bin/urlfilter.cgi
-msgid "Activate Changed Rules:"
-msgstr ""
-
-#: html/cgi-bin/urlfilter.cgi
-msgid "Restore Results:"
-msgstr ""
-
-#: html/cgi-bin/urlfilter.cgi
-msgid "Manage Local File Repository:"
-msgstr ""
-
-#: html/cgi-bin/urlfilter.cgi
-msgid "Edit an Existing Time Constraint Rule:"
-msgstr ""
-
-#: html/cgi-bin/urlfilter.cgi
-msgid "Add New Time Constraint Rule:"
-msgstr ""
-
-#: html/cgi-bin/urlfilter.cgi
-msgid "Current Rules:"
-msgstr ""
-
-#: html/cgi-bin/urlfilter.cgi
-msgid "Edit an Existing User Quota Rule:"
-msgstr ""
-
-#: html/cgi-bin/urlfilter.cgi
-msgid "Add New User Quota Rule:"
-msgstr ""
-
-#: html/cgi-bin/urlfilter.cgi
-msgid "URL Filter Blacklist Editor:"
-msgstr ""
-
-#: html/cgi-bin/vpnmain.cgi
-msgid "Use a Pre-Shared Key:"
-msgstr ""
-
-#: html/cgi-bin/vpnmain.cgi
-msgid "Advanced:"
-msgstr ""
-
-#: html/cgi-bin/wio.cgi
-msgid "Add Client:"
-msgstr ""
-
-#: html/cgi-bin/wio.cgi
-msgid "Message:"
-msgstr ""
-
-#: html/cgi-bin/wio.cgi
-msgid "Error Message:"
-msgstr ""
-
-#: html/cgi-bin/wio.cgi
-msgid "Import Settings:"
-msgstr ""
-
-#: html/cgi-bin/wio.cgi
-msgid "Configuration:"
-msgstr ""
-
-#: html/cgi-bin/wio.cgi
-msgid "Current condition(s):"
-msgstr ""
-
-#: html/cgi-bin/wio.cgi
-msgid "Edit Client:"
-msgstr ""
-
-#: html/cgi-bin/wireguard.cgi
-msgid "Invalid wg0 address"
-msgstr ""
-
-#: html/cgi-bin/wireguard.cgi
-msgid "Address"
-msgstr ""
-
-#: html/cgi-bin/wirelessclient.cgi
-msgid "Authentication Settings:"
-msgstr ""
-
-#: html/cgi-bin/wirelessclient.cgi
-msgid "Advanced Settings:"
-msgstr ""
-
-#: html/cgi-bin/wlanap.cgi
-msgid "Invalid Interface"
-msgstr ""
-
-#: html/cgi-bin/wlanap.cgi
-msgid "Invalid Encryption"
-msgstr ""
-
-#: html/cgi-bin/xdpdns.cgi
-msgid "XDPDNS started"
-msgstr ""
-
-#: html/cgi-bin/xdpdns.cgi
-msgid "XDPDNS stopped"
-msgstr ""
-
-#: html/cgi-bin/xdpdns.cgi
-msgid "Reload"
-msgstr ""
-
-#: html/cgi-bin/xdpdns.cgi
-msgid "XDP DNS domain lists reloaded successfully"
-msgstr ""
-
-#: html/cgi-bin/xdpdns.cgi html/cgi-bin/xdpsni.cgi
-msgid "CCD error: XDP DNS list entry already exists"
-msgstr ""
-
-#: html/cgi-bin/xdpdns.cgi
-msgid "XDPDNS domain added"
-msgstr ""
-
-#: html/cgi-bin/xdpdns.cgi
-msgid "XDPDNS domain changed"
-msgstr ""
-
-#: html/cgi-bin/xdpdns.cgi
-msgid "XDP DNS Blocklist"
-msgstr ""
-
-#: html/cgi-bin/xdpdns.cgi
-msgid "Success messages"
-msgstr ""
-
-#: html/cgi-bin/xdpdns.cgi
-msgid "Enable XDP DNS Deny"
-msgstr ""
-
-#: html/cgi-bin/xdpdns.cgi
-msgid "List Selection"
-msgstr ""
-
-#: html/cgi-bin/xdpdns.cgi
-msgid "Select List"
-msgstr ""
-
-#: html/cgi-bin/xdpdns.cgi
-msgid "Denylist"
-msgstr ""
-
-#: html/cgi-bin/xdpdns.cgi
-msgid "Allowlist"
-msgstr ""
-
-#: html/cgi-bin/xdpdns.cgi
-msgid "Edit Domain"
-msgstr ""
-
-#: html/cgi-bin/xdpdns.cgi
-msgid "Add Domain"
-msgstr ""
-
-#: html/cgi-bin/xdpdns.cgi
-msgid "Domain Blocklist Entries"
-msgstr ""
-
-#: html/cgi-bin/xdpdns.cgi html/cgi-bin/xdpsni.cgi
-msgid "Enable or disable"
-msgstr ""
-
-#: html/cgi-bin/xdpsni.cgi
-msgid "XDPSNI domain added"
-msgstr ""
-
-#: html/cgi-bin/xdpsni.cgi
-msgid "XDPSNI domain changed"
-msgstr ""
-
-#: html/cgi-bin/xdpsni.cgi
-msgid "XDP SNI Blocklist"
-msgstr ""
-
-#: html/cgi-bin/xdpsni.cgi
-msgid "XDPSNI status"
-msgstr ""
-
-#: html/cgi-bin/xdpsni.cgi
-msgid "XDPSNI enable"
-msgstr ""
-
-#: html/cgi-bin/xdpsni.cgi
-msgid "XDPSNI domain edit"
-msgstr ""
-
-#: html/cgi-bin/xdpsni.cgi
-msgid "XDPSNI domain add"
-msgstr ""
-
-#: html/cgi-bin/xdpsni.cgi
-msgid "XDPSNI domain name"
-msgstr ""
-
-#: html/cgi-bin/xdpsni.cgi
-msgid "XDPSNI domain entries"
 msgstr ""
