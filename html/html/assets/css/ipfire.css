@@ -887,9 +887,9 @@ table.form tr.action td form {
 	display: inline;
 }
 
-/* Buttons */
+/* Buttons (as high as fields, which are next to them) */
 button, input[type=submit], input[type=button], input[type=reset] {
-	padding: 0.25em 0.9em;
+	padding: 0.2em 0.9em;
 
 	color: var(--color-text);
 	background-color: var(--color-background);
@@ -953,6 +953,18 @@ input[type=search], input[type=file], select, textarea {
 	border-radius: 4px;
 
 	font: inherit;
+}
+
+/*
+	Single line fields, dropdowns and buttons have exactly the same height, so
+	that they line up in one row (browsers use their own heights otherwise)
+*/
+input[type=text], input[type=number], input[type=password], input[type=email],
+input[type=search], select:not([multiple]), .button, input[type=submit],
+input[type=button], input[type=reset] {
+	height: calc(1.5em + 0.4em + 2px);
+	padding-top: 0;
+	padding-bottom: 0;
 }
 
 /* Fields with invalid content (see UI::Validate) */
