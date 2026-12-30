@@ -143,17 +143,20 @@ td, th {
 	--color-light-grey     : light-dark(#f6f7f9, #242933);
 	--color-dark-grey      : light-dark(#4a5568, #667085);
 
-	/* The colours of the slices of pie charts */
-	--color-pie-1          : #cd5b45;
-	--color-pie-2          : #ee6a50;
-	--color-pie-3          : #ff7256;
-	--color-pie-4          : #ee9572;
-	--color-pie-5          : #ffa07a;
-	--color-pie-6          : #cdaf95;
-	--color-pie-7          : #eecbad;
-	--color-pie-8          : #ffdab9;
-	--color-pie-9          : #ffe4c4;
-	--color-pie-10         : #ffcccc;
+	/*
+		The colours of the slices of pie charts: the colours of the brand and
+		of the zones, then amber, slate and sky blue
+	*/
+	--color-pie-1          : light-dark(#d8173d, #ff4d6d);
+	--color-pie-2          : light-dark(#2d4fbf, #6f8dff);
+	--color-pie-3          : light-dark(#1a7f45, #3ecf8e);
+	--color-pie-4          : light-dark(#d96c00, #ffa24d);
+	--color-pie-5          : light-dark(#7d3c98, #c58bf0);
+	--color-pie-6          : light-dark(#17807f, #4fd1c5);
+	--color-pie-7          : light-dark(#d6246e, #ff7ab8);
+	--color-pie-8          : light-dark(#e0a800, #f0b429);
+	--color-pie-9          : light-dark(#667085, #98a2b3);
+	--color-pie-10         : light-dark(#2b8fd6, #5cb8ff);
 
 	/* The width of the page */
 	--width                : 1140px;
@@ -2284,10 +2287,9 @@ svg.icon-required {
 }
 
 .table tbody tr[class*="pie-"] td {
-	background-color: var(--pie-color);
-
-	/* The slices are light on every page */
-	color: #1f2933;
+	/* A tint of the colour of the slice, so that the text stays readable */
+	background-color: color-mix(in srgb, var(--pie-color) 22%, var(--color-background));
+	color: var(--color-text);
 }
 
 /*
