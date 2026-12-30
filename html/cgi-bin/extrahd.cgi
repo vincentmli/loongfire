@@ -40,7 +40,6 @@ my $message = "";
 # Disk initialization confirmation state.
 my $show_confirm = 0;
 my $confirm_disk;
-my $volumes_stale = 0;
 
 # Hash to store the configured drives.
 my %configured_drives;
@@ -209,43 +208,10 @@ if ($extrahdsettings{'ACTION'} eq _('Add')) {
 			$show_confirm = 1;
 		} else {
 			# Let the privileged helper partition and format the disk.
-			my @output = &General::system_output(
-				{ stderr => 1 },
-				"/usr/local/bin/extrahdctrl", "prepare-disk", $serial, "ext4", "erase"
-			);
-			my $status = $? >> 8;
-
-			# The disk may have been modified even if the helper failed.
-			$volumes_stale = 1;
-
-			if ($status == 0) {
-				my ($partition, $uuid) = ("", "");
-
-				foreach my $line (@output) {
-					chomp($line);
-					if ($line =~ /^PARTITION=(.+)\z/) {
-						$partition = $1;
-					} elsif ($line =~ /^UUID=(.+)\z/) {
-						$uuid = $1;
-					}
-				}
-
-				if ($partition ne "" && $uuid ne "") {
-					$message = sprintf(_('The disk %s has been initialized and formatted with ext4. The new partition %s has UUID %s and can now be mounted.'),
-						&Header::escape($device), &Header::escape($partition), &Header::escape($uuid));
-				} else {
-					$message = sprintf(_('The disk %s has been initialized and formatted with ext4.'),
-						&Header::escape($device));
-				}
-			} else {
-				my $result = join(" ", map { chomp; $_ } @output);
-				$result =~ s/\s+/ /g;
-				$result =~ s/^\s+|\s+$//g;
-				$result = _('Unknown error') if ($result eq "");
-
-				$errormessage = sprintf(_('Could not initialize the disk: %s'),
-					&Header::escape($result));
-			}
+			# This streams the progress to the browser while it runs.
+			&run_disk_initialization($info, $serial);
+			&Header::closepage();
+			exit(0);
 		}
 	}
 }
@@ -266,7 +232,7 @@ if ($show_confirm && defined($confirm_disk)) {
 &Header::openbox('100%', 'center', _('Detected Drives'));
 
 	# Re-read the volumes if an action has been performed.
-	if ($extrahdsettings{'ACTION'} || $volumes_stale) {
+	if ($extrahdsettings{'ACTION'}) {
 		%volumes = &Filesystem::volumes_status(
 			"devices" => "all",
 			"uuids" => "True"
@@ -844,6 +810,156 @@ sub print_confirm_box {
 
 	print $form->render();
 	print "<form method='get' action='" . &Header::escape($ENV{'SCRIPT_NAME'}) . "' id='extrahd-back'></form>\n";
+
+	&Header::closebox();
+}
+
+#
+## Returns the translated text for a stage reported by the helper.
+#
+sub initialization_stage_text {
+	my ($stage) = @_;
+
+	my %stages = (
+		checking     => _('Checking the disk...'),
+		wiping       => _('Removing old signatures...'),
+		partitioning => _('Creating a new partition table...'),
+		waiting      => _('Waiting for the new partition to appear...'),
+		formatting   => _('Creating the ext4 filesystem...'),
+		uuid         => _('Reading the new filesystem UUID...'),
+	);
+
+	return $stages{$stage};
+}
+
+#
+## Escapes a string so that it can be used as a JavaScript string literal.
+#
+sub js_string {
+	my ($value) = @_;
+
+	$value = "" unless (defined($value));
+	$value =~ s/\\/\\\\/g;
+	$value =~ s/"/\\"/g;
+	$value =~ s/\r/\\r/g;
+	$value =~ s/\n/\\n/g;
+	$value =~ s/</\\u003c/g;
+	$value =~ s/>/\\u003e/g;
+	$value =~ s/&/\\u0026/g;
+
+	return "\"" . $value . "\"";
+}
+
+#
+## Updates the progress bar on the disk initialization page.
+#
+sub print_init_progress {
+	my ($value, $text) = @_;
+
+	printf("<script type=\"text/javascript\">extrahdInitProgress(%d, %s);</script>\n",
+		int($value), &js_string($text));
+}
+
+#
+## Initializes a disk through the privileged helper and displays the progress
+## while the operation is running.
+#
+sub run_disk_initialization {
+	my ($info, $serial) = @_;
+
+	&Header::openbox('100%', 'center', _('Initializing Disk'));
+
+	print "<p class='has-text-danger'><strong>" . &Header::escape(_('Do not disconnect the disk or power off the device while it is being initialized.')) . "</strong></p>\n";
+
+	print &Header::facts(
+		[ _('Device'), &Header::escape($info->{'device'}) ],
+		[ _('Model'),  &Header::escape($info->{'model'}) ],
+		[ _('Serial'), &Header::escape($info->{'serial'}) ],
+		[ _('Size'),   &Header::escape($info->{'size'}) ],
+	);
+
+	print <<'END';
+<progress id="extrahd-init-bar" class="progress" value="0" max="100" style="width: 100%; height: 1em;">0%</progress>
+<p id="extrahd-init-text"></p>
+<script type="text/javascript">
+function extrahdInitProgress(value, text) {
+	var bar = document.getElementById("extrahd-init-bar");
+	var label = document.getElementById("extrahd-init-text");
+	if (bar) {
+		bar.value = value;
+		bar.setAttribute("title", value + "%");
+	}
+	if (label) {
+		label.textContent = text;
+	}
+}
+</script>
+END
+
+	&print_init_progress(0, _('Preparing...'));
+
+	print "<p class='help'>" . &Header::escape(_('Formatting a large disk can take several minutes. Please keep this page open until the operation has finished.')) . "</p>\n";
+
+	my $pid = open(my $fh, "-|");
+	if (!defined($pid)) {
+		print "<p class='has-text-danger'><strong>" . &Header::escape(sprintf(_('Could not start the disk initialization: %s'), $!)) . "</strong></p>\n";
+		&Header::closebox();
+		return;
+	}
+
+	if ($pid == 0) {
+		# Send the error output of the helper through the same pipe
+		open(STDERR, ">&STDOUT");
+		exec("/usr/local/bin/extrahdctrl", "prepare-disk", $serial, "ext4", "erase");
+		exit(127);
+	}
+
+	my ($partition, $uuid) = ("", "");
+	my @errors;
+
+	while (my $line = <$fh>) {
+		chomp($line);
+
+		if ($line =~ /^PROGRESS=(\d{1,3}) ([a-z]+)\z/) {
+			my ($value, $stage) = ($1, $2);
+			next if ($value > 100);
+
+			my $text = &initialization_stage_text($stage);
+			&print_init_progress($value, $text) if (defined($text));
+		} elsif ($line =~ /^PARTITION=(.+)\z/) {
+			$partition = $1;
+		} elsif ($line =~ /^UUID=(.+)\z/) {
+			$uuid = $1;
+		} elsif ($line =~ /\S/) {
+			push(@errors, $line);
+		}
+	}
+
+	close($fh);
+	my $raw_status = $?;
+
+	if ($raw_status == 0) {
+		&print_init_progress(100, _('Finished'));
+
+		if ($partition ne "" && $uuid ne "") {
+			print "<p class='has-text-success'><strong>" . sprintf(_('The disk %s has been initialized and formatted with ext4. The new partition %s has UUID %s and can now be mounted.'),
+				&Header::escape($info->{'device'}), &Header::escape($partition), &Header::escape($uuid)) . "</strong></p>\n";
+		} else {
+			print "<p class='has-text-success'><strong>" . sprintf(_('The disk %s has been initialized and formatted with ext4.'),
+				&Header::escape($info->{'device'})) . "</strong></p>\n";
+		}
+	} else {
+		my $result = join(" ", @errors);
+		$result =~ s/\s+/ /g;
+		$result =~ s/^\s+|\s+$//g;
+		$result = _('Unknown error') if ($result eq "");
+
+		print "<p class='has-text-danger'><strong>" . sprintf(_('Could not initialize the disk: %s'),
+			&Header::escape($result)) . "</strong></p>\n";
+		print "<p>" . &Header::escape(_('The disk may have been partially modified.')) . "</p>\n";
+	}
+
+	print "<p><a href='" . &Header::escape($ENV{'SCRIPT_NAME'}) . "'>" . &Header::escape(_('Back')) . "</a></p>\n";
 
 	&Header::closebox();
 }

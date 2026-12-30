@@ -32,6 +32,11 @@ err() {
 	log "${message}"
 }
 
+# Reports the current stage of a long-running operation to the caller.
+progress() {
+	/usr/bin/printf 'PROGRESS=%s %s\n' "${1}" "${2}" 2>/dev/null || true
+}
+
 get_disk_serial() {
 	local device="${1}"
 	local line
@@ -101,6 +106,9 @@ prepare_disk() {
 	local disk_size out partition partdev uuid
 	local try=0
 
+	# Do not abort the disk operation if the web page is closed
+	trap '' PIPE
+
 	if [ -z "${serial}" ] || [ -z "${filesystem}" ]; then
 		err "Usage: extrahd.pl prepare-disk <serial> ext4 [erase]"
 		return 1
@@ -120,6 +128,8 @@ prepare_disk() {
 		err "Invalid disk serial."
 		return 1
 	fi
+
+	progress 5 checking
 
 	# Serialise disk initialisation so two requests cannot interfere
 	exec 8>"/var/lock/extrahd.lock" || {
@@ -229,11 +239,15 @@ prepare_disk() {
 
 	log "Initializing disk ${diskdev} (serial: ${serial}) as ${filesystem}"
 
+	progress 20 wiping
+
 	# Remove old signatures before writing the new partition table
 	for node in "${nodes[@]}"; do
 		/sbin/wipefs --all --force "/dev/${node}" >/dev/null 2>&1 || true
 	done
 	/usr/sbin/partprobe "${diskdev}" >/dev/null 2>&1 || true
+
+	progress 40 partitioning
 
 	if ! out="$(/usr/sbin/parted -s "${diskdev}" -a optimal mklabel gpt mkpart data ext4 1MiB 100% 2>&1)"; then
 		err "Failed to create a new partition table on ${diskdev}: ${out}"
@@ -242,6 +256,8 @@ prepare_disk() {
 
 	/usr/sbin/partprobe "${diskdev}" >/dev/null 2>&1 || true
 	/bin/udevadm settle >/dev/null 2>&1 || true
+
+	progress 60 waiting
 
 	# Wait for the new partition to appear
 	partition=""
@@ -266,12 +282,16 @@ prepare_disk() {
 	fi
 	partdev="/dev/${partition}"
 
+	progress 75 formatting
+
 	if ! out="$(/sbin/mkfs.ext4 -q -F "${partdev}" 2>&1)"; then
 		err "Failed to create the ext4 filesystem on ${partdev}: ${out}"
 		return 1
 	fi
 
 	/bin/udevadm settle >/dev/null 2>&1 || true
+
+	progress 95 uuid
 
 	uuid=""
 	try=0
@@ -286,8 +306,8 @@ prepare_disk() {
 
 	log "Initialized ${diskdev}: created ${partdev} (UUID ${uuid:-unknown})"
 
-	printf 'PARTITION=%s\n' "${partdev}"
-	[ -n "${uuid}" ] && printf 'UUID=%s\n' "${uuid}"
+	/usr/bin/printf 'PARTITION=%s\n' "${partdev}" 2>/dev/null || true
+	[ -n "${uuid}" ] && { /usr/bin/printf 'UUID=%s\n' "${uuid}" 2>/dev/null || true; }
 
 	return 0
 }
