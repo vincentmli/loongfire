@@ -86,7 +86,7 @@ if ($cgiparams{'ACTION'} eq _('Restore Defaults'))
 my $daystr = $cgiparams{'DAY'} == 0 ? '' :$cgiparams{'DAY'} <= 9 ? "0$cgiparams{'DAY'}" : "$cgiparams{'DAY'}";
 
 my ($gzindex, $year) = &General::log_rotation_index($cgiparams{'MONTH'}, $cgiparams{'DAY'});
-$daystr = "$longmonths[$cgiparams{'MONTH'}] $daystr, $year";
+$daystr = $cgiparams{'DAY'} == 0 ? "$longmonths[$cgiparams{'MONTH'}] $year" : "$longmonths[$cgiparams{'MONTH'}] $daystr, $year";
 
 
 my $filter = $cgiparams{'ENABLE_FILTER'} eq 'on' ? $cgiparams{'FILTER'} : '';

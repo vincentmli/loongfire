@@ -136,7 +136,7 @@ if (&UI::Validate::check(\%cgiparams, [ "SECTION" => { type => "one_of", choices
 my $date = $cgiparams{'DAY'} == 0 ? '' :  $cgiparams{'DAY'} <= 9 ? "0$cgiparams{'DAY'}" : "$cgiparams{'DAY'}";
 
 my ($gzindex, $year) = &General::log_rotation_index($cgiparams{'MONTH'}, $cgiparams{'DAY'});
-$date = "$longmonths[$cgiparams{'MONTH'}] $date, $year";
+$date = $cgiparams{'DAY'} == 0 ? "$longmonths[$cgiparams{'MONTH'}] $year" : "$longmonths[$cgiparams{'MONTH'}] $date, $year";
 
 my $monthstr = &General::short_month($cgiparams{'MONTH'});
 my $daystr = &General::syslog_day($cgiparams{'DAY'});
