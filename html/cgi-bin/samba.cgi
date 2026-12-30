@@ -148,6 +148,17 @@ if ($sambasettings{'ACTION'} eq 'smbsharechange') {
 	%shares = config("${General::swroot}/samba/shares");
 }
 
+# Create the configured share directory if it does not exist yet.
+if ($sambasettings{'ACTION'} eq 'smbshareadd'
+		|| $sambasettings{'ACTION'} eq 'smbsharechange') {
+	my $dir_message = &ensure_share_directory($sambasettings{'SHAREOPTION'});
+
+	if ($dir_message) {
+		$message .= "\n" if ($message);
+		$message .= $dir_message;
+	}
+}
+
 ############################################################################################################################
 ########################################### Samba Benutzer oder PC l�chen #################################################
 
@@ -559,4 +570,118 @@ sub joindomain {
 
 	# Join together the output
 	return join("\n", @output);
+}
+
+# Creates the directory configured in a share definition through the
+# sambactrl helper. Returns a message for the UI, or an empty string.
+sub ensure_share_directory {
+	my ($shareoption) = @_;
+
+	my $path;
+	my $force_user;
+	my $in_section = 0;
+
+	foreach my $line (split(/\r?\n/, $shareoption)) {
+		$in_section = 1 if ($line =~ /^\s*\[/);
+		next unless ($in_section);
+
+		# Ignore comments
+		next if ($line =~ /^\s*[;#]/);
+
+		# Do not try to guess paths that are spread over several lines
+		if ($line =~ /\\\s*$/) {
+			return _share_dir_error($path, 'the share definition uses line continuation');
+		}
+
+		if ($line =~ /^\s*(path|directory)\s*=\s*(.*?)\s*$/i) {
+			my $value = $2;
+			if (defined($path) && $path ne $value) {
+				return _share_dir_error($path, 'the share defines more than one path');
+			}
+			$path = $value;
+		} elsif ($line =~ /^\s*force\s+user\s*=\s*(.*?)\s*$/i) {
+			my $value = $1;
+			if (defined($force_user) && $force_user ne $value) {
+				return _share_dir_error($path, 'the share defines more than one force user');
+			}
+			$force_user = $value;
+		} elsif ($line =~ /^\s*(copy|include)\s*=/i) {
+			return _share_dir_error($path, 'the share uses copy or include');
+		}
+	}
+
+	# Nothing to do if the share does not configure a path
+	return '' unless (defined($path) && $path ne '');
+
+	if ($path =~ /[%\\"'#;\x00-\x1f\x7f]/) {
+		return _share_dir_error($path, 'the path contains characters that cannot be handled safely');
+	}
+
+	if ($path !~ m{\A/}) {
+		return _share_dir_error($path, 'the path is not absolute');
+	}
+
+	# Normalise slashes so that the helper sees a canonical path
+	$path =~ s{/+}{/}g;
+	$path =~ s{/\z}{} if ($path ne '/');
+
+	if ($path eq '/') {
+		return _share_dir_error($path, 'refusing to use / as a share path');
+	}
+	if (length($path) >= 4096) {
+		return _share_dir_error($path, 'the path is too long');
+	}
+
+	foreach my $component (split(m{/}, $path)) {
+		next if ($component eq '');
+
+		if ($component eq '.' || $component eq '..') {
+			return _share_dir_error($path, 'the path contains . or .. components');
+		}
+	}
+
+	# New directories are owned by the share's effective user
+	my $owner;
+	if (defined($force_user) && $force_user ne '') {
+		if ($force_user !~ /\A[A-Za-z0-9_-]+\z/ || $force_user =~ /\A-/) {
+			return _share_dir_error($path, "unsupported force user '$force_user'");
+		}
+		$owner = $force_user;
+	}
+
+	my @command = ("/usr/local/bin/sambactrl", "smbsharemkdir", $path);
+	push(@command, $owner) if (defined($owner));
+
+	my @output = &General::system_output({ stderr => 1 }, @command);
+	my $status = $? >> 8;
+
+	my $result = join(" ", map { chomp; $_ } @output);
+	$result =~ s/\s+/ /g;
+	$result =~ s/^\s+|\s+$//g;
+
+	if ($status != 0) {
+		$result = "unknown error" if ($result eq '');
+		return "Share saved, but directory '$path' was not created: $result.";
+	}
+
+	if ($result eq 'created') {
+		if (defined($owner)) {
+			return "Share saved. Created directory '$path' (owner: $owner).";
+		}
+		return "Share saved. Created directory '$path' (owned by root; set 'force user' or adjust ownership).";
+	}
+
+	return '';
+}
+
+sub _share_dir_error {
+	my ($path, $reason) = @_;
+
+	my $shown = defined($path) ? $path : '';
+	$shown =~ s/[\x00-\x1f\x7f]/ /g;
+
+	if ($shown eq '') {
+		return "Share saved, but the directory was not created automatically: $reason.";
+	}
+	return "Share saved, but directory '$shown' was not created automatically: $reason.";
 }
