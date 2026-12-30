@@ -318,6 +318,28 @@ dhcpcd_is_running() {
 	return 1
 }
 
+# Writes the options of the lease that dhcpcd has given to its hook (the
+# variables starting with "new_") to the given file.
+#
+# The file is sourced by the shell later, and the options are controlled by the
+# DHCP server. Therefore every value is written on a single line, in single
+# quotes, and without any control characters, so that nothing that the server
+# sends can end up outside of the quotes and be executed.
+dhcpcd_save_lease() {
+	local file="${1}"
+
+	local name value
+	for name in ${!new_@}; do
+		value="${!name}"
+
+		# Remove all control characters (like line breaks)
+		value="${value//[[:cntrl:]]/}"
+
+		# Escape any single quotes
+		printf "%s='%s'\n" "${name#new_}" "${value//\'/\'\\\'\'}"
+	done | sort > "${file}"
+}
+
 dhcpcd_start() {
 	# This function will start a dhcpcd on a speciefied device.
 	local device="$1"
