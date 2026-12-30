@@ -17,6 +17,7 @@ require "${General::swroot}/lang.pl";
 require "${General::swroot}/header.pl";
 
 use UI::Form;
+use UI::Empty;
 use UI::Table;
 
 use POSIX();
@@ -155,7 +156,16 @@ print $form->render();
 &Header::closebox();
 
 &Header::openbox('100%', 'left', _('Firewall Log (IP)'));
-print "<p><strong>@{[ sprintf(_('Total number of firewall hits for %s: %s'), qq{$longmonthstr $daystr}, $lines) ]}</strong></p>";
+if ($lines == 0) {
+	print UI::Empty->new(
+		inline => 1,
+		icon   => "shield",
+		title  => _('No Firewall Hits'),
+		text   => sprintf(_('There are no firewall hits from %s for %s.'), $ip, qq{$longmonthstr $daystr}) . " " . _('Choose another day above.'),
+	)->render();
+} else {
+	print "<p><strong>@{[ sprintf(_('Total number of firewall hits for %s: %s'), qq{$longmonthstr $daystr}, $lines) ]}</strong></p>";
+}
 
 if ($start == -1) {
 	$start = $lines - ${Header::viewsize};
@@ -235,7 +245,7 @@ foreach $_ (@slice) {
 
 print $table->render();
 
-&Header::oldernewer("/cgi-bin/logs.cgi/showrequestfromip.dat", $prev, $next, [ $cgiparams{'MONTH'}, $cgiparams{'DAY'}, $cgiparams{ip} ]);
+if ($lines != 0) { &Header::oldernewer("/cgi-bin/logs.cgi/showrequestfromip.dat", $prev, $next, [ $cgiparams{'MONTH'}, $cgiparams{'DAY'}, $cgiparams{ip} ]); }
 
 print "<p class='has-text-centered'><a href='/cgi-bin/logs.cgi/firewalllogip.dat'>@{[ &Header::icon('back') ]}</a></p>";
 
