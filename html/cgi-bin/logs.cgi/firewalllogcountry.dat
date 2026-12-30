@@ -32,6 +32,7 @@ require "${General::swroot}/lang.pl";
 require "${General::swroot}/header.pl";
 
 use UI::Form;
+use UI::Empty;
 use UI::Table;
 
 use POSIX();
@@ -208,7 +209,16 @@ print $form->render();
 &Header::closebox();
 
 &Header::openbox('100%', 'left', _('Firewall-Diagram (Country)'));
-print "<p><strong>@{[ sprintf(_('Total number of firewall hits for %s: %s'), qq{$longmonthstr $daystr}, $lines) ]}</strong></p>";
+if ($lines == 0) {
+	print UI::Empty->new(
+		inline => 1,
+		icon   => "shield",
+		title  => _('No Firewall Hits'),
+		text   => sprintf(_('There are no firewall hits for %s.'), qq{$longmonthstr $daystr}) . " " . _('Choose another day above.'),
+	)->render();
+} else {
+	print "<p><strong>@{[ sprintf(_('Total number of firewall hits for %s: %s'), qq{$longmonthstr $daystr}, $lines) ]}</strong></p>";
+}
 
 my $red_interface = &Network::get_red_interface();
 my $linesjc = 0;
