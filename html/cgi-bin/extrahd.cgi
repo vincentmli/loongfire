@@ -29,11 +29,18 @@ require "${General::swroot}/lang.pl";
 require "${General::swroot}/header.pl";
 require "${General::swroot}/filesystem-functions.pl";
 
+use UI::Form;
 use UI::Table;
 use UI::Validate;
 
 my %extrahdsettings = ();
 my $errormessage = "";
+my $message = "";
+
+# Disk initialization confirmation state.
+my $show_confirm = 0;
+my $confirm_disk;
+my $volumes_stale = 0;
 
 # Hash to store the configured drives.
 my %configured_drives;
@@ -66,10 +73,15 @@ $extrahdsettings{'FS'} = '';
 $extrahdsettings{'DEVICE'} = '';
 $extrahdsettings{'ACTION'} = '';
 $extrahdsettings{'UUID'} = '';
+$extrahdsettings{'DISK_SERIAL'} = '';
+$extrahdsettings{'CONFIRM'} = '';
 
 &Header::getcgihash(\%extrahdsettings);
 
 &Header::openpage('ExtraHD', 1, '');
+
+# Load the currently configured drives before any action is processed.
+&load_configured_drives();
 
 ############################################################################################################################
 ############################################################################################################################
@@ -169,9 +181,84 @@ if ($extrahdsettings{'ACTION'} eq _('Add')) {
 	} else {
 		$errormessage = sprintf(_('Can\'t umount %s. Maybe the device is in use?'), &Header::escape($extrahdsettings{'PATH'}));
 	}
+
+#
+# Initialize a disk (partition and format it with ext4).
+#
+} elsif ($extrahdsettings{'ACTION'} eq _('Initialize')) {
+	my $serial = $extrahdsettings{'DISK_SERIAL'};
+	my $device = &find_disk_by_serial($serial);
+
+	if (!defined($device)) {
+		$errormessage = _('The selected disk could not be found.');
+	} else {
+		my $info = &disk_info($device);
+
+		if ($info->{'system'}) {
+			$errormessage = _('The system disk cannot be initialized.');
+		} elsif ($info->{'active'}) {
+			$errormessage = sprintf(_('The disk %s is mounted or in use and cannot be initialized.'),
+				&Header::escape($device));
+		} elsif ($extrahdsettings{'CONFIRM'} ne 'ERASE') {
+			if ($extrahdsettings{'CONFIRM'} ne '') {
+				$errormessage = _('The confirmation text does not match. Type ERASE to confirm.');
+				&UI::Validate::mark("CONFIRM");
+			}
+
+			$confirm_disk = $info;
+			$show_confirm = 1;
+		} else {
+			# Let the privileged helper partition and format the disk.
+			my @output = &General::system_output(
+				{ stderr => 1 },
+				"/usr/local/bin/extrahdctrl", "prepare-disk", $serial, "ext4", "erase"
+			);
+			my $status = $? >> 8;
+
+			# The disk may have been modified even if the helper failed.
+			$volumes_stale = 1;
+
+			if ($status == 0) {
+				my ($partition, $uuid) = ("", "");
+
+				foreach my $line (@output) {
+					chomp($line);
+					if ($line =~ /^PARTITION=(.+)\z/) {
+						$partition = $1;
+					} elsif ($line =~ /^UUID=(.+)\z/) {
+						$uuid = $1;
+					}
+				}
+
+				if ($partition ne "" && $uuid ne "") {
+					$message = sprintf(_('The disk %s has been initialized and formatted with ext4. The new partition %s has UUID %s and can now be mounted.'),
+						&Header::escape($device), &Header::escape($partition), &Header::escape($uuid));
+				} else {
+					$message = sprintf(_('The disk %s has been initialized and formatted with ext4.'),
+						&Header::escape($device));
+				}
+			} else {
+				my $result = join(" ", map { chomp; $_ } @output);
+				$result =~ s/\s+/ /g;
+				$result =~ s/^\s+|\s+$//g;
+				$result = _('Unknown error') if ($result eq "");
+
+				$errormessage = sprintf(_('Could not initialize the disk: %s'),
+					&Header::escape($result));
+			}
+		}
+	}
 }
 
 &Header::errorbox($errormessage);
+&Header::infobox($message);
+
+# Show the confirmation page for a disk initialization request.
+if ($show_confirm && defined($confirm_disk)) {
+	&print_confirm_box($confirm_disk);
+	&Header::closepage();
+	exit(0);
+}
 
 ############################################################################################################################
 ############################################################################################################################
@@ -179,24 +266,16 @@ if ($extrahdsettings{'ACTION'} eq _('Add')) {
 &Header::openbox('100%', 'center', _('Detected Drives'));
 
 	# Re-read the volumes if an action has been performed.
-	if ($extrahdsettings{'ACTION'}) {
+	if ($extrahdsettings{'ACTION'} || $volumes_stale) {
 		%volumes = &Filesystem::volumes_status(
 			"devices" => "all",
 			"uuids" => "True"
 		);
+		%labels = &General::block_device_labels();
 	}
 
-	# Read-in the device config file.
-	-e $devicefile or die "Unable to read $devicefile";
-
-	# Loop through the file content.
-	foreach my $line (&General::read_file($devicefile, { keep_newlines => 1 })) {
-		# Cut the line into pieces.
-		my ($uuid, $fs, $path) = split( /\;/, $line );
-
-		# Add the found entry to the hash of configured drives.
-		$configured_drives{$uuid} = $path;
-	}
+	# Re-read the device config file.
+	&load_configured_drives();
 
 	foreach my $block_device (&Filesystem::get_block_devices()) {
 		my $device = "/dev/" . $block_device;
@@ -244,6 +323,8 @@ if ($extrahdsettings{'ACTION'} eq _('Add')) {
 	print "<p class='has-text-centered'>@{[ _('If your device isn\'t listed here, you need to install or load the driver.<br />If you can see your device but no partitions you have to create them first.') ]}</p>\n";
 
 &Header::closebox();
+
+&print_initialize_box();
 
 &Header::closepage();
 
@@ -468,4 +549,301 @@ sub is_grouped_member ($) {
 			return $dev if ($member eq $device);
 		}
 	}
+}
+
+#
+## (Re-)loads the list of configured drives from the device file.
+#
+sub load_configured_drives {
+	%configured_drives = ();
+
+	-e $devicefile or die "Unable to read $devicefile";
+
+	foreach my $line (&General::read_file($devicefile, { keep_newlines => 1 })) {
+		my ($uuid, $fs, $path) = split(/\;/, $line);
+		$configured_drives{$uuid} = $path if (defined($uuid));
+	}
+}
+
+#
+## Reads a property of a block device from udev.
+#
+sub udev_property {
+	my ($device, $property) = @_;
+
+	my @output = &General::system_output(
+		{ stderr => 0 },
+		"/bin/udevadm", "info", "--query=property", "--name=$device"
+	);
+
+	foreach my $line (@output) {
+		chomp($line);
+		if ($line =~ /^\Q${property}\E=(.*)\z/) {
+			return $1;
+		}
+	}
+
+	return undef;
+}
+
+my %disk_serial_cache;
+
+#
+## Returns the udev serial of a disk (used as a stable identifier).
+#
+sub disk_serial {
+	my ($device) = @_;
+
+	unless (exists($disk_serial_cache{$device})) {
+		my $serial = &udev_property($device, "ID_SERIAL");
+		$disk_serial_cache{$device} = defined($serial) ? $serial : "";
+	}
+
+	return $disk_serial_cache{$device};
+}
+
+#
+## Returns true for the kernel names of whole physical disks.
+#
+sub is_supported_disk_name {
+	my ($name) = @_;
+
+	return ($name =~ m/^(?:sd[a-z]+|vd[a-z]+|xvd[a-z]+|hd[a-z]+|nvme[0-9]+n[0-9]+|mmcblk[0-9]+)\z/);
+}
+
+#
+## Returns true if the disk contains the root or boot file system.
+#
+sub disk_is_system {
+	my ($device) = @_;
+
+	my @partitions = @{ $volumes{$device}{'partitions'} // [] };
+
+	foreach my $node ($device, @partitions) {
+		my $mpoint = $volumes{$node}{'mpoint'} // "";
+		return 1 if ($mpoint eq "/" || $mpoint =~ m{^/boot});
+	}
+
+	return 0;
+}
+
+#
+## Returns true if the disk or one of its partitions is mounted, used as swap,
+## part of a RAID/LVM group or configured in ExtraHD.
+#
+sub disk_has_active_use {
+	my ($device) = @_;
+
+	my @partitions = @{ $volumes{$device}{'partitions'} // [] };
+
+	foreach my $node ($device, @partitions) {
+		my $info = $volumes{$node} // {};
+		my $mpoint = $info->{'mpoint'} // "";
+
+		return 1 if ($mpoint ne "");
+		return 1 if (($info->{'filesystem'} // "") eq "swap");
+		return 1 if ($info->{'lvm_group'});
+		return 1 if (&is_grouped_member($node));
+
+		my $uuid = $info->{'uuid'};
+		return 1 if (defined($uuid) && exists($configured_drives{"UUID=" . $uuid}));
+	}
+
+	return 0;
+}
+
+#
+## Returns true if the disk already contains partitions or a file system.
+#
+sub disk_is_dirty {
+	my ($device) = @_;
+
+	my @partitions = @{ $volumes{$device}{'partitions'} // [] };
+
+	return 1 if (@partitions);
+
+	foreach my $node ($device, @partitions) {
+		return 1 if (($volumes{$node}{'uuid'} // "") ne "");
+		return 1 if (($volumes{$node}{'filesystem'} // "") ne "");
+	}
+
+	return 0;
+}
+
+#
+## Collects the information about a disk that is shown in the web interface.
+#
+sub disk_info {
+	my ($device) = @_;
+
+	my $vendor = $volumes{$device}{'vendor'} // "";
+	my $model = $volumes{$device}{'model'} // "";
+	my $name = join(" ", grep { $_ ne "" } ($vendor, $model));
+	$name = _('Unknown') if ($name eq "");
+
+	my $size = &General::format_bytes($volumes{$device}{'size'} // 0);
+	my @partitions = @{ $volumes{$device}{'partitions'} // [] };
+
+	return {
+		device     => $device,
+		serial     => &disk_serial($device),
+		model      => $name,
+		size       => $size,
+		partitions => \@partitions,
+		dirty      => &disk_is_dirty($device),
+		system     => &disk_is_system($device),
+		active     => &disk_has_active_use($device),
+	};
+}
+
+#
+## Resolves a disk serial to the unique matching block device.
+#
+sub find_disk_by_serial {
+	my ($serial) = @_;
+
+	return undef unless (defined($serial) && $serial ne "");
+
+	my $found;
+	my $count = 0;
+
+	foreach my $block_device (&Filesystem::get_block_devices()) {
+		next unless (&is_supported_disk_name($block_device));
+
+		my $device = "/dev/$block_device";
+		next unless (&disk_serial($device) eq $serial);
+
+		$found = $device;
+		$count++;
+	}
+
+	return ($count == 1) ? $found : undef;
+}
+
+#
+## Shows the form to initialize an empty disk.
+#
+sub print_initialize_box {
+	my @candidates = ();
+
+	foreach my $block_device (&Filesystem::get_block_devices()) {
+		next unless (&is_supported_disk_name($block_device));
+
+		my $device = "/dev/$block_device";
+
+		next if (&disk_is_system($device));
+		next if (&disk_has_active_use($device));
+		next if (&disk_serial($device) eq "");
+
+		push(@candidates, &disk_info($device));
+	}
+
+	return unless (@candidates);
+
+	&Header::openbox('100%', 'center', _('Initialize Disk'));
+
+	print "<p>" . &Header::escape(_('This function creates a new GPT partition table with a single ext4 partition on a disk. All data on the selected disk will be permanently erased.')) . "</p>\n";
+	print "<p class='has-text-danger'>" . &Header::escape(_('Select a disk to initialize. You will be asked to confirm the operation before anything is changed.')) . "</p>\n";
+
+	my $table = UI::Table->new(
+		columns => [
+			{ title => _('Device') },
+			{ title => _('Model') },
+			{ title => _('Serial') },
+			{ title => _('Size'), align => "right" },
+			{ title => _('Status') },
+		],
+	);
+
+	foreach my $info (@candidates) {
+		my $status = $info->{'dirty'}
+			? _('Contains existing data or partitions')
+			: _('Empty');
+
+		my $form = "<form method='post' action='" . &Header::escape($ENV{'SCRIPT_NAME'}) . "'>"
+			. &Header::csrf_field()
+			. "<input type='hidden' name='ACTION' value='" . &Header::escape(_('Initialize')) . "' />"
+			. "<input type='hidden' name='DISK_SERIAL' value='" . &Header::escape($info->{'serial'}) . "' />"
+			. UI::Form->button(_('Initialize'), name => undef, style => "danger")
+			. "</form>";
+
+		$table->add_row([
+			$info->{'device'},
+			$info->{'model'},
+			$info->{'serial'},
+			$info->{'size'},
+			$status,
+		], actions => [ { html => $form } ]);
+	}
+
+	print $table->render();
+
+	&Header::closebox();
+}
+
+#
+## Shows the confirmation page before a disk is initialized.
+#
+sub print_confirm_box {
+	my ($info) = @_;
+
+	&Header::openbox('100%', 'center', _('Confirm Disk Initialization'));
+
+	print "<p class='has-text-danger'><strong>" . &Header::escape(_('All data on this disk will be permanently erased!')) . "</strong></p>\n";
+	print "<p>" . &Header::escape(_('A new GPT partition table with a single ext4 partition will be created.')) . "</p>\n";
+
+	print &Header::facts(
+		[ _('Device'), &Header::escape($info->{'device'}) ],
+		[ _('Model'),  &Header::escape($info->{'model'}) ],
+		[ _('Serial'), &Header::escape($info->{'serial'}) ],
+		[ _('Size'),   &Header::escape($info->{'size'}) ],
+		[ _('Status'), &Header::escape($info->{'dirty'} ? _('Contains existing data or partitions') : _('Empty')) ],
+	);
+
+	if ($info->{'dirty'}) {
+		print "<p class='has-text-danger'>" . &Header::escape(_('This disk is not empty. All existing partitions and data on it will be destroyed.')) . "</p>\n";
+
+		if (@{ $info->{'partitions'} }) {
+			print "<p>" . &Header::escape(_('Existing partitions:')) . "</p>\n";
+			print "<ul>\n";
+
+			foreach my $partition (@{ $info->{'partitions'} }) {
+				my $fs = $volumes{$partition}{'filesystem'} // "";
+				my $size = &General::format_bytes($volumes{$partition}{'size'} // 0);
+
+				my $line = $partition . " (" . $size;
+				$line .= ", " . $fs if ($fs ne "");
+				$line .= ")";
+
+				print "\t<li>" . &Header::escape($line) . "</li>\n";
+			}
+
+			print "</ul>\n";
+		}
+	}
+
+	print "<hr />\n";
+
+	my $form = UI::Form->new(
+		values => \%extrahdsettings,
+		hidden => {
+			ACTION      => _('Initialize'),
+			DISK_SERIAL => $info->{'serial'},
+		},
+		action => $ENV{'SCRIPT_NAME'},
+	);
+
+	$form->text("CONFIRM", _('Confirmation'),
+		required => 1,
+		placeholder => "ERASE",
+		help => sprintf(_('Type %s to confirm that the disk will be erased.'), "ERASE"),
+	);
+
+	$form->submit(_('Erase and Initialize'), name => undef, style => "danger");
+	$form->submit(_('Back'), name => undef, form => "extrahd-back");
+
+	print $form->render();
+	print "<form method='get' action='" . &Header::escape($ENV{'SCRIPT_NAME'}) . "' id='extrahd-back'></form>\n";
+
+	&Header::closebox();
 }
