@@ -36,6 +36,9 @@ case "$1" in
 	start)
 		fix_permissions
 
+		# Samba registers itself through Avahi, so start it on demand
+		/etc/rc.d/init.d/avahi start
+
 		boot_mesg "Starting nmbd..."
 		loadproc /usr/sbin/nmbd -D
 
@@ -88,6 +91,9 @@ case "$1" in
 		PIDFILE="/var/run/wsdd.pid"
 		boot_mesg "Stopping Web Service Discovery Host Daemon..."
 		killproc -p "${PIDFILE}" /usr/bin/wsdd
+
+		# Stop Avahi again since it was started with Samba
+		/etc/rc.d/init.d/avahi stop
                 ;;
 
 	reload)

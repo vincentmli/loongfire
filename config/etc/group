@@ -47,3 +47,6 @@ telemetry:x:121:
 ipsec:x:122:telemetry
 openvpn:x:123:telemetry
 samba:x:1000:
+avahi:x:124:
+wsdd:x:125:
+netdev:x:126:

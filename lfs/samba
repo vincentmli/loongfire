@@ -33,9 +33,6 @@ DL_FROM    = $(URL_IPFIRE)
 DIR_APP    = $(DIR_SRC)/$(THISAPP)
 TARGET     = $(DIR_INFO)/$(THISAPP)
 PROG       = samba
-PAK_VER    = 129
-
-DEPS       = avahi libtalloc perl-Parse-Yapp wsdd
 
 SERVICES   = samba
 
@@ -56,9 +53,6 @@ check : $(patsubst %,$(DIR_CHK)/%,$(objects))
 download :$(patsubst %,$(DIR_DL)/%,$(objects))
 
 b2 : $(subst %,%_BLAKE2,$(objects))
-
-dist:
-	@$(PAK)
 
 ###############################################################################
 # Downloading, checking, b2sum
