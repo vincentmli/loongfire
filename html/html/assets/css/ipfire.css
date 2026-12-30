@@ -92,8 +92,8 @@ td, th {
 	/* The page, the surfaces on it and their borders */
 	--color-page           : light-dark(#ececee, #15181e);
 	--color-background     : light-dark(#ffffff, #22272f);
-	--color-border         : light-dark(#d9dde3, #454c5a);
-	--color-border-strong  : light-dark(#b8bfc9, #6b7385);
+	--color-border         : light-dark(#c3c9d3, #454c5a);
+	--color-border-strong  : light-dark(#878fa0, #6b7385);
 	--color-stripe         : light-dark(#f6f7f9, #292f39);
 	--color-line           : light-dark(#e8ebf0, #343b47);
 	--color-table-head     : light-dark(#e9edf2, #313846);
