@@ -33,6 +33,7 @@ require "${General::swroot}/lang.pl";
 require "${General::swroot}/header.pl";
 
 use UI::Form;
+use UI::Empty;
 use UI::Table;
 
 use POSIX();
@@ -171,7 +172,16 @@ print $form->render();
 &Header::closebox();
 
 &Header::openbox('100%', 'left', _('Log'));
-print "<p><strong>@{[ sprintf(_('Total number of firewall hits for %s: %s'), $date, $lines) ]}</strong></p>";
+if ($lines == 0) {
+	print UI::Empty->new(
+		inline => 1,
+		icon   => "shield",
+		title  => _('No Firewall Hits'),
+		text   => sprintf(_('There are no firewall hits for %s.'), $date) . " " . _('Choose another day above.'),
+	)->render();
+} else {
+	print "<p><strong>@{[ sprintf(_('Total number of firewall hits for %s: %s'), $date, $lines) ]}</strong></p>";
+}
 
 my $lastPageIndex = $lines - ${Header::viewsize};
 $start = $lastPageIndex if ($start >= $lastPageIndex);
@@ -280,7 +290,7 @@ foreach $_ (@log)
 
 print $table->render();
 
-&Header::oldernewer("/cgi-bin/logs.cgi/firewalllog.dat", $prev, $next, [ $cgiparams{'MONTH'}, $cgiparams{'DAY'} ], $lastPageIndex);
+if ($lines != 0) { &Header::oldernewer("/cgi-bin/logs.cgi/firewalllog.dat", $prev, $next, [ $cgiparams{'MONTH'}, $cgiparams{'DAY'} ], $lastPageIndex); }
 
 &Header::closebox();
 
