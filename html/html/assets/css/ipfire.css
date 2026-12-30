@@ -91,14 +91,19 @@ td, th {
 
 	/* The page, the surfaces on it and their borders */
 	--color-page           : light-dark(#ececee, #15181e);
-	--color-background     : light-dark(#ffffff, #1e222a);
-	--color-border         : light-dark(#d9dde3, #343a46);
-	--color-border-strong  : light-dark(#b8bfc9, #4b5363);
-	--color-stripe         : light-dark(#f6f7f9, #242933);
-	--color-line           : light-dark(#e8ebf0, #2b303b);
-	--color-table-head     : light-dark(#e9edf2, #2a303b);
+	--color-background     : light-dark(#ffffff, #22272f);
+	--color-border         : light-dark(#d9dde3, #454c5a);
+	--color-border-strong  : light-dark(#b8bfc9, #6b7385);
+	--color-stripe         : light-dark(#f6f7f9, #292f39);
+	--color-line           : light-dark(#e8ebf0, #343b47);
+	--color-table-head     : light-dark(#e9edf2, #313846);
 	--color-field          : light-dark(#ffffff, #14171c);
-	--color-rule           : light-dark(#000000, #4b5363);
+	--color-rule           : light-dark(#000000, #6b7385);
+
+	/* Layers on top of the boxes (menus and dialogs) are lighter on a dark page */
+	--color-elevated       : light-dark(#ffffff, #2f3541);
+	--shadow-raised        : 0 1px 2px light-dark(rgba(16, 24, 40, 0.06), rgba(0, 0, 0, 0.45));
+	--shadow-floating      : 0 6px 16px light-dark(rgba(16, 24, 40, 0.18), rgba(0, 0, 0, 0.6));
 
 	/* The navigation */
 	--color-header         : light-dark(#d8173d, #b3132f);
@@ -140,7 +145,7 @@ td, th {
 	--color-info-text      : light-dark(#223b94, #9db4ff);
 
 	--color-grey           : light-dark(#d9dde3, #343a46);
-	--color-light-grey     : light-dark(#f6f7f9, #242933);
+	--color-light-grey     : light-dark(#f6f7f9, #292f39);
 	--color-dark-grey      : light-dark(#4a5568, #667085);
 
 	/*
@@ -160,6 +165,18 @@ td, th {
 
 	/* The width of the page */
 	--width                : 1140px;
+}
+
+/* Stronger borders and text for those who have asked the system for more contrast */
+@media (prefers-contrast: more) {
+	:root {
+		--color-border        : light-dark(#6b7385, #9aa3b2);
+		--color-border-strong : light-dark(#4a5568, #b8bfc9);
+		--color-line          : light-dark(#b8bfc9, #6b7385);
+		--color-text-muted    : light-dark(#3f4856, #c4cad4);
+		--color-link          : light-dark(#9b1c2c, #ffa3b3);
+		--color-rule          : light-dark(#000000, #b8bfc9);
+	}
 }
 
 /* The theme can be chosen (see the settings of the GUI) */
@@ -386,10 +403,10 @@ pre {
 	/* Stay above the time range selector of the graphs */
 	z-index: 2;
 
-	background-color: var(--color-background);
+	background-color: var(--color-elevated);
 	border: 1px solid var(--color-border);
 	border-radius: 6px;
-	box-shadow: 0 6px 16px rgba(16, 24, 40, 0.18);
+	box-shadow: var(--shadow-floating);
 }
 
 .has-dropdown:hover > .navbar-dropdown,
@@ -640,7 +657,7 @@ pre {
 	background-color: var(--color-background);
 	border: 1px solid var(--color-border);
 	border-radius: 6px;
-	box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06);
+	box-shadow: var(--shadow-raised);
 }
 
 .footer a {
@@ -1142,7 +1159,7 @@ input[type=submit].is-success {
 	background-color: var(--color-background);
 	border: 1px solid var(--color-border);
 	border-radius: 8px;
-	box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06);
+	box-shadow: var(--shadow-raised);
 }
 
 /* Sections in sections are not cards of their own */
@@ -1617,7 +1634,7 @@ a.graph-title:hover {
 	background-color: var(--color-background);
 	border: 1px solid var(--color-border);
 	border-radius: 8px;
-	box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06);
+	box-shadow: var(--shadow-raised);
 }
 
 .graph-ranges ul {
@@ -1694,7 +1711,7 @@ details.graphs > summary {
 	background-color: var(--color-background);
 	border: 1px solid var(--color-border);
 	border-radius: 8px;
-	box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06);
+	box-shadow: var(--shadow-raised);
 
 	font-weight: 600;
 	cursor: pointer;
