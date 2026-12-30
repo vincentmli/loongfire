@@ -43,6 +43,9 @@ explains the reason. Only the title is required.
 The title and the text are escaped for HTML. This module requires header.pl
 to be loaded.
 
+The empty state is a section of its own. Use C<inline> to show it inside of a
+box that is there anyway (e.g. above a table that has no rows).
+
 =cut
 
 # Creates a new empty state
@@ -50,6 +53,7 @@ to be loaded.
 #   title - What is empty (required)
 #   text  - Why it is empty and what the user can do
 #   icon  - The icon above the title (default: empty)
+#   inline - Do not create a section, but only the content (default: no)
 sub new {
 	my ($class, %args) = @_;
 
@@ -57,6 +61,7 @@ sub new {
 		"title" => $args{'title'} // "",
 		"text"  => $args{'text'},
 		"icon"  => $args{'icon'} // "empty",
+		"inline" => $args{'inline'} // 0,
 	};
 
 	return bless($self, $class);
@@ -66,12 +71,12 @@ sub new {
 sub render {
 	my $self = shift;
 
-	my $html = "<section class='section empty'>\n";
+	my $html = $self->{'inline'} ? "<div class='empty'>\n" : "<section class='section empty'>\n";
 
 	$html .= "\t" . &Header::icon($self->{'icon'}, title => "", alt => "") . "\n";
 	$html .= "\t<h2 class='empty-title'>" . &Header::escape($self->{'title'}) . "</h2>\n";
 	$html .= "\t<p>" . &Header::escape($self->{'text'}) . "</p>\n" if (defined $self->{'text'} && $self->{'text'} ne "");
-	$html .= "</section>\n";
+	$html .= $self->{'inline'} ? "</div>\n" : "</section>\n";
 
 	return $html;
 }
