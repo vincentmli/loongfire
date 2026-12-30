@@ -21,6 +21,7 @@ require '/var/ipfire/general-functions.pl';
 require "${General::swroot}/lang.pl";
 require "${General::swroot}/header.pl";
 
+use UI::Empty;
 use UI::Form;
 use UI::Table;
 use UI::Validate;
@@ -206,8 +207,23 @@ if ($prev < 0) { $prev = 0; }
 if ($next >= $lines) { $next = -1 }
 if ($start == 0) { $prev = -1; }
 
-if ($cgiparams{'LOGTYPE'} eq 'urlfilter')
-{
+if ($lines == 0) {
+	if ($cgiparams{'LOGTYPE'} eq 'urlfilter') {
+		print UI::Empty->new(
+			inline => 1,
+			icon   => "globe",
+			title  => _('No URL Filter Hits'),
+			text   => sprintf(_('There are no URL filter hits for %s.'), qq{$longmonthstr $daystr}) . " " . _('Choose another day above.'),
+		)->render();
+	} else {
+		print UI::Empty->new(
+			inline => 1,
+			icon   => "file",
+			title  => _('No Log Entries'),
+			text   => sprintf(_('There are no messages of the URL filter for %s.'), qq{$longmonthstr $daystr}) . " " . _('Choose another day above.'),
+		)->render();
+	}
+} elsif ($cgiparams{'LOGTYPE'} eq 'urlfilter') {
 	print "<p><strong>@{[ sprintf(_('Total number of URL filter hits for %s: %s'), qq{$longmonthstr $daystr}, $lines) ]}</strong></p>\n";
 }
 
@@ -281,7 +297,7 @@ if ($lines)
 
 }
 }
-&Header::oldernewer($ENV{'SCRIPT_NAME'}, $prev, $next, [ $cgiparams{'MONTH'}, $cgiparams{'DAY'}, $cgiparams{'LOGTYPE'} ]);
+if ($lines != 0) { &Header::oldernewer($ENV{'SCRIPT_NAME'}, $prev, $next, [ $cgiparams{'MONTH'}, $cgiparams{'DAY'}, $cgiparams{'LOGTYPE'} ]); }
 
 &Header::closebox();
 
