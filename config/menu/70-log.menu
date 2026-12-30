@@ -1,9 +1,9 @@
-    $sublogs->{'10.summary'} = {'caption' => _('Log Summary'),
+    $sublogs->{'10.summary'} = {'caption' => _('Summary'),
 				 'uri' => '/cgi-bin/logs.cgi/summary.dat',
 				 'title' => _('Log Summary'),
 				 'enabled' => 1
 				 };
-    $sublogs->{'20.settings'} = {'caption' => _('Log Settings'),
+    $sublogs->{'20.settings'} = {'caption' => _('Settings'),
 				 'uri' => '/cgi-bin/logs.cgi/config.dat',
 				 'title' => _('Log Settings'),
 				 'enabled' => 1
@@ -23,44 +23,44 @@
                                 'title' => _('wg log'),
                                 'enabled' => 1
                                 };
-    $sublogs->{'30.proxy'} = {'caption' => _('Proxy Logs'),
+    $sublogs->{'30.proxy'} = {'caption' => _('Proxy'),
 				 'uri' => '/cgi-bin/logs.cgi/proxylog.dat',
 				 'title' => _('Proxy Logs'),
 				 'enabled' => 1
 				 };
-    $sublogs->{'40.firewall'} = {'caption' => _('Firewall Logs'),
+    $sublogs->{'40.firewall'} = {'caption' => _('Firewall'),
 				 'uri' => '/cgi-bin/logs.cgi/firewalllog.dat',
 				 'title' => _('Firewall Logs'),
 				 'enabled' => 1
 				 };
-    $sublogs->{'50.ids'} = {'caption' => _('IPS Logs'),
+    $sublogs->{'50.ids'} = {'caption' => _('IPS'),
 				'uri' => '/cgi-bin/logs.cgi/ids.dat',
 				'title' => _('IPS Logs'),
 				'enabled' => 1
 				};
-    $sublogs->{'53.ipblocklist'} = {'caption' => _('IP Blocklist Logs'),
+    $sublogs->{'53.ipblocklist'} = {'caption' => _('IP Blocklist'),
 				'uri' => '/cgi-bin/logs.cgi/ipblocklists.dat',
 				'title' => _('IP Blocklist Logs'),
 				'enabled' => 1
 				};
     $sublogs->{'55.ovpnclients'} = {
-				'caption' => _('OpenVPN Roadwarrior Logs'),
+				'caption' => _('OpenVPN Roadwarrior'),
 				'uri' => '/cgi-bin/logs.cgi/ovpnclients.dat',
 				'title' => _('OpenVPN Roadwarrior Logs'),
 				'enabled' => 1,
 				};
     $sublogs->{'60.urlfilter'} = {
-				'caption' => _('URL Filter Logs'),
+				'caption' => _('URL Filter'),
 				'uri' => '/cgi-bin/logs.cgi/urlfilter.dat',
 				'title' => _('URL Filter Logs'),
 				'enabled' => 1,
 				};
-    $sublogs->{'70.openvpn'} = {'caption' => _('OpenVPN Logs'),
+    $sublogs->{'70.openvpn'} = {'caption' => _('OpenVPN'),
 				'uri' => '/cgi-bin/logs.cgi/openvpn.dat',
 				'title' => _('OpenVPN Logs'),
 				'enabled' => 1
 				};
-    $sublogs->{'80.system'} = {'caption' => _('System Logs'),
+    $sublogs->{'80.system'} = {'caption' => _('System'),
 				'uri' => '/cgi-bin/logs.cgi/log.dat',
 				'title' => _('System Logs'),
 				'enabled' => 1
