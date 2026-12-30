@@ -103,6 +103,7 @@ prepare_disk() {
 	local swdev swtype rest swreal nodereal
 	local mnt_id parent majmin root mpoint opts rest
 	local type pttype dirty=0
+	local btrfs_devices
 	local disk_size out partition partdev uuid
 	local try=0
 
@@ -110,14 +111,18 @@ prepare_disk() {
 	trap '' PIPE
 
 	if [ -z "${serial}" ] || [ -z "${filesystem}" ]; then
-		err "Usage: extrahd.pl prepare-disk <serial> ext4 [erase]"
+		err "Usage: extrahd.pl prepare-disk <serial> <ext4|btrfs> [erase]"
 		return 1
 	fi
 
-	if [ "${filesystem}" != "ext4" ]; then
-		err "Unsupported filesystem '${filesystem}'. Only ext4 is supported."
-		return 1
-	fi
+	case "${filesystem}" in
+		ext4|btrfs)
+			;;
+		*)
+			err "Unsupported filesystem '${filesystem}'. Supported filesystems are ext4 and btrfs."
+			return 1
+			;;
+	esac
 
 	if [ -n "${erase}" ] && [ "${erase}" != "erase" ]; then
 		err "Invalid confirmation argument."
@@ -216,13 +221,30 @@ prepare_disk() {
 		done
 	done
 
-	# Refuse stacked/RAID/LVM/btrfs/encrypted disks regardless of confirmation
+	# Refuse stacked/RAID/LVM/encrypted disks regardless of confirmation
 	for node in "${nodes[@]}"; do
 		type="$(/sbin/blkid -p -o value -s TYPE "/dev/${node}" 2>/dev/null | head -n 1 | tr -d '[:space:]')"
 		case "${type}" in
-			LVM2_member|linux_raid_member|btrfs|swap|crypto_LUKS|zfs_member|ceph)
+			LVM2_member|linux_raid_member|swap|crypto_LUKS|zfs_member|ceph)
 				err "Disk ${diskdev} contains a ${type} signature; refusing to initialize it."
 				return 1
+				;;
+			btrfs)
+				# A single-device btrfs filesystem can be re-initialized like
+				# any other file system, but never wipe a member of a btrfs
+				# volume that spans multiple devices.
+				btrfs_devices="$(/usr/bin/btrfs filesystem show "/dev/${node}" 2>/dev/null \
+					| sed -n 's/.*Total devices[[:space:]]*\([0-9][0-9]*\).*/\1/p' | head -n 1)"
+				case "${btrfs_devices}" in
+					""|*[!0-9]*)
+						err "Could not determine the number of devices of the btrfs filesystem on ${diskdev}; refusing to initialize it."
+						return 1
+						;;
+				esac
+				if [ "${btrfs_devices}" -gt 1 ]; then
+					err "Disk ${diskdev} is part of a btrfs filesystem spanning ${btrfs_devices} devices; refusing to initialize it."
+					return 1
+				fi
 				;;
 		esac
 		[ -n "${type}" ] && dirty=1
@@ -249,6 +271,8 @@ prepare_disk() {
 
 	progress 40 partitioning
 
+	# The fs-type argument of parted only selects the GPT partition type
+	# (Linux filesystem data), which is the same for ext4 and btrfs.
 	if ! out="$(/usr/sbin/parted -s "${diskdev}" -a optimal mklabel gpt mkpart data ext4 1MiB 100% 2>&1)"; then
 		err "Failed to create a new partition table on ${diskdev}: ${out}"
 		return 1
@@ -284,9 +308,16 @@ prepare_disk() {
 
 	progress 75 formatting
 
-	if ! out="$(/sbin/mkfs.ext4 -q -F "${partdev}" 2>&1)"; then
-		err "Failed to create the ext4 filesystem on ${partdev}: ${out}"
-		return 1
+	if [ "${filesystem}" = "btrfs" ]; then
+		if ! out="$(/usr/bin/mkfs.btrfs -f "${partdev}" 2>&1)"; then
+			err "Failed to create the btrfs filesystem on ${partdev}: ${out}"
+			return 1
+		fi
+	else
+		if ! out="$(/sbin/mkfs.ext4 -q -F "${partdev}" 2>&1)"; then
+			err "Failed to create the ext4 filesystem on ${partdev}: ${out}"
+			return 1
+		fi
 	fi
 
 	/bin/udevadm settle >/dev/null 2>&1 || true

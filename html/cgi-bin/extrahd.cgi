@@ -40,6 +40,10 @@ my $message = "";
 # Disk initialization confirmation state.
 my $show_confirm = 0;
 my $confirm_disk;
+my $confirm_filesystem = "ext4";
+
+# File systems a disk may be initialized with. The first one is the default.
+my @supported_filesystems = ("ext4", "btrfs");
 
 # Hash to store the configured drives.
 my %configured_drives;
@@ -73,6 +77,7 @@ $extrahdsettings{'DEVICE'} = '';
 $extrahdsettings{'ACTION'} = '';
 $extrahdsettings{'UUID'} = '';
 $extrahdsettings{'DISK_SERIAL'} = '';
+$extrahdsettings{'DISK_FS'} = 'ext4';
 $extrahdsettings{'CONFIRM'} = '';
 
 &Header::getcgihash(\%extrahdsettings);
@@ -186,10 +191,13 @@ if ($extrahdsettings{'ACTION'} eq _('Add')) {
 #
 } elsif ($extrahdsettings{'ACTION'} eq _('Initialize')) {
 	my $serial = $extrahdsettings{'DISK_SERIAL'};
+	my $filesystem = $extrahdsettings{'DISK_FS'};
 	my $device = &find_disk_by_serial($serial);
 
 	if (!defined($device)) {
 		$errormessage = _('The selected disk could not be found.');
+	} elsif (!&is_supported_filesystem($filesystem)) {
+		$errormessage = _('Invalid filesystem selection.');
 	} else {
 		my $info = &disk_info($device);
 
@@ -205,11 +213,12 @@ if ($extrahdsettings{'ACTION'} eq _('Add')) {
 			}
 
 			$confirm_disk = $info;
+			$confirm_filesystem = $filesystem;
 			$show_confirm = 1;
 		} else {
 			# Let the privileged helper partition and format the disk.
 			# This streams the progress to the browser while it runs.
-			&run_disk_initialization($info, $serial);
+			&run_disk_initialization($info, $serial, $filesystem);
 			&Header::closepage();
 			exit(0);
 		}
@@ -221,7 +230,7 @@ if ($extrahdsettings{'ACTION'} eq _('Add')) {
 
 # Show the confirmation page for a disk initialization request.
 if ($show_confirm && defined($confirm_disk)) {
-	&print_confirm_box($confirm_disk);
+	&print_confirm_box($confirm_disk, $confirm_filesystem);
 	&Header::closepage();
 	exit(0);
 }
@@ -687,6 +696,17 @@ sub find_disk_by_serial {
 }
 
 #
+## Returns true if the given file system can be used to initialize a disk.
+#
+sub is_supported_filesystem {
+	my ($filesystem) = @_;
+
+	return 0 unless (defined($filesystem));
+
+	return scalar(grep { $_ eq $filesystem } @supported_filesystems) ? 1 : 0;
+}
+
+#
 ## Shows the form to initialize an empty disk.
 #
 sub print_initialize_box {
@@ -708,7 +728,7 @@ sub print_initialize_box {
 
 	&Header::openbox('100%', 'center', _('Initialize Disk'));
 
-	print "<p>" . &Header::escape(_('This function creates a new GPT partition table with a single ext4 partition on a disk. All data on the selected disk will be permanently erased.')) . "</p>\n";
+	print "<p>" . &Header::escape(_('This function creates a new GPT partition table with a single partition on a disk and formats it with ext4 or btrfs. All data on the selected disk will be permanently erased.')) . "</p>\n";
 	print "<p class='has-text-danger'>" . &Header::escape(_('Select a disk to initialize. You will be asked to confirm the operation before anything is changed.')) . "</p>\n";
 
 	my $table = UI::Table->new(
@@ -751,19 +771,23 @@ sub print_initialize_box {
 ## Shows the confirmation page before a disk is initialized.
 #
 sub print_confirm_box {
-	my ($info) = @_;
+	my ($info, $filesystem) = @_;
+
+	# Fall back to the default if no valid file system was submitted
+	$filesystem = $supported_filesystems[0] unless (&is_supported_filesystem($filesystem));
 
 	&Header::openbox('100%', 'center', _('Confirm Disk Initialization'));
 
 	print "<p class='has-text-danger'><strong>" . &Header::escape(_('All data on this disk will be permanently erased!')) . "</strong></p>\n";
-	print "<p>" . &Header::escape(_('A new GPT partition table with a single ext4 partition will be created.')) . "</p>\n";
+	print "<p>" . &Header::escape(sprintf(_('A new GPT partition table with a single %s partition will be created.'), $filesystem)) . "</p>\n";
 
 	print &Header::facts(
-		[ _('Device'), &Header::escape($info->{'device'}) ],
-		[ _('Model'),  &Header::escape($info->{'model'}) ],
-		[ _('Serial'), &Header::escape($info->{'serial'}) ],
-		[ _('Size'),   &Header::escape($info->{'size'}) ],
-		[ _('Status'), &Header::escape($info->{'dirty'} ? _('Contains existing data or partitions') : _('Empty')) ],
+		[ _('Device'),      &Header::escape($info->{'device'}) ],
+		[ _('Model'),       &Header::escape($info->{'model'}) ],
+		[ _('Serial'),      &Header::escape($info->{'serial'}) ],
+		[ _('Size'),        &Header::escape($info->{'size'}) ],
+		[ _('File system'), &Header::escape($filesystem) ],
+		[ _('Status'),      &Header::escape($info->{'dirty'} ? _('Contains existing data or partitions') : _('Empty')) ],
 	);
 
 	if ($info->{'dirty'}) {
@@ -799,6 +823,15 @@ sub print_confirm_box {
 		action => $ENV{'SCRIPT_NAME'},
 	);
 
+	$form->radio("DISK_FS", _('File system'),
+		options => [
+			[ "ext4",  _('ext4 (default)') ],
+			[ "btrfs", _('btrfs') ],
+		],
+		inline => 1,
+		help => _('ext4 is simple and widely supported. btrfs adds checksums and is often used for network storage.'),
+	);
+
 	$form->text("CONFIRM", _('Confirmation'),
 		required => 1,
 		placeholder => "ERASE",
@@ -818,14 +851,16 @@ sub print_confirm_box {
 ## Returns the translated text for a stage reported by the helper.
 #
 sub initialization_stage_text {
-	my ($stage) = @_;
+	my ($stage, $filesystem) = @_;
+
+	$filesystem = $supported_filesystems[0] unless (&is_supported_filesystem($filesystem));
 
 	my %stages = (
 		checking     => _('Checking the disk...'),
 		wiping       => _('Removing old signatures...'),
 		partitioning => _('Creating a new partition table...'),
 		waiting      => _('Waiting for the new partition to appear...'),
-		formatting   => _('Creating the ext4 filesystem...'),
+		formatting   => sprintf(_('Creating the %s filesystem...'), $filesystem),
 		uuid         => _('Reading the new filesystem UUID...'),
 	);
 
@@ -865,17 +900,20 @@ sub print_init_progress {
 ## while the operation is running.
 #
 sub run_disk_initialization {
-	my ($info, $serial) = @_;
+	my ($info, $serial, $filesystem) = @_;
+
+	$filesystem = $supported_filesystems[0] unless (&is_supported_filesystem($filesystem));
 
 	&Header::openbox('100%', 'center', _('Initializing Disk'));
 
 	print "<p class='has-text-danger'><strong>" . &Header::escape(_('Do not disconnect the disk or power off the device while it is being initialized.')) . "</strong></p>\n";
 
 	print &Header::facts(
-		[ _('Device'), &Header::escape($info->{'device'}) ],
-		[ _('Model'),  &Header::escape($info->{'model'}) ],
-		[ _('Serial'), &Header::escape($info->{'serial'}) ],
-		[ _('Size'),   &Header::escape($info->{'size'}) ],
+		[ _('Device'),      &Header::escape($info->{'device'}) ],
+		[ _('Model'),       &Header::escape($info->{'model'}) ],
+		[ _('Serial'),      &Header::escape($info->{'serial'}) ],
+		[ _('Size'),        &Header::escape($info->{'size'}) ],
+		[ _('File system'), &Header::escape($filesystem) ],
 	);
 
 	print <<'END';
@@ -910,7 +948,7 @@ END
 	if ($pid == 0) {
 		# Send the error output of the helper through the same pipe
 		open(STDERR, ">&STDOUT");
-		exec("/usr/local/bin/extrahdctrl", "prepare-disk", $serial, "ext4", "erase");
+		exec("/usr/local/bin/extrahdctrl", "prepare-disk", $serial, $filesystem, "erase");
 		exit(127);
 	}
 
@@ -924,7 +962,7 @@ END
 			my ($value, $stage) = ($1, $2);
 			next if ($value > 100);
 
-			my $text = &initialization_stage_text($stage);
+			my $text = &initialization_stage_text($stage, $filesystem);
 			&print_init_progress($value, $text) if (defined($text));
 		} elsif ($line =~ /^PARTITION=(.+)\z/) {
 			$partition = $1;
@@ -942,11 +980,11 @@ END
 		&print_init_progress(100, _('Finished'));
 
 		if ($partition ne "" && $uuid ne "") {
-			print "<p class='has-text-success'><strong>" . sprintf(_('The disk %s has been initialized and formatted with ext4. The new partition %s has UUID %s and can now be mounted.'),
-				&Header::escape($info->{'device'}), &Header::escape($partition), &Header::escape($uuid)) . "</strong></p>\n";
+			print "<p class='has-text-success'><strong>" . sprintf(_('The disk %s has been initialized and formatted with %s. The new partition %s has UUID %s and can now be mounted.'),
+				&Header::escape($info->{'device'}), &Header::escape($filesystem), &Header::escape($partition), &Header::escape($uuid)) . "</strong></p>\n";
 		} else {
-			print "<p class='has-text-success'><strong>" . sprintf(_('The disk %s has been initialized and formatted with ext4.'),
-				&Header::escape($info->{'device'})) . "</strong></p>\n";
+			print "<p class='has-text-success'><strong>" . sprintf(_('The disk %s has been initialized and formatted with %s.'),
+				&Header::escape($info->{'device'}), &Header::escape($filesystem)) . "</strong></p>\n";
 		}
 	} else {
 		my $result = join(" ", @errors);
