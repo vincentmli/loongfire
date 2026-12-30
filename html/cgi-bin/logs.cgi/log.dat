@@ -20,6 +20,7 @@ require "${General::swroot}/lang.pl";
 require "${General::swroot}/header.pl";
 
 use UI::Form;
+use UI::Empty;
 use UI::Table;
 use UI::Validate;
 
@@ -237,7 +238,16 @@ print $form->render();
 &Header::closebox();
 
 &Header::openbox('100%', 'left', _('Log'));
-print "<p><strong>@{[ _('Total Hits for Log Section') ]} @{[ &Header::escape($cgiparams{'SECTION'}) ]} $date: $lines</strong></p>";
+if ($lines == 0) {
+	print UI::Empty->new(
+		inline => 1,
+		icon   => "file",
+		title  => _('No Log Entries'),
+		text   => sprintf(_('There are no entries in the section %s for %s.'), $cgiparams{'SECTION'}, $date) . " " . _('Choose another day or section above.'),
+	)->render();
+} else {
+	print "<p><strong>@{[ _('Total Hits for Log Section') ]} @{[ &Header::escape($cgiparams{'SECTION'}) ]} $date: $lines</strong></p>";
+}
 
 $start = $lines - ${Header::viewsize} if ($start >= $lines - ${Header::viewsize});
 $start = 0 if ($start < 0);
@@ -279,7 +289,7 @@ foreach $_ (@log)
 
 print $table->render();
 
-&Header::oldernewer("/cgi-bin/logs.cgi/log.dat", $prev, $next, [ $cgiparams{'MONTH'}, $cgiparams{'DAY'}, URI::Escape::uri_escape($cgiparams{'SECTION'}) ]);
+if ($lines != 0) { &Header::oldernewer("/cgi-bin/logs.cgi/log.dat", $prev, $next, [ $cgiparams{'MONTH'}, $cgiparams{'DAY'}, URI::Escape::uri_escape($cgiparams{'SECTION'}) ]); }
 
 &Header::closebox();
 
