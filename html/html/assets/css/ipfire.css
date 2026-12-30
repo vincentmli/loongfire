@@ -1444,8 +1444,6 @@ input[type=submit].is-success {
 /* Graphs */
 .graph {
 	position: relative;
-
-	padding: 0.125rem;
 }
 
 /*
@@ -1455,18 +1453,20 @@ input[type=submit].is-success {
 .graph img {
 	display: block;
 
-	width: 100%;
+	/*
+		The graph has a margin of its own around it, which is as wide as the
+		padding of the section less a little. Reach into the padding to make
+		the legend and the graph end where the rest of the section ends.
+	*/
+	width: calc(100% + 2rem);
+	max-width: none;
+	margin: 0 -1rem 0.25rem;
+
 	aspect-ratio: 2 / 1;
 	min-height: 18rem;
 
 	/* Don't stretch any graphs that have been rendered in a different size */
 	object-fit: contain;
-
-	margin-bottom: 0.25rem;
-	border: 1px solid var(--color-grey);
-
-	/* rrdtool only leaves a few pixels around the graph, which is tight for larger text */
-	padding: 0.375rem;
 
 	cursor: zoom-in;
 }
