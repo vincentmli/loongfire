@@ -32,7 +32,20 @@ set -u
 umask 0077
 
 # backup the database
-/bin/find /var -iname *.db -exec bash -c ' /usr/bin/file {} | /bin/grep -q "SQLite 3" && /usr/bin/sqlite3 {} ".backup $(/usr/bin/basename {})" ' \;
+#
+# The names of the files are not under our control, so they must never be put
+# into the script that is run for each of them. They are passed as an argument
+# instead. The name of the backup is also read by sqlite3 and split at spaces
+# and quotes, so everything but a few safe characters is replaced.
+/bin/find /var -type f -iname '*.db' -exec /bin/bash -c '
+	db="${1}"
+
+	name="$(/usr/bin/basename "${db}")"
+	name="${name//[^A-Za-z0-9._-]/_}"
+
+	/usr/bin/file --brief -- "${db}" | /bin/grep -q "SQLite 3" && \
+		/usr/bin/sqlite3 "${db}" ".backup ${name}"
+' backup_sqlite {} \;
 
 # make the backup readable only by root
 #/bin/chmod 600 filename.db
