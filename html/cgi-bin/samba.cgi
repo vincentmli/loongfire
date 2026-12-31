@@ -90,8 +90,14 @@ delete $sambasettings{'__CGI__'};delete $sambasettings{'x'};delete $sambasetting
 
 if ($sambasettings{'ACTION'} eq 'smbuserdisable'){&General::system("/usr/local/bin/sambactrl", "smbuserdisable", "$sambasettings{'NAME'}");}
 if ($sambasettings{'ACTION'} eq 'smbuserenable'){&General::system("/usr/local/bin/sambactrl", "smbuserenable", "$sambasettings{'NAME'}");}
-if ($sambasettings{'ACTION'} eq 'smbuseradd'){&General::system("/usr/local/bin/sambactrl", "smbuseradd", "$sambasettings{'USERNAME'}", "$sambasettings{'PASSWORD'}");}
-if ($sambasettings{'ACTION'} eq 'smbchangepw'){&General::system("/usr/local/bin/sambactrl", "smbchangepw", "$sambasettings{'USERNAME'}", "$sambasettings{'PASSWORD'}");}
+if ($sambasettings{'ACTION'} eq 'smbuseradd') {
+	my $error = &sambactrl_error("smbuseradd", $sambasettings{'USERNAME'}, $sambasettings{'PASSWORD'});
+	$errormessage = $error if ($error);
+}
+if ($sambasettings{'ACTION'} eq 'smbchangepw') {
+	my $error = &sambactrl_error("smbchangepw", $sambasettings{'USERNAME'}, $sambasettings{'PASSWORD'});
+	$errormessage = $error if ($error);
+}
 if ($sambasettings{'ACTION'} eq 'smbrestart'){&General::system("/usr/local/bin/sambactrl", "smbrestart");}
 if ($sambasettings{'ACTION'} eq 'smbstart'){&General::system("/usr/local/bin/sambactrl", "smbstart");}
 if ($sambasettings{'ACTION'} eq 'smbstop'){&General::system("/usr/local/bin/sambactrl", "smbstop");}
@@ -102,6 +108,9 @@ if ($sambasettings{'ACTION'} eq 'join') {
 
 # The action of a share that has been rejected (the form is shown again)
 my $share_error = '';
+
+# Whether a directory permission change failed and the form is shown again
+my $permission_failed = 0;
 
 # The share options are free text, but they must start with the
 # section of the share and must not open any further sections.
@@ -148,6 +157,61 @@ if ($sambasettings{'ACTION'} eq 'smbsharechange') {
 	%shares = config("${General::swroot}/samba/shares");
 }
 
+# Change ownership and permissions of an existing share directory
+if ($sambasettings{'ACTION'} eq 'smbsharechmod') {
+	$permission_failed = 1;
+
+	my $share_name = $sambasettings{'NAME'};
+	my $path;
+
+	if (!defined($share_name) || !exists($shares{$share_name})) {
+		$errormessage = _('Invalid Input');
+	} else {
+		my $parsed = &_parse_share_options($shares{$share_name});
+		$path = &_normalise_share_path($parsed->{'path'});
+	}
+
+	my $owner = $sambasettings{'OWNER'} // '';
+	my $group = $sambasettings{'GROUP'} // '';
+	my $mode = $sambasettings{'MODE'} // '';
+	my $recursive = (($sambasettings{'RECURSIVE'} // '') eq 'on');
+
+	if ($errormessage eq '') {
+		if (!defined($path)) {
+			$errormessage = _('The directory permissions can only be changed for shares below /mnt or /var/ipfire/samba.');
+		} elsif ($path eq '/mnt' || $path eq '/var/ipfire/samba') {
+			$errormessage = _('Refusing to change the permissions of the share root.');
+		} elsif ($owner !~ /\A[A-Za-z0-9_-]+\z/ || !getpwnam($owner)) {
+			$errormessage = sprintf(_('Unknown user: %s'), $owner);
+		} elsif ($group !~ /\A[A-Za-z0-9_-]+\z/ || !getgrnam($group)) {
+			$errormessage = sprintf(_('Unknown group: %s'), $group);
+		} elsif ($mode !~ /\A[0-7]{3,4}\z/ || oct($mode) > 0777) {
+			$errormessage = _('Invalid directory mode. Use an octal mode between 0000 and 0777.');
+		} else {
+			my @command = ("/usr/local/bin/sambactrl", "smbsharechmod", $path, $owner, $group, $mode);
+			push(@command, "recursive") if ($recursive);
+
+			my @output = &General::system_output({ stderr => 1 }, @command);
+			my $status = $? >> 8;
+
+			if ($status != 0) {
+				my $result = join(" ", map { chomp; $_ } @output);
+				$result =~ s/\s+/ /g;
+				$result =~ s/^\s+|\s+$//g;
+				$result = "unknown error" if ($result eq '');
+				$errormessage = sprintf(_('Could not update the directory permissions: %s'), $result);
+			} else {
+				$message .= ($message ? "\n" : "") . "Updated ownership and permissions of '$path' to $owner:$group ($mode).";
+				$permission_failed = 0;
+				$sambasettings{'ACTION'} = '';
+			}
+		}
+	}
+
+	# Show the edit page again if the action failed
+	$sambasettings{'ACTION'} = 'sharechange' if ($permission_failed);
+}
+
 # Create the configured share directory if it does not exist yet.
 if ($sambasettings{'ACTION'} eq 'smbshareadd'
 		|| $sambasettings{'ACTION'} eq 'smbsharechange') {
@@ -162,7 +226,10 @@ if ($sambasettings{'ACTION'} eq 'smbshareadd'
 ############################################################################################################################
 ########################################### Samba Benutzer oder PC l�chen #################################################
 
-if ($sambasettings{'ACTION'} eq 'userdelete'){&General::system("/usr/local/bin/sambactrl", "smbuserdelete", "$sambasettings{'NAME'}");}
+if ($sambasettings{'ACTION'} eq 'userdelete') {
+	my $error = &sambactrl_error("smbuserdelete", $sambasettings{'NAME'});
+	$errormessage = $error if ($error);
+}
 
 ############################################################################################################################
 ##################################### Umsetzen der Werte von Checkboxen und Dropdowns ######################################
@@ -303,20 +370,25 @@ if ($sambasettings{'ROLE'} eq 'standalone') {
 
 		my @actions = ();
 
-		if ($userline[4] =~ /D/) {
-			push(@actions, { action => 'smbuserenable', image => "off", title => _('Activate'), hidden => { NAME => $userline[0] } });
+		if (&is_system_samba_user($userline[0])) {
+			# System accounts such as the guest account cannot be changed or deleted
+			@actions = (undef, undef, undef);
 		} else {
-			push(@actions, { action => 'smbuserdisable', image => "on", title => _('Deactivate'), hidden => { NAME => $userline[0] } });
-		}
+			if ($userline[4] =~ /D/) {
+				push(@actions, { action => 'smbuserenable', image => "off", title => _('Activate'), hidden => { NAME => $userline[0] } });
+			} else {
+				push(@actions, { action => 'smbuserdisable', image => "on", title => _('Deactivate'), hidden => { NAME => $userline[0] } });
+			}
 
-		# Machine accounts can't be edited
-		if ($userline[0] =~ /\$/) {
-			push(@actions, undef);
-		} else {
-			push(@actions, { action => 'userchangepw', image => "edit", hidden => { NAME => $userline[0] } });
-		}
+			# Machine accounts can't be edited
+			if ($userline[0] =~ /\$/) {
+				push(@actions, undef);
+			} else {
+				push(@actions, { action => 'userchangepw', image => "edit", hidden => { NAME => $userline[0] } });
+			}
 
-		push(@actions, { action => 'userdelete', image => "delete", hidden => { NAME => $userline[0] } });
+			push(@actions, { action => 'userdelete', image => "delete", hidden => { NAME => $userline[0] } });
+		}
 
 		$table->add_row([ $userline[0] ], actions => \@actions);
 	}
@@ -437,6 +509,11 @@ if ($sambasettings{'ACTION'} eq 'sharechange'
 
 	print $form->render();
 	print "<form method='get' action='/cgi-bin/samba.cgi' id='samba-return'></form>\n";
+
+	if ($sambasettings{'ACTION'} eq 'sharechange' && exists $shares{$sambasettings{'NAME'}}) {
+		&print_share_permissions($sambasettings{'NAME'}, $shares{$sambasettings{'NAME'}},
+			$permission_failed, \%sambasettings);
+	}
 }
 
 &Header::closebox();
@@ -458,6 +535,118 @@ print "</small>\n";
 
 ############################################################################################################################
 ############################################ Subfunktion fr Sambadienste ###################################################
+
+# Runs sambactrl and returns an error message if it failed.
+sub sambactrl_error {
+	my @output = &General::system_output({ stderr => 1 }, "/usr/local/bin/sambactrl", @_);
+	my $status = $? >> 8;
+
+	return '' if ($status == 0);
+
+	my $result = join(" ", map { chomp; $_ } @output);
+	$result =~ s/\s+/ /g;
+	$result =~ s/^\s+|\s+$//g;
+
+	return $result eq '' ? _('Invalid Input') : $result;
+}
+
+# Returns 1 if the account is a system account that must not be managed
+# through the Samba user management (e.g. the guest account).
+sub is_system_samba_user {
+	my ($name) = @_;
+
+	return 1 if (!defined($name) || $name eq '');
+	return 1 if (lc($name) eq lc($guestaccount || 'samba'));
+
+	my @pw = getpwnam($name);
+	# Stale smbpasswd entries without a Unix account can be removed
+	return 0 if (!@pw);
+
+	my @gr = getgrnam('sambauser');
+	return 1 if (!@gr);
+
+	return ($pw[3] != $gr[2]) ? 1 : 0;
+}
+
+# Shows a form to change the ownership and permissions of an existing share
+# directory.
+sub print_share_permissions {
+	my ($share_name, $share_option, $failed, $submitted) = @_;
+
+	my $parsed = &_parse_share_options($share_option);
+	my $path = &_normalise_share_path($parsed->{'path'});
+
+	if (!defined($path) || $path eq '/mnt' || $path eq '/var/ipfire/samba') {
+		my $form = UI::Form->new(title => _('Directory Permissions'));
+		$form->html("<p>" . &Header::escape(_('The directory permissions can only be changed for shares below /mnt or /var/ipfire/samba.')) . "</p>");
+		print $form->render();
+		return;
+	}
+
+	my @st = lstat($path);
+	my $exists = (@st && (($st[2] & 0170000) == 0040000)) ? 1 : 0;
+
+	if (!$exists) {
+		my $form = UI::Form->new(title => _('Directory Permissions'));
+		$form->row(_('Directory'), &Header::escape($path));
+		$form->html("<p>" . &Header::escape(_('The share directory does not exist yet. Save the share first to create it.')) . "</p>");
+		print $form->render();
+		return;
+	}
+
+	my $current_uid = $st[4];
+	my $current_gid = $st[5];
+	my $current_mode = $st[2] & 07777;
+	my $current_owner = getpwuid($current_uid);
+	my $current_group = getgrgid($current_gid);
+
+	my $force_user = $parsed->{'force_user'};
+	my $default_owner;
+	if (defined($force_user) && $force_user ne '' && getpwnam($force_user)) {
+		$default_owner = $force_user;
+	}
+	$default_owner //= defined($current_owner) ? $current_owner : ($guestaccount || 'samba');
+
+	my $default_group = (defined($current_group) && getgrnam($current_group)) ? $current_group : undef;
+	if (!defined($default_group)) {
+		my @pw = getpwnam($default_owner);
+		$default_group = (@pw && getgrgid($pw[3])) ? getgrgid($pw[3]) : ($guestaccount || 'samba');
+	}
+
+	my %values = (
+		OWNER => $default_owner,
+		GROUP => $default_group,
+		MODE => sprintf("%04o", $current_mode),
+		RECURSIVE => '',
+	);
+
+	if ($failed && ref($submitted) eq 'HASH') {
+		foreach my $key (keys %values) {
+			$values{$key} = $submitted->{$key} if (defined($submitted->{$key}));
+		}
+	}
+
+	my $form = UI::Form->new(title => _('Directory Permissions'),
+		values => \%values,
+		hidden => { ACTION => "smbsharechmod", NAME => $share_name });
+
+	$form->row(_('Directory'), &Header::escape($path));
+	$form->row(_('Current'), &Header::escape(sprintf(_('Owner %s, group %s, mode %04o'),
+		defined($current_owner) ? $current_owner : $current_uid,
+		defined($current_group) ? $current_group : $current_gid,
+		$current_mode)));
+
+	$form->text("OWNER", _('Owner:'));
+	$form->text("GROUP", _('Group:'));
+	$form->text("MODE", _('Mode:'), help => _('Octal permissions for the directory, for example 0755.'));
+	$form->checkbox("RECURSIVE", _('Recursive:'),
+		label_after => _('Apply to all files and directories inside'),
+		help => _('Symbolic links are skipped.'));
+	$form->html("<p class='help'>" . &Header::escape(_('The create mask and directory mask options only apply to files and directories created by Samba. They do not change existing entries.')) . "</p>");
+	$form->submit(_('Save'), name => undef);
+
+	print $form->render();
+}
 
 sub config
 {
@@ -572,9 +761,9 @@ sub joindomain {
 	return join("\n", @output);
 }
 
-# Creates the directory configured in a share definition through the
-# sambactrl helper. Returns a message for the UI, or an empty string.
-sub ensure_share_directory {
+# Parses the path and force user options from a share definition.
+# Returns a hash with the keys path, force_user and error.
+sub _parse_share_options {
 	my ($shareoption) = @_;
 
 	my $path;
@@ -590,25 +779,72 @@ sub ensure_share_directory {
 
 		# Do not try to guess paths that are spread over several lines
 		if ($line =~ /\\\s*$/) {
-			return _share_dir_error($path, 'the share definition uses line continuation');
+			return { path => $path, force_user => $force_user,
+				error => 'the share definition uses line continuation' };
 		}
 
 		if ($line =~ /^\s*(path|directory)\s*=\s*(.*?)\s*$/i) {
 			my $value = $2;
 			if (defined($path) && $path ne $value) {
-				return _share_dir_error($path, 'the share defines more than one path');
+				return { path => $path, force_user => $force_user,
+					error => 'the share defines more than one path' };
 			}
 			$path = $value;
 		} elsif ($line =~ /^\s*force\s+user\s*=\s*(.*?)\s*$/i) {
 			my $value = $1;
 			if (defined($force_user) && $force_user ne $value) {
-				return _share_dir_error($path, 'the share defines more than one force user');
+				return { path => $path, force_user => $force_user,
+					error => 'the share defines more than one force user' };
 			}
 			$force_user = $value;
 		} elsif ($line =~ /^\s*(copy|include)\s*=/i) {
-			return _share_dir_error($path, 'the share uses copy or include');
+			return { path => $path, force_user => $force_user,
+				error => 'the share uses copy or include' };
 		}
 	}
+
+	return { path => $path, force_user => $force_user, error => '' };
+}
+
+# Normalises a share path and checks that it is below one of the directories
+# that the sambactrl helper is allowed to manage. Returns undef if the path
+# cannot be managed.
+sub _normalise_share_path {
+	my ($path) = @_;
+
+	return undef unless (defined($path) && $path ne '');
+	return undef if ($path =~ /[%\\"'#;\x00-\x1f\x7f]/);
+	return undef unless ($path =~ m{\A/});
+
+	$path =~ s{/+}{/}g;
+	$path =~ s{/\z}{} if ($path ne '/');
+
+	return undef if ($path eq '/' || length($path) >= 4096);
+
+	foreach my $component (split(m{/}, $path)) {
+		next if ($component eq '');
+		return undef if ($component eq '.' || $component eq '..' || length($component) > 255);
+	}
+
+	foreach my $root ('/var/ipfire/samba', '/mnt') {
+		return $path if ($path eq $root || index($path, "$root/") == 0);
+	}
+
+	return undef;
+}
+
+# Creates the directory configured in a share definition through the
+# sambactrl helper. Returns a message for the UI, or an empty string.
+sub ensure_share_directory {
+	my ($shareoption) = @_;
+
+	my $parsed = &_parse_share_options($shareoption);
+	if ($parsed->{'error'}) {
+		return _share_dir_error($parsed->{'path'}, $parsed->{'error'});
+	}
+
+	my $path = $parsed->{'path'};
+	my $force_user = $parsed->{'force_user'};
 
 	# Nothing to do if the share does not configure a path
 	return '' unless (defined($path) && $path ne '');

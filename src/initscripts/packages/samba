@@ -34,6 +34,10 @@ eval $(/usr/local/bin/readhash /var/ipfire/ethernet/settings)
 
 case "$1" in
 	start)
+		# Make sure the guest account exists. It is a core system account
+		# that is also used as the owner of new share directories.
+		/usr/local/bin/sambactrl smbguestfix >/dev/null 2>&1 || true
+
 		fix_permissions
 
 		# Samba registers itself through Avahi, so start it on demand
