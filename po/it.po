@@ -5,8 +5,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IPFire\n"
 "Report-Msgid-Bugs-To: https://bugzilla.ipfire.org/\n"
-"POT-Creation-Date: 2026-12-28 21:18-0800\n"
-"PO-Revision-Date: 2026-12-14 11:15+0000\n"
+"POT-Creation-Date: 2026-12-30 17:47-0800\n"
+"PO-Revision-Date: 2026-12-18 13:15+0000\n"
 "Last-Translator: paolo rossi <vac2020@gmx.it>\n"
 "Language-Team: Italian <https://translate.ipfire.org/projects/ipfire-2/"
 "ipfire-web-user-interface/it/>\n"
@@ -155,6 +155,10 @@ msgstr "A host with the same name already exists"
 
 msgid "A network with the same name already exists"
 msgstr "A network with the same name already exists"
+
+#, perl-format
+msgid "A new GPT partition table with a single %s partition will be created."
+msgstr ""
 
 msgid "A note for yourself. Commas are not allowed."
 msgstr ""
@@ -457,7 +461,7 @@ msgstr ""
 
 #, fuzzy
 msgid "Address Range"
-msgstr "Indirizzo IP"
+msgstr "Indirizzo MAC address red0"
 
 msgid ""
 "Address cannot be deleted. It is defined as customer in a Bill group - Bill "
@@ -539,6 +543,9 @@ msgstr "Tutte le sottoreti"
 msgid "All Zones"
 msgstr "Tutte le sottoreti"
 
+msgid "All data on this disk will be permanently erased!"
+msgstr ""
+
 msgid "All, Including Informational Alerts"
 msgstr "Tutto, inclusi gli avvisi informativi"
 
@@ -583,7 +590,7 @@ msgid "Allowed Standard Ports (one per line):"
 msgstr "Porte standard sono ammessi (uno per riga):"
 
 msgid "Allowed Subnets"
-msgstr ""
+msgstr "Sottoreti consentite"
 
 msgid "Allowed Subnets (one per line):"
 msgstr "basato sulle sottoreti (uno per riga):"
@@ -729,6 +736,9 @@ msgid ""
 "Attention: This WireGuard configuration file will only be shown this one "
 "time as it contains private key material that is not being stored on IPFire."
 msgstr ""
+"Attenzione: questo file di configurazione di WireGuard verrà mostrato solo "
+"questa volta, poiché contiene dati relativi alla chiave privata che non "
+"vengono memorizzati su IPFire."
 
 msgid "August"
 msgstr "Agosto"
@@ -1308,11 +1318,24 @@ msgid "Checking Dependencies..."
 msgstr "Controllo delle dipendenze..."
 
 #, fuzzy
+msgid "Checking the disk..."
+msgstr "Controllo delle dipendenze..."
+
+#, fuzzy
 msgid "Choose <strong>one</strong> of the following rules."
 msgstr "Scegli <u>una</u> delle seguenti regole."
 
 msgid "Choose Network"
 msgstr "Choose network"
+
+msgid "Choose another day above."
+msgstr ""
+
+msgid "Choose another day or change the filter above."
+msgstr ""
+
+msgid "Choose another day or section above."
+msgstr ""
 
 msgid "Ciphers"
 msgstr "Cifrari"
@@ -1361,7 +1384,7 @@ msgid "Client Isolation"
 msgstr ""
 
 msgid "Client Pool"
-msgstr ""
+msgstr "Pool di clienti"
 
 msgid "Client has access to these networks on IPFire's site"
 msgstr "Client has access to these networks on IPFire's site"
@@ -1425,7 +1448,11 @@ msgid "Configuration"
 msgstr "Configurazione"
 
 msgid "Configuration File"
-msgstr ""
+msgstr "File di configurazione"
+
+#, fuzzy
+msgid "Confirm Disk Initialization"
+msgstr "confirmation"
 
 msgid "Confirmation"
 msgstr "confirmation"
@@ -1506,6 +1533,9 @@ msgstr "Console"
 msgid "Contact Info:"
 msgstr "Contact Info:"
 
+msgid "Contains existing data or partitions"
+msgstr ""
+
 msgid "Context Switches"
 msgstr "Context Switches"
 
@@ -1541,8 +1571,16 @@ msgstr "Could not download latest updates."
 msgid "Could not extract files from tar archive"
 msgstr "Could not extract files from tar archive"
 
+#, perl-format
+msgid "Could not initialize the disk: %s"
+msgstr ""
+
 msgid "Could not retrieve common name from certificate."
 msgstr "Could not retrieve common name from certificate."
+
+#, perl-format
+msgid "Could not start the disk initialization: %s"
+msgstr ""
 
 msgid "Count"
 msgstr "Count"
@@ -1585,13 +1623,20 @@ msgid "Create User"
 msgstr "Crea utente"
 
 msgid "Create a New Host-to-Net Peer"
-msgstr ""
+msgstr "Crea un nuovo peer host-to-net"
 
 msgid "Create a New Net-to-Net Peer"
-msgstr ""
+msgstr "Crea un nuovo peer di rete"
 
 msgid "Create and edit your own blacklist files"
 msgstr "Crea e modifica la blacklist personaliata"
+
+msgid "Creating a new partition table..."
+msgstr ""
+
+#, perl-format
+msgid "Creating the %s filesystem..."
+msgstr ""
 
 msgid "Credits"
 msgstr "Crediti"
@@ -1733,7 +1778,7 @@ msgid "DMZ"
 msgstr "DMZ"
 
 msgid "DNS"
-msgstr ""
+msgstr "DNS"
 
 msgid "DNS Cache Performance"
 msgstr "Performance cache DNS"
@@ -2020,7 +2065,7 @@ msgstr "Devices on Blu"
 
 #, perl-format
 msgid "Diagram for %s"
-msgstr ""
+msgstr "Diagramma per %s"
 
 msgid "Dial on Demand"
 msgstr "Dial on Demand"
@@ -2093,6 +2138,11 @@ msgstr "Visualizza il nome hostname sulla barra del titolo della finestra"
 
 msgid "Do not cache these domains (one per line):"
 msgstr "Non memorizzare nella cache i domini (uno per riga):"
+
+msgid ""
+"Do not disconnect the disk or power off the device while it is being "
+"initialized."
+msgstr ""
 
 msgid ""
 "Do not hand out addresses from the range to devices that have a fixed lease."
@@ -2203,7 +2253,7 @@ msgstr ""
 "file locale."
 
 msgid "Download the Configuration File"
-msgstr ""
+msgstr "Scarica il file di configurazione"
 
 msgid "Download tls-auth Key"
 msgstr "Download tls-auth key"
@@ -2334,13 +2384,13 @@ msgstr "Edit device"
 
 #, fuzzy
 msgid "Edit Domain"
-msgstr "Dominio"
+msgstr "Unisciti al dominio"
 
 msgid "Edit Domains, URLs and Expressions"
 msgstr "Edit domains, URLs and expressions"
 
 msgid "Edit Host-to-Net Peer"
-msgstr ""
+msgstr "Modifica peer host-to-net"
 
 msgid "Edit Hosts"
 msgstr "Modifica hosts"
@@ -2350,7 +2400,7 @@ msgid "Edit Location Group"
 msgstr "Gruppi di localizzazione"
 
 msgid "Edit Net-to-Net Peer"
-msgstr ""
+msgstr "Modifica peer rete-to-rete"
 
 msgid "Edit Share"
 msgstr "Edit share"
@@ -2587,13 +2637,13 @@ msgid "End Address"
 msgstr "Indirizzo finale:"
 
 msgid "Endpoint"
-msgstr ""
+msgstr "Endpoint"
 
 msgid "Endpoint Address"
-msgstr ""
+msgstr "Indirizzo dell'endpoint"
 
 msgid "Endpoint Port"
-msgstr ""
+msgstr "Porta dell'endpoint"
 
 msgid "Enforced"
 msgstr ""
@@ -2620,6 +2670,9 @@ msgid "Erase Database (all data)"
 msgstr ""
 
 msgid "Erase Database (only traffic data)"
+msgstr ""
+
+msgid "Erase and Initialize"
 msgstr ""
 
 msgid "Error"
@@ -2669,6 +2722,10 @@ msgstr "URL esclusi (uno per riga):"
 
 msgid "Execute"
 msgstr ""
+
+#, fuzzy
+msgid "Existing partitions:"
+msgstr "List options"
 
 msgid "Exit Nodes"
 msgstr "Exit Nodes"
@@ -2773,6 +2830,10 @@ msgstr "File is not a valid URL filter backup file"
 msgid "File is not a valid URL filter blacklist editor file"
 msgstr "File is not a valid URL filter blacklist editor file"
 
+#, fuzzy
+msgid "File system"
+msgstr "Filesystem"
+
 msgid "Files"
 msgstr "Files"
 
@@ -2788,6 +2849,10 @@ msgstr "Filesystem"
 
 msgid "Fingerprint"
 msgstr "Fingerprint"
+
+#, fuzzy
+msgid "Finished"
+msgstr "Finito..."
 
 msgid "Finished..."
 msgstr "Finito..."
@@ -2951,6 +3016,11 @@ msgstr "forzato"
 
 msgid "Foreshadow"
 msgstr "Prefigurazione"
+
+msgid ""
+"Formatting a large disk can take several minutes. Please keep this page open "
+"until the operation has finished."
+msgstr ""
 
 msgid "Free"
 msgstr "Libero"
@@ -3192,7 +3262,7 @@ msgid "Host Overview"
 msgstr ""
 
 msgid "Host-to-Net Client Settings"
-msgstr ""
+msgstr "Impostazioni client host-to-net"
 
 msgid "Host-to-Net Connection"
 msgstr "Connessione host-rete"
@@ -3354,6 +3424,10 @@ msgid "IP Address:"
 msgstr "Indirizzo IP:"
 
 #, fuzzy
+msgid "IP Blocklist"
+msgstr "Lista di blocco"
+
+#, fuzzy
 msgid "IP Blocklist Logs"
 msgstr "IP Address Blocklist Logs"
 
@@ -3402,6 +3476,10 @@ msgstr "IPFire è in spegnimento."
 
 msgid "IPFire's Hostname:"
 msgstr "IPFire's Hostname:"
+
+#, fuzzy
+msgid "IPS"
+msgstr "PSK"
 
 msgid "IPS Logs"
 msgstr "IDS Logs"
@@ -3519,7 +3597,7 @@ msgid "Import Blacklist"
 msgstr "Import blacklist"
 
 msgid "Import Peer"
-msgstr ""
+msgstr "Importa peer"
 
 #, fuzzy
 msgid "Import Settings"
@@ -3530,7 +3608,7 @@ msgid "Import Settings for %s:"
 msgstr "Impostazioni di importazione per %s:"
 
 msgid "Import a Connection"
-msgstr ""
+msgstr "Importa una connessione"
 
 msgid "Import client(s) From:"
 msgstr "Importa client(i) da:"
@@ -3602,6 +3680,15 @@ msgstr "Init:"
 
 msgid "Init:"
 msgstr "Init:"
+
+msgid "Initialize"
+msgstr ""
+
+msgid "Initialize Disk"
+msgstr ""
+
+msgid "Initializing Disk"
+msgstr ""
 
 #, perl-format
 msgid "Inodes of %s"
@@ -3677,10 +3764,10 @@ msgid "Invalid Channel"
 msgstr "Invalid Channel"
 
 msgid "Invalid Client DNS Address:"
-msgstr ""
+msgstr "Indirizzo DNS del client non valido:"
 
 msgid "Invalid Client Pool"
-msgstr ""
+msgstr "Pool di client non valido"
 
 msgid "Invalid Country Code"
 msgstr "Codice paese non valido"
@@ -3695,7 +3782,7 @@ msgid "Invalid Directory Port:"
 msgstr "Invalid directory port:"
 
 msgid "Invalid Endpoint"
-msgstr ""
+msgstr "Endpoint non valido"
 
 msgid "Invalid Endpoint Address"
 msgstr "Indirizzo endpoint invalido"
@@ -3815,13 +3902,13 @@ msgid "Invalid Keepalive Interval"
 msgstr "Intervallo keepalive invalido"
 
 msgid "Invalid Keepalive Interval (Must be between 0 and 65535)"
-msgstr ""
+msgstr "Intervallo Keepalive non valido (deve essere compreso tra 0 e 65535)"
 
 msgid "Invalid LDAP Port Number"
 msgstr "Invalid LDAP port number"
 
 msgid "Invalid Local Subnet:"
-msgstr ""
+msgstr "Sottorete locale non valida:"
 
 msgid "Invalid MAC Address"
 msgstr "Invalid MAC address"
@@ -3854,7 +3941,7 @@ msgid "Invalid Port"
 msgstr "Porta non valida"
 
 msgid "Invalid Pre-Shared Key"
-msgstr ""
+msgstr "Chiave precondivisa non valida"
 
 msgid "Invalid Primary NTP Server Address"
 msgstr "NTP server primario invalido"
@@ -3863,7 +3950,7 @@ msgid "Invalid Proxy Port"
 msgstr "Invalid proxy port"
 
 msgid "Invalid Public Key"
-msgstr ""
+msgstr "Chiave pubblica non valida"
 
 msgid "Invalid RADIUS Port Number"
 msgstr "Invalid RADIUS port number"
@@ -3878,7 +3965,7 @@ msgid "Invalid Relay Port:"
 msgstr "Invalid relay port:"
 
 msgid "Invalid Remote Subnet:"
-msgstr ""
+msgstr "Sottorete remota non valida:"
 
 msgid "Invalid Repository Selected"
 msgstr "Repository selezionato non valido"
@@ -3989,6 +4076,10 @@ msgstr "Invalid domain name."
 
 msgid "Invalid end address."
 msgstr "Invalid end address."
+
+#, fuzzy
+msgid "Invalid filesystem selection."
+msgstr "Invalid time restriction"
 
 msgid "Invalid host address or subnet."
 msgstr "Indirizzo host o sottorete sconosciuti."
@@ -4116,7 +4207,7 @@ msgstr ""
 
 #, fuzzy
 msgid "Invalid wg0 address"
-msgstr "Indirizzo non valido"
+msgstr "Indirizzo IP non valido."
 
 msgid "Invalid."
 msgstr "Invalid."
@@ -4153,7 +4244,7 @@ msgid "Keep time must be a valid number"
 msgstr "Keep time must be a valid number"
 
 msgid "Keepalive Interval"
-msgstr ""
+msgstr "Intervallo di keepalive"
 
 msgid "Kernel"
 msgstr "Kernel"
@@ -4261,7 +4352,7 @@ msgid "Least Preferred"
 msgstr "least preferred"
 
 msgid "Leave Empty to Automatically Select"
-msgstr ""
+msgstr "Lascia vuoto per selezionare automaticamente"
 
 msgid "Left"
 msgstr "left"
@@ -4339,13 +4430,13 @@ msgid "Local NTP server specified but not enabled"
 msgstr "Local NTP server specified but not enabled"
 
 msgid "Local Port"
-msgstr ""
+msgstr "Porto locale"
 
 msgid "Local Subnet:"
 msgstr "Local Subnet:"
 
 msgid "Local Subnets"
-msgstr ""
+msgstr "Sottoreti locali"
 
 msgid "Local User Authentication"
 msgstr "Autenticazione utente Local"
@@ -5066,8 +5157,16 @@ msgstr ""
 "Non esistono dati registrati per il giorno interrogato: %s could not be "
 "opened."
 
+#, fuzzy
+msgid "No Activated Rules"
+msgstr "Attiva la regola"
+
 msgid "No Active Logins"
 msgstr "Nessun accesso attivo"
+
+#, fuzzy
+msgid "No Blocklist Hits"
+msgstr "Lista di blocco"
 
 msgid "No Categories Available"
 msgstr "No categories available"
@@ -5099,6 +5198,10 @@ msgstr "Nessun destinatario e-mail specificato"
 msgid "No File selected!"
 msgstr "Nessun file selezionato!"
 
+#, fuzzy
+msgid "No Firewall Hits"
+msgstr "firewallhits"
+
 msgid "No Graphs Available"
 msgstr "Nessun grafico disponibile"
 
@@ -5118,10 +5221,14 @@ msgstr ""
 "aggiornato l'indirizzo IP degli host DynDNS."
 
 msgid "No Local Subnets Given"
-msgstr ""
+msgstr "Nessuna sottorete locale specificata"
+
+#, fuzzy
+msgid "No Log Entries"
+msgstr "Blocca paesi"
 
 msgid "No More Free Addresses in Pool"
-msgstr ""
+msgstr "Niente più indirizzi gratuiti nel pool"
 
 msgid "No Mount Point Given"
 msgstr "Nessun punto di montaggio fornito"
@@ -5153,6 +5260,14 @@ msgstr "Hostname TLS non fornito."
 
 msgid "No Token has been given."
 msgstr "Non è stato assegnato alcun token."
+
+#, fuzzy
+msgid "No URL Filter Hits"
+msgstr "LOG del filtro URL"
+
+#, fuzzy
+msgid "No Websites"
+msgstr "Website"
 
 msgid "No add-on services are installed"
 msgstr ""
@@ -5200,7 +5315,7 @@ msgid "No fixed leases have been added yet."
 msgstr "No DHCP lease has been acquired"
 
 msgid "No hostname was registered!"
-msgstr ""
+msgstr "Non è stato registrato alcun nome host!"
 
 #, fuzzy
 msgid "No snapshot ID has been given."
@@ -5352,13 +5467,13 @@ msgid "Off"
 msgstr "off"
 
 msgid "Offline"
-msgstr ""
+msgstr "Offline"
 
 msgid "Offline Email Disabled (click to enable)"
-msgstr ""
+msgstr "Email offline disabilitata (clicca per riattivarla)"
 
 msgid "Offline Email Enabled (click to disable)"
-msgstr ""
+msgstr "Email offline abilitata (clicca per disabilitarla)"
 
 msgid "Older"
 msgstr "più vecchio"
@@ -5379,16 +5494,16 @@ msgid "One Year"
 msgstr "one year"
 
 msgid "One moment please ..."
-msgstr ""
+msgstr "Un attimo, per favore..."
 
 msgid "Online"
 msgstr "Online"
 
 msgid "Online Email Disabled (click to enable)"
-msgstr ""
+msgstr "Posta elettronica online disabilitata (clicca per abilitarla)"
 
 msgid "Online Email Enabled (click to disable)"
-msgstr ""
+msgstr "Email online abilitata (clicca per disabilitarla)"
 
 msgid "Online Help (in English)"
 msgstr "Aiuto online (in inglese)"
@@ -5422,7 +5537,7 @@ msgid "Oops, something went wrong..."
 msgstr "Oops, qualosa é andato storto..."
 
 msgid "Open Link Via:"
-msgstr ""
+msgstr "Apri il collegamento tramite:"
 
 msgid "Open PAC File:"
 msgstr "Apri il file PAC:"
@@ -5434,7 +5549,7 @@ msgid "OpenVPN"
 msgstr "OpenVPN"
 
 msgid "OpenVPN - Connection(s):"
-msgstr ""
+msgstr "OpenVPN - Connessione(i):"
 
 msgid "OpenVPN Client"
 msgstr "OpenVPN client"
@@ -5457,6 +5572,10 @@ msgstr "OpenVPN Net-to-Net:"
 
 msgid "OpenVPN Networks:"
 msgstr "OpenVPN networks:"
+
+#, fuzzy
+msgid "OpenVPN Roadwarrior"
+msgstr "OpenVPN Roadwarriors"
 
 #, fuzzy
 msgid "OpenVPN Roadwarrior Logs"
@@ -5513,7 +5632,7 @@ msgid "Options"
 msgstr "Opzionale"
 
 msgid "Orange"
-msgstr ""
+msgstr "Arancione"
 
 msgid "Organization Name:"
 msgstr "Organization Name:"
@@ -5743,7 +5862,7 @@ msgid "Persistent"
 msgstr "Persistent"
 
 msgid "Ping Timeout:"
-msgstr ""
+msgstr "Ping Timeout:"
 
 msgid "Please accept the terms &amp; conditions"
 msgstr "Si prega di accettare i termini e le condizioni"
@@ -5759,6 +5878,7 @@ msgstr "Please add a single host, not a network"
 
 msgid "Please do not use special characters or blanks in the filename."
 msgstr ""
+"Si prega di non utilizzare caratteri speciali o spazi nel nome del file."
 
 msgid "Please double-check if this rule makes sense:"
 msgstr "Please double-check if this rule makes sense:"
@@ -5841,6 +5961,9 @@ msgstr "Pre-shared key:"
 
 msgid "Pre-shared key is too short."
 msgstr "Pre-shared key is too short."
+
+msgid "Preparing..."
+msgstr ""
 
 msgid "Preset"
 msgstr "Preset"
@@ -6073,6 +6196,9 @@ msgstr ""
 msgid "Read-only"
 msgstr "Letti"
 
+msgid "Reading the new filesystem UUID..."
+msgstr ""
+
 msgid "Real Address"
 msgstr "Real Address"
 
@@ -6119,11 +6245,11 @@ msgid "Recursor Mode"
 msgstr "Modalità ricorsiva"
 
 msgid "Red"
-msgstr ""
+msgstr "Rosso"
 
 msgctxt "network"
 msgid "Red"
-msgstr ""
+msgstr "Rosso"
 
 msgid "Redirect Page Template"
 msgstr "Reindirizza modello di pagina"
@@ -6211,7 +6337,7 @@ msgid "Remote Logging"
 msgstr "Log remoto"
 
 msgid "Remote Subnet/RW IP"
-msgstr ""
+msgstr "Sottorete remota/IP di lettura/scrittura"
 
 msgid "Remote Subnet:"
 msgstr "Remote subnet:"
@@ -6230,13 +6356,13 @@ msgid "Remove"
 msgstr "Rimuovere"
 
 msgid "Remove All Clients"
-msgstr ""
+msgstr "Rimuovi tutti i client"
 
 msgid "Remove CA Certificate"
 msgstr "Remove CA certificate"
 
 msgid "Remove Client"
-msgstr ""
+msgstr "Rimuovi il cliente"
 
 msgid "Remove File From Repository"
 msgstr "Remove file from repository"
@@ -6249,6 +6375,10 @@ msgstr "Elimina le vecchie strutture di regole..."
 
 msgid "Remove x509"
 msgstr "Rimuovi x509"
+
+#, fuzzy
+msgid "Removing old signatures..."
+msgstr "Elimina le vecchie strutture di regole..."
 
 msgid "Renew Host Certificate"
 msgstr "Rinnova il certificato host"
@@ -6489,10 +6619,10 @@ msgid "Save and Restart"
 msgstr "Salva e riavvia"
 
 msgid "Scan"
-msgstr ""
+msgstr "Scansione"
 
 msgid "Scan network(s):"
-msgstr ""
+msgstr "Scansiona la(e) rete(i):"
 
 msgid ""
 "Scan the QR code to import the WireGuard configuration into a mobile client."
@@ -6523,7 +6653,7 @@ msgid "Second"
 msgstr "Secondi"
 
 msgid "Second(s)"
-msgstr ""
+msgstr "Secondo(i)"
 
 #, fuzzy
 msgid "Secondary DNS"
@@ -6588,6 +6718,11 @@ msgstr "Selezionare"
 msgid "Select Profile"
 msgstr "seleziona profilo"
 
+msgid ""
+"Select a disk to initialize. You will be asked to confirm the operation "
+"before anything is changed."
+msgstr ""
+
 msgid "Select the language you wish IPFire to display in:"
 msgstr "Selezionare la lingua che si desidera usare in IPFire:"
 
@@ -6598,22 +6733,22 @@ msgid "Send Email on Alert"
 msgstr "Invia un'e-mail di avviso"
 
 msgid "Send Email:"
-msgstr ""
+msgstr "Invia e-mail:"
 
 msgid "Send Ping To:"
-msgstr ""
+msgstr "Invia ping a:"
 
 msgid "Send Ping to FQDN Enabled (click to enable IP)"
-msgstr ""
+msgstr "Send Ping to FQDN Enabled (click to enable IP)"
 
 msgid "Send Ping to IP Enabled (click to enable FQDN)"
-msgstr ""
+msgstr "Send Ping to IP Enabled (click to enable FQDN)"
 
 msgid "Send Test Mail"
 msgstr "Invia email di test"
 
 msgid "Send WIO Client Status Mails As:"
-msgstr ""
+msgstr "Invia le email di stato del client WIO come:"
 
 msgid "Sender"
 msgstr ""
@@ -6754,7 +6889,7 @@ msgid "Show Graph"
 msgstr "Mostra il grafico"
 
 msgid "Show Graphs"
-msgstr ""
+msgstr "Mostra i grafici"
 
 msgid "Show Host Certificate"
 msgstr "Show host certificate"
@@ -6772,7 +6907,7 @@ msgid "Show Root Certificate"
 msgstr "Show root certificate"
 
 msgid "Show Table"
-msgstr ""
+msgstr "Mostra tabella"
 
 msgid "Show URL on Block Page:"
 msgstr "Mostra URL nella pagina di blocco:"
@@ -6785,7 +6920,7 @@ msgid "Show profile"
 msgstr "Show file"
 
 msgid "Show remark?"
-msgstr ""
+msgstr "Mostrare un commento?"
 
 msgid "Show the Speed of the Internet Connection"
 msgstr ""
@@ -6831,7 +6966,7 @@ msgid "Since"
 msgstr "since"
 
 msgid "Single Emails"
-msgstr ""
+msgstr "Email singole"
 
 msgid "Six Months"
 msgstr "six months"
@@ -7006,7 +7141,7 @@ msgstr "Indirizzo di partenza:"
 
 #, fuzzy
 msgid "Starting the Connection"
-msgstr "Limita la velocità delle nuove connessioni"
+msgstr "Importa una connessione"
 
 msgid "Starts after the next reboot"
 msgstr ""
@@ -7285,7 +7420,7 @@ msgstr "That name is already being used, please choose another."
 
 #, perl-format
 msgid "The %s interface is being examined."
-msgstr ""
+msgstr "L'interfaccia %s è in fase di esame."
 
 msgid "The 2.4 GHz band only supports channels of up to 40 MHz"
 msgstr ""
@@ -7378,6 +7513,9 @@ msgstr "La classe non corrisponde l interfaccia specificata."
 msgid "The classical RED IP used by IPFire during connection"
 msgstr "L'indirizzo IP utilizzato dall'interfaccia RED durante la connessione"
 
+msgid "The confirmation text does not match. Type ERASE to confirm."
+msgstr ""
+
 msgid "The connection is being restarted with the new MAC address."
 msgstr ""
 
@@ -7414,6 +7552,23 @@ msgstr ""
 msgid ""
 "The devices that have received an address from the DHCP server. Use Add to "
 "give a device always the same address."
+msgstr ""
+
+#, perl-format
+msgid "The disk %s has been initialized and formatted with %s."
+msgstr ""
+
+#, perl-format
+msgid ""
+"The disk %s has been initialized and formatted with %s. The new partition %s "
+"has UUID %s and can now be mounted."
+msgstr ""
+
+#, perl-format
+msgid "The disk %s is mounted or in use and cannot be initialized."
+msgstr ""
+
+msgid "The disk may have been partially modified."
 msgstr ""
 
 msgid "The domain cannot be allowed and blocked at the same time."
@@ -7540,6 +7695,9 @@ msgstr ""
 "Le modifiche al set di regole sono in fase di applicazione. Si prega di "
 "attendere il completamento di tutte le operazioni."
 
+msgid "The selected disk could not be found."
+msgstr ""
+
 msgid "The selected group is empty"
 msgstr "The selected group is empty"
 
@@ -7573,6 +7731,10 @@ msgstr ""
 msgid "The subnet address is already in use for the OpenVPN server."
 msgstr "The subnet address is already in use for the OpenVPN server."
 
+#, fuzzy
+msgid "The system disk cannot be initialized."
+msgstr "Il sistema è offline."
+
 msgid "The system is offline."
 msgstr "Il sistema è offline."
 
@@ -7599,15 +7761,56 @@ msgstr ""
 msgid "There are currently no neighbors"
 msgstr "Al momento non ci sono vicini"
 
+#, fuzzy, perl-format
+msgid "There are no URL filter hits for %s."
+msgstr "Numero totale di URL bloccati il %s: %s"
+
 msgid "There are no access groups available"
 msgstr "There are no access groups available"
+
+#, fuzzy, perl-format
+msgid "There are no activated rules for %s."
+msgstr "Numero totale di regole attivate per %s :%s"
+
+#, fuzzy, perl-format
+msgid "There are no blocklist hits for %s."
+msgstr "Numero totale di hit nella lista nera per %s :%s"
 
 #, fuzzy
 msgid "There are no dynamic leases at the moment."
 msgstr "Nessuna voce al momento."
 
-msgid "There are no new settings to import!"
+#, fuzzy, perl-format
+msgid "There are no entries in the section %s for %s."
+msgstr "Non ci sono nuove impostazioni da importare!"
+
+#, fuzzy, perl-format
+msgid "There are no firewall hits for %s."
+msgstr "Numero totale di visite per firewall %s: %s"
+
+#, fuzzy, perl-format
+msgid "There are no firewall hits from %s for %s."
+msgstr "Numero totale di visite per firewall %s: %s"
+
+#, perl-format
+msgid "There are no firewall hits of the blocklist %s for %s."
 msgstr ""
+
+#, fuzzy, perl-format
+msgid "There are no firewall hits on port %s for %s."
+msgstr "Numero totale di visite per firewall %s: %s"
+
+#, fuzzy, perl-format
+msgid "There are no messages of the URL filter for %s."
+msgstr "Numero totale di URL bloccati il %s: %s"
+
+msgid "There are no new settings to import!"
+msgstr "Non ci sono nuove impostazioni da importare!"
+
+#, fuzzy, perl-format
+msgid "There are no websites matching the selected criteria for %s."
+msgstr ""
+"Numero totale di siti web che soddisfano i criteri selezionati per %s: %s"
 
 msgid "There must be at least one category selected"
 msgstr "There must be at least one category selected"
@@ -7631,13 +7834,18 @@ msgid "This IP address is already used by an OpenVPN network connection"
 msgstr "This IP address is already used by an OpenVPN network connection"
 
 msgid "This check is already running!"
-msgstr ""
+msgstr "Questo controllo è già in corso!"
 
 msgid ""
 "This cipher is being used by clients that do not support cipher negotiation."
 msgstr ""
 "Questo algoritmo di cifratura viene utilizzato da client che non supportano "
 "la negoziazione della cifratura."
+
+msgid ""
+"This disk is not empty. All existing partitions and data on it will be "
+"destroyed."
+msgstr ""
 
 msgid "This entry already exists in the group"
 msgstr "This entry already exists in the group"
@@ -7649,9 +7857,17 @@ msgid "This field may be left blank"
 msgstr "Questo campo pu&ograve; essere lasciato vuoto"
 
 msgid ""
+"This function creates a new GPT partition table with a single partition on a "
+"disk and formats it with ext4 or btrfs. All data on the selected disk will "
+"be permanently erased."
+msgstr ""
+
+msgid ""
 "This function is temporarily unavailable, because in the background client "
 "states are being updated (active/inactive)."
 msgstr ""
+"Questa funzione non è temporaneamente disponibile perché in background "
+"vengono aggiornati gli stati dei client (attivo/inattivo)."
 
 msgid ""
 "This is not a valid MAC address. It has six pairs of the digits 0-9 and the "
@@ -7728,7 +7944,7 @@ msgid "Time Based Access Control"
 msgstr "Controllo degli accessi in base al tempo"
 
 msgid "Time Interval for Checking:"
-msgstr ""
+msgstr "Intervallo di tempo per il controllo:"
 
 msgid "Time Quota"
 msgstr "Time quota"
@@ -7751,6 +7967,8 @@ msgstr "Time quota"
 
 msgid "Time interval for checking the OpenVPN RW and IPsec Status:"
 msgstr ""
+"Intervallo di tempo per la verifica dello stato di lettura/scrittura e di "
+"IPsec di OpenVPN:"
 
 msgid "Time:"
 msgstr "Ora:"
@@ -7917,6 +8135,10 @@ msgstr ""
 msgid "Type"
 msgstr "Type"
 
+#, perl-format
+msgid "Type %s to confirm that the disk will be erased."
+msgstr ""
+
 msgid "Type of Access"
 msgstr "Tipo di accesso"
 
@@ -8006,6 +8228,10 @@ msgstr "Cifrario selezionato sconosciuto"
 msgid "Unknown Network Zone"
 msgstr "Zona di rete sconosciuta"
 
+#, fuzzy
+msgid "Unknown error"
+msgstr "Unknown"
+
 msgid "Unlimited"
 msgstr "unlimited"
 
@@ -8047,10 +8273,10 @@ msgid "Update Accelerator is not enabled on the web proxy page"
 msgstr "Update Accelerator is not enabled on the web proxy page"
 
 msgid "Update All Clients Now"
-msgstr ""
+msgstr "Aggiorna subito tutti i client"
 
 msgid "Update Client Now"
-msgstr ""
+msgstr "Aggiorna il client ora"
 
 msgid "Update Now"
 msgstr "Aggiorna ora"
@@ -8173,7 +8399,7 @@ msgid "Use SYNPROXY"
 msgstr ""
 
 msgid "Use Settings"
-msgstr ""
+msgstr "Impostazioni di utilizzo"
 
 msgid "Use Time Constraints"
 msgstr "Use time constraints"
@@ -8366,10 +8592,10 @@ msgid "WAITING"
 msgstr "IN ATTESA"
 
 msgid "WAN - Connection:"
-msgstr ""
+msgstr "WAN - Connessione:"
 
 msgid "WAN Hostname"
-msgstr ""
+msgstr "Nome host WAN"
 
 msgid "WARNING"
 msgstr "WARNING"
@@ -8410,6 +8636,9 @@ msgstr "WPAD: IP o subnet non validi per la subnet IP esclusa"
 
 msgid "Wait for Connection Initiation"
 msgstr "Attendi l'avvio della connessione"
+
+msgid "Waiting for the new partition to appear..."
+msgstr ""
 
 #, fuzzy
 msgid "Wake On LAN"
@@ -8602,13 +8831,11 @@ msgstr ""
 msgid "XDP TCP DDoS Configuration"
 msgstr "DHCP configurazione"
 
-#, fuzzy
 msgid "XDP TCP DDoS protection disabled."
-msgstr "DHCP configurazione"
+msgstr ""
 
-#, fuzzy
 msgid "XDP TCP DDoS protection enabled."
-msgstr "DHCP configurazione"
+msgstr ""
 
 msgid "XDP acceleration"
 msgstr ""
@@ -8812,6 +9039,9 @@ msgstr "Configurazione zone"
 msgid "Zone:"
 msgstr "Zona:"
 
+msgid "btrfs"
+msgstr ""
+
 #, fuzzy
 msgid "dnsbl xdp disabled"
 msgstr "Enable or disable"
@@ -8827,6 +9057,15 @@ msgstr "e.g. 192.168.2.0/255.255.255.0"
 
 msgid "explicit (STARTTLS)"
 msgstr "esplicito (STARTTLS)"
+
+#, fuzzy
+msgid "ext4 (default)"
+msgstr "- Nessuno (predefinito) -"
+
+msgid ""
+"ext4 is simple and widely supported. btrfs adds checksums and is often used "
+"for network storage."
+msgstr ""
 
 msgid "httpd Brute Force Detection"
 msgstr "Rilevamento di attacchi di forza bruta su httpd"
@@ -8972,14 +9211,6 @@ msgstr ""
 #~ msgid "DHCP Server:"
 #~ msgstr "DHCP Server:"
 
-#, fuzzy
-#~ msgid "Day after"
-#~ msgstr "Domani"
-
-#, fuzzy
-#~ msgid "Day before"
-#~ msgstr "Ieri"
-
 #~ msgctxt "show"
 #~ msgid "Display"
 #~ msgstr "Display"
@@ -8993,10 +9224,6 @@ msgstr ""
 #~ msgid "Empty Field"
 #~ msgstr "Campo vuoto"
 
-#, fuzzy
-#~ msgid "Enable or disable"
-#~ msgstr "Enable or disable"
-
 #~ msgid "Enter optional bootp pxe data for this fixed lease"
 #~ msgstr "Inserisci i dati bootp pxe opzionali per questo lease fisso"
 
@@ -9005,13 +9232,6 @@ msgstr ""
 
 #~ msgid "Error Messages"
 #~ msgstr "Messaggi di errore"
-
-#, fuzzy
-#~ msgid "Error messages"
-#~ msgstr "Messaggi di errore"
-
-#~ msgid "Firewall Hits"
-#~ msgstr "firewallhits"
 
 #~ msgid "Firewall Log Graphs (Country)"
 #~ msgstr "Fw-Loggraphs (Country)"
@@ -9118,9 +9338,6 @@ msgstr ""
 
 #~ msgid "Legend"
 #~ msgstr "Legenda"
-
-#~ msgid "List Options"
-#~ msgstr "List options"
 
 #~ msgid "MAC addresse not valid!"
 #~ msgstr "MAC addresse not valid!"
@@ -9251,18 +9468,11 @@ msgstr ""
 #~ msgid "Steal CPU Usage"
 #~ msgstr "Steal CPU Usage"
 
-#, fuzzy
-#~ msgid "Success messages"
-#~ msgstr "Successfully saved!"
-
 #~ msgid "Successfully deleted!"
 #~ msgstr "Successfully deleted!"
 
 #~ msgid "Successfully saved!"
 #~ msgstr "Successfully saved!"
-
-#~ msgid "Support the IPFire project with your donation"
-#~ msgstr "Sostieni il progetto IPFire con la tua donazione"
 
 #~ msgid "System CPU Usage"
 #~ msgstr "System CPU Usage"

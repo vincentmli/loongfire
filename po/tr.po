@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IPFire\n"
 "Report-Msgid-Bugs-To: https://bugzilla.ipfire.org/\n"
-"POT-Creation-Date: 2026-12-28 21:18-0800\n"
+"POT-Creation-Date: 2026-12-30 17:47-0800\n"
 "PO-Revision-Date: 2026-12-10 21:51+0000\n"
 "Last-Translator: Pavel Borecki <pavel@borecki.cz>\n"
 "Language-Team: Turkish <https://translate.ipfire.org/projects/ipfire-2/"
@@ -156,6 +156,10 @@ msgstr "zaten aynı adı taşıyan bir ana bilgisayar var"
 
 msgid "A network with the same name already exists"
 msgstr "Aynı adı taşıyan bir ağ zaten var"
+
+#, perl-format
+msgid "A new GPT partition table with a single %s partition will be created."
+msgstr ""
 
 msgid "A note for yourself. Commas are not allowed."
 msgstr ""
@@ -542,6 +546,9 @@ msgstr ""
 #, fuzzy
 msgid "All Zones"
 msgstr "Bölge"
+
+msgid "All data on this disk will be permanently erased!"
+msgstr ""
 
 msgid "All, Including Informational Alerts"
 msgstr ""
@@ -1307,11 +1314,24 @@ msgid "Checking Dependencies..."
 msgstr "Bağımlılıklar kontrol ediliyor..."
 
 #, fuzzy
+msgid "Checking the disk..."
+msgstr "Bağımlılıklar kontrol ediliyor..."
+
+#, fuzzy
 msgid "Choose <strong>one</strong> of the following rules."
 msgstr "Aşağıdaki kurallardan <u>birini</u> seçin."
 
 msgid "Choose Network"
 msgstr "Ağı seçin"
+
+msgid "Choose another day above."
+msgstr ""
+
+msgid "Choose another day or change the filter above."
+msgstr ""
+
+msgid "Choose another day or section above."
+msgstr ""
 
 msgid "Ciphers"
 msgstr ""
@@ -1426,6 +1446,10 @@ msgstr "Yapılandırma"
 msgid "Configuration File"
 msgstr ""
 
+#, fuzzy
+msgid "Confirm Disk Initialization"
+msgstr "onay"
+
 msgid "Confirmation"
 msgstr "onay"
 
@@ -1506,6 +1530,9 @@ msgstr "Konsol"
 msgid "Contact Info:"
 msgstr "İletişim bilgileri:"
 
+msgid "Contains existing data or partitions"
+msgstr ""
+
 msgid "Context Switches"
 msgstr ""
 
@@ -1541,8 +1568,16 @@ msgstr "Son güncellemeler indirilemedi."
 msgid "Could not extract files from tar archive"
 msgstr "Tar arşivlerinden dosyalar çıkartılamadı"
 
+#, perl-format
+msgid "Could not initialize the disk: %s"
+msgstr ""
+
 msgid "Could not retrieve common name from certificate."
 msgstr "Sertifikadan ortak ad alınamadı."
+
+#, perl-format
+msgid "Could not start the disk initialization: %s"
+msgstr ""
 
 msgid "Count"
 msgstr "Say"
@@ -1592,6 +1627,13 @@ msgstr ""
 
 msgid "Create and edit your own blacklist files"
 msgstr "Kara liste dosyanızı oluturma ve düzenleme"
+
+msgid "Creating a new partition table..."
+msgstr ""
+
+#, perl-format
+msgid "Creating the %s filesystem..."
+msgstr ""
 
 msgid "Credits"
 msgstr "Yazarlar"
@@ -2102,6 +2144,11 @@ msgstr "Pencere başlığında ana bilgisayar adını göster"
 
 msgid "Do not cache these domains (one per line):"
 msgstr "Bu etki alanlarını önbelleğe ekleme (her satırda bir tane):"
+
+msgid ""
+"Do not disconnect the disk or power off the device while it is being "
+"initialized."
+msgstr ""
 
 msgid ""
 "Do not hand out addresses from the range to devices that have a fixed lease."
@@ -2623,6 +2670,9 @@ msgstr "Veri tabanını temizle (tüm veriler)"
 msgid "Erase Database (only traffic data)"
 msgstr "Veri tabanını temizle (sadece trafik verileri)"
 
+msgid "Erase and Initialize"
+msgstr ""
+
 msgid "Error"
 msgstr ""
 
@@ -2671,6 +2721,10 @@ msgstr ""
 
 msgid "Execute"
 msgstr "Temizle"
+
+#, fuzzy
+msgid "Existing partitions:"
+msgstr "Hedef:"
 
 msgid "Exit Nodes"
 msgstr "Çıkış düğümleri"
@@ -2775,6 +2829,10 @@ msgstr "Bu dosya geçerli bir URL filtre yedek dosyası değil"
 msgid "File is not a valid URL filter blacklist editor file"
 msgstr "Dosya geçerli URL filtre kara liste düzenleyicisi dosyası değil"
 
+#, fuzzy
+msgid "File system"
+msgstr "Dosya"
+
 msgid "Files"
 msgstr "Dosya"
 
@@ -2791,6 +2849,9 @@ msgstr "Dosya"
 
 msgid "Fingerprint"
 msgstr "Parmak izi"
+
+msgid "Finished"
+msgstr ""
 
 msgid "Finished..."
 msgstr ""
@@ -2953,6 +3014,11 @@ msgid "Forced"
 msgstr ""
 
 msgid "Foreshadow"
+msgstr ""
+
+msgid ""
+"Formatting a large disk can take several minutes. Please keep this page open "
+"until the operation has finished."
 msgstr ""
 
 msgid "Free"
@@ -3358,6 +3424,10 @@ msgid "IP Address:"
 msgstr "IP adresi:"
 
 #, fuzzy
+msgid "IP Blocklist"
+msgstr "Kara Listeyi Al"
+
+#, fuzzy
 msgid "IP Blocklist Logs"
 msgstr "Kara Listeyi Al"
 
@@ -3406,6 +3476,10 @@ msgstr "IPFire şimdi kapatılıyor."
 
 msgid "IPFire's Hostname:"
 msgstr "IPFire ana bilgisayar adı:"
+
+#, fuzzy
+msgid "IPS"
+msgstr "PSK"
 
 msgid "IPS Logs"
 msgstr "STS Günlükleri"
@@ -3605,6 +3679,15 @@ msgstr "Init:"
 
 msgid "Init:"
 msgstr "Init:"
+
+msgid "Initialize"
+msgstr ""
+
+msgid "Initialize Disk"
+msgstr ""
+
+msgid "Initializing Disk"
+msgstr ""
 
 #, perl-format
 msgid "Inodes of %s"
@@ -3993,6 +4076,10 @@ msgstr "Geçersiz alan adı."
 
 msgid "Invalid end address."
 msgstr "Geçersiz bitiş adresi."
+
+#, fuzzy
+msgid "Invalid filesystem selection."
+msgstr "Geçersiz zaman kısıtlaması"
 
 msgid "Invalid host address or subnet."
 msgstr "Geçersiz ana makine adresi veya alt ağ."
@@ -5070,8 +5157,16 @@ msgid ""
 "No (or only partial) logs exist for the day queried: %s could not be opened."
 msgstr "Sorgulanan gün için hiçbir günlük yok: %s açılamadı."
 
+#, fuzzy
+msgid "No Activated Rules"
+msgstr "Kuralı aktifleştir"
+
 msgid "No Active Logins"
 msgstr ""
+
+#, fuzzy
+msgid "No Blocklist Hits"
+msgstr "Kara Listeyi Al"
 
 msgid "No Categories Available"
 msgstr "Mevcut hiçbir kategori yok"
@@ -5103,6 +5198,10 @@ msgstr ""
 msgid "No File selected!"
 msgstr "Seçili dosya yok!"
 
+#, fuzzy
+msgid "No Firewall Hits"
+msgstr "güvenlik duvarı kaydı"
+
 msgid "No Graphs Available"
 msgstr "Henüz grafik yok"
 
@@ -5123,6 +5222,10 @@ msgstr ""
 
 msgid "No Local Subnets Given"
 msgstr ""
+
+#, fuzzy
+msgid "No Log Entries"
+msgstr "Engellenen ülkeler"
 
 msgid "No More Free Addresses in Pool"
 msgstr ""
@@ -5157,6 +5260,14 @@ msgstr ""
 
 msgid "No Token has been given."
 msgstr ""
+
+#, fuzzy
+msgid "No URL Filter Hits"
+msgstr "URL Filtre Günlükleri"
+
+#, fuzzy
+msgid "No Websites"
+msgstr "Web sitesi"
 
 msgid "No add-on services are installed"
 msgstr ""
@@ -5456,6 +5567,10 @@ msgstr "Ağdan-Ağa OpenVPN:"
 
 msgid "OpenVPN Networks:"
 msgstr "OpenVPN ağları:"
+
+#, fuzzy
+msgid "OpenVPN Roadwarrior"
+msgstr "Roadwarrior OpenVPN İstatistiği"
 
 #, fuzzy
 msgid "OpenVPN Roadwarrior Logs"
@@ -5841,6 +5956,9 @@ msgstr "Önceden paylaşılan anahtar:"
 msgid "Pre-shared key is too short."
 msgstr "Ön paylaşımlı anahtar çok kısa."
 
+msgid "Preparing..."
+msgstr ""
+
 msgid "Preset"
 msgstr "Ön Ayar"
 
@@ -6074,6 +6192,9 @@ msgstr ""
 msgid "Read-only"
 msgstr "Okunan"
 
+msgid "Reading the new filesystem UUID..."
+msgstr ""
+
 msgid "Real Address"
 msgstr "Gerçek Adres"
 
@@ -6250,6 +6371,9 @@ msgstr ""
 
 msgid "Remove x509"
 msgstr "X509 Kaldır"
+
+msgid "Removing old signatures..."
+msgstr ""
 
 msgid "Renew Host Certificate"
 msgstr ""
@@ -6588,6 +6712,11 @@ msgstr "Seç"
 
 msgid "Select Profile"
 msgstr "Profil seçin"
+
+msgid ""
+"Select a disk to initialize. You will be asked to confirm the operation "
+"before anything is changed."
+msgstr ""
 
 msgid "Select the language you wish IPFire to display in:"
 msgstr "IPFire sistemini görüntülemek istediğiniz dili seçin:"
@@ -7388,6 +7517,9 @@ msgstr "Sınıf sayısı ile belirtilen arabirim eşleşmiyor."
 msgid "The classical RED IP used by IPFire during connection"
 msgstr "IPFire tarafından bağlantı süresince kullanılan klasik KIRMIZI IP"
 
+msgid "The confirmation text does not match. Type ERASE to confirm."
+msgstr ""
+
 msgid "The connection is being restarted with the new MAC address."
 msgstr ""
 
@@ -7424,6 +7556,23 @@ msgstr ""
 msgid ""
 "The devices that have received an address from the DHCP server. Use Add to "
 "give a device always the same address."
+msgstr ""
+
+#, perl-format
+msgid "The disk %s has been initialized and formatted with %s."
+msgstr ""
+
+#, perl-format
+msgid ""
+"The disk %s has been initialized and formatted with %s. The new partition %s "
+"has UUID %s and can now be mounted."
+msgstr ""
+
+#, perl-format
+msgid "The disk %s is mounted or in use and cannot be initialized."
+msgstr ""
+
+msgid "The disk may have been partially modified."
 msgstr ""
 
 msgid "The domain cannot be allowed and blocked at the same time."
@@ -7553,6 +7702,10 @@ msgid ""
 "completed successfully..."
 msgstr ""
 
+#, fuzzy
+msgid "The selected disk could not be found."
+msgstr "Hiçbir dosya yüklenemedi."
+
 msgid "The selected group is empty"
 msgstr "Seçilen grup boş"
 
@@ -7585,6 +7738,9 @@ msgstr "Bu alt ağ adresi zaten OpenVPN ağdan ağa bağlantısı için kullanı
 msgid "The subnet address is already in use for the OpenVPN server."
 msgstr "Bu adres zaten OpenVPN Sunucusu için kullanılan alt ağ adresidir."
 
+msgid "The system disk cannot be initialized."
+msgstr ""
+
 msgid "The system is offline."
 msgstr ""
 
@@ -7609,15 +7765,55 @@ msgstr ""
 msgid "There are currently no neighbors"
 msgstr ""
 
+#, fuzzy, perl-format
+msgid "There are no URL filter hits for %s."
+msgstr "URL filtre kaydı için toplam sayı %s: %s"
+
 msgid "There are no access groups available"
 msgstr "Kullanılabilir bir erişim grubu yok"
+
+#, perl-format
+msgid "There are no activated rules for %s."
+msgstr ""
+
+#, perl-format
+msgid "There are no blocklist hits for %s."
+msgstr ""
 
 #, fuzzy
 msgid "There are no dynamic leases at the moment."
 msgstr "Şu anda hiçbir kayıt bulunamadı."
 
+#, fuzzy, perl-format
+msgid "There are no entries in the section %s for %s."
+msgstr "Alınacak yeni ayarlar yok!"
+
+#, fuzzy, perl-format
+msgid "There are no firewall hits for %s."
+msgstr "Toplam güvenlik duvarı sayısı %s: %s"
+
+#, fuzzy, perl-format
+msgid "There are no firewall hits from %s for %s."
+msgstr "Toplam güvenlik duvarı sayısı %s: %s"
+
+#, perl-format
+msgid "There are no firewall hits of the blocklist %s for %s."
+msgstr ""
+
+#, fuzzy, perl-format
+msgid "There are no firewall hits on port %s for %s."
+msgstr "Toplam güvenlik duvarı sayısı %s: %s"
+
+#, fuzzy, perl-format
+msgid "There are no messages of the URL filter for %s."
+msgstr "Sınıf-Numarası arayüzle eşleşmiyor."
+
 msgid "There are no new settings to import!"
 msgstr "Alınacak yeni ayarlar yok!"
+
+#, fuzzy, perl-format
+msgid "There are no websites matching the selected criteria for %s."
+msgstr "Seçilen kriterlerinize uyan web sitelerinin sayısı %s: %s"
 
 msgid "There must be at least one category selected"
 msgstr "Seçilen en az bir kategori olmalıdır."
@@ -7648,6 +7844,11 @@ msgid ""
 "This cipher is being used by clients that do not support cipher negotiation."
 msgstr ""
 
+msgid ""
+"This disk is not empty. All existing partitions and data on it will be "
+"destroyed."
+msgstr ""
+
 msgid "This entry already exists in the group"
 msgstr "Bu kayıt grupta zaten var"
 
@@ -7656,6 +7857,12 @@ msgstr ""
 
 msgid "This field may be left blank"
 msgstr "Bu alan boş bırakılabilir"
+
+msgid ""
+"This function creates a new GPT partition table with a single partition on a "
+"disk and formats it with ext4 or btrfs. All data on the selected disk will "
+"be permanently erased."
+msgstr ""
 
 msgid ""
 "This function is temporarily unavailable, because in the background client "
@@ -7928,6 +8135,10 @@ msgstr ""
 msgid "Type"
 msgstr "Tür"
 
+#, perl-format
+msgid "Type %s to confirm that the disk will be erased."
+msgstr ""
+
 msgid "Type of Access"
 msgstr "Erişim türü"
 
@@ -8016,6 +8227,10 @@ msgstr ""
 
 msgid "Unknown Network Zone"
 msgstr ""
+
+#, fuzzy
+msgid "Unknown error"
+msgstr "Bilinmeyen"
 
 msgid "Unlimited"
 msgstr "sınırsız"
@@ -8422,6 +8637,9 @@ msgstr ""
 msgid "Wait for Connection Initiation"
 msgstr ""
 
+msgid "Waiting for the new partition to appear..."
+msgstr ""
+
 #, fuzzy
 msgid "Wake On LAN"
 msgstr "Yerel Ağ Üzerinden Aç"
@@ -8819,6 +9037,9 @@ msgstr ""
 msgid "Zone:"
 msgstr "Bölge:"
 
+msgid "btrfs"
+msgstr ""
+
 #, fuzzy
 msgid "dnsbl xdp disabled"
 msgstr "Aktif veya Pasif"
@@ -8833,6 +9054,15 @@ msgid "e.g. 192.168.2.0/255.255.255.0"
 msgstr ""
 
 msgid "explicit (STARTTLS)"
+msgstr ""
+
+#, fuzzy
+msgid "ext4 (default)"
+msgstr "Varsayılanı Geri Yükle"
+
+msgid ""
+"ext4 is simple and widely supported. btrfs adds checksums and is often used "
+"for network storage."
 msgstr ""
 
 msgid "httpd Brute Force Detection"
@@ -9009,9 +9239,6 @@ msgstr ""
 #, fuzzy
 #~ msgid "Error messages"
 #~ msgstr "Hata mesajları:"
-
-#~ msgid "Firewall Hits"
-#~ msgstr "güvenlik duvarı kaydı"
 
 #~ msgid "Firewall Log Graphs (Country)"
 #~ msgstr "Fw-Günlük Grafikleri (Ülke)"

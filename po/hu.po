@@ -7,9 +7,9 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IPFire\n"
 "Report-Msgid-Bugs-To: https://bugzilla.ipfire.org/\n"
-"POT-Creation-Date: 2026-12-28 21:18-0800\n"
-"PO-Revision-Date: 2026-12-10 21:51+0000\n"
-"Last-Translator: Pavel Borecki <pavel@borecki.cz>\n"
+"POT-Creation-Date: 2026-12-30 17:47-0800\n"
+"PO-Revision-Date: 2026-12-18 13:15+0000\n"
+"Last-Translator: pekseg pek <pekseg@gmail.com>\n"
 "Language-Team: Hungarian <https://translate.ipfire.org/projects/ipfire-2/"
 "ipfire-web-user-interface/hu/>\n"
 "Language: hu\n"
@@ -154,6 +154,10 @@ msgstr ""
 msgid "A network with the same name already exists"
 msgstr ""
 
+#, perl-format
+msgid "A new GPT partition table with a single %s partition will be created."
+msgstr ""
+
 msgid "A note for yourself. Commas are not allowed."
 msgstr ""
 
@@ -182,7 +186,7 @@ msgid "ACCEPT"
 msgstr ""
 
 msgid "ACTIVATE"
-msgstr ""
+msgstr "AKTIVÁLÁS"
 
 msgid "AES - CBC Mode - 128 Bit"
 msgstr ""
@@ -253,7 +257,7 @@ msgid "Action"
 msgstr "Művelet"
 
 msgid "Action:"
-msgstr ""
+msgstr "Művelet:"
 
 msgid "Activate"
 msgstr ""
@@ -431,8 +435,9 @@ msgstr ""
 msgid "Additional PPTP Settings"
 msgstr ""
 
+#, fuzzy
 msgid "Address"
-msgstr ""
+msgstr "IP cím"
 
 msgid "Address (IP address, network or MAC)"
 msgstr ""
@@ -520,6 +525,9 @@ msgid "All Subnets"
 msgstr ""
 
 msgid "All Zones"
+msgstr ""
+
+msgid "All data on this disk will be permanently erased!"
 msgstr ""
 
 msgid "All, Including Informational Alerts"
@@ -1070,7 +1078,7 @@ msgid "Bytes per Second"
 msgstr "Bájt másodpercenként"
 
 msgid "C h a n g e &nbsp; w e b &nbsp; a c c e s s &nbsp; p a s s w o r d"
-msgstr ""
+msgstr "Webes hozzáférési jelszó módosítása"
 
 msgid "CA Certificate"
 msgstr ""
@@ -1218,7 +1226,7 @@ msgid "Change Network"
 msgstr ""
 
 msgid "Change Password"
-msgstr ""
+msgstr "Jelszó módosítása"
 
 msgid "Change Passwords"
 msgstr ""
@@ -1262,10 +1270,22 @@ msgstr ""
 msgid "Checking Dependencies..."
 msgstr ""
 
+msgid "Checking the disk..."
+msgstr ""
+
 msgid "Choose <strong>one</strong> of the following rules."
 msgstr ""
 
 msgid "Choose Network"
+msgstr ""
+
+msgid "Choose another day above."
+msgstr ""
+
+msgid "Choose another day or change the filter above."
+msgstr ""
+
+msgid "Choose another day or section above."
 msgstr ""
 
 msgid "Ciphers"
@@ -1381,6 +1401,9 @@ msgstr ""
 msgid "Configuration File"
 msgstr ""
 
+msgid "Confirm Disk Initialization"
+msgstr ""
+
 msgid "Confirmation"
 msgstr ""
 
@@ -1409,7 +1432,7 @@ msgid "Connecting..."
 msgstr "Csatlakozás folyamatban..."
 
 msgid "Connection"
-msgstr ""
+msgstr "Kapcsolat"
 
 msgid "Connection Debugging:"
 msgstr ""
@@ -1458,6 +1481,9 @@ msgstr ""
 msgid "Contact Info:"
 msgstr ""
 
+msgid "Contains existing data or partitions"
+msgstr ""
+
 msgid "Context Switches"
 msgstr ""
 
@@ -1493,7 +1519,15 @@ msgstr ""
 msgid "Could not extract files from tar archive"
 msgstr ""
 
+#, perl-format
+msgid "Could not initialize the disk: %s"
+msgstr ""
+
 msgid "Could not retrieve common name from certificate."
+msgstr ""
+
+#, perl-format
+msgid "Could not start the disk initialization: %s"
 msgstr ""
 
 msgid "Count"
@@ -1544,6 +1578,13 @@ msgstr ""
 msgid "Create and edit your own blacklist files"
 msgstr ""
 
+msgid "Creating a new partition table..."
+msgstr ""
+
+#, perl-format
+msgid "Creating the %s filesystem..."
+msgstr ""
+
 msgid "Credits"
 msgstr "Készítők"
 
@@ -1584,7 +1625,7 @@ msgid "Current Hosts"
 msgstr ""
 
 msgid "Current Password:"
-msgstr ""
+msgstr "Jelenlegi jelszó:"
 
 #, fuzzy
 msgid "Current Rules"
@@ -1624,8 +1665,9 @@ msgstr ""
 msgid "Custom Source URL:"
 msgstr ""
 
+#, fuzzy
 msgid "Custom TCP Ports"
-msgstr ""
+msgstr "Cél IP-címe: portja"
 
 msgid "Custom Whitelist"
 msgstr ""
@@ -1679,7 +1721,7 @@ msgid "DISCONNECTED"
 msgstr ""
 
 msgid "DMZ"
-msgstr ""
+msgstr "DMZ"
 
 msgid "DNS"
 msgstr ""
@@ -1770,7 +1812,7 @@ msgid "Data From Cache"
 msgstr ""
 
 msgid "Data Transfer"
-msgstr ""
+msgstr "Adatforgalom"
 
 msgid "Database Maintenance"
 msgstr ""
@@ -1906,7 +1948,7 @@ msgid "Desired"
 msgstr ""
 
 msgid "Dest. IP: Port"
-msgstr ""
+msgstr "Cél IP-címe: portja"
 
 msgid "Destination"
 msgstr ""
@@ -2035,6 +2077,11 @@ msgid "Do not cache these domains (one per line):"
 msgstr ""
 
 msgid ""
+"Do not disconnect the disk or power off the device while it is being "
+"initialized."
+msgstr ""
+
+msgid ""
 "Do not hand out addresses from the range to devices that have a fixed lease."
 msgstr ""
 
@@ -2071,8 +2118,9 @@ msgstr "Tartománynévrendszer"
 msgid "Domain Name:"
 msgstr ""
 
+#, fuzzy
 msgid "Domain name"
-msgstr ""
+msgstr "Tartománynévrendszer"
 
 msgid "Domains (one per line)"
 msgstr ""
@@ -2233,7 +2281,7 @@ msgid "Dynamic OpenVPN IP Address Pool"
 msgstr ""
 
 msgid "E R R O R :"
-msgstr ""
+msgstr "HIBA:"
 
 msgid "EAP"
 msgstr ""
@@ -2455,8 +2503,9 @@ msgstr ""
 msgid "Enable Verbose Reporting:"
 msgstr ""
 
+#, fuzzy
 msgid "Enable XDP Acceleration"
-msgstr ""
+msgstr "Frissítésgyorsító"
 
 msgid "Enable XDP DNS Deny"
 msgstr ""
@@ -2541,6 +2590,9 @@ msgstr ""
 msgid "Erase Database (only traffic data)"
 msgstr ""
 
+msgid "Erase and Initialize"
+msgstr ""
+
 msgid "Error"
 msgstr "Hiba"
 
@@ -2554,7 +2606,7 @@ msgid "Error in Time Space Declaration"
 msgstr ""
 
 msgid "Error in Username and/or Password"
-msgstr ""
+msgstr "Hibás felhasználónév és/vagy jelszó"
 
 msgid "Errors"
 msgstr ""
@@ -2589,6 +2641,9 @@ msgstr ""
 msgid "Execute"
 msgstr ""
 
+msgid "Existing partitions:"
+msgstr ""
+
 msgid "Exit Nodes"
 msgstr ""
 
@@ -2599,7 +2654,7 @@ msgid "Expired"
 msgstr ""
 
 msgid "Expires"
-msgstr ""
+msgstr "Lejárat"
 
 msgid "Expires Soon"
 msgstr ""
@@ -2692,6 +2747,9 @@ msgstr ""
 msgid "File is not a valid URL filter blacklist editor file"
 msgstr ""
 
+msgid "File system"
+msgstr ""
+
 msgid "Files"
 msgstr ""
 
@@ -2706,6 +2764,9 @@ msgid "Filesystems"
 msgstr ""
 
 msgid "Fingerprint"
+msgstr ""
+
+msgid "Finished"
 msgstr ""
 
 msgid "Finished..."
@@ -2726,14 +2787,17 @@ msgstr "Tűzfal"
 msgid "Firewall Action:"
 msgstr ""
 
+#, fuzzy
 msgid "Firewall Bridge IP"
-msgstr ""
+msgstr "Tűzfal napló"
 
+#, fuzzy
 msgid "Firewall Bridge Mask"
-msgstr ""
+msgstr "Tűzfal napló"
 
+#, fuzzy
 msgid "Firewall Bridge Mode"
-msgstr ""
+msgstr "Tűzfal csoportok"
 
 msgid "Firewall Bridge Mode Disabled"
 msgstr ""
@@ -2779,7 +2843,7 @@ msgstr "Tűzfal napló"
 
 #, fuzzy
 msgid "Firewall Logs by Country"
-msgstr "Tűzfal napló"
+msgstr "Tűzfalnapló-grafikonok (országok szerint)"
 
 #, fuzzy
 msgid "Firewall Logs by IP Address"
@@ -2787,13 +2851,15 @@ msgstr "Tűzfal napló"
 
 #, fuzzy
 msgid "Firewall Logs by Port"
-msgstr "Tűzfal napló"
+msgstr "Tűzfalnapló-grafikonok (portok szerint)"
 
+#, fuzzy
 msgid "Firewall Logs of the IP Blocklist"
-msgstr ""
+msgstr "Tűzfalnapló-grafikonok (portok szerint)"
 
+#, fuzzy
 msgid "Firewall Mode"
-msgstr ""
+msgstr "Tűzfal napló"
 
 msgid "Firewall Options"
 msgstr "Tűzfalbeállítások"
@@ -2864,6 +2930,11 @@ msgstr ""
 msgid "Foreshadow"
 msgstr ""
 
+msgid ""
+"Formatting a large disk can take several minutes. Please keep this page open "
+"until the operation has finished."
+msgstr ""
+
 msgid "Free"
 msgstr ""
 
@@ -2884,7 +2955,7 @@ msgid "From:"
 msgstr ""
 
 msgid "GAIN ACCESS"
-msgstr ""
+msgstr "HOZZÁFÉRÉS KÉRÉSE"
 
 msgid "GB"
 msgstr ""
@@ -2995,7 +3066,7 @@ msgid "Guess the real public IP with help of an external server"
 msgstr ""
 
 msgid "H:M:S"
-msgstr ""
+msgstr "Ó:PP:MP"
 
 msgid "HRB-No"
 msgstr ""
@@ -3161,7 +3232,7 @@ msgid "How long a device may use its address if it does not ask for a time."
 msgstr ""
 
 msgid "I agree with the terms & conditions below."
-msgstr ""
+msgstr "Elfogadom az alábbi felhasználási feltételeket."
 
 msgid "IBAN"
 msgstr ""
@@ -3245,7 +3316,7 @@ msgid "IMSI"
 msgstr ""
 
 msgid "INTERNET"
-msgstr ""
+msgstr "INTERNET"
 
 msgid "IP Address"
 msgstr "IP cím"
@@ -3260,8 +3331,12 @@ msgid "IP Address:"
 msgstr ""
 
 #, fuzzy
-msgid "IP Blocklist Logs"
+msgid "IP Blocklist"
 msgstr "IP-címek tiltólistái"
+
+#, fuzzy
+msgid "IP Blocklist Logs"
+msgstr "IP-cím-blokkolási naplók"
 
 msgid "IP Info:"
 msgstr ""
@@ -3307,6 +3382,9 @@ msgid "IPFire is shutting down now."
 msgstr ""
 
 msgid "IPFire's Hostname:"
+msgstr ""
+
+msgid "IPS"
 msgstr ""
 
 msgid "IPS Logs"
@@ -3438,12 +3516,18 @@ msgstr ""
 msgid "Import these settings?"
 msgstr ""
 
+#, fuzzy
 msgid ""
 "Import your main backup first and then the backup(s) of the add-on "
 "configuration(s).<br>Only the backed up add-on configuration file(s) will be "
 "restored, not the installed add-ons!<br>Also make sure that the backups keep "
 "their original file names."
 msgstr ""
+"Először importáld a fő biztonsági mentést, majd a kiegészítők "
+"konfigurációjáról készült biztonsági mentéseket.<br />Csak a kiegészítők "
+"konfigurációs fájljai kerülnek visszaállításra, a telepített kiegészítők nem!"
+"<br />Ügyelj arra is, hogy a biztonsági mentések megtartsák az eredeti "
+"fájlneveiket."
 
 msgid "Importing"
 msgstr ""
@@ -3487,13 +3571,23 @@ msgstr ""
 msgid "Info"
 msgstr ""
 
+#, fuzzy
 msgid "Information"
-msgstr ""
+msgstr "Rendszerinformációk"
 
 msgid "Init"
 msgstr ""
 
 msgid "Init:"
+msgstr ""
+
+msgid "Initialize"
+msgstr ""
+
+msgid "Initialize Disk"
+msgstr ""
+
+msgid "Initializing Disk"
 msgstr ""
 
 #, perl-format
@@ -3869,6 +3963,9 @@ msgstr ""
 msgid "Invalid end address."
 msgstr ""
 
+msgid "Invalid filesystem selection."
+msgstr ""
+
 msgid "Invalid host address or subnet."
 msgstr ""
 
@@ -3990,8 +4087,9 @@ msgstr ""
 msgid "Invalid value for %s"
 msgstr ""
 
+#, fuzzy
 msgid "Invalid wg0 address"
-msgstr ""
+msgstr "Érvénytelen IP-cím"
 
 msgid "Invalid."
 msgstr ""
@@ -4053,7 +4151,7 @@ msgid "Key Name"
 msgstr "Név"
 
 msgid "LAN"
-msgstr ""
+msgstr "LAN"
 
 msgid "LAN Hostname"
 msgstr ""
@@ -4180,8 +4278,9 @@ msgstr "Kapcsolati rétegű eszközfelderítési protokoll"
 msgid "Link-Layer Encapsulation:"
 msgstr ""
 
+#, fuzzy
 msgid "List Selection"
-msgstr ""
+msgstr "Kiválaszt"
 
 msgid "Lists"
 msgstr ""
@@ -4222,8 +4321,9 @@ msgstr ""
 msgid "Local User Authentication"
 msgstr ""
 
+#, fuzzy
 msgid "Local User Logins"
-msgstr ""
+msgstr "Felhasználói napló"
 
 msgid "Local cache is empty"
 msgstr ""
@@ -4571,8 +4671,9 @@ msgstr ""
 msgid "Merging Sid to Message Files..."
 msgstr ""
 
+#, fuzzy
 msgid "Message"
-msgstr ""
+msgstr "Hibaüzenetek"
 
 msgid "Message Line 1:"
 msgstr ""
@@ -4899,10 +5000,10 @@ msgid "New Network"
 msgstr ""
 
 msgid "New Password (confirm):"
-msgstr ""
+msgstr "Új jelszó (megerősítése):"
 
 msgid "New Password:"
-msgstr ""
+msgstr "Új jelszó:"
 
 msgid "New Rule"
 msgstr ""
@@ -4921,7 +5022,14 @@ msgid ""
 "No (or only partial) logs exist for the day queried: %s could not be opened."
 msgstr ""
 
+#, fuzzy
+msgid "No Activated Rules"
+msgstr "Aktiválás dátuma"
+
 msgid "No Active Logins"
+msgstr ""
+
+msgid "No Blocklist Hits"
 msgstr ""
 
 msgid "No Categories Available"
@@ -4954,6 +5062,10 @@ msgstr ""
 msgid "No File selected!"
 msgstr ""
 
+#, fuzzy
+msgid "No Firewall Hits"
+msgstr "DNS Tűzfal"
+
 msgid "No Graphs Available"
 msgstr ""
 
@@ -4973,6 +5085,9 @@ msgstr ""
 "tartozó IP-cím frissítése."
 
 msgid "No Local Subnets Given"
+msgstr ""
+
+msgid "No Log Entries"
 msgstr ""
 
 msgid "No More Free Addresses in Pool"
@@ -5007,6 +5122,14 @@ msgstr ""
 
 msgid "No Token has been given."
 msgstr ""
+
+#, fuzzy
+msgid "No URL Filter Hits"
+msgstr "URL-szűrési naplók"
+
+#, fuzzy
+msgid "No Websites"
+msgstr "Két hét"
 
 msgid "No add-on services are installed"
 msgstr ""
@@ -5273,7 +5396,7 @@ msgid "OpenSSL Produced an Error:"
 msgstr ""
 
 msgid "OpenVPN"
-msgstr ""
+msgstr "OpenVPN"
 
 msgid "OpenVPN - Connection(s):"
 msgstr ""
@@ -5289,7 +5412,7 @@ msgstr ""
 
 #, fuzzy
 msgid "OpenVPN Logs"
-msgstr "IPS Napló"
+msgstr "OpenVPN-napló"
 
 msgid "OpenVPN Net-to-Net"
 msgstr ""
@@ -5300,8 +5423,13 @@ msgstr ""
 msgid "OpenVPN Networks:"
 msgstr ""
 
+#, fuzzy
+msgid "OpenVPN Roadwarrior"
+msgstr "OpenVPN távoli felhasználói kapcsolatok naplója"
+
+#, fuzzy
 msgid "OpenVPN Roadwarrior Logs"
-msgstr ""
+msgstr "OpenVPN távoli felhasználói kapcsolatok naplója"
 
 msgid "OpenVPN Roadwarrior Server"
 msgstr ""
@@ -5517,20 +5645,20 @@ msgid "Password (confirm):"
 msgstr ""
 
 msgid "Password cannot be empty"
-msgstr ""
+msgstr "A jelszó megadása kötelező"
 
 msgid "Password contains an illegal double quotation mark."
 msgstr ""
 
 msgid "Password for Web Access Successfully Changed"
-msgstr ""
+msgstr "A webes hozzáférési jelszó sikeresen megváltozott"
 
 msgid "Password is too short."
 msgstr ""
 
 #, perl-format
 msgid "Password must have at least %d characters"
-msgstr ""
+msgstr "A jelszónak legalább %d karakter hosszúnak kell lennie"
 
 msgid "Password not set."
 msgstr ""
@@ -5542,7 +5670,7 @@ msgid "Passwords do not match."
 msgstr "A jelszavak nem egyeznek meg."
 
 msgid "Passwords don't match"
-msgstr ""
+msgstr "A megadott jelszavak nem egyeznek"
 
 msgid "Path"
 msgstr ""
@@ -5580,7 +5708,7 @@ msgid "Ping Timeout:"
 msgstr ""
 
 msgid "Please accept the terms &amp; conditions"
-msgstr ""
+msgstr "Kérjük, fogadd el a felhasználási feltételeket"
 
 msgid "Please activate proxy first"
 msgstr ""
@@ -5598,7 +5726,7 @@ msgid "Please double-check if this rule makes sense:"
 msgstr ""
 
 msgid "Please enter a coupon code"
-msgstr ""
+msgstr "Kérjük, add meg a kuponkódot"
 
 msgid "Please fill in all input fields"
 msgstr ""
@@ -5674,6 +5802,9 @@ msgid "Pre-Shared Key:"
 msgstr ""
 
 msgid "Pre-shared key is too short."
+msgstr ""
+
+msgid "Preparing..."
 msgstr ""
 
 msgid "Preset"
@@ -5769,7 +5900,7 @@ msgid "Proto"
 msgstr ""
 
 msgid "Protocol"
-msgstr ""
+msgstr "Protokol"
 
 msgid "Protocol Settings"
 msgstr ""
@@ -5902,6 +6033,9 @@ msgstr ""
 msgid "Read-only"
 msgstr ""
 
+msgid "Reading the new filesystem UUID..."
+msgstr ""
+
 msgid "Real Address"
 msgstr ""
 
@@ -5938,11 +6072,11 @@ msgstr ""
 
 #, fuzzy
 msgid "Reconnecting"
-msgstr "Csatlakozás folyamatban..."
+msgstr "Kapcsolat"
 
 #, fuzzy
 msgid "Reconnection"
-msgstr "Kapcsolatok"
+msgstr "Kapcsolat"
 
 msgid "Recursor Mode"
 msgstr ""
@@ -6046,8 +6180,9 @@ msgstr ""
 msgid "Remote Subnets"
 msgstr ""
 
+#, fuzzy
 msgid "Remote User Logins"
-msgstr ""
+msgstr "Felhasználói napló"
 
 msgid "Remote subnet is invalid."
 msgstr ""
@@ -6074,6 +6209,9 @@ msgid "Remove Old Rule Structures..."
 msgstr ""
 
 msgid "Remove x509"
+msgstr ""
+
+msgid "Removing old signatures..."
 msgstr ""
 
 msgid "Renew Host Certificate"
@@ -6238,7 +6376,7 @@ msgid "S"
 msgstr ""
 
 msgid "S U C C E S S :"
-msgstr ""
+msgstr "SIKER:"
 
 msgid "SIM Information"
 msgstr ""
@@ -6400,10 +6538,16 @@ msgstr ""
 msgid "Select Interface"
 msgstr ""
 
+#, fuzzy
 msgid "Select List"
-msgstr ""
+msgstr "Kiválaszt"
 
 msgid "Select Profile"
+msgstr ""
+
+msgid ""
+"Select a disk to initialize. You will be asked to confirm the operation "
+"before anything is changed."
 msgstr ""
 
 msgid "Select the language you wish IPFire to display in:"
@@ -6721,7 +6865,7 @@ msgid "Source IP:"
 msgstr ""
 
 msgid "Source IP: Port"
-msgstr ""
+msgstr "Forrás IP-címe: portja"
 
 msgid "Source NAT"
 msgstr ""
@@ -6815,8 +6959,9 @@ msgstr ""
 msgid "Start Address"
 msgstr "IP cím"
 
+#, fuzzy
 msgid "Starting the Connection"
-msgstr ""
+msgstr "Kapcsolat"
 
 msgid "Starts after the next reboot"
 msgstr ""
@@ -6935,8 +7080,9 @@ msgid ""
 "Please migrate the following IPsec connections to IKEv2: %s"
 msgstr ""
 
+#, fuzzy
 msgid "Support the LoongFire project with your donation"
-msgstr ""
+msgstr "Adományoddal támogasd az IPFire projektet"
 
 msgid "Suspended"
 msgstr ""
@@ -7172,6 +7318,9 @@ msgstr ""
 msgid "The classical RED IP used by IPFire during connection"
 msgstr ""
 
+msgid "The confirmation text does not match. Type ERASE to confirm."
+msgstr ""
+
 msgid "The connection is being restarted with the new MAC address."
 msgstr ""
 
@@ -7206,6 +7355,23 @@ msgstr ""
 msgid ""
 "The devices that have received an address from the DHCP server. Use Add to "
 "give a device always the same address."
+msgstr ""
+
+#, perl-format
+msgid "The disk %s has been initialized and formatted with %s."
+msgstr ""
+
+#, perl-format
+msgid ""
+"The disk %s has been initialized and formatted with %s. The new partition %s "
+"has UUID %s and can now be mounted."
+msgstr ""
+
+#, perl-format
+msgid "The disk %s is mounted or in use and cannot be initialized."
+msgstr ""
+
+msgid "The disk may have been partially modified."
 msgstr ""
 
 msgid "The domain cannot be allowed and blocked at the same time."
@@ -7318,6 +7484,9 @@ msgid ""
 "completed successfully..."
 msgstr ""
 
+msgid "The selected disk could not be found."
+msgstr ""
+
 msgid "The selected group is empty"
 msgstr ""
 
@@ -7352,6 +7521,9 @@ msgstr ""
 msgid "The subnet address is already in use for the OpenVPN server."
 msgstr "Az alhálózati cím már használatban van az OpenVPN-kiszolgálónál."
 
+msgid "The system disk cannot be initialized."
+msgstr ""
+
 msgid "The system is offline."
 msgstr ""
 
@@ -7375,13 +7547,53 @@ msgstr ""
 msgid "There are currently no neighbors"
 msgstr ""
 
+#, perl-format
+msgid "There are no URL filter hits for %s."
+msgstr ""
+
 msgid "There are no access groups available"
+msgstr ""
+
+#, perl-format
+msgid "There are no activated rules for %s."
+msgstr ""
+
+#, perl-format
+msgid "There are no blocklist hits for %s."
 msgstr ""
 
 msgid "There are no dynamic leases at the moment."
 msgstr ""
 
+#, perl-format
+msgid "There are no entries in the section %s for %s."
+msgstr ""
+
+#, perl-format
+msgid "There are no firewall hits for %s."
+msgstr ""
+
+#, perl-format
+msgid "There are no firewall hits from %s for %s."
+msgstr ""
+
+#, perl-format
+msgid "There are no firewall hits of the blocklist %s for %s."
+msgstr ""
+
+#, perl-format
+msgid "There are no firewall hits on port %s for %s."
+msgstr ""
+
+#, perl-format
+msgid "There are no messages of the URL filter for %s."
+msgstr ""
+
 msgid "There are no new settings to import!"
+msgstr ""
+
+#, perl-format
+msgid "There are no websites matching the selected criteria for %s."
 msgstr ""
 
 msgid "There must be at least one category selected"
@@ -7412,6 +7624,11 @@ msgid ""
 "This cipher is being used by clients that do not support cipher negotiation."
 msgstr ""
 
+msgid ""
+"This disk is not empty. All existing partitions and data on it will be "
+"destroyed."
+msgstr ""
+
 msgid "This entry already exists in the group"
 msgstr ""
 
@@ -7419,6 +7636,12 @@ msgid "This entry is still in use and cannot be deleted"
 msgstr ""
 
 msgid "This field may be left blank"
+msgstr ""
+
+msgid ""
+"This function creates a new GPT partition table with a single partition on a "
+"disk and formats it with ext4 or btrfs. All data on the selected disk will "
+"be permanently erased."
 msgstr ""
 
 msgid ""
@@ -7680,8 +7903,12 @@ msgstr ""
 msgid "Type"
 msgstr ""
 
-msgid "Type of Access"
+#, perl-format
+msgid "Type %s to confirm that the disk will be erased."
 msgstr ""
+
+msgid "Type of Access"
+msgstr "Hozzáférés típusa"
 
 msgid "Type:"
 msgstr ""
@@ -7766,8 +7993,11 @@ msgstr ""
 msgid "Unknown Network Zone"
 msgstr ""
 
-msgid "Unlimited"
+msgid "Unknown error"
 msgstr ""
+
+msgid "Unlimited"
+msgstr "Korlátlan"
 
 msgid "Unlimited Time"
 msgstr ""
@@ -7859,7 +8089,7 @@ msgid "Upload File"
 msgstr ""
 
 msgid "Upload Logo"
-msgstr ""
+msgstr "Logó feltöltése"
 
 msgid "Upload Logo (PNG, max. 400x150)"
 msgstr ""
@@ -7886,7 +8116,7 @@ msgid "Upload:"
 msgstr ""
 
 msgid "Uploaded file has wrong file type"
-msgstr ""
+msgstr "A feltöltött fájl formátuma nem megfelelő"
 
 msgid "Upstream Password:"
 msgstr ""
@@ -7994,13 +8224,13 @@ msgid "Username Forwarding:"
 msgstr ""
 
 msgid "Username cannot be empty"
-msgstr ""
+msgstr "A felhasználónév megadása kötelező"
 
 msgid "Username not set."
 msgstr ""
 
 msgid "Username:"
-msgstr ""
+msgstr "Felhasználónév:"
 
 msgid "Using \"mssfix\" is only allowed when using the UDP protocol."
 msgstr ""
@@ -8048,7 +8278,7 @@ msgid "VTI is not support in transport mode"
 msgstr ""
 
 msgid "Valid For"
-msgstr ""
+msgstr "Érvényesség időtartama"
 
 msgid "Valid Till"
 msgstr ""
@@ -8154,8 +8384,12 @@ msgstr ""
 msgid "Wait for Connection Initiation"
 msgstr ""
 
-msgid "Wake On LAN"
+msgid "Waiting for the new partition to appear..."
 msgstr ""
+
+#, fuzzy
+msgid "Wake On LAN"
+msgstr "Hálózati ébresztés"
 
 msgid "WakeUp"
 msgstr ""
@@ -8227,7 +8461,7 @@ msgid "WiFi Clients"
 msgstr ""
 
 msgid "WiFi Coupon"
-msgstr ""
+msgstr "Wi-Fi-kupon"
 
 msgid "WiFi Network:"
 msgstr ""
@@ -8244,8 +8478,9 @@ msgstr ""
 msgid "WireGuard"
 msgstr "WireGuard"
 
+#, fuzzy
 msgid "WireGuard Log"
-msgstr ""
+msgstr "WireGuard"
 
 msgid "WireGuard Peers"
 msgstr ""
@@ -8254,7 +8489,7 @@ msgid "WireGuard Roadwarrior Peers"
 msgstr "WireGuard távoli felhasználói kapcsolatok"
 
 msgid "Wireless"
-msgstr ""
+msgstr "Vezetéknélküli"
 
 #, perl-format
 msgid "Wireless (%s)"
@@ -8316,8 +8551,9 @@ msgid ""
 "for high-traffic environments. Requires kernel support for XDP"
 msgstr ""
 
+#, fuzzy
 msgid "XDP DNS Blocklist"
-msgstr ""
+msgstr "IP-címek tiltólistái"
 
 msgid "XDP DNS domain lists reloaded successfully"
 msgstr ""
@@ -8325,14 +8561,16 @@ msgstr ""
 msgid "XDP Protection"
 msgstr ""
 
+#, fuzzy
 msgid "XDP SNI Blocklist"
-msgstr ""
+msgstr "IP-címek tiltólistái"
 
 msgid "XDP TCP DDoS"
 msgstr ""
 
+#, fuzzy
 msgid "XDP TCP DDoS Configuration"
-msgstr ""
+msgstr "Hálózati zónák beállítása"
 
 msgid "XDP TCP DDoS protection disabled."
 msgstr ""
@@ -8402,8 +8640,9 @@ msgstr ""
 msgid "XDPSNI log"
 msgstr ""
 
+#, fuzzy
 msgid "XDPSNI status"
-msgstr ""
+msgstr "Státusz"
 
 msgid "Year"
 msgstr "Év"
@@ -8454,7 +8693,7 @@ msgid "You cannot use the same VLAN tag more than once per NIC."
 msgstr ""
 
 msgid "You entered an invalid coupon code. Please try again."
-msgstr ""
+msgstr "Érvénytelen kuponkódot adtál meg. Kérjük, próbáld újra."
 
 msgid ""
 "You have not allowed any authentication methods; this will stop you logging "
@@ -8518,8 +8757,12 @@ msgstr "Hálózati zónák beállítása"
 msgid "Zone:"
 msgstr ""
 
-msgid "dnsbl xdp disabled"
+msgid "btrfs"
 msgstr ""
+
+#, fuzzy
+msgid "dnsbl xdp disabled"
+msgstr "Engedélyezés vagy letiltás"
 
 msgid "dnsbl xdp enabled"
 msgstr ""
@@ -8531,6 +8774,14 @@ msgid "e.g. 192.168.2.0/255.255.255.0"
 msgstr ""
 
 msgid "explicit (STARTTLS)"
+msgstr ""
+
+msgid "ext4 (default)"
+msgstr ""
+
+msgid ""
+"ext4 is simple and widely supported. btrfs adds checksums and is often used "
+"for network storage."
 msgstr ""
 
 msgid "httpd Brute Force Detection"
@@ -8594,3 +8845,18 @@ msgstr ""
 
 msgid "xdpsni log"
 msgstr ""
+
+#~ msgid "Firewall Log Graphs (IP)"
+#~ msgstr "Tűzfalnapló-grafikonok (IP-címek szerint)"
+
+#~ msgid "Legend"
+#~ msgstr "Jelmagyarázat"
+
+#~ msgid "Net-Traffic"
+#~ msgstr "Hálózati-forgalom"
+
+#~ msgid "URL Filter Log"
+#~ msgstr "URL-szűrési napló"
+
+#~ msgid "User Proxy Log"
+#~ msgstr "Felhasználói proxy napló"

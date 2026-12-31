@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IPFire\n"
 "Report-Msgid-Bugs-To: https://bugzilla.ipfire.org/\n"
-"POT-Creation-Date: 2026-12-28 21:18-0800\n"
+"POT-Creation-Date: 2026-12-30 17:47-0800\n"
 "PO-Revision-Date: 2026-12-10 21:51+0000\n"
 "Last-Translator: Pavel Borecki <pavel@borecki.cz>\n"
 "Language-Team: Croatian <https://translate.ipfire.org/projects/ipfire-2/"
@@ -153,6 +153,10 @@ msgid "A host with the same name already exists"
 msgstr ""
 
 msgid "A network with the same name already exists"
+msgstr ""
+
+#, perl-format
+msgid "A new GPT partition table with a single %s partition will be created."
 msgstr ""
 
 msgid "A note for yourself. Commas are not allowed."
@@ -515,6 +519,9 @@ msgid "All Subnets"
 msgstr ""
 
 msgid "All Zones"
+msgstr ""
+
+msgid "All data on this disk will be permanently erased!"
 msgstr ""
 
 msgid "All, Including Informational Alerts"
@@ -1253,10 +1260,22 @@ msgstr ""
 msgid "Checking Dependencies..."
 msgstr ""
 
+msgid "Checking the disk..."
+msgstr ""
+
 msgid "Choose <strong>one</strong> of the following rules."
 msgstr ""
 
 msgid "Choose Network"
+msgstr ""
+
+msgid "Choose another day above."
+msgstr ""
+
+msgid "Choose another day or change the filter above."
+msgstr ""
+
+msgid "Choose another day or section above."
 msgstr ""
 
 msgid "Ciphers"
@@ -1372,6 +1391,9 @@ msgstr ""
 msgid "Configuration File"
 msgstr ""
 
+msgid "Confirm Disk Initialization"
+msgstr ""
+
 msgid "Confirmation"
 msgstr ""
 
@@ -1449,6 +1471,9 @@ msgstr ""
 msgid "Contact Info:"
 msgstr ""
 
+msgid "Contains existing data or partitions"
+msgstr ""
+
 msgid "Context Switches"
 msgstr ""
 
@@ -1483,7 +1508,15 @@ msgstr ""
 msgid "Could not extract files from tar archive"
 msgstr ""
 
+#, perl-format
+msgid "Could not initialize the disk: %s"
+msgstr ""
+
 msgid "Could not retrieve common name from certificate."
+msgstr ""
+
+#, perl-format
+msgid "Could not start the disk initialization: %s"
 msgstr ""
 
 msgid "Count"
@@ -1532,6 +1565,13 @@ msgid "Create a New Net-to-Net Peer"
 msgstr ""
 
 msgid "Create and edit your own blacklist files"
+msgstr ""
+
+msgid "Creating a new partition table..."
+msgstr ""
+
+#, perl-format
+msgid "Creating the %s filesystem..."
 msgstr ""
 
 msgid "Credits"
@@ -2019,6 +2059,11 @@ msgid "Display Hostname in Window Title"
 msgstr ""
 
 msgid "Do not cache these domains (one per line):"
+msgstr ""
+
+msgid ""
+"Do not disconnect the disk or power off the device while it is being "
+"initialized."
 msgstr ""
 
 msgid ""
@@ -2521,6 +2566,9 @@ msgstr ""
 msgid "Erase Database (only traffic data)"
 msgstr ""
 
+msgid "Erase and Initialize"
+msgstr ""
+
 msgid "Error"
 msgstr "Pogreška"
 
@@ -2567,6 +2615,9 @@ msgid "Excluded URLs (one per line):"
 msgstr ""
 
 msgid "Execute"
+msgstr ""
+
+msgid "Existing partitions:"
 msgstr ""
 
 msgid "Exit Nodes"
@@ -2672,6 +2723,9 @@ msgstr ""
 msgid "File is not a valid URL filter blacklist editor file"
 msgstr ""
 
+msgid "File system"
+msgstr ""
+
 msgid "Files"
 msgstr ""
 
@@ -2686,6 +2740,9 @@ msgid "Filesystems"
 msgstr ""
 
 msgid "Fingerprint"
+msgstr ""
+
+msgid "Finished"
 msgstr ""
 
 msgid "Finished..."
@@ -2839,6 +2896,11 @@ msgid "Forced"
 msgstr ""
 
 msgid "Foreshadow"
+msgstr ""
+
+msgid ""
+"Formatting a large disk can take several minutes. Please keep this page open "
+"until the operation has finished."
 msgstr ""
 
 msgid "Free"
@@ -3235,6 +3297,9 @@ msgstr ""
 msgid "IP Address:"
 msgstr ""
 
+msgid "IP Blocklist"
+msgstr ""
+
 msgid "IP Blocklist Logs"
 msgstr ""
 
@@ -3282,6 +3347,9 @@ msgid "IPFire is shutting down now."
 msgstr ""
 
 msgid "IPFire's Hostname:"
+msgstr ""
+
+msgid "IPS"
 msgstr ""
 
 msgid "IPS Logs"
@@ -3468,6 +3536,15 @@ msgid "Init"
 msgstr ""
 
 msgid "Init:"
+msgstr ""
+
+msgid "Initialize"
+msgstr ""
+
+msgid "Initialize Disk"
+msgstr ""
+
+msgid "Initializing Disk"
 msgstr ""
 
 #, perl-format
@@ -3841,6 +3918,9 @@ msgid "Invalid domain name."
 msgstr ""
 
 msgid "Invalid end address."
+msgstr ""
+
+msgid "Invalid filesystem selection."
 msgstr ""
 
 msgid "Invalid host address or subnet."
@@ -4882,7 +4962,13 @@ msgid ""
 "No (or only partial) logs exist for the day queried: %s could not be opened."
 msgstr ""
 
+msgid "No Activated Rules"
+msgstr ""
+
 msgid "No Active Logins"
+msgstr ""
+
+msgid "No Blocklist Hits"
 msgstr ""
 
 msgid "No Categories Available"
@@ -4915,6 +5001,9 @@ msgstr ""
 msgid "No File selected!"
 msgstr ""
 
+msgid "No Firewall Hits"
+msgstr ""
+
 msgid "No Graphs Available"
 msgstr ""
 
@@ -4931,6 +5020,9 @@ msgid ""
 msgstr ""
 
 msgid "No Local Subnets Given"
+msgstr ""
+
+msgid "No Log Entries"
 msgstr ""
 
 msgid "No More Free Addresses in Pool"
@@ -4964,6 +5056,12 @@ msgid "No TLS hostname given."
 msgstr ""
 
 msgid "No Token has been given."
+msgstr ""
+
+msgid "No URL Filter Hits"
+msgstr ""
+
+msgid "No Websites"
 msgstr ""
 
 msgid "No add-on services are installed"
@@ -5255,6 +5353,9 @@ msgid "OpenVPN Net-to-Net:"
 msgstr ""
 
 msgid "OpenVPN Networks:"
+msgstr ""
+
+msgid "OpenVPN Roadwarrior"
 msgstr ""
 
 msgid "OpenVPN Roadwarrior Logs"
@@ -5632,6 +5733,9 @@ msgstr ""
 msgid "Pre-shared key is too short."
 msgstr ""
 
+msgid "Preparing..."
+msgstr ""
+
 msgid "Preset"
 msgstr ""
 
@@ -5857,6 +5961,9 @@ msgstr ""
 msgid "Read-only"
 msgstr ""
 
+msgid "Reading the new filesystem UUID..."
+msgstr ""
+
 msgid "Real Address"
 msgstr ""
 
@@ -6027,6 +6134,9 @@ msgid "Remove Old Rule Structures..."
 msgstr ""
 
 msgid "Remove x509"
+msgstr ""
+
+msgid "Removing old signatures..."
 msgstr ""
 
 msgid "Renew Host Certificate"
@@ -6355,6 +6465,11 @@ msgid "Select List"
 msgstr ""
 
 msgid "Select Profile"
+msgstr ""
+
+msgid ""
+"Select a disk to initialize. You will be asked to confirm the operation "
+"before anything is changed."
 msgstr ""
 
 msgid "Select the language you wish IPFire to display in:"
@@ -7118,6 +7233,9 @@ msgstr ""
 msgid "The classical RED IP used by IPFire during connection"
 msgstr ""
 
+msgid "The confirmation text does not match. Type ERASE to confirm."
+msgstr ""
+
 msgid "The connection is being restarted with the new MAC address."
 msgstr ""
 
@@ -7152,6 +7270,23 @@ msgstr ""
 msgid ""
 "The devices that have received an address from the DHCP server. Use Add to "
 "give a device always the same address."
+msgstr ""
+
+#, perl-format
+msgid "The disk %s has been initialized and formatted with %s."
+msgstr ""
+
+#, perl-format
+msgid ""
+"The disk %s has been initialized and formatted with %s. The new partition %s "
+"has UUID %s and can now be mounted."
+msgstr ""
+
+#, perl-format
+msgid "The disk %s is mounted or in use and cannot be initialized."
+msgstr ""
+
+msgid "The disk may have been partially modified."
 msgstr ""
 
 msgid "The domain cannot be allowed and blocked at the same time."
@@ -7264,6 +7399,9 @@ msgid ""
 "completed successfully..."
 msgstr ""
 
+msgid "The selected disk could not be found."
+msgstr ""
+
 msgid "The selected group is empty"
 msgstr ""
 
@@ -7296,6 +7434,9 @@ msgstr ""
 msgid "The subnet address is already in use for the OpenVPN server."
 msgstr ""
 
+msgid "The system disk cannot be initialized."
+msgstr ""
+
 msgid "The system is offline."
 msgstr ""
 
@@ -7319,13 +7460,53 @@ msgstr ""
 msgid "There are currently no neighbors"
 msgstr ""
 
+#, perl-format
+msgid "There are no URL filter hits for %s."
+msgstr ""
+
 msgid "There are no access groups available"
+msgstr ""
+
+#, perl-format
+msgid "There are no activated rules for %s."
+msgstr ""
+
+#, perl-format
+msgid "There are no blocklist hits for %s."
 msgstr ""
 
 msgid "There are no dynamic leases at the moment."
 msgstr ""
 
+#, perl-format
+msgid "There are no entries in the section %s for %s."
+msgstr ""
+
+#, perl-format
+msgid "There are no firewall hits for %s."
+msgstr ""
+
+#, perl-format
+msgid "There are no firewall hits from %s for %s."
+msgstr ""
+
+#, perl-format
+msgid "There are no firewall hits of the blocklist %s for %s."
+msgstr ""
+
+#, perl-format
+msgid "There are no firewall hits on port %s for %s."
+msgstr ""
+
+#, perl-format
+msgid "There are no messages of the URL filter for %s."
+msgstr ""
+
 msgid "There are no new settings to import!"
+msgstr ""
+
+#, perl-format
+msgid "There are no websites matching the selected criteria for %s."
 msgstr ""
 
 msgid "There must be at least one category selected"
@@ -7356,6 +7537,11 @@ msgid ""
 "This cipher is being used by clients that do not support cipher negotiation."
 msgstr ""
 
+msgid ""
+"This disk is not empty. All existing partitions and data on it will be "
+"destroyed."
+msgstr ""
+
 msgid "This entry already exists in the group"
 msgstr ""
 
@@ -7363,6 +7549,12 @@ msgid "This entry is still in use and cannot be deleted"
 msgstr ""
 
 msgid "This field may be left blank"
+msgstr ""
+
+msgid ""
+"This function creates a new GPT partition table with a single partition on a "
+"disk and formats it with ext4 or btrfs. All data on the selected disk will "
+"be permanently erased."
 msgstr ""
 
 msgid ""
@@ -7623,6 +7815,10 @@ msgstr ""
 msgid "Type"
 msgstr ""
 
+#, perl-format
+msgid "Type %s to confirm that the disk will be erased."
+msgstr ""
+
 msgid "Type of Access"
 msgstr ""
 
@@ -7707,6 +7903,9 @@ msgid "Unknown Cipher Selected"
 msgstr ""
 
 msgid "Unknown Network Zone"
+msgstr ""
+
+msgid "Unknown error"
 msgstr ""
 
 msgid "Unlimited"
@@ -8095,6 +8294,9 @@ msgstr ""
 msgid "Wait for Connection Initiation"
 msgstr ""
 
+msgid "Waiting for the new partition to appear..."
+msgstr ""
+
 msgid "Wake On LAN"
 msgstr ""
 
@@ -8458,6 +8660,9 @@ msgstr ""
 msgid "Zone:"
 msgstr ""
 
+msgid "btrfs"
+msgstr ""
+
 msgid "dnsbl xdp disabled"
 msgstr ""
 
@@ -8471,6 +8676,14 @@ msgid "e.g. 192.168.2.0/255.255.255.0"
 msgstr ""
 
 msgid "explicit (STARTTLS)"
+msgstr ""
+
+msgid "ext4 (default)"
+msgstr ""
+
+msgid ""
+"ext4 is simple and widely supported. btrfs adds checksums and is often used "
+"for network storage."
 msgstr ""
 
 msgid "httpd Brute Force Detection"

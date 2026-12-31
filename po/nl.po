@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IPFire\n"
 "Report-Msgid-Bugs-To: https://bugzilla.ipfire.org/\n"
-"POT-Creation-Date: 2026-12-28 21:18-0800\n"
+"POT-Creation-Date: 2026-12-30 17:47-0800\n"
 "PO-Revision-Date: 2026-12-10 21:51+0000\n"
 "Last-Translator: Pavel Borecki <pavel@borecki.cz>\n"
 "Language-Team: Dutch <https://translate.ipfire.org/projects/ipfire-2/ipfire-"
@@ -155,6 +155,10 @@ msgstr "Een host met dezelfde naam bestaat al"
 
 msgid "A network with the same name already exists"
 msgstr "Een netwerk met dezelfde naam bestaat al"
+
+#, perl-format
+msgid "A new GPT partition table with a single %s partition will be created."
+msgstr ""
 
 msgid "A note for yourself. Commas are not allowed."
 msgstr ""
@@ -536,6 +540,9 @@ msgstr ""
 #, fuzzy
 msgid "All Zones"
 msgstr "Zone"
+
+msgid "All data on this disk will be permanently erased!"
+msgstr ""
 
 msgid "All, Including Informational Alerts"
 msgstr ""
@@ -1299,11 +1306,24 @@ msgid "Checking Dependencies..."
 msgstr "Afhankelijkheden controleren..."
 
 #, fuzzy
+msgid "Checking the disk..."
+msgstr "Afhankelijkheden controleren..."
+
+#, fuzzy
 msgid "Choose <strong>one</strong> of the following rules."
 msgstr "Kies <u>een</u> van de volgende regels."
 
 msgid "Choose Network"
 msgstr "Kies netwerk"
+
+msgid "Choose another day above."
+msgstr ""
+
+msgid "Choose another day or change the filter above."
+msgstr ""
+
+msgid "Choose another day or section above."
+msgstr ""
 
 msgid "Ciphers"
 msgstr ""
@@ -1418,6 +1438,10 @@ msgstr ""
 msgid "Configuration File"
 msgstr ""
 
+#, fuzzy
+msgid "Confirm Disk Initialization"
+msgstr "bevestiging"
+
 msgid "Confirmation"
 msgstr "bevestiging"
 
@@ -1498,6 +1522,9 @@ msgstr "Console"
 msgid "Contact Info:"
 msgstr "Contact Info:"
 
+msgid "Contains existing data or partitions"
+msgstr ""
+
 msgid "Context Switches"
 msgstr ""
 
@@ -1533,8 +1560,16 @@ msgstr "Kan laatste updates niet downloaden."
 msgid "Could not extract files from tar archive"
 msgstr "Kan archief niet uitpakken"
 
+#, perl-format
+msgid "Could not initialize the disk: %s"
+msgstr ""
+
 msgid "Could not retrieve common name from certificate."
 msgstr "Kan de gemeenschappelijke naam van het certificaat niet bepalen."
+
+#, perl-format
+msgid "Could not start the disk initialization: %s"
+msgstr ""
 
 msgid "Count"
 msgstr "Aantal"
@@ -1584,6 +1619,13 @@ msgstr ""
 
 msgid "Create and edit your own blacklist files"
 msgstr "Aanmaken en wijzigen van uw eigen zwartelijst"
+
+msgid "Creating a new partition table..."
+msgstr ""
+
+#, perl-format
+msgid "Creating the %s filesystem..."
+msgstr ""
 
 msgid "Credits"
 msgstr "Vermeldingen"
@@ -2086,6 +2128,11 @@ msgstr "Toon hostnaam in venstertitel"
 
 msgid "Do not cache these domains (one per line):"
 msgstr "Cache deze domeinen niet (een per regel):"
+
+msgid ""
+"Do not disconnect the disk or power off the device while it is being "
+"initialized."
+msgstr ""
 
 msgid ""
 "Do not hand out addresses from the range to devices that have a fixed lease."
@@ -2609,6 +2656,9 @@ msgstr ""
 msgid "Erase Database (only traffic data)"
 msgstr ""
 
+msgid "Erase and Initialize"
+msgstr ""
+
 msgid "Error"
 msgstr "Fout"
 
@@ -2657,6 +2707,10 @@ msgstr ""
 
 msgid "Execute"
 msgstr ""
+
+#, fuzzy
+msgid "Existing partitions:"
+msgstr "Bestemming:"
 
 msgid "Exit Nodes"
 msgstr "Eindpunt nodes"
@@ -2761,6 +2815,10 @@ msgstr "Bestand is geen geldig URL-filter back-up bestand"
 msgid "File is not a valid URL filter blacklist editor file"
 msgstr "Bestand is geen geldige URL-filter zwarte lijst"
 
+#, fuzzy
+msgid "File system"
+msgstr "Bestanden"
+
 msgid "Files"
 msgstr "Bestanden"
 
@@ -2777,6 +2835,9 @@ msgstr "Bestanden"
 
 msgid "Fingerprint"
 msgstr "Vingerafdruk"
+
+msgid "Finished"
+msgstr ""
 
 msgid "Finished..."
 msgstr ""
@@ -2939,6 +3000,11 @@ msgid "Forced"
 msgstr ""
 
 msgid "Foreshadow"
+msgstr ""
+
+msgid ""
+"Formatting a large disk can take several minutes. Please keep this page open "
+"until the operation has finished."
 msgstr ""
 
 msgid "Free"
@@ -3342,6 +3408,10 @@ msgid "IP Address:"
 msgstr "IP-adres:"
 
 #, fuzzy
+msgid "IP Blocklist"
+msgstr "Blokkeerlijsten voor IP-adressen"
+
+#, fuzzy
 msgid "IP Blocklist Logs"
 msgstr "Blokkeerlijsten voor IP-adressen"
 
@@ -3390,6 +3460,10 @@ msgstr "IPFire is nu aan het afsluiten."
 
 msgid "IPFire's Hostname:"
 msgstr "IPFire's Hostnaam:"
+
+#, fuzzy
+msgid "IPS"
+msgstr "PSK"
 
 msgid "IPS Logs"
 msgstr "IDS Logs"
@@ -3589,6 +3663,15 @@ msgstr "Initieer:"
 
 msgid "Init:"
 msgstr "Initieer:"
+
+msgid "Initialize"
+msgstr ""
+
+msgid "Initialize Disk"
+msgstr ""
+
+msgid "Initializing Disk"
+msgstr ""
 
 #, perl-format
 msgid "Inodes of %s"
@@ -3972,6 +4055,10 @@ msgstr "Ongeldige domeinnaam."
 
 msgid "Invalid end address."
 msgstr "Ongeldig eind-adres."
+
+#, fuzzy
+msgid "Invalid filesystem selection."
+msgstr "Ongeldige tijdsbeperking"
 
 msgid "Invalid host address or subnet."
 msgstr ""
@@ -5046,8 +5133,16 @@ msgstr ""
 "Geen (of gedeeltelijke) log bestaat voor de gevraagde dag: %s kan niet "
 "worden geopend."
 
+#, fuzzy
+msgid "No Activated Rules"
+msgstr "Activeer regel"
+
 msgid "No Active Logins"
 msgstr ""
+
+#, fuzzy
+msgid "No Blocklist Hits"
+msgstr "Blokkeerlijsten voor IP-adressen"
 
 msgid "No Categories Available"
 msgstr "Geen categorieën beschikbaar"
@@ -5079,6 +5174,10 @@ msgstr ""
 msgid "No File selected!"
 msgstr ""
 
+#, fuzzy
+msgid "No Firewall Hits"
+msgstr "firewalltreffers"
+
 msgid "No Graphs Available"
 msgstr ""
 
@@ -5099,6 +5198,10 @@ msgstr ""
 
 msgid "No Local Subnets Given"
 msgstr ""
+
+#, fuzzy
+msgid "No Log Entries"
+msgstr "Landen"
 
 msgid "No More Free Addresses in Pool"
 msgstr ""
@@ -5133,6 +5236,14 @@ msgstr ""
 
 msgid "No Token has been given."
 msgstr ""
+
+#, fuzzy
+msgid "No URL Filter Hits"
+msgstr "URL-Filterlogs"
+
+#, fuzzy
+msgid "No Websites"
+msgstr "Website"
 
 msgid "No add-on services are installed"
 msgstr ""
@@ -5435,6 +5546,10 @@ msgstr "OpenVPN Net-to-Net:"
 
 msgid "OpenVPN Networks:"
 msgstr "OpenVPN netwerken:"
+
+#, fuzzy
+msgid "OpenVPN Roadwarrior"
+msgstr "OpenVPN netwerken"
 
 #, fuzzy
 msgid "OpenVPN Roadwarrior Logs"
@@ -5821,6 +5936,9 @@ msgstr "Pre-shared sleutel:"
 msgid "Pre-shared key is too short."
 msgstr "Pre-shared sleutel is te kort."
 
+msgid "Preparing..."
+msgstr ""
+
 msgid "Preset"
 msgstr "Vooringesteld"
 
@@ -6054,6 +6172,9 @@ msgstr ""
 msgid "Read-only"
 msgstr "Gelezen"
 
+msgid "Reading the new filesystem UUID..."
+msgstr ""
+
 msgid "Real Address"
 msgstr "Echte adressen"
 
@@ -6231,6 +6352,9 @@ msgstr ""
 
 msgid "Remove x509"
 msgstr "Verwijder x509"
+
+msgid "Removing old signatures..."
+msgstr ""
 
 msgid "Renew Host Certificate"
 msgstr ""
@@ -6568,6 +6692,11 @@ msgstr "Selecteer"
 
 msgid "Select Profile"
 msgstr "Selecteer profiel"
+
+msgid ""
+"Select a disk to initialize. You will be asked to confirm the operation "
+"before anything is changed."
+msgstr ""
 
 msgid "Select the language you wish IPFire to display in:"
 msgstr "Selecteer de taal die u wilt gebruiken voor IPFire:"
@@ -7361,6 +7490,9 @@ msgstr "Het klasse-nummer komt niet overeen met de gespecificeerde interface."
 msgid "The classical RED IP used by IPFire during connection"
 msgstr "Het klassieke RODE IP gebruikt door IPFire gedurende de verbinding"
 
+msgid "The confirmation text does not match. Type ERASE to confirm."
+msgstr ""
+
 msgid "The connection is being restarted with the new MAC address."
 msgstr ""
 
@@ -7397,6 +7529,23 @@ msgstr ""
 msgid ""
 "The devices that have received an address from the DHCP server. Use Add to "
 "give a device always the same address."
+msgstr ""
+
+#, perl-format
+msgid "The disk %s has been initialized and formatted with %s."
+msgstr ""
+
+#, perl-format
+msgid ""
+"The disk %s has been initialized and formatted with %s. The new partition %s "
+"has UUID %s and can now be mounted."
+msgstr ""
+
+#, perl-format
+msgid "The disk %s is mounted or in use and cannot be initialized."
+msgstr ""
+
+msgid "The disk may have been partially modified."
 msgstr ""
 
 msgid "The domain cannot be allowed and blocked at the same time."
@@ -7524,6 +7673,10 @@ msgid ""
 "completed successfully..."
 msgstr ""
 
+#, fuzzy
+msgid "The selected disk could not be found."
+msgstr "Er is geen bestand geüpload."
+
 msgid "The selected group is empty"
 msgstr "De geselecteerde groep is leeg"
 
@@ -7557,6 +7710,9 @@ msgstr ""
 msgid "The subnet address is already in use for the OpenVPN server."
 msgstr "Subnet-adres is al in gebruik voor OpenVPN Server."
 
+msgid "The system disk cannot be initialized."
+msgstr ""
+
 msgid "The system is offline."
 msgstr ""
 
@@ -7581,14 +7737,55 @@ msgstr ""
 msgid "There are currently no neighbors"
 msgstr ""
 
+#, fuzzy, perl-format
+msgid "There are no URL filter hits for %s."
+msgstr "Totaal aantal URL-filter treffers voor %s: %s"
+
 msgid "There are no access groups available"
 msgstr "Er zijn geen toegangsgroepen beschikbaar"
+
+#, perl-format
+msgid "There are no activated rules for %s."
+msgstr ""
+
+#, perl-format
+msgid "There are no blocklist hits for %s."
+msgstr ""
 
 msgid "There are no dynamic leases at the moment."
 msgstr ""
 
+#, perl-format
+msgid "There are no entries in the section %s for %s."
+msgstr ""
+
+#, fuzzy, perl-format
+msgid "There are no firewall hits for %s."
+msgstr "Totaal aantal firewalltreffers voor %s: %s"
+
+#, fuzzy, perl-format
+msgid "There are no firewall hits from %s for %s."
+msgstr "Totaal aantal firewalltreffers voor %s: %s"
+
+#, perl-format
+msgid "There are no firewall hits of the blocklist %s for %s."
+msgstr ""
+
+#, fuzzy, perl-format
+msgid "There are no firewall hits on port %s for %s."
+msgstr "Totaal aantal firewalltreffers voor %s: %s"
+
+#, fuzzy, perl-format
+msgid "There are no messages of the URL filter for %s."
+msgstr "Het klasse-nummer komt niet overeen met de interface."
+
 msgid "There are no new settings to import!"
 msgstr ""
+
+#, fuzzy, perl-format
+msgid "There are no websites matching the selected criteria for %s."
+msgstr ""
+"Totaal aantal websites die overeenkomen met de geselecteerde criteria %s: %s"
 
 msgid "There must be at least one category selected"
 msgstr "Er moet tenminste een categorie zijn geselecteerd"
@@ -7618,6 +7815,11 @@ msgid ""
 "This cipher is being used by clients that do not support cipher negotiation."
 msgstr ""
 
+msgid ""
+"This disk is not empty. All existing partitions and data on it will be "
+"destroyed."
+msgstr ""
+
 msgid "This entry already exists in the group"
 msgstr "Deze regel bestaat al in de groep"
 
@@ -7626,6 +7828,12 @@ msgstr ""
 
 msgid "This field may be left blank"
 msgstr "Dit veld mag niet leeg worden gelaten"
+
+msgid ""
+"This function creates a new GPT partition table with a single partition on a "
+"disk and formats it with ext4 or btrfs. All data on the selected disk will "
+"be permanently erased."
+msgstr ""
 
 msgid ""
 "This function is temporarily unavailable, because in the background client "
@@ -7899,6 +8107,10 @@ msgstr ""
 msgid "Type"
 msgstr "Type"
 
+#, perl-format
+msgid "Type %s to confirm that the disk will be erased."
+msgstr ""
+
 msgid "Type of Access"
 msgstr ""
 
@@ -7987,6 +8199,10 @@ msgstr ""
 
 msgid "Unknown Network Zone"
 msgstr ""
+
+#, fuzzy
+msgid "Unknown error"
+msgstr "Onbekend"
 
 msgid "Unlimited"
 msgstr "ongelimiteerd"
@@ -8392,6 +8608,9 @@ msgstr ""
 msgid "Wait for Connection Initiation"
 msgstr ""
 
+msgid "Waiting for the new partition to appear..."
+msgstr ""
+
 #, fuzzy
 msgid "Wake On LAN"
 msgstr "Wake On Lan"
@@ -8791,6 +9010,9 @@ msgstr "Zoneconfiguratie"
 msgid "Zone:"
 msgstr "Zone:"
 
+msgid "btrfs"
+msgstr ""
+
 #, fuzzy
 msgid "dnsbl xdp disabled"
 msgstr "Inschakelen of uitschakelen"
@@ -8805,6 +9027,15 @@ msgid "e.g. 192.168.2.0/255.255.255.0"
 msgstr ""
 
 msgid "explicit (STARTTLS)"
+msgstr ""
+
+#, fuzzy
+msgid "ext4 (default)"
+msgstr "Herstel standaard"
+
+msgid ""
+"ext4 is simple and widely supported. btrfs adds checksums and is often used "
+"for network storage."
 msgstr ""
 
 msgid "httpd Brute Force Detection"
@@ -8969,9 +9200,6 @@ msgstr ""
 #, fuzzy
 #~ msgid "Error messages"
 #~ msgstr "Foutmeldingen"
-
-#~ msgid "Firewall Hits"
-#~ msgstr "firewalltreffers"
 
 #~ msgid "Firewall Log Graphs (IP)"
 #~ msgstr "Fw-Loggrafieken (IP)"

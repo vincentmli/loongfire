@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IPFire\n"
 "Report-Msgid-Bugs-To: https://bugzilla.ipfire.org/\n"
-"POT-Creation-Date: 2026-12-28 21:18-0800\n"
+"POT-Creation-Date: 2026-12-30 17:47-0800\n"
 "PO-Revision-Date: 2026-12-10 21:51+0000\n"
 "Last-Translator: Pavel Borecki <pavel@borecki.cz>\n"
 "Language-Team: Polish <https://translate.ipfire.org/projects/ipfire-2/ipfire-"
@@ -157,6 +157,10 @@ msgstr "Host o tej samej nazwie już istnieje"
 
 msgid "A network with the same name already exists"
 msgstr "Sieć o tej samej nazwie już istnieje"
+
+#, perl-format
+msgid "A new GPT partition table with a single %s partition will be created."
+msgstr ""
 
 msgid "A note for yourself. Commas are not allowed."
 msgstr ""
@@ -546,6 +550,9 @@ msgstr "Wszystkie podsieci"
 #, fuzzy
 msgid "All Zones"
 msgstr "Wszystkie podsieci"
+
+msgid "All data on this disk will be permanently erased!"
+msgstr ""
 
 msgid "All, Including Informational Alerts"
 msgstr "Wszystkie, w tym alerty informacyjne"
@@ -1322,11 +1329,24 @@ msgid "Checking Dependencies..."
 msgstr "Sprawdzanie zależności..."
 
 #, fuzzy
+msgid "Checking the disk..."
+msgstr "Sprawdzanie zależności..."
+
+#, fuzzy
 msgid "Choose <strong>one</strong> of the following rules."
 msgstr "Wybierz <u>jedną</u> z poniższych reguł."
 
 msgid "Choose Network"
 msgstr "Wybierz sieć"
+
+msgid "Choose another day above."
+msgstr ""
+
+msgid "Choose another day or change the filter above."
+msgstr ""
+
+msgid "Choose another day or section above."
+msgstr ""
 
 msgid "Ciphers"
 msgstr "Algorytmy szyfrujące"
@@ -1441,6 +1461,10 @@ msgstr "Konfiguracja"
 msgid "Configuration File"
 msgstr "Plik konfiguracyjny"
 
+#, fuzzy
+msgid "Confirm Disk Initialization"
+msgstr "Potwierdzenie"
+
 msgid "Confirmation"
 msgstr "Potwierdzenie"
 
@@ -1520,6 +1544,9 @@ msgstr "Konsola"
 msgid "Contact Info:"
 msgstr "Dane kontaktowe:"
 
+msgid "Contains existing data or partitions"
+msgstr ""
+
 msgid "Context Switches"
 msgstr "Przełączenia kontekstu"
 
@@ -1555,8 +1582,16 @@ msgstr "Nie można pobrać najnowszej listy aktualizacji."
 msgid "Could not extract files from tar archive"
 msgstr "Nie można wypakować plików z archiwum tar"
 
+#, perl-format
+msgid "Could not initialize the disk: %s"
+msgstr ""
+
 msgid "Could not retrieve common name from certificate."
 msgstr "Nie można odzyskać nazwy serwera (common name) z certyfikatu."
+
+#, perl-format
+msgid "Could not start the disk initialization: %s"
+msgstr ""
 
 msgid "Count"
 msgstr "Liczba"
@@ -1606,6 +1641,13 @@ msgstr "Utwórz nowego peera typu sieć-sieć (Net-to-Net)"
 
 msgid "Create and edit your own blacklist files"
 msgstr "Utwórz i edytuj własną czarną listę"
+
+msgid "Creating a new partition table..."
+msgstr ""
+
+#, perl-format
+msgid "Creating the %s filesystem..."
+msgstr ""
 
 msgid "Credits"
 msgstr "Podziękowania"
@@ -2113,6 +2155,11 @@ msgstr "Wyświetlaj nazwę hosta w tytule okna"
 
 msgid "Do not cache these domains (one per line):"
 msgstr "Wyłącz buforowanie dla tych domen (jedna w linii):"
+
+msgid ""
+"Do not disconnect the disk or power off the device while it is being "
+"initialized."
+msgstr ""
 
 msgid ""
 "Do not hand out addresses from the range to devices that have a fixed lease."
@@ -2642,6 +2689,9 @@ msgstr "Wyczyść bazę danych (wszystkie dane)"
 msgid "Erase Database (only traffic data)"
 msgstr "Wyczyść bazę danych (tylko dane o ruchu)"
 
+msgid "Erase and Initialize"
+msgstr ""
+
 msgid "Error"
 msgstr "Błąd"
 
@@ -2689,6 +2739,10 @@ msgstr "Wykluczone adresy URL (jeden w każdym wierszu):"
 
 msgid "Execute"
 msgstr "Wykonaj"
+
+#, fuzzy
+msgid "Existing partitions:"
+msgstr "Cel:"
 
 msgid "Exit Nodes"
 msgstr "Węzły wyjściowe"
@@ -2793,6 +2847,10 @@ msgstr "Plik nie jest prawidłowym plikiem kopii filtra URL"
 msgid "File is not a valid URL filter blacklist editor file"
 msgstr "Plik nie jest prawidłowym plikiem edytora czarnej listy"
 
+#, fuzzy
+msgid "File system"
+msgstr "Systemy plików"
+
 msgid "Files"
 msgstr "Pliki"
 
@@ -2808,6 +2866,10 @@ msgstr "Systemy plików"
 
 msgid "Fingerprint"
 msgstr "Odcisk palca"
+
+#, fuzzy
+msgid "Finished"
+msgstr "Zakończono..."
 
 msgid "Finished..."
 msgstr "Zakończono..."
@@ -2971,6 +3033,11 @@ msgstr "Wymuszony"
 
 msgid "Foreshadow"
 msgstr "Foreshadow"
+
+msgid ""
+"Formatting a large disk can take several minutes. Please keep this page open "
+"until the operation has finished."
+msgstr ""
 
 msgid "Free"
 msgstr "Wolne"
@@ -3371,6 +3438,10 @@ msgid "IP Address:"
 msgstr "Adres IP:"
 
 #, fuzzy
+msgid "IP Blocklist"
+msgstr "Lista zablokowanych"
+
+#, fuzzy
 msgid "IP Blocklist Logs"
 msgstr "Logi list blokowanych adresów IP"
 
@@ -3419,6 +3490,10 @@ msgstr "Wyłączanie serwera IPFire."
 
 msgid "IPFire's Hostname:"
 msgstr "Nazwa hosta IPFire's:"
+
+#, fuzzy
+msgid "IPS"
+msgstr "PSK"
 
 msgid "IPS Logs"
 msgstr "Logi IDS"
@@ -3620,6 +3695,15 @@ msgstr "Inicjuj:"
 
 msgid "Init:"
 msgstr "Inicjuj:"
+
+msgid "Initialize"
+msgstr ""
+
+msgid "Initialize Disk"
+msgstr ""
+
+msgid "Initializing Disk"
+msgstr ""
 
 #, perl-format
 msgid "Inodes of %s"
@@ -4010,6 +4094,10 @@ msgstr "Niepoprawna nazwa domeny."
 
 msgid "Invalid end address."
 msgstr "Niepoprawny adres końcowy."
+
+#, fuzzy
+msgid "Invalid filesystem selection."
+msgstr "Niepoprawne ograniczenia czase"
 
 msgid "Invalid host address or subnet."
 msgstr "Nieprawidłowy adres hosta lub podsieć."
@@ -5098,8 +5186,16 @@ msgid ""
 msgstr ""
 "Brak (lub tylko część) logów dla podanej daty: %s nie może być otwarty."
 
+#, fuzzy
+msgid "No Activated Rules"
+msgstr "Włącz regułę"
+
 msgid "No Active Logins"
 msgstr "Brak aktywnych sesji"
+
+#, fuzzy
+msgid "No Blocklist Hits"
+msgstr "Logi list blokowanych adresów IP"
 
 msgid "No Categories Available"
 msgstr "Brak dostępnych kategorii"
@@ -5131,6 +5227,10 @@ msgstr "Nie podano adresatów wiadomości e-mail"
 msgid "No File selected!"
 msgstr "Nie wybrano pliku!"
 
+#, fuzzy
+msgid "No Firewall Hits"
+msgstr "zdarzen zapory"
+
 msgid "No Graphs Available"
 msgstr "Brak dostępnych wykresów"
 
@@ -5151,6 +5251,10 @@ msgstr ""
 
 msgid "No Local Subnets Given"
 msgstr "Nie podano lokalnych podsieci"
+
+#, fuzzy
+msgid "No Log Entries"
+msgstr "Zablokowane kraje"
 
 msgid "No More Free Addresses in Pool"
 msgstr "Brak wolnych adresów w puli"
@@ -5185,6 +5289,14 @@ msgstr "Nie podano nazwy hosta TLS."
 
 msgid "No Token has been given."
 msgstr "Nie podano tokenu."
+
+#, fuzzy
+msgid "No URL Filter Hits"
+msgstr "Logi filtra URL"
+
+#, fuzzy
+msgid "No Websites"
+msgstr "Strona WWW"
 
 msgid "No add-on services are installed"
 msgstr ""
@@ -5490,6 +5602,10 @@ msgstr "OpenVPN Sieć-Sieć:"
 
 msgid "OpenVPN Networks:"
 msgstr "Sieci OpenVPN:"
+
+#, fuzzy
+msgid "OpenVPN Roadwarrior"
+msgstr "Klienci zdalni OpenVPN"
 
 #, fuzzy
 msgid "OpenVPN Roadwarrior Logs"
@@ -5876,6 +5992,9 @@ msgstr "Klucz współdzielony (PSK):"
 msgid "Pre-shared key is too short."
 msgstr "Klucz współdzielony jest za krótki."
 
+msgid "Preparing..."
+msgstr ""
+
 msgid "Preset"
 msgstr "Schemat"
 
@@ -6106,6 +6225,9 @@ msgstr ""
 msgid "Read-only"
 msgstr ""
 
+msgid "Reading the new filesystem UUID..."
+msgstr ""
+
 msgid "Real Address"
 msgstr "Prawdziwy adres"
 
@@ -6282,6 +6404,10 @@ msgstr "Usuń stare struktury reguł..."
 
 msgid "Remove x509"
 msgstr "Usuń x509"
+
+#, fuzzy
+msgid "Removing old signatures..."
+msgstr "Usuń stare struktury reguł..."
 
 msgid "Renew Host Certificate"
 msgstr "Odnów certyfikat hosta"
@@ -6625,6 +6751,11 @@ msgstr "Wybierz"
 
 msgid "Select Profile"
 msgstr "Wybierz profil"
+
+msgid ""
+"Select a disk to initialize. You will be asked to confirm the operation "
+"before anything is changed."
+msgstr ""
 
 msgid "Select the language you wish IPFire to display in:"
 msgstr "Wybierz język interfejsu IPFire którego chcesz używać:"
@@ -7426,6 +7557,9 @@ msgid "The classical RED IP used by IPFire during connection"
 msgstr ""
 "Klasyczny adres IP RED używany przez IPFire podczas nawiązywania połączenia"
 
+msgid "The confirmation text does not match. Type ERASE to confirm."
+msgstr ""
+
 msgid "The connection is being restarted with the new MAC address."
 msgstr ""
 
@@ -7462,6 +7596,23 @@ msgstr ""
 msgid ""
 "The devices that have received an address from the DHCP server. Use Add to "
 "give a device always the same address."
+msgstr ""
+
+#, perl-format
+msgid "The disk %s has been initialized and formatted with %s."
+msgstr ""
+
+#, perl-format
+msgid ""
+"The disk %s has been initialized and formatted with %s. The new partition %s "
+"has UUID %s and can now be mounted."
+msgstr ""
+
+#, perl-format
+msgid "The disk %s is mounted or in use and cannot be initialized."
+msgstr ""
+
+msgid "The disk may have been partially modified."
 msgstr ""
 
 msgid "The domain cannot be allowed and blocked at the same time."
@@ -7591,6 +7742,10 @@ msgstr ""
 "Trwa wprowadzanie zmian w zestawie reguł. Proszę poczekać, aż wszystkie "
 "operacje zakończą się pomyślnie..."
 
+#, fuzzy
+msgid "The selected disk could not be found."
+msgstr "Nie wgrano żadnego pliku."
+
 msgid "The selected group is empty"
 msgstr "Wybrana grupa jest pusta"
 
@@ -7625,6 +7780,10 @@ msgstr ""
 msgid "The subnet address is already in use for the OpenVPN server."
 msgstr "Adres podsieci jest już używany przez serwer OpenVPN."
 
+#, fuzzy
+msgid "The system disk cannot be initialized."
+msgstr "System jest w trybie offline."
+
 msgid "The system is offline."
 msgstr "System jest w trybie offline."
 
@@ -7649,15 +7808,55 @@ msgstr ""
 msgid "There are currently no neighbors"
 msgstr "Obecnie nie ma żadnych sąsiadów"
 
+#, fuzzy, perl-format
+msgid "There are no URL filter hits for %s."
+msgstr "Liczba zdarzeń filtra URL w dniu %s: %s"
+
 msgid "There are no access groups available"
 msgstr "Brak dostępnych grup dostępu"
+
+#, fuzzy, perl-format
+msgid "There are no activated rules for %s."
+msgstr "Łączna liczba aktywnych reguł dla %s: %s"
+
+#, fuzzy, perl-format
+msgid "There are no blocklist hits for %s."
+msgstr "Łączna liczba trafień na liście blokowanych adresów dla %s: %s"
 
 #, fuzzy
 msgid "There are no dynamic leases at the moment."
 msgstr "W tej chwili nie ma żadnych wpisów."
 
+#, fuzzy, perl-format
+msgid "There are no entries in the section %s for %s."
+msgstr "Nie ma nowych ustawień do zaimportowania!"
+
+#, fuzzy, perl-format
+msgid "There are no firewall hits for %s."
+msgstr "Zdarzen zapory dla %s: %s"
+
+#, fuzzy, perl-format
+msgid "There are no firewall hits from %s for %s."
+msgstr "Zdarzen zapory dla %s: %s"
+
+#, perl-format
+msgid "There are no firewall hits of the blocklist %s for %s."
+msgstr ""
+
+#, fuzzy, perl-format
+msgid "There are no firewall hits on port %s for %s."
+msgstr "Zdarzen zapory dla %s: %s"
+
+#, fuzzy, perl-format
+msgid "There are no messages of the URL filter for %s."
+msgstr "Numer klasy nie pasuje do interfejsu."
+
 msgid "There are no new settings to import!"
 msgstr "Nie ma nowych ustawień do zaimportowania!"
+
+#, fuzzy, perl-format
+msgid "There are no websites matching the selected criteria for %s."
+msgstr "Liczba stron pasujących do kryterium %s: %s"
 
 msgid "There must be at least one category selected"
 msgstr "Przynajmniej 1 kategoria musi być wybrana"
@@ -7689,6 +7888,11 @@ msgstr ""
 "Ten algorytm szyfrujący jest używany przez klientów, którzy nie obsługują "
 "negocjacji algorytmów szyfrowania."
 
+msgid ""
+"This disk is not empty. All existing partitions and data on it will be "
+"destroyed."
+msgstr ""
+
 msgid "This entry already exists in the group"
 msgstr "Ten wpis już istnieje w tej grupie"
 
@@ -7697,6 +7901,12 @@ msgstr ""
 
 msgid "This field may be left blank"
 msgstr "To pole może zostać puste"
+
+msgid ""
+"This function creates a new GPT partition table with a single partition on a "
+"disk and formats it with ext4 or btrfs. All data on the selected disk will "
+"be permanently erased."
+msgstr ""
 
 msgid ""
 "This function is temporarily unavailable, because in the background client "
@@ -7969,6 +8179,10 @@ msgstr "Moc nadawania (Tx Power)"
 msgid "Type"
 msgstr "Typ"
 
+#, perl-format
+msgid "Type %s to confirm that the disk will be erased."
+msgstr ""
+
 msgid "Type of Access"
 msgstr "Rodzaj dostępu"
 
@@ -8057,6 +8271,10 @@ msgstr "Wybrano nieznany algorytm szyfrujący"
 
 msgid "Unknown Network Zone"
 msgstr "Nieznana strefa sieciowa"
+
+#, fuzzy
+msgid "Unknown error"
+msgstr "Nieznany"
 
 msgid "Unlimited"
 msgstr "bez limitu"
@@ -8468,6 +8686,9 @@ msgstr "WPAD: Nieprawidłowy adres IP lub podsieć dla wykluczonej podsieci IP"
 msgid "Wait for Connection Initiation"
 msgstr "Oczekiwanie na nawiązanie połączenia"
 
+msgid "Waiting for the new partition to appear..."
+msgstr ""
+
 #, fuzzy
 msgid "Wake On LAN"
 msgstr "Wake On Lan"
@@ -8877,6 +9098,9 @@ msgstr "Konfiguracja strefy"
 msgid "Zone:"
 msgstr "Strefa:"
 
+msgid "btrfs"
+msgstr ""
+
 #, fuzzy
 msgid "dnsbl xdp disabled"
 msgstr "Włącz lub wyłącz"
@@ -8892,6 +9116,15 @@ msgstr "np. 192.168.2.0/255.255.255.0"
 
 msgid "explicit (STARTTLS)"
 msgstr "jawny (STARTTLS)"
+
+#, fuzzy
+msgid "ext4 (default)"
+msgstr "- Brak (domyślne) -"
+
+msgid ""
+"ext4 is simple and widely supported. btrfs adds checksums and is often used "
+"for network storage."
+msgstr ""
 
 msgid "httpd Brute Force Detection"
 msgstr "Detekcja ataków siłowych (Brute Force) na serwer HTTP"
@@ -9075,9 +9308,6 @@ msgstr ""
 #, fuzzy
 #~ msgid "Error messages"
 #~ msgstr "Wiadomości o błędach"
-
-#~ msgid "Firewall Hits"
-#~ msgstr "zdarzen zapory"
 
 #~ msgid "Firewall Log Graphs (Country)"
 #~ msgstr "Wykresy logów zapory (Kraj)"

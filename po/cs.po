@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IPFire\n"
 "Report-Msgid-Bugs-To: https://bugzilla.ipfire.org/\n"
-"POT-Creation-Date: 2026-12-28 21:18-0800\n"
+"POT-Creation-Date: 2026-12-30 17:47-0800\n"
 "PO-Revision-Date: 2026-12-12 22:43+0000\n"
 "Last-Translator: Pavel Borecki <pavel@borecki.cz>\n"
 "Language-Team: Czech <https://translate.ipfire.org/projects/ipfire-2/ipfire-"
@@ -159,6 +159,10 @@ msgstr "Takto nazvaný hostitel už existuje"
 
 msgid "A network with the same name already exists"
 msgstr "Takto nazvaná síť už existuje"
+
+#, perl-format
+msgid "A new GPT partition table with a single %s partition will be created."
+msgstr ""
 
 msgid "A note for yourself. Commas are not allowed."
 msgstr ""
@@ -549,6 +553,9 @@ msgstr "Všechny podsítě"
 #, fuzzy
 msgid "All Zones"
 msgstr "Všechny podsítě"
+
+msgid "All data on this disk will be permanently erased!"
+msgstr ""
 
 msgid "All, Including Informational Alerts"
 msgstr "Vše, včetně informačních výstrah"
@@ -1321,11 +1328,24 @@ msgid "Checking Dependencies..."
 msgstr "Kontrolování závislostí…"
 
 #, fuzzy
+msgid "Checking the disk..."
+msgstr "Kontrolování závislostí…"
+
+#, fuzzy
 msgid "Choose <strong>one</strong> of the following rules."
 msgstr "Zvolte <u>jedno</u> z následujících pravidel."
 
 msgid "Choose Network"
 msgstr "Zvolte síť"
+
+msgid "Choose another day above."
+msgstr ""
+
+msgid "Choose another day or change the filter above."
+msgstr ""
+
+msgid "Choose another day or section above."
+msgstr ""
 
 msgid "Ciphers"
 msgstr "Šifry"
@@ -1440,6 +1460,10 @@ msgstr "Nastavení"
 msgid "Configuration File"
 msgstr "Soubor s nastaveními"
 
+#, fuzzy
+msgid "Confirm Disk Initialization"
+msgstr "Potvrzení"
+
 msgid "Confirmation"
 msgstr "Potvrzení"
 
@@ -1519,6 +1543,9 @@ msgstr "Konzole"
 msgid "Contact Info:"
 msgstr "Kontaktní údaje:"
 
+msgid "Contains existing data or partitions"
+msgstr ""
+
 msgid "Context Switches"
 msgstr "Přepínání kontextů"
 
@@ -1554,8 +1581,16 @@ msgstr "Nebylo možné stáhnout si nejnovější aktualizace."
 msgid "Could not extract files from tar archive"
 msgstr "Nebylo možné vyzískat soubory z tar archivu"
 
+#, perl-format
+msgid "Could not initialize the disk: %s"
+msgstr ""
+
 msgid "Could not retrieve common name from certificate."
 msgstr "Z certifikátu nebylo možné získat common name."
+
+#, perl-format
+msgid "Could not start the disk initialization: %s"
+msgstr ""
 
 msgid "Count"
 msgstr "Počet"
@@ -1605,6 +1640,13 @@ msgstr "Vytvořit nový protějšek typu síť-síť"
 
 msgid "Create and edit your own blacklist files"
 msgstr "Vytvářejte a upravujte soubory svých vlastních seznamů vyloučených"
+
+msgid "Creating a new partition table..."
+msgstr ""
+
+#, perl-format
+msgid "Creating the %s filesystem..."
+msgstr ""
 
 msgid "Credits"
 msgstr "Zásluhy"
@@ -2105,6 +2147,11 @@ msgstr "V nadpisu okna zobrazovat název hostitele"
 
 msgid "Do not cache these domains (one per line):"
 msgstr "Neukládat tyto domény do mezipaměti (každá na zvlášť řádek):"
+
+msgid ""
+"Do not disconnect the disk or power off the device while it is being "
+"initialized."
+msgstr ""
 
 msgid ""
 "Do not hand out addresses from the range to devices that have a fixed lease."
@@ -2632,6 +2679,9 @@ msgstr "Vymazat databázi (veškerá data)"
 msgid "Erase Database (only traffic data)"
 msgstr "Vymazat databázi"
 
+msgid "Erase and Initialize"
+msgstr ""
+
 msgid "Error"
 msgstr "Chyba"
 
@@ -2679,6 +2729,10 @@ msgstr "Vynechané URL lokátory (každý na zvlášť řádek):"
 
 msgid "Execute"
 msgstr "Vykonat"
+
+#, fuzzy
+msgid "Existing partitions:"
+msgstr "Cíl:"
 
 msgid "Exit Nodes"
 msgstr "Výstupní uzly"
@@ -2783,6 +2837,10 @@ msgstr "Soubor není platným souborem zálohy filtru URL"
 msgid "File is not a valid URL filter blacklist editor file"
 msgstr "Soubor není platný souborem editoru seznamu vyloučených pro filtr URL"
 
+#, fuzzy
+msgid "File system"
+msgstr "Souborové systémy"
+
 msgid "Files"
 msgstr "Soubory"
 
@@ -2798,6 +2856,10 @@ msgstr "Souborové systémy"
 
 msgid "Fingerprint"
 msgstr "Otisk"
+
+#, fuzzy
+msgid "Finished"
+msgstr "Dokončeno…"
 
 msgid "Finished..."
 msgstr "Dokončeno…"
@@ -2961,6 +3023,11 @@ msgstr "Vynucené"
 
 msgid "Foreshadow"
 msgstr "Foreshadow"
+
+msgid ""
+"Formatting a large disk can take several minutes. Please keep this page open "
+"until the operation has finished."
+msgstr ""
 
 msgid "Free"
 msgstr "Volné"
@@ -3363,6 +3430,10 @@ msgid "IP Address:"
 msgstr "IP adresa:"
 
 #, fuzzy
+msgid "IP Blocklist"
+msgstr "Seznam blokovaných"
+
+#, fuzzy
 msgid "IP Blocklist Logs"
 msgstr "Záznamy událostí ze seznamů blokovaných IP adres"
 
@@ -3411,6 +3482,10 @@ msgstr "IPFire se nyní vypíná."
 
 msgid "IPFire's Hostname:"
 msgstr "Název hostitele IPFire:"
+
+#, fuzzy
+msgid "IPS"
+msgstr "PSK"
 
 msgid "IPS Logs"
 msgstr "Záznamy událostí z IPS"
@@ -3611,6 +3686,15 @@ msgstr "Inicializace:"
 
 msgid "Init:"
 msgstr "Inicializace:"
+
+msgid "Initialize"
+msgstr ""
+
+msgid "Initialize Disk"
+msgstr ""
+
+msgid "Initializing Disk"
+msgstr ""
 
 #, perl-format
 msgid "Inodes of %s"
@@ -3996,6 +4080,10 @@ msgstr "Neplatný doménový název."
 
 msgid "Invalid end address."
 msgstr "Neplatná koncová adresa."
+
+#, fuzzy
+msgid "Invalid filesystem selection."
+msgstr "Neplatné časové omezení"
 
 msgid "Invalid host address or subnet."
 msgstr "Neplatná adresa hostitele nebo podsíť."
@@ -5073,8 +5161,16 @@ msgstr ""
 "Z dotazovaného dne neexistují žádné (nebo jen částečné) záznamy: %s nebylo "
 "možné otevřít."
 
+#, fuzzy
+msgid "No Activated Rules"
+msgstr "Aktivovat pravidlo"
+
 msgid "No Active Logins"
 msgstr "Žádná aktivní přihlášení"
+
+#, fuzzy
+msgid "No Blocklist Hits"
+msgstr "Záznamy událostí ze seznamů blokovaných IP adres"
 
 msgid "No Categories Available"
 msgstr "Nejsou k dispozici žádné kategorie"
@@ -5106,6 +5202,10 @@ msgstr "Nezadáni žádní příjemci e-mailu"
 msgid "No File selected!"
 msgstr "Nevybrán žádný soubor!"
 
+#, fuzzy
+msgid "No Firewall Hits"
+msgstr "DNS brána firewall"
+
 msgid "No Graphs Available"
 msgstr "Nejsou k dispozici žádné grafy"
 
@@ -5126,6 +5226,10 @@ msgstr ""
 
 msgid "No Local Subnets Given"
 msgstr "Nezadány žádné lokální podsítě"
+
+#, fuzzy
+msgid "No Log Entries"
+msgstr "Blokovat země"
 
 msgid "No More Free Addresses in Pool"
 msgstr "Ve fondu nezbývají žádné další volné adresy"
@@ -5160,6 +5264,14 @@ msgstr "Nezadáno název hostitele TLS."
 
 msgid "No Token has been given."
 msgstr "Nebyl zadán žádný token."
+
+#, fuzzy
+msgid "No URL Filter Hits"
+msgstr "Záznamy událostí z filtru URL"
+
+#, fuzzy
+msgid "No Websites"
+msgstr "Webové stránky"
 
 msgid "No add-on services are installed"
 msgstr ""
@@ -5468,6 +5580,10 @@ msgstr "OpenVPN síť-síť:"
 
 msgid "OpenVPN Networks:"
 msgstr "OpenVPN sítě:"
+
+#, fuzzy
+msgid "OpenVPN Roadwarrior"
+msgstr "OpenVPN účastníci vzdáleného přístupu"
 
 #, fuzzy
 msgid "OpenVPN Roadwarrior Logs"
@@ -5853,6 +5969,9 @@ msgstr "Předsdílený klíč:"
 msgid "Pre-shared key is too short."
 msgstr "Předsdílený klíč je příliš krátký."
 
+msgid "Preparing..."
+msgstr ""
+
 msgid "Preset"
 msgstr "Přednastavené"
 
@@ -6081,6 +6200,9 @@ msgstr ""
 msgid "Read-only"
 msgstr ""
 
+msgid "Reading the new filesystem UUID..."
+msgstr ""
+
 msgid "Real Address"
 msgstr "Skutečná adresa"
 
@@ -6257,6 +6379,10 @@ msgstr "Odebrat struktury starých pravidel…"
 
 msgid "Remove x509"
 msgstr "Odebrat x509"
+
+#, fuzzy
+msgid "Removing old signatures..."
+msgstr "Odebrat struktury starých pravidel…"
 
 msgid "Renew Host Certificate"
 msgstr "Obnovit certifikát hostitele"
@@ -6599,6 +6725,11 @@ msgstr "Vybrat"
 
 msgid "Select Profile"
 msgstr "Vybrat profil"
+
+msgid ""
+"Select a disk to initialize. You will be asked to confirm the operation "
+"before anything is changed."
+msgstr ""
 
 msgid "Select the language you wish IPFire to display in:"
 msgstr "Vyberte jazyk ve kterém si přejete IPFire zobrazovat:"
@@ -7402,6 +7533,9 @@ msgstr "Číslo třídy neodpovídá zadanému rozhraní."
 msgid "The classical RED IP used by IPFire during connection"
 msgstr "Klasická ČERVENÁ IP použitá IPFire v průběhu připojení"
 
+msgid "The confirmation text does not match. Type ERASE to confirm."
+msgstr ""
+
 msgid "The connection is being restarted with the new MAC address."
 msgstr ""
 
@@ -7438,6 +7572,23 @@ msgstr ""
 msgid ""
 "The devices that have received an address from the DHCP server. Use Add to "
 "give a device always the same address."
+msgstr ""
+
+#, perl-format
+msgid "The disk %s has been initialized and formatted with %s."
+msgstr ""
+
+#, perl-format
+msgid ""
+"The disk %s has been initialized and formatted with %s. The new partition %s "
+"has UUID %s and can now be mounted."
+msgstr ""
+
+#, perl-format
+msgid "The disk %s is mounted or in use and cannot be initialized."
+msgstr ""
+
+msgid "The disk may have been partially modified."
 msgstr ""
 
 msgid "The domain cannot be allowed and blocked at the same time."
@@ -7564,6 +7715,10 @@ msgstr ""
 "Změny sady pravidel jsou uplatňovány. Vyčkejte úspěšného dokončení všech "
 "operací…"
 
+#, fuzzy
+msgid "The selected disk could not be found."
+msgstr "Nebyl nahrán žádný soubor."
+
 msgid "The selected group is empty"
 msgstr "Označená skupina je prázdná"
 
@@ -7596,6 +7751,10 @@ msgstr "Adresa podsítě už je používána pro OpenVPN připojení typu síť-
 msgid "The subnet address is already in use for the OpenVPN server."
 msgstr "Adresa podsítě už je používána pro OpenVPN server."
 
+#, fuzzy
+msgid "The system disk cannot be initialized."
+msgstr "Systém je offline."
+
 msgid "The system is offline."
 msgstr "Systém je offline."
 
@@ -7620,15 +7779,56 @@ msgstr ""
 msgid "There are currently no neighbors"
 msgstr "V tuto chvíli nejsou žádní sousedé"
 
+#, fuzzy, perl-format
+msgid "There are no URL filter hits for %s."
+msgstr "Celkový počet shod filtru URL pro %s: %s"
+
 msgid "There are no access groups available"
 msgstr "Nejsou k dispozici žádné skupiny přístupů"
+
+#, fuzzy, perl-format
+msgid "There are no activated rules for %s."
+msgstr "Celkový počet aktivovaných pravidel pro %s: %s"
+
+#, fuzzy, perl-format
+msgid "There are no blocklist hits for %s."
+msgstr "Celkový počet shod se seznamem blokovaných pro %s: %s"
 
 #, fuzzy
 msgid "There are no dynamic leases at the moment."
 msgstr "V tuto chvíli žádné položky."
 
+#, fuzzy, perl-format
+msgid "There are no entries in the section %s for %s."
+msgstr "Nejsou zde žádná nová nastavení k importu!"
+
+#, fuzzy, perl-format
+msgid "There are no firewall hits for %s."
+msgstr "Celkový počet shod na bráně firewall pro %s: %s"
+
+#, fuzzy, perl-format
+msgid "There are no firewall hits from %s for %s."
+msgstr "Celkový počet shod na bráně firewall pro %s: %s"
+
+#, perl-format
+msgid "There are no firewall hits of the blocklist %s for %s."
+msgstr ""
+
+#, fuzzy, perl-format
+msgid "There are no firewall hits on port %s for %s."
+msgstr "Celkový počet shod na bráně firewall pro %s: %s"
+
+#, fuzzy, perl-format
+msgid "There are no messages of the URL filter for %s."
+msgstr "Číslo třídy neodpovídá rozhraní."
+
 msgid "There are no new settings to import!"
 msgstr "Nejsou zde žádná nová nastavení k importu!"
+
+#, fuzzy, perl-format
+msgid "There are no websites matching the selected criteria for %s."
+msgstr ""
+"Celkový počet webových stránek odpovídajících vybraným kritériím pro %s: %s"
 
 msgid "There must be at least one category selected"
 msgstr "Je třeba, aby zde byla vybrána alespoň jedna kategorie"
@@ -7658,6 +7858,11 @@ msgid ""
 "This cipher is being used by clients that do not support cipher negotiation."
 msgstr "Tato šifra je používána klienty, kteří nepodporují dojednání šifry."
 
+msgid ""
+"This disk is not empty. All existing partitions and data on it will be "
+"destroyed."
+msgstr ""
+
 msgid "This entry already exists in the group"
 msgstr "Tato položka už ve skupině existuje"
 
@@ -7666,6 +7871,12 @@ msgstr ""
 
 msgid "This field may be left blank"
 msgstr "Tuto kolonku je možné ponechat nevyplněnou"
+
+msgid ""
+"This function creates a new GPT partition table with a single partition on a "
+"disk and formats it with ext4 or btrfs. All data on the selected disk will "
+"be permanently erased."
+msgstr ""
 
 msgid ""
 "This function is temporarily unavailable, because in the background client "
@@ -7940,6 +8151,10 @@ msgstr "Vysílací výkon"
 msgid "Type"
 msgstr "Typ"
 
+#, perl-format
+msgid "Type %s to confirm that the disk will be erased."
+msgstr ""
+
 msgid "Type of Access"
 msgstr "Typ přístupu"
 
@@ -8028,6 +8243,10 @@ msgstr "Vybrána neznámá šifra"
 
 msgid "Unknown Network Zone"
 msgstr "Neznámá zóna sítě"
+
+#, fuzzy
+msgid "Unknown error"
+msgstr "Neznámé"
 
 msgid "Unlimited"
 msgstr "Neomezené"
@@ -8435,6 +8654,9 @@ msgstr "WPAD: neplatná IP nebo podsíť pro vynechanou IP podsíť"
 
 msgid "Wait for Connection Initiation"
 msgstr "Vyčkat na inicializaci spojení"
+
+msgid "Waiting for the new partition to appear..."
+msgstr ""
 
 #, fuzzy
 msgid "Wake On LAN"
@@ -8844,6 +9066,9 @@ msgstr "Nastavení zóny"
 msgid "Zone:"
 msgstr "Zóna:"
 
+msgid "btrfs"
+msgstr ""
+
 #, fuzzy
 msgid "dnsbl xdp disabled"
 msgstr "Povolit nebo zakázat"
@@ -8859,6 +9084,15 @@ msgstr "např. 192.168.2.0/255.255.255.0"
 
 msgid "explicit (STARTTLS)"
 msgstr "explicitní (STARTTLS)"
+
+#, fuzzy
+msgid "ext4 (default)"
+msgstr "- Žádné (výchozí) -"
+
+msgid ""
+"ext4 is simple and widely supported. btrfs adds checksums and is often used "
+"for network storage."
+msgstr ""
 
 msgid "httpd Brute Force Detection"
 msgstr ""

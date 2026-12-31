@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IPFire\n"
 "Report-Msgid-Bugs-To: https://bugzilla.ipfire.org/\n"
-"POT-Creation-Date: 2026-12-28 21:18-0800\n"
+"POT-Creation-Date: 2026-12-30 17:47-0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -549,7 +549,13 @@ msgstr ""
 msgid "Credits"
 msgstr ""
 
+msgid "Summary"
+msgstr ""
+
 msgid "Log Summary"
+msgstr ""
+
+msgid "Settings"
 msgstr ""
 
 msgid "Log Settings"
@@ -570,16 +576,28 @@ msgstr ""
 msgid "Firewall Logs"
 msgstr ""
 
+msgid "IPS"
+msgstr ""
+
 msgid "IPS Logs"
 msgstr ""
 
+msgid "IP Blocklist"
+msgstr ""
+
 msgid "IP Blocklist Logs"
+msgstr ""
+
+msgid "OpenVPN Roadwarrior"
 msgstr ""
 
 msgid "OpenVPN Roadwarrior Logs"
 msgstr ""
 
 msgid "URL Filter Logs"
+msgstr ""
+
+msgid "OpenVPN"
 msgstr ""
 
 msgid "OpenVPN Logs"
@@ -974,9 +992,6 @@ msgstr ""
 msgid "Generate Coupons"
 msgstr ""
 
-msgid "Settings"
-msgstr ""
-
 msgid "Activated On"
 msgstr ""
 
@@ -1126,9 +1141,6 @@ msgid "DMZ"
 msgstr ""
 
 msgid "Wireless"
-msgstr ""
-
-msgid "OpenVPN"
 msgstr ""
 
 msgid "Protocol"
@@ -1902,6 +1914,25 @@ msgstr ""
 msgid "Can't umount %s. Maybe the device is in use?"
 msgstr ""
 
+msgid "Initialize"
+msgstr ""
+
+msgid "The selected disk could not be found."
+msgstr ""
+
+msgid "Invalid filesystem selection."
+msgstr ""
+
+msgid "The system disk cannot be initialized."
+msgstr ""
+
+#, perl-format
+msgid "The disk %s is mounted or in use and cannot be initialized."
+msgstr ""
+
+msgid "The confirmation text does not match. Type ERASE to confirm."
+msgstr ""
+
 msgid "Detected Drives"
 msgstr ""
 
@@ -1921,6 +1952,142 @@ msgid "Not mounted"
 msgstr ""
 
 msgid "Not configured"
+msgstr ""
+
+msgid "Unknown"
+msgstr ""
+
+msgid "Initialize Disk"
+msgstr ""
+
+msgid ""
+"This function creates a new GPT partition table with a single partition on a "
+"disk and formats it with ext4 or btrfs. All data on the selected disk will "
+"be permanently erased."
+msgstr ""
+
+msgid ""
+"Select a disk to initialize. You will be asked to confirm the operation "
+"before anything is changed."
+msgstr ""
+
+msgid "Device"
+msgstr ""
+
+msgid "Model"
+msgstr ""
+
+msgid "Serial"
+msgstr ""
+
+msgid "Contains existing data or partitions"
+msgstr ""
+
+msgid "Empty"
+msgstr ""
+
+msgid "Confirm Disk Initialization"
+msgstr ""
+
+msgid "All data on this disk will be permanently erased!"
+msgstr ""
+
+#, perl-format
+msgid "A new GPT partition table with a single %s partition will be created."
+msgstr ""
+
+msgid "File system"
+msgstr ""
+
+msgid ""
+"This disk is not empty. All existing partitions and data on it will be "
+"destroyed."
+msgstr ""
+
+msgid "Existing partitions:"
+msgstr ""
+
+msgid "ext4 (default)"
+msgstr ""
+
+msgid "btrfs"
+msgstr ""
+
+msgid ""
+"ext4 is simple and widely supported. btrfs adds checksums and is often used "
+"for network storage."
+msgstr ""
+
+msgid "Confirmation"
+msgstr ""
+
+#, perl-format
+msgid "Type %s to confirm that the disk will be erased."
+msgstr ""
+
+msgid "Erase and Initialize"
+msgstr ""
+
+msgid "Checking the disk..."
+msgstr ""
+
+msgid "Removing old signatures..."
+msgstr ""
+
+msgid "Creating a new partition table..."
+msgstr ""
+
+msgid "Waiting for the new partition to appear..."
+msgstr ""
+
+#, perl-format
+msgid "Creating the %s filesystem..."
+msgstr ""
+
+msgid "Reading the new filesystem UUID..."
+msgstr ""
+
+msgid "Initializing Disk"
+msgstr ""
+
+msgid ""
+"Do not disconnect the disk or power off the device while it is being "
+"initialized."
+msgstr ""
+
+msgid "Preparing..."
+msgstr ""
+
+msgid ""
+"Formatting a large disk can take several minutes. Please keep this page open "
+"until the operation has finished."
+msgstr ""
+
+#, perl-format
+msgid "Could not start the disk initialization: %s"
+msgstr ""
+
+msgid "Finished"
+msgstr ""
+
+#, perl-format
+msgid ""
+"The disk %s has been initialized and formatted with %s. The new partition %s "
+"has UUID %s and can now be mounted."
+msgstr ""
+
+#, perl-format
+msgid "The disk %s has been initialized and formatted with %s."
+msgstr ""
+
+msgid "Unknown error"
+msgstr ""
+
+#, perl-format
+msgid "Could not initialize the disk: %s"
+msgstr ""
+
+msgid "The disk may have been partially modified."
 msgstr ""
 
 msgid "Fireinfo is enabled"
@@ -1981,9 +2148,6 @@ msgstr ""
 msgid "Vendor"
 msgstr ""
 
-msgid "Model"
-msgstr ""
-
 msgid "BIOS"
 msgstr ""
 
@@ -1994,9 +2158,6 @@ msgid "Type"
 msgstr ""
 
 msgid "Mount Point"
-msgstr ""
-
-msgid "Device"
 msgstr ""
 
 msgid "Used"
@@ -3344,6 +3505,16 @@ msgstr ""
 msgid "By Country"
 msgstr ""
 
+msgid "No Firewall Hits"
+msgstr ""
+
+msgid "Choose another day above."
+msgstr ""
+
+#, perl-format
+msgid "There are no firewall hits for %s."
+msgstr ""
+
 #, perl-format
 msgid "Total number of firewall hits for %s: %s"
 msgstr ""
@@ -3402,6 +3573,13 @@ msgstr ""
 msgid "Download Report"
 msgstr ""
 
+msgid "No Activated Rules"
+msgstr ""
+
+#, perl-format
+msgid "There are no activated rules for %s."
+msgstr ""
+
 #, perl-format
 msgid "Total number of activated rules for %s: %s"
 msgstr ""
@@ -3427,6 +3605,13 @@ msgstr ""
 msgid "Firewall Log"
 msgstr ""
 
+msgid "No Blocklist Hits"
+msgstr ""
+
+#, perl-format
+msgid "There are no blocklist hits for %s."
+msgstr ""
+
 #, perl-format
 msgid "Total number of blocklist hits for %s: %s"
 msgstr ""
@@ -3444,6 +3629,16 @@ msgid "Kernel"
 msgstr ""
 
 msgid "Section:"
+msgstr ""
+
+msgid "No Log Entries"
+msgstr ""
+
+msgid "Choose another day or section above."
+msgstr ""
+
+#, perl-format
+msgid "There are no entries in the section %s for %s."
 msgstr ""
 
 msgid "Total Hits for Log Section"
@@ -3494,6 +3689,16 @@ msgstr ""
 msgid "Enable Ignore Filter:"
 msgstr ""
 
+msgid "No Websites"
+msgstr ""
+
+msgid "Choose another day or change the filter above."
+msgstr ""
+
+#, perl-format
+msgid "There are no websites matching the selected criteria for %s."
+msgstr ""
+
 #, perl-format
 msgid "Total number of websites matching selected criteria for %s: %s"
 msgstr ""
@@ -3513,6 +3718,10 @@ msgstr ""
 msgid "Firewall Log (blocklist)"
 msgstr ""
 
+#, perl-format
+msgid "There are no firewall hits of the blocklist %s for %s."
+msgstr ""
+
 msgid "Firewall Logs by Country"
 msgstr ""
 
@@ -3520,6 +3729,10 @@ msgid "Source IP Country"
 msgstr ""
 
 msgid "Firewall Log (Country)"
+msgstr ""
+
+#, perl-format
+msgid "There are no firewall hits from %s for %s."
 msgstr ""
 
 msgid "Firewall Logs by IP Address"
@@ -3535,6 +3748,10 @@ msgid "Destination Port"
 msgstr ""
 
 msgid "Firewall Log (Port)"
+msgstr ""
+
+#, perl-format
+msgid "There are no firewall hits on port %s for %s."
 msgstr ""
 
 msgid "Disk Space"
@@ -3562,6 +3779,17 @@ msgid "Remote User Logins"
 msgstr ""
 
 msgid "Syslogd"
+msgstr ""
+
+msgid "No URL Filter Hits"
+msgstr ""
+
+#, perl-format
+msgid "There are no URL filter hits for %s."
+msgstr ""
+
+#, perl-format
+msgid "There are no messages of the URL filter for %s."
 msgstr ""
 
 #, perl-format
@@ -4546,9 +4774,6 @@ msgstr ""
 msgid "Valid Till"
 msgstr ""
 
-msgid "Confirmation"
-msgstr ""
-
 msgid "Advanced Client Options"
 msgstr ""
 
@@ -4837,9 +5062,6 @@ msgstr ""
 msgid "Profile Deleted:"
 msgstr ""
 
-msgid "Empty"
-msgstr ""
-
 msgid "PPP Setup"
 msgstr ""
 
@@ -4852,9 +5074,6 @@ msgid "Profile"
 msgstr ""
 
 msgid "Modem"
-msgstr ""
-
-msgid "Serial"
 msgstr ""
 
 msgid "Monitor Interface:"
@@ -5080,9 +5299,6 @@ msgid "Clear Cache"
 msgstr ""
 
 msgid "Advanced Web Proxy Configuration"
-msgstr ""
-
-msgid "Unknown"
 msgstr ""
 
 msgid "Advanced Web Proxy"
@@ -6317,9 +6533,6 @@ msgid "Local cache is empty"
 msgstr ""
 
 msgid "Cache Directory"
-msgstr ""
-
-msgid "Summary"
 msgstr ""
 
 msgid "Total Cache Size:"

@@ -7,8 +7,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IPFire\n"
 "Report-Msgid-Bugs-To: https://bugzilla.ipfire.org/\n"
-"POT-Creation-Date: 2026-12-28 21:18-0800\n"
-"PO-Revision-Date: 2026-12-12 19:39+0000\n"
+"POT-Creation-Date: 2026-12-30 17:47-0800\n"
+"PO-Revision-Date: 2026-12-21 21:38+0000\n"
 "Last-Translator: Borut Hudina <delko987@gmail.com>\n"
 "Language-Team: Slovenian <https://translate.ipfire.org/projects/ipfire-2/"
 "ipfire-web-user-interface/sl/>\n"
@@ -21,18 +21,18 @@ msgstr ""
 "X-Generator: Weblate 2026.12\n"
 
 msgid "#"
-msgstr ""
+msgstr "#"
 
 msgid "%H:%M:%S %Z, %Y-%m-%d"
 msgstr ""
 
 #, perl-format
 msgid "%d Retries, %d Failed"
-msgstr ""
+msgstr "%d ponovnih poskusov, %d neuspešnih"
 
 #, perl-format
 msgid "%d Stream(s)"
-msgstr ""
+msgstr "%d tokov"
 
 #, perl-format
 msgid ""
@@ -44,7 +44,7 @@ msgstr ""
 
 #, perl-format
 msgid "%s is already in group %s"
-msgstr ""
+msgstr "%s je že v skupini %s"
 
 msgid "(DNSSEC disabled)"
 msgstr "(DNSSEC onemogočen)"
@@ -56,49 +56,49 @@ msgid "(PNG or JPEG, recommended 1280x720 pixels)"
 msgstr "(PNG ali JPEG, priporočeno 1280x720 pik)"
 
 msgid "(always state bill number)"
-msgstr ""
+msgstr "(vedno navedite številko računa)"
 
 msgid "- Default Interface -"
 msgstr "- Privzeti vmesnik -"
 
 msgid "- None (Default) -"
-msgstr ""
+msgstr "- Brez (privzeto) -"
 
 msgid "0 = Disabled"
-msgstr ""
+msgstr "0 = Onemogočeno"
 
 msgid "10 Minutes"
-msgstr ""
+msgstr "10 minut"
 
 msgid "12 Hours"
 msgstr "12 Ur"
 
 msgid "15 Minutes"
-msgstr ""
+msgstr "15 Minut"
 
 msgid "2.4 GHz"
-msgstr ""
+msgstr "2.4 GHz"
 
 msgid "24 Hours"
 msgstr "24 Ur"
 
 msgid "30 Minutes"
-msgstr ""
+msgstr "30 Minut"
 
 msgid "320 MHz channels are only available in the 6 GHz band"
-msgstr ""
+msgstr "Kanali 320 MHz so na voljo samo v pasu 6 GHz"
 
 msgid "4 Hours"
 msgstr "4 Ure"
 
 msgid "5 GHz"
-msgstr ""
+msgstr "5 GHz"
 
 msgid "5 Minutes"
-msgstr ""
+msgstr "5 Minut"
 
 msgid "6 GHz"
-msgstr ""
+msgstr "6 GHz"
 
 msgid "8 Hours"
 msgstr "8 Ur"
@@ -124,16 +124,16 @@ msgid "A CA certificate with this name already exists."
 msgstr "Potrdilo CA s tem imenom že obstaja."
 
 msgid "A Company with this name already exists"
-msgstr ""
+msgstr "Podjetje s tem imenom že obstaja"
 
 msgid "A MAC addresses cannot be used as destination."
 msgstr "Naslova MAC ni mogoče uporabiti kot ciljni naslov."
 
 msgid "A NIC cannot be accessed natively by more than one zone."
-msgstr ""
+msgstr "Do omrežne kartice ni mogoče izvorno dostopati iz več kot ene cone."
 
 msgid "A billing group with this name already exists"
-msgstr ""
+msgstr "Skupina za obračunavanje s tem imenom že obstaja"
 
 msgid "A connection with this common name already exists."
 msgstr "Povezava s tem skupnim imenom že obstaja."
@@ -158,6 +158,10 @@ msgstr "Gostitelj z tem imenom že obstaja"
 msgid "A network with the same name already exists"
 msgstr "Omrežje s tem imenom že obstaja"
 
+#, perl-format
+msgid "A new GPT partition table with a single %s partition will be created."
+msgstr ""
+
 msgid "A note for yourself. Commas are not allowed."
 msgstr ""
 
@@ -180,10 +184,12 @@ msgid "A valid root certificate already exists."
 msgstr "Veljavno korensko potrdilo že obstaja."
 
 msgid "A zone cannot have more than one VLAN assigned."
-msgstr ""
+msgstr "Območju ni mogoče dodeliti več kot enega VLAN-a."
 
 msgid "A zone that is not in bridge mode can't have more than one NIC assigned"
 msgstr ""
+"Območje, ki ni v BRIDGE načinu, ne more imeti dodeljenih več kot ene omrežne "
+"kartice"
 
 msgid "ACCEPT"
 msgstr "SPREJMI"
@@ -220,38 +226,38 @@ msgid "ATM Settings"
 msgstr "Nastavitve MTU:"
 
 msgid "Access"
-msgstr ""
+msgstr "Dostop"
 
 msgid "Access Control"
 msgstr "Kontrola dostopa"
 
 msgid "Access Point Name"
-msgstr ""
+msgstr "Ime dostopne točke"
 
 msgid "Access Point Name is invalid"
-msgstr ""
+msgstr "Ime dostopne točke je neveljavno"
 
 msgid "Access Point Name is required"
-msgstr ""
+msgstr "Ime dostopne točke je obvezno"
 
 msgid "Access control list cannot be empty"
-msgstr ""
+msgstr "Dostopna lista ne sme biti prazna"
 
 msgid "Account Number"
-msgstr ""
+msgstr "Številka računa (Account Number)"
 
 msgid "Accounting"
-msgstr ""
+msgstr "Upravljanje z Računi"
 
 msgctxt "Tor"
 msgid "Accounting"
-msgstr ""
+msgstr "Računi"
 
 msgid "Accounting Limit (MB):"
-msgstr ""
+msgstr "Omejevanje računov (MB):"
 
 msgid "Accounting Period:"
-msgstr ""
+msgstr "Obdobje računov:"
 
 msgid "Act As:"
 msgstr "Nastopaj kot:"
@@ -263,29 +269,29 @@ msgid "Action:"
 msgstr "Dejanje:"
 
 msgid "Activate"
-msgstr ""
+msgstr "Aktiviraj"
 
 msgid "Activate Cache Manager:"
-msgstr ""
+msgstr "Aktivirajte upravitelja predpomnilnika:"
 
 #, fuzzy
 msgid "Activate Changed Rules"
 msgstr "Aktiviraj pravilo"
 
 msgid "Activate Logging (/var/log/accounting.log)"
-msgstr ""
+msgstr "Aktiviraj beleženje (/var/log/accounting.log)"
 
 msgid "Activate Mail Service"
 msgstr "Aktiviraj poštno storitev"
 
 msgid "Activate Maintenance Area"
-msgstr ""
+msgstr "Aktiviraj območje vzdrževanja"
 
 msgid "Activate Rule"
 msgstr "Aktiviraj pravilo"
 
 msgid "Activate logging (/var/log/messages)?"
-msgstr ""
+msgstr "Aktiviraj beleženje (/var/log/messages)?"
 
 msgid "Activate or Deactivate"
 msgstr "Vklop / Izklop"
@@ -306,25 +312,25 @@ msgid "Active"
 msgstr "Aktivni"
 
 msgid "Active Directory"
-msgstr ""
+msgstr "Active Directory"
 
 msgid "Active Logins"
-msgstr ""
+msgstr "Aktivne prijave"
 
 msgid "Activity Detection"
-msgstr ""
+msgstr "Zaznavanje aktivnosti"
 
 msgid "Activity Detection:"
-msgstr ""
+msgstr "Zaznavanje aktivnosti:"
 
 msgid "Actual Logo"
-msgstr ""
+msgstr "Dejanski logotip"
 
 msgid "Add"
 msgstr "Dodaj"
 
 msgid "Add / Edit"
-msgstr ""
+msgstr "Dodaj / Uredi"
 
 msgid "Add Action"
 msgstr "Dodaj dejanje"
@@ -334,14 +340,14 @@ msgid "Add Client"
 msgstr "Klijent"
 
 msgid "Add Client From ARP-Table:"
-msgstr ""
+msgstr "Dodaj odjemalca iz tabele ARP:"
 
 #, fuzzy
 msgid "Add Country"
-msgstr "Država"
+msgstr "Vse države"
 
 msgid "Add Device"
-msgstr ""
+msgstr "Dodaj napravo"
 
 #, fuzzy
 msgid "Add Domain"
@@ -369,32 +375,33 @@ msgstr "Dodaj novo skupino storitev"
 msgid "Add New Time Constraint Rule"
 msgstr "Uporabite časovne omejitve"
 
+#, fuzzy
 msgid "Add New User Quota Rule"
-msgstr ""
+msgstr "Nastavi uporabniško kvoto"
 
 msgid "Add Parent Class"
-msgstr ""
+msgstr "Dodaj nadrejeni razred"
 
 msgid "Add Port Rule"
-msgstr ""
+msgstr "Dodaj pravilo vrat"
 
 msgid "Add Provider"
 msgstr "Dodaj ponudnika"
 
 msgid "Add Remark from client to mail body?"
-msgstr ""
+msgstr "Dodaj opombo odjemalca v telo e-pošte?"
 
 msgid "Add Rule"
-msgstr ""
+msgstr "Dodaj pravilo"
 
 msgid "Add Service"
 msgstr "Dodaj storitev"
 
 msgid "Add Share"
-msgstr ""
+msgstr "Dodaj skupno rabo"
 
 msgid "Add User"
-msgstr ""
+msgstr "Dodaj uporabnika"
 
 msgid "Add a DHCP Option"
 msgstr "Dodaj možnost DHCP"
@@ -413,13 +420,13 @@ msgid "Add a New Entry"
 msgstr "Dodaj nov vnos"
 
 msgid "Add a Route"
-msgstr ""
+msgstr "Dodaj pot (route)"
 
 msgid "Add to Fix Leases"
 msgstr "Dodaj v stalni najem"
 
 msgid "Add-on"
-msgstr ""
+msgstr "Add-on (dodatki)"
 
 msgid "Add-on Backup"
 msgstr "Arhiv Dodatkov"
@@ -431,7 +438,7 @@ msgid "Add:"
 msgstr "Dodaj:"
 
 msgid "Added From DHCP Lease List"
-msgstr ""
+msgstr "Dodano s seznama zakupov DHCP"
 
 msgid "Additional DHCP Options"
 msgstr "Dodatne možnosti DHCP"
@@ -453,33 +460,37 @@ msgid "Address (IP address, network or MAC)"
 msgstr "Izvorni naslov (MAC/IP ali omrežje):"
 
 msgid "Address Management"
-msgstr ""
+msgstr "Upravljanje naslovov"
 
 #, fuzzy
 msgid "Address Range"
-msgstr "IP Naslov"
+msgstr "Upravljanje naslovov"
 
 msgid ""
 "Address cannot be deleted. It is defined as customer in a Bill group - Bill "
 "group"
 msgstr ""
+"Naslova ni mogoče izbrisati. Definiran je kot stranka v skupini računov - "
+"Bill group"
 
 msgid ""
 "Address cannot be deleted. It is defined as provider in a Bill group - Bill "
 "group"
 msgstr ""
+"Naslova ni mogoče izbrisati. Določen je kot ponudnik v skupini računov - "
+"Bill group"
 
 msgid "Adjust rules and add user defined customizations..."
 msgstr "Prilagodite pravila in dodajte uporabniške nastavitve ..."
 
 msgid "Administrator Password"
-msgstr ""
+msgstr "Skrbniško geslo"
 
 msgid "Administrator Username"
-msgstr ""
+msgstr "Uporabniško ime skrbnika"
 
 msgid "Advanced"
-msgstr ""
+msgstr "Napredno"
 
 #, fuzzy
 msgid "Advanced Client Options"
@@ -489,10 +500,10 @@ msgid "Advanced Settings"
 msgstr "Napredne nastavitve"
 
 msgid "Advanced Web Proxy"
-msgstr ""
+msgstr "Napredni spletni posrednik"
 
 msgid "Advanced Web Proxy Configuration"
-msgstr ""
+msgstr "Napredna konfiguracija spletnega proxyja"
 
 msgid ""
 "Advanced settings for experts: further DHCP options that are sent to the "
@@ -501,7 +512,7 @@ msgid ""
 msgstr ""
 
 msgid "Airtime"
-msgstr ""
+msgstr "Airtime"
 
 msgid "Alerts"
 msgstr "Opozorila"
@@ -528,7 +539,7 @@ msgid "All"
 msgstr "Vse"
 
 msgid "All Files ..."
-msgstr ""
+msgstr "Vse datoteke ..."
 
 msgid "All ICMP Types"
 msgstr "Vse vrste ICMP"
@@ -540,36 +551,39 @@ msgstr "Vsa podomrežja"
 msgid "All Zones"
 msgstr "Vsa podomrežja"
 
+msgid "All data on this disk will be permanently erased!"
+msgstr ""
+
 msgid "All, Including Informational Alerts"
 msgstr "Vse, vključno z informativnimi opozorili"
 
 msgid "Allow"
-msgstr ""
+msgstr "Dovoli"
 
 msgid "Allow Access"
-msgstr ""
+msgstr "Dovoli dostop"
 
 #, fuzzy
 msgid "Allow Bootp Clients"
 msgstr "Dovoli odjemalce Bootp:"
 
 msgid "Allow Custom Whitelist for Banned Clients:"
-msgstr ""
+msgstr "Dovoli prilagojen seznam dovoljenih za prepovedane odjemalce:"
 
 msgid "Allow HTTP Basic Authentication:"
-msgstr ""
+msgstr "Dovoli osnovno preverjanje pristnosti HTTP:"
 
 msgid "Allow Password Based Authentication"
-msgstr ""
+msgstr "Dovoli preverjanje pristnosti na podlagi gesla"
 
 msgid "Allow Public Key Based Authentication"
-msgstr ""
+msgstr "Dovoli preverjanje pristnosti na podlagi javnega ključa"
 
 msgid "Allow SSH Agent Forwarding"
-msgstr ""
+msgstr "Dovoli posredovanje agenta SSH"
 
 msgid "Allow TCP Forwarding"
-msgstr ""
+msgstr "Dovoli posredovanje TCP-ja"
 
 msgid "Allowed"
 msgstr "Dovoljeno"
@@ -578,29 +592,29 @@ msgid "Allowed Domains (one per line)"
 msgstr "Dovoljene domene (ena v vrstici)"
 
 msgid "Allowed SSL Ports (one per line):"
-msgstr ""
+msgstr "Dovoljena vrata SSL (ena na vrstico):"
 
 msgid "Allowed Standard Ports (one per line):"
-msgstr ""
+msgstr "Dovoljena standardna vrata (ena na linijo):"
 
 msgid "Allowed Subnets"
-msgstr ""
+msgstr "Dovoljena podomrežja"
 
 msgid "Allowed Subnets (one per line):"
-msgstr ""
+msgstr "Dovoljena podomrežja (eno na vrstico):"
 
 msgid "Allowed URLs (one per line)"
-msgstr ""
+msgstr "Dovoljeni URL-ji (eden na vrstico)"
 
 msgid "Allowed time for this coupon"
 msgstr "Čas veljavnosti kupona"
 
 #, fuzzy
 msgid "Allowlist"
-msgstr "Seznam blokad"
+msgstr "Dovoli"
 
 msgid "Already Installed"
-msgstr ""
+msgstr "Že nameščeno"
 
 msgid "Already pushed from OpenVPN server."
 msgstr "Že potisnjeno s strežnika OpenVPN."
@@ -623,13 +637,13 @@ msgid ""
 msgstr ""
 
 msgid "Always On"
-msgstr ""
+msgstr "Vedno vklopljeno"
 
 msgid "Amount"
-msgstr ""
+msgstr "Znesek"
 
 msgid "Amount of File Descriptors:"
-msgstr ""
+msgstr "Število deskriptorjev datotek:"
 
 msgid "An Update Requires a Restart"
 msgstr "Posodobitev zahteva ponovni zagon"
@@ -648,13 +662,13 @@ msgid "An invalid snapshot ID has been passed."
 msgstr ""
 
 msgid "Anomaly detections based on Autonomous Systems information"
-msgstr ""
+msgstr "Zaznavanje anomalij na podlagi informacij avtonomnih sistemov"
 
 msgid "Anonymous Identity"
-msgstr ""
+msgstr "Anonimna identiteta"
 
 msgid "Anonymous Identity:"
-msgstr ""
+msgstr "Anonimna identiteta:"
 
 msgid "Answer"
 msgstr "Odgovor"
@@ -663,7 +677,7 @@ msgid "Any"
 msgstr "Vsi"
 
 msgid "Any Country"
-msgstr ""
+msgstr "Vse države"
 
 msgid "Application"
 msgstr "Aplikacija"
@@ -688,10 +702,10 @@ msgid "Architecture"
 msgstr ""
 
 msgid "Are you sure to delete all the clients?"
-msgstr ""
+msgstr "Ste prepričani, da želite izbrisati vse odjemalce?"
 
 msgid "Are you sure to delete the client?"
-msgstr ""
+msgstr "Ali ste prepričani, da želite izbrisati odjemalca?"
 
 msgid "Are you sure?"
 msgstr "Ste prepričani?"
@@ -700,17 +714,17 @@ msgid "Assign MAC Address"
 msgstr "Dodeli MAC Naslov"
 
 msgid "Assigned Users"
-msgstr ""
+msgstr "Dodeljeni uporabniki"
 
 msgid "Assigned Users (one per line):"
-msgstr ""
+msgstr "Dodeljeni uporabniki (eden na vrstico):"
 
 #, perl-format
 msgid "At least %s"
 msgstr ""
 
 msgid "At least one username is required"
-msgstr ""
+msgstr "Zahteva se vsaj eno uporabniško ime"
 
 #, perl-format
 msgid "At most %s"
@@ -722,11 +736,14 @@ msgstr "Napadalec"
 msgid ""
 "Attention! It will reset all settings including the client to be checked!"
 msgstr ""
+"Pozor! Ponastavile se bodo vse nastavitve, vključno s odjemalcem za preverbo!"
 
 msgid ""
 "Attention: This WireGuard configuration file will only be shown this one "
 "time as it contains private key material that is not being stored on IPFire."
 msgstr ""
+"Pozor: Ta konfiguracijska datoteka WireGuard bo prikazana le enkrat, saj "
+"vsebuje gradivo zasebnega ključa, ki ni shranjeno na IPFire."
 
 msgid "August"
 msgstr "Avgust"
@@ -736,13 +753,13 @@ msgid "Authentication"
 msgstr "Overjanje:"
 
 msgid "Authentication Cache TTL (in minutes):"
-msgstr ""
+msgstr "TTL predpomnilnika za preverjanje pristnosti (v minutah):"
 
 msgid "Authentication Method"
-msgstr ""
+msgstr "Metoda preverjanja pristnosti"
 
 msgid "Authentication Realm Prompt:"
-msgstr ""
+msgstr "Poziv za preverjanje pristnosti:"
 
 #, fuzzy
 msgid "Authentication Settings"
@@ -750,12 +767,14 @@ msgstr "Splošne nastavitve preverjanja pristnosti"
 
 msgid "Authentication cache TTL may not be 0 when using IP address limits"
 msgstr ""
+"TTL predpomnilnika za preverjanje pristnosti morda ni 0, če uporabljate "
+"omejitve naslovov IP"
 
 msgid "Authorized Users (one per line)"
-msgstr ""
+msgstr "Pooblaščeni uporabniki (eden na vrstico)"
 
 msgid "Auto"
-msgstr ""
+msgstr "Samodejno"
 
 msgid "Automatic"
 msgstr "Samodejno"
@@ -764,13 +783,13 @@ msgid "Automatic (as set in the browser)"
 msgstr ""
 
 msgid "Automatic Blacklist Update"
-msgstr ""
+msgstr "Zahteva se vsaj eno uporabniško ime"
 
 msgid "Automatic Channel Selection"
-msgstr ""
+msgstr "Samodejna izbira kanalov"
 
 msgid "Automatic Update Schedule:"
-msgstr ""
+msgstr "Razpored samodejnih posodobitev:"
 
 msgid "Automatic Updates"
 msgstr "Samodejne posodobitve"
@@ -780,7 +799,7 @@ msgstr "Avtonomni sistem"
 
 #, fuzzy
 msgid "Available"
-msgstr "Razpoložljiva poročila:"
+msgstr "Ni na voljo podatkov"
 
 #, fuzzy
 msgid "Available Add-ons"
@@ -798,7 +817,7 @@ msgid "Average Rate"
 msgstr "Povprečno"
 
 msgid "BIC"
-msgstr ""
+msgstr "BIC"
 
 msgid "BIOS"
 msgstr ""
@@ -807,19 +826,19 @@ msgid "BLUE"
 msgstr "Moder"
 
 msgid "BSSID"
-msgstr ""
+msgstr "BSSID"
 
 msgid "Back"
 msgstr "Nazaj"
 
 msgid "Back to Main Page"
-msgstr ""
+msgstr "Nazaj na glavno stran"
 
 msgid "Backup"
 msgstr "Arhiv"
 
 msgid "Backup URL Filter Settings"
-msgstr ""
+msgstr "Nastavitve filtra rezervnih URL-jev"
 
 #, perl-format
 msgid "Backup from %s"
@@ -846,37 +865,37 @@ msgid "Bad characters in the telephone number field."
 msgstr "Neveljavni znaki v polju za telefonsko številko."
 
 msgid "Band"
-msgstr ""
+msgstr "Območje"
 
 msgid "Bandwidth"
-msgstr ""
+msgstr "Pasovna širina"
 
 msgid "Bandwidth Settings"
-msgstr ""
+msgstr "Nastavitve pasovne širine"
 
 msgid "Bank"
-msgstr ""
+msgstr "Banka"
 
 msgid "Bank Code"
-msgstr ""
+msgstr "Koda banke"
 
 msgid "Banned IP Addresses"
-msgstr ""
+msgstr "Prepovedani naslovi IP"
 
 msgid "Banned IP Addresses (one per line):"
-msgstr ""
+msgstr "Prepovedani IP-naslovi (eden na vrstico):"
 
 msgid "Banned MAC Addresses (one per line):"
-msgstr ""
+msgstr "Prepovedani MAC naslovi (eden na vrstico):"
 
 msgid "Base DN:"
-msgstr ""
+msgstr "Osnovni DN:"
 
 msgid "Basic IP Information"
 msgstr "Osnovni podatki o IP-naslovu"
 
 msgid "Basic Options"
-msgstr ""
+msgstr "Osnovne možnosti"
 
 msgid "Beep When IPFire Connects or Disconnects"
 msgstr "Zvočni signal ob spremembi stanja povezave z internetom"
@@ -886,31 +905,31 @@ msgid "Between %s and %s"
 msgstr ""
 
 msgid "Bill"
-msgstr ""
+msgstr "Račun"
 
 msgid "Bill Archive"
-msgstr ""
+msgstr "Arhiv računov"
 
 msgid "Bill Overview"
-msgstr ""
+msgstr "Pregled računov"
 
 msgid "Bill Preview"
-msgstr ""
+msgstr "Predogled računa"
 
 msgid "Bill Text"
-msgstr ""
+msgstr "Besedilo računa"
 
 msgid "Billing Groups"
-msgstr ""
+msgstr "Skupine za obračunavanje"
 
 msgid "Bind DN Password:"
-msgstr ""
+msgstr "Geslo za povezovanje DN:"
 
 msgid "Bind DN Settings"
-msgstr ""
+msgstr "Poveži DN nastavitve"
 
 msgid "Bind DN Username:"
-msgstr ""
+msgstr "Poveži DN uporabniško ime:"
 
 msgid "Bit"
 msgstr "Bit"
@@ -922,67 +941,67 @@ msgid "Bit Rate"
 msgstr "Bitna hitrost"
 
 msgid "Blacklist Category Name Required"
-msgstr ""
+msgstr "Ime kategorije črnega seznama je obvezno"
 
 msgid "Blacklist Category Name:"
-msgstr ""
+msgstr "Ime kategorije črnega seznama:"
 
 msgid "Blacklist Editor"
-msgstr ""
+msgstr "Urejevalnik črnih seznamov"
 
 msgid "Blacklist Name"
-msgstr ""
+msgstr "Ime črne liste"
 
 msgid "Blacklist Update"
-msgstr ""
+msgstr "Posodobitev črnega seznama"
 
 msgid "Blacklist is empty"
-msgstr ""
+msgstr "Črni seznam je prazen"
 
 msgid "Blacklist upload successfully completed."
-msgstr ""
+msgstr "Nalaganje črnega seznama je bilo uspešno zaključeno."
 
 msgid "Block"
 msgstr "Blokiraj"
 
 msgid "Block \"ads\" With Empty Window:"
-msgstr ""
+msgstr "Blokiraj »ads« (oglase) s praznim oknom:"
 
 msgid "Block Access"
-msgstr ""
+msgstr "Blokiraj dostop"
 
 msgid "Block Audio/Video Files:"
-msgstr ""
+msgstr "Blokiraj zvočne/video datoteke:"
 
 msgid "Block Categories"
-msgstr ""
+msgstr "Blokiraj kategorije"
 
 msgid "Block Compressed Archive Files:"
-msgstr ""
+msgstr "Blokiraj stisnjene arhivske datoteke:"
 
 msgid "Block Countries"
 msgstr "Blokiraj države"
 
 msgid "Block Executable Files:"
-msgstr ""
+msgstr "Blokiraj izvedljive datoteke:"
 
 msgid "Block Host:"
 msgstr "Blokiraj gostitelja:"
 
 msgid "Block Page Settings"
-msgstr ""
+msgstr "Nastavitve strani za blokiranje"
 
 msgid "Block These MIME Types (one per line):"
-msgstr ""
+msgstr "Blokiraj MIME tipe (enega na vrstico):"
 
 msgid "Block Time (seconds):"
 msgstr "Čas blokade (sekunde):"
 
 msgid "Block all URLs not explicitly allowed:"
-msgstr ""
+msgstr "Blokiraj vse URL-je, ki niso izrecno dovoljeni:"
 
 msgid "Block sites accessed by it's IP address:"
-msgstr ""
+msgstr "Blokiraj dostope na spletna mesta preko IP-naslova:"
 
 msgid "Blocked"
 msgstr "Blokirano"
@@ -991,10 +1010,10 @@ msgid "Blocked Domains (one per line)"
 msgstr "Blokirane domene (ena v vrstici)"
 
 msgid "Blocked Expressions (as regular expressions)"
-msgstr ""
+msgstr "Blokirani izrazi (kot regularni izrazi)"
 
 msgid "Blocked URLs (one per line)"
-msgstr ""
+msgstr "Blokirani URL-ji (eden na vrstico)"
 
 msgid "Blocking of the given address is not allowed."
 msgstr "Blokiranje navedenega naslova ni dovoljeno."
@@ -1006,11 +1025,11 @@ msgid "Blocklist Settings"
 msgstr "Nastavitve seznama blokiranih vnosov"
 
 msgid "Blue"
-msgstr ""
+msgstr "Blue"
 
 msgctxt "network"
 msgid "Blue"
-msgstr ""
+msgstr "Blue"
 
 msgid "Blue Access"
 msgstr "Modri dostop"
@@ -1024,14 +1043,14 @@ msgstr ""
 
 #, fuzzy
 msgid "Boot Server"
-msgstr "Strežnik Syslog:"
+msgstr "NTP strežnik"
 
 msgid "Boot Server (next-server)"
 msgstr ""
 
 #, fuzzy
 msgid "Boot Time"
-msgstr "Čas"
+msgstr "Kratek časovni okvir"
 
 msgid "Brand Color"
 msgstr "Barva blag. znamke"
@@ -1040,23 +1059,23 @@ msgid "Branding"
 msgstr "Blag. Znamka"
 
 msgid "Bridge"
-msgstr ""
+msgstr "Bridge"
 
 msgctxt "network interface"
 msgid "Bridge"
-msgstr ""
+msgstr "Bridge"
 
 msgid "Bridge Priority"
-msgstr ""
+msgstr "Bridge Prioriteta"
 
 msgid "Bridged LLC SNAP (32 bytes)"
-msgstr ""
+msgstr "Bridged LLC SNAP (32 bajtov)"
 
 msgid "Bridged PTM (19 bytes)"
-msgstr ""
+msgstr "Bridged PTM (19 bajtov)"
 
 msgid "Bridged VC-MUX (24 bytes)"
-msgstr ""
+msgstr "Bridged VC-MUX (24 bajtov)"
 
 msgid "Broadcast"
 msgstr "Oddajanje"
@@ -1070,7 +1089,7 @@ msgstr "Ne deluje"
 
 #, fuzzy
 msgid "By Country"
-msgstr "Država"
+msgstr "Vse države"
 
 #, fuzzy
 msgid "By IP Address"
@@ -1090,7 +1109,7 @@ msgstr ""
 "kategorija."
 
 msgid "Bypass redirection for members of the group"
-msgstr ""
+msgstr "Ignoriraj preusmeritve za člane skupine"
 
 msgid "Bypassed Packets"
 msgstr "Obvoženi paketi"
@@ -1109,7 +1128,7 @@ msgid "CA Certificate"
 msgstr "Potrdilo CA:"
 
 msgid "CA Name must only contain characters or spaces."
-msgstr ""
+msgstr "Ime CA lahko vsebuje samo znake ali presledke."
 
 msgid "CA Name:"
 msgstr "CA Ime:"
@@ -1118,16 +1137,16 @@ msgid "CCD error: XDP DNS list entry already exists"
 msgstr ""
 
 msgid "CCMP"
-msgstr ""
+msgstr "CCMP"
 
 msgid "CCMP and TKIP"
-msgstr ""
+msgstr "CCMP and TKIP"
 
 msgid "CCMP-CCMP"
-msgstr ""
+msgstr "CCMP-CCMP"
 
 msgid "CCMP-TKIP"
-msgstr ""
+msgstr "CCMP-TKIP"
 
 msgid "CONNECTED"
 msgstr "POVEZANO"
@@ -1135,44 +1154,45 @@ msgstr "POVEZANO"
 msgid "CONNECTING"
 msgstr "POVEZOVANJE"
 
+#, fuzzy
 msgid "CPU Features"
-msgstr ""
+msgstr "Možnosti"
 
 msgid "CPU Frequency"
-msgstr ""
+msgstr "Frekvenca procesorja"
 
 msgid "CRON Server"
-msgstr ""
+msgstr "CRON Strežnik"
 
 msgid "CSV File:"
-msgstr ""
+msgstr "CSV datoteka:"
 
 msgid "Cache Administrator Email:"
-msgstr ""
+msgstr "E-pošta skrbnika predpomnilnika:"
 
 msgid "Cache Administrator Password:"
-msgstr ""
+msgstr "Geslo skrbnika predpomnilnika:"
 
 msgid "Cache Directory"
-msgstr ""
+msgstr "Imenik predpomnilnika"
 
 msgid "Cache Efficiency Index:"
-msgstr ""
+msgstr "Indeks učinkovitosti predpomnilnika:"
 
 msgid "Cache Maintenance"
-msgstr ""
+msgstr "Vzdrževanje predpomnilnika"
 
 msgid "Cache Management"
-msgstr ""
+msgstr "Upravljanje predpomnilnika"
 
 msgid "Cache Replacement Policy:"
-msgstr ""
+msgstr "Pravilnik o zamenjavi predpomnilnika:"
 
 msgid "Cache Size"
-msgstr ""
+msgstr "Velikost predpomnilnika"
 
 msgid "Cache Statistics"
-msgstr ""
+msgstr "Statistika predpomnilnika"
 
 msgid "Can't change certificates."
 msgstr "Potrdil ni mogoče zamenjati."
@@ -1185,10 +1205,10 @@ msgid "Cancel"
 msgstr "Prekliči"
 
 msgid "Cancel Download"
-msgstr ""
+msgstr "Prekliči prenos"
 
 msgid "Cannot enable NTP without specifying primary."
-msgstr ""
+msgstr "NTP ni mogoče omogočiti brez določitve primarnega."
 
 msgid "Cannot specify Secondary NTP server without specifying Primary"
 msgstr ""
@@ -1221,13 +1241,13 @@ msgid "Category"
 msgstr "Kategorija"
 
 msgid "Certificate"
-msgstr ""
+msgstr "Certifikat"
 
 msgid "Certificate Authorities and -Keys"
 msgstr "Overiteljska potrdila in ključi"
 
 msgid "Certificate File Move Failed"
-msgstr ""
+msgstr "Premikanje datoteke s certifikatom ni uspelo"
 
 msgid "Certificate File Move Failed:"
 msgstr "Premikanje datoteke s potrdilom ni uspelo:"
@@ -1241,11 +1261,11 @@ msgstr "S potrdilom ni povezan veljaven overitelj potrdil (CA)."
 
 #, fuzzy
 msgid "Certificate or PKCS12 File"
-msgstr "Premikanje datoteke s potrdilom ni uspelo:"
+msgstr "Premikanje datoteke s certifikatom ni uspelo"
 
 #, fuzzy
 msgid "Certificate to Generate"
-msgstr "Potrdilo:"
+msgstr "Certifikat"
 
 msgid "ChaCha20-Poly1305"
 msgstr "ChaCha20-Poly1305"
@@ -1260,13 +1280,15 @@ msgid "Change Password"
 msgstr "Spremeni geslo"
 
 msgid "Change Passwords"
-msgstr ""
+msgstr "Spremeni gesla"
 
+#, fuzzy
 msgid "Change Speeds"
-msgstr ""
+msgstr "Spremeni gesla"
 
+#, fuzzy
 msgid "Change Standard Classes"
-msgstr ""
+msgstr "Standardni razredi"
 
 msgid "Change to Profile:"
 msgstr "Preklopi na Profil:"
@@ -1279,20 +1301,20 @@ msgstr ""
 "zaključijo ..."
 
 msgid "Channel"
-msgstr ""
+msgstr "Kanal"
 
 msgid "Channel Utilization"
 msgstr "Izkoristek kanala"
 
 msgid "Channel Width"
-msgstr ""
+msgstr "Širina kanala"
 
 msgid "Check"
-msgstr ""
+msgstr "Preveri"
 
 #, perl-format
 msgid "Check %s. DNS check failed"
-msgstr ""
+msgstr "Preveri %s. Preverjanje DNS ni uspelo"
 
 msgid "Check All"
 msgstr "Izberi vse"
@@ -1301,7 +1323,11 @@ msgid "Check DNS Servers"
 msgstr "Preveri strežnike DNS"
 
 msgid "Checking Dependencies..."
-msgstr ""
+msgstr "Preverjanje odvisnosti ..."
+
+#, fuzzy
+msgid "Checking the disk..."
+msgstr "Preverjanje odvisnosti ..."
 
 msgid "Choose <strong>one</strong> of the following rules."
 msgstr ""
@@ -1309,11 +1335,20 @@ msgstr ""
 msgid "Choose Network"
 msgstr "Izberite omrežje"
 
+msgid "Choose another day above."
+msgstr ""
+
+msgid "Choose another day or change the filter above."
+msgstr ""
+
+msgid "Choose another day or section above."
+msgstr ""
+
 msgid "Ciphers"
 msgstr "Kodirniki"
 
 msgid "City"
-msgstr ""
+msgstr "Mesto"
 
 msgid "City:"
 msgstr "Mesto:"
@@ -1323,16 +1358,16 @@ msgstr "Razred"
 
 #, perl-format
 msgid "Class %s with potential subclasses was deleted"
-msgstr ""
+msgstr "Razred %s z morebitnimi podrazredi je bil izbrisan"
 
 msgid "Class:"
-msgstr ""
+msgstr "Razred:"
 
 msgid "Classroom Extensions"
-msgstr ""
+msgstr "Classroom Razširitve"
 
 msgid "Classroom Group Definitions:"
-msgstr "Definicije razrednih skupin:"
+msgstr "Definicije razrednih (classroom) skupin:"
 
 msgid "Cleanup Temporary Directory..."
 msgstr "Čiščenje začasnega imenika..."
@@ -1344,44 +1379,44 @@ msgid "Client"
 msgstr "Klijent"
 
 msgid "Client Disabled (click to enable)"
-msgstr ""
+msgstr "Odjemalec onemogočen (kliknite za omogočanje)"
 
 msgid "Client Enabled (click to disable)"
-msgstr ""
+msgstr "Odjemalec omogočen (kliknite za onemogočanje)"
 
 msgid "Client IP Address Forwarding:"
 msgstr "Posredovanje naslova IP odjemalca:"
 
 msgid "Client Isolation"
-msgstr ""
+msgstr "Izolacija odjemalcev"
 
 msgid "Client Pool"
-msgstr ""
+msgstr "Skupina odjemalcev"
 
 msgid "Client has access to these networks on IPFire's site"
 msgstr "Odjemalec ima na strani IPFire dostop do teh omrežij"
 
 msgid "Client is available"
-msgstr ""
+msgstr "Odjemalec je na voljo"
 
 msgid "Clients"
 msgstr "Klijenti"
 
 msgid "Clients:"
-msgstr ""
+msgstr "Odjemalci:"
 
 msgid "Clock has not been synchronized"
-msgstr ""
+msgstr "Ura ni bila sinhronizirana"
 
 #, perl-format
 msgid "Clock was last synchronized at %s"
-msgstr ""
+msgstr "Ura je bila nazadnje sinhronizirana ob %s"
 
 msgid "Code"
 msgstr "Koda"
 
 msgid "Collected Mail"
-msgstr ""
+msgstr "Zbrani Maili"
 
 msgid "Common Identd Settings"
 msgstr "Splošne nastavitve za Identd"
@@ -1390,7 +1425,7 @@ msgid "Common LDAP Settings"
 msgstr "Splošne LDAP nastavitve"
 
 msgid "Common Name"
-msgstr ""
+msgstr "Splošno ime"
 
 msgid "Common RADIUS Settings"
 msgstr "Splošne RADIUS nastavitve"
@@ -1399,7 +1434,7 @@ msgid "Common Settings"
 msgstr "Splošne nastavitve"
 
 msgid "Company"
-msgstr ""
+msgstr "Podjetje"
 
 msgid "Composite"
 msgstr "Sestavljeno"
@@ -1411,16 +1446,20 @@ msgid "Concentrator Name:"
 msgstr "Ime koncentratorja:"
 
 msgid "Condition"
-msgstr ""
+msgstr "Stanje"
 
 msgid "Condition of the examining client(s) are updated ..."
-msgstr ""
+msgstr "Stanje klijentov za pregled je posodobljeno ..."
 
 msgid "Configuration"
 msgstr "Konfiguracija"
 
 msgid "Configuration File"
-msgstr ""
+msgstr "Konfiguracijska datoteka"
+
+#, fuzzy
+msgid "Confirm Disk Initialization"
+msgstr "Potrditev"
 
 msgid "Confirmation"
 msgstr "Potrditev"
@@ -1438,13 +1477,13 @@ msgid "Connected"
 msgstr "Povezano"
 
 msgid "Connected Relays"
-msgstr ""
+msgstr "Povezani releji"
 
 msgid "Connected Roadwarriors"
-msgstr ""
+msgstr "Povezani OpenVPN-ji"
 
 msgid "Connected Since"
-msgstr ""
+msgstr "Povezano od"
 
 msgid "Connecting..."
 msgstr "Povezovanje..."
@@ -1489,18 +1528,23 @@ msgid ""
 "Connections are associated with this CA. Deleting the CA will delete these "
 "connections as well."
 msgstr ""
+"Povezave so povezane s tem certifikatom. Z brisanjem certifikata bodo "
+"izbrisane tudi te povezave."
 
 msgid "Conservative (should work on all connections, 48 bytes)"
-msgstr ""
+msgstr "Konzervativno (delovati bi moralo na vseh povezavah, 48 bajtov)"
 
 msgid "Console"
 msgstr "Konzola"
 
 msgid "Contact Info:"
+msgstr "Kontaktni podatki:"
+
+msgid "Contains existing data or partitions"
 msgstr ""
 
 msgid "Context Switches"
-msgstr ""
+msgstr "Kontekstna stikala"
 
 msgid "Copy"
 msgstr "Kopiraj"
@@ -1510,17 +1554,17 @@ msgstr "Core-Posodobitev"
 
 #, fuzzy
 msgid "Core-Update-Level"
-msgstr "Core-Posodobitev"
+msgstr "Nivo Core posodobitve:"
 
 msgid "Core-Update-Level:"
-msgstr ""
+msgstr "Nivo Core posodobitve:"
 
 msgid "Cores"
 msgstr ""
 
 #, perl-format
 msgid "Correct Import Settings for %s:"
-msgstr ""
+msgstr "Popravi nastavitve uvoza za %s:"
 
 msgid "Could not add provider"
 msgstr "Ponudnika ni bilo mogoče dodati"
@@ -1532,10 +1576,18 @@ msgid "Could not download latest updates."
 msgstr "Najnovejših posodobitev ni bilo mogoče prenesti."
 
 msgid "Could not extract files from tar archive"
+msgstr "Datotek ni bilo mogoče ekstrahirati iz arhiva tar"
+
+#, perl-format
+msgid "Could not initialize the disk: %s"
 msgstr ""
 
 msgid "Could not retrieve common name from certificate."
 msgstr "Iz potrdila ni bilo mogoče pridobiti skupnega imena."
+
+#, perl-format
+msgid "Could not start the disk initialization: %s"
+msgstr ""
 
 msgid "Count"
 msgstr "Štetje"
@@ -1547,7 +1599,7 @@ msgid "Country"
 msgstr "Država"
 
 msgid "Country Code"
-msgstr ""
+msgstr "Koda države"
 
 #, fuzzy
 msgid "Country Codes and Flags"
@@ -1560,13 +1612,13 @@ msgid "Coupon"
 msgstr "Kupon"
 
 msgid "Create"
-msgstr ""
+msgstr "Ustvari"
 
 msgid "Create Backup File"
-msgstr ""
+msgstr "Ustvari varnostno kopijo datoteke"
 
 msgid "Create New Wireless Client Configuration"
-msgstr ""
+msgstr "Ustvarjanje nove konfiguracije brezžičnega odjemalca"
 
 msgid "Create Report"
 msgstr "Ustvari poročilo"
@@ -1579,11 +1631,19 @@ msgstr "Ustvari uporabnika"
 
 msgid "Create a New Host-to-Net Peer"
 msgstr ""
+"Ustvarjanje novega vrstnika med gostiteljem in omrežjem (Host-to-Net Peer)"
 
 msgid "Create a New Net-to-Net Peer"
-msgstr ""
+msgstr "Ustvarite novega vrstnika med omrežji (Net-to-Net Peer)"
 
 msgid "Create and edit your own blacklist files"
+msgstr "Ustvarjanje in urejanje lastnih črnih seznamov"
+
+msgid "Creating a new partition table..."
+msgstr ""
+
+#, perl-format
+msgid "Creating the %s filesystem..."
 msgstr ""
 
 msgid "Credits"
@@ -1593,7 +1653,7 @@ msgid "Cryptographic Settings"
 msgstr "Kriptografske nastavitve"
 
 msgid "Currency (EUR,USD)"
-msgstr ""
+msgstr "Valuta (EUR, USD)"
 
 msgid "Current"
 msgstr "Trenutno"
@@ -1602,13 +1662,13 @@ msgid "Current Aliases"
 msgstr "Obstoječi vzdevki (Aliasi)"
 
 msgid "Current Class:"
-msgstr ""
+msgstr "Trenutni razred:"
 
 msgid "Current DHCP Leases on BLUE"
-msgstr ""
+msgstr "Trenutni zakupi DHCP na BLUE"
 
 msgid "Current Devices"
-msgstr ""
+msgstr "Trenutne naprave"
 
 msgid "Current Dynamic Leases"
 msgstr "Trenutni dinamični najemi"
@@ -1617,10 +1677,10 @@ msgid "Current Entries"
 msgstr "Trenutni vnosi"
 
 msgid "Current Files in Local Cache"
-msgstr ""
+msgstr "Trenutne datoteke v lokalnem predpomnilniku"
 
 msgid "Current Files in Local Repository:"
-msgstr ""
+msgstr "Trenutne datoteke v lokalnem skladišču:"
 
 msgid "Current Hosts"
 msgstr "Trenutni gostitelji"
@@ -1644,13 +1704,13 @@ msgid "Currently Blocked Hosts"
 msgstr "Trenutno blokirani gostitelji"
 
 msgid "Custom Blacklist"
-msgstr ""
+msgstr "Črni seznam po meri"
 
 msgid "Custom Block and Allow List"
 msgstr "Seznam blokiranih in dovoljenih elementov po meri"
 
 msgid "Custom Expression List"
-msgstr ""
+msgstr "Seznam izrazov po meri"
 
 msgid "Custom Routes"
 msgstr "Poti po meri"
@@ -1659,32 +1719,32 @@ msgid "Custom Source"
 msgstr "Vir po meri"
 
 msgid "Custom Source URL"
-msgstr ""
+msgstr "Vir URL-ja po meri"
 
 msgid "Custom Source URL Required"
-msgstr ""
+msgstr "Vir URL-ja po meri je obvezen"
 
 msgid "Custom Source URL:"
-msgstr ""
+msgstr "Vir URL-ja po meri:"
 
 #, fuzzy
 msgid "Custom TCP Ports"
 msgstr "Poti po meri"
 
 msgid "Custom Whitelist"
-msgstr ""
+msgstr "Beli seznam po meri"
 
 msgid "Customer"
-msgstr ""
+msgstr "Stranka"
 
 msgid "Customer Addresses"
-msgstr ""
+msgstr "Naslovi strank"
 
 msgid "Customize Ruleset"
 msgstr "Prilagodi nabor pravil"
 
 msgid "D-Bus Daemon"
-msgstr ""
+msgstr "D-Bus Daemon"
 
 msgid "DHCP Configuration"
 msgstr "DHCP Konfiguracija"
@@ -1708,7 +1768,7 @@ msgid "DHCP Settings"
 msgstr "Nastavitve DHCP"
 
 msgid "DHCP configuration (var/ipfire/dhcp/fixleases)?"
-msgstr ""
+msgstr "Konfiguracija DHCP-ja (var/ipfire/dhcp/fixleases)?"
 
 msgid "DHCP option name not recognized:"
 msgstr "Ime možnosti DHCP ni prepoznano:"
@@ -1726,7 +1786,7 @@ msgid "DMZ"
 msgstr "DMZ"
 
 msgid "DNS"
-msgstr ""
+msgstr "DNS"
 
 msgid "DNS Cache Performance"
 msgstr "Zmogljivost predpomnilnika DNS"
@@ -1750,7 +1810,7 @@ msgid "DNS Query Log from XDP"
 msgstr ""
 
 msgid "DNS Resolver"
-msgstr ""
+msgstr "DNS Razreševalec"
 
 msgid "DNS Response Time"
 msgstr "Odzivni čas DNS"
@@ -1762,7 +1822,7 @@ msgid "DNS Servers"
 msgstr "Strežniki DNS"
 
 msgid "DNS Servers:"
-msgstr ""
+msgstr "DNS strežniki:"
 
 msgid "DNS Transports"
 msgstr "DNS-prenosi"
@@ -1787,7 +1847,7 @@ msgid "DNSSEC Validation is disabled"
 msgstr "Preverjanje DNSSEC je izklopljeno"
 
 msgid "DOCSIS (18 bytes)"
-msgstr ""
+msgstr "DOCSIS (18 bajtov)"
 
 msgid "DROP"
 msgstr "OPUSTI"
@@ -1796,7 +1856,7 @@ msgid "Daemon Login Script"
 msgstr "Skript za prijavo v daemon"
 
 msgid "Daily"
-msgstr ""
+msgstr "Dnevni"
 
 msgid "Daily Report"
 msgstr "Dnevno poročilo"
@@ -1805,25 +1865,25 @@ msgid "Daily Reports"
 msgstr "Dnevna poročila"
 
 msgid "Dangerous"
-msgstr ""
+msgstr "Nevarno"
 
 msgid "Dark"
 msgstr ""
 
 msgid "Data From Cache"
-msgstr ""
+msgstr "Podatki iz predpomnilnika"
 
 msgid "Data Transfer"
 msgstr "Prenos Podatkov"
 
 msgid "Database Maintenance"
-msgstr ""
+msgstr "Vzdrževanje podatkovne baze"
 
 msgid "Database Size"
-msgstr ""
+msgstr "Velikost baze podatkov"
 
 msgid "Date"
-msgstr ""
+msgstr "Datum"
 
 msgid "Date:"
 msgstr "Datum:"
@@ -1841,7 +1901,7 @@ msgid "Day:"
 msgstr "Dan:"
 
 msgid "Days"
-msgstr ""
+msgstr "Dnevi"
 
 msgid "Days With the Most Traffic"
 msgstr ""
@@ -1853,13 +1913,13 @@ msgid "Days:"
 msgstr "Dni:"
 
 msgid "Deactivate"
-msgstr ""
+msgstr "Deaktiviraj"
 
 msgid "Dead Peer Detection"
-msgstr ""
+msgstr "Zaznavanje mrtvih vrstnikov (Dead Peer)"
 
 msgid "Dead Peer Detection Action:"
-msgstr ""
+msgstr "Dejanje zaznavanja mrtvih vrstnikov (Dead Peer):"
 
 msgid "Debug"
 msgstr "Odpravljanje napak"
@@ -1877,7 +1937,7 @@ msgid "Default Firewall Behaviour"
 msgstr "Privzeto vedenje požarnega zidu"
 
 msgid "Default IP Address"
-msgstr ""
+msgstr "Privzeti naslov IP"
 
 msgid "Default Lease Time"
 msgstr "Privzeti čas najema"
@@ -1905,13 +1965,13 @@ msgid "Definition option already exists. You can only edit or remove it."
 msgstr "Možnost definicije že obstaja. Lahko jo le uredite ali odstranite."
 
 msgid "Delay:"
-msgstr ""
+msgstr "Zamik:"
 
 msgid "Delete"
 msgstr "Briši"
 
 msgid "Delete All Entries Before"
-msgstr ""
+msgstr "Izbriši vse vnose pred"
 
 msgid "Delete Logo"
 msgstr "Zbriši Logotip"
@@ -1924,7 +1984,7 @@ msgid "Deleted"
 msgstr "Izbrisano"
 
 msgid "Delivery Only/No Download Mode:"
-msgstr ""
+msgstr "Način samo dostave/brez prenosa:"
 
 msgid "Deny"
 msgstr "Zavrni"
@@ -1941,8 +2001,9 @@ msgid "Deny access to destinations hosted on selectively announced networks:"
 msgstr ""
 "Onemogočite dostop do ciljev, ki gostujejo v selektivno oglaševanih omrežjih:"
 
+#, fuzzy
 msgid "Denylist"
-msgstr ""
+msgstr "Zavrni"
 
 msgid "Deprecated"
 msgstr "Zastarelo"
@@ -1951,7 +2012,7 @@ msgid "Description"
 msgstr "Opis"
 
 msgid "Desired"
-msgstr ""
+msgstr "Želeno"
 
 msgid "Dest. IP: Port"
 msgstr "Ciljni IP: vrata"
@@ -1963,7 +2024,7 @@ msgid "Destination Address (IP address or network):"
 msgstr "Ciljni naslov (IP ali omrežje):"
 
 msgid "Destination IP:"
-msgstr ""
+msgstr "Ciljni IP:"
 
 msgid "Destination NAT (Port forwarding)"
 msgstr "Ciljni NAT (posredovanje vrat)"
@@ -2008,11 +2069,11 @@ msgid ""
 msgstr ""
 
 msgid "Devices on BLUE"
-msgstr ""
+msgstr "Naprave na BLUE"
 
 #, perl-format
 msgid "Diagram for %s"
-msgstr ""
+msgstr "Diagram za %s"
 
 msgid "Dial on Demand"
 msgstr "Klic na zahtevo"
@@ -2024,7 +2085,7 @@ msgid "Dial on Demand for DNS:"
 msgstr "Klic na zahtevo za DNS:"
 
 msgid "Dial on demand is not compatible with dynamic dns services"
-msgstr "Klic na zahtevo ni združljiv z dinamičnimi storitvami DNS"
+msgstr "Klic na zahtevo ni združljiv z dinamičnimi storitvami dns"
 
 msgid "Dialing Mode:"
 msgstr "Način klicanja:"
@@ -2041,10 +2102,10 @@ msgstr ""
 "nastavljena na <b>PPP Dialup</b><BR>Preverite omrežne nastavitve."
 
 msgid "Directory Port:"
-msgstr ""
+msgstr "Vrata imenika:"
 
 msgid "Disable"
-msgstr ""
+msgstr "Onemogoči"
 
 msgid "Disable DNSSEC (dangerous):"
 msgstr "Onemogoči DNSSEC (nevarno):"
@@ -2068,7 +2129,7 @@ msgid "Disconnect"
 msgstr "Prekini"
 
 msgid "Disconnected"
-msgstr "Brez povezave"
+msgstr "Povezava prekinjena"
 
 msgid "Disk"
 msgstr ""
@@ -2087,14 +2148,19 @@ msgid "Display Hostname in Window Title"
 msgstr "Prikaži ime gostitelja v naslovu okna"
 
 msgid "Do not cache these domains (one per line):"
-msgstr "Ne predpomni teh domen (ena v vrstici):"
+msgstr "Brez medpomnilnika za domene (ena v vrstici):"
+
+msgid ""
+"Do not disconnect the disk or power off the device while it is being "
+"initialized."
+msgstr ""
 
 msgid ""
 "Do not hand out addresses from the range to devices that have a fixed lease."
 msgstr ""
 
 msgid "Do not restart URL filter:"
-msgstr ""
+msgstr "Ne zaženi ponovno filtra URL-jev:"
 
 msgid ""
 "Do not verify the DNSSEC signatures of answers for this zone. Only do this "
@@ -2102,7 +2168,7 @@ msgid ""
 msgstr ""
 
 msgid "Do you want to install all upgrades?"
-msgstr ""
+msgstr "Ali želite namestiti vse posodobitve?"
 
 msgid "Domain"
 msgstr "Domena"
@@ -2112,7 +2178,7 @@ msgid "Domain Blocklist Entries"
 msgstr "Seznami za blokiranje domen IPFire DBL"
 
 msgid "Domain Member"
-msgstr ""
+msgstr "Član domene"
 
 msgid "Domain Name"
 msgstr "Ime domene"
@@ -2122,7 +2188,7 @@ msgid "Domain Name Suffix"
 msgstr "Pripona domenskega imena:"
 
 msgid "Domain Name System"
-msgstr "DNS"
+msgstr "Sistem domenskih imen (DNS)"
 
 msgid "Domain Name:"
 msgstr "Ime domene:"
@@ -2132,37 +2198,39 @@ msgid "Domain name"
 msgstr "Ime domene"
 
 msgid "Domains (one per line)"
-msgstr ""
+msgstr "Domene (ena na vrstico)"
 
 msgid "Domains Without Authentication (one per line):"
 msgstr "Domene brez preverjanja pristnosti (ena v vrstici):"
 
 msgid "Done"
-msgstr ""
+msgstr "Končano"
 
 msgid "Down"
 msgstr "Dol"
 
 msgid "Downfall/Gather Data Sampling"
-msgstr ""
+msgstr "Vzorčenje/zbiranje podatkov Downfall"
 
 msgid "Downlink"
-msgstr ""
+msgstr "Downlink"
 
+#, fuzzy
 msgid "Downlink Speed"
-msgstr ""
+msgstr "Downlink"
 
 msgid "Downlink Speed (kbit/sec):"
-msgstr ""
+msgstr "Hitrost downlinka (kbit/s):"
 
+#, fuzzy
 msgid "Downlink Standard Class"
-msgstr ""
+msgstr "Standardni razredi"
 
 msgid "Download"
 msgstr "Prenos"
 
 msgid "Download Apple Configuration Profile"
-msgstr ""
+msgstr "Prenesite profil za Apple konfiguracijo"
 
 msgid "Download CA Certificate"
 msgstr "Prenesi potrdilo CA"
@@ -2192,15 +2260,17 @@ msgid ""
 "Download requests for these files will be redirected from the original "
 "source to the local file repository."
 msgstr ""
+"Zahteve za prenos teh datotek bodo preusmerjene iz izvirnega vira v lokalno "
+"skladišče datotek."
 
 msgid "Download the Configuration File"
-msgstr ""
+msgstr "Prenesite konfiguracijsko datoteko"
 
 msgid "Download tls-auth Key"
 msgstr "Prenesi ključ tls-auth"
 
 msgid "Download:"
-msgstr ""
+msgstr "Prenos:"
 
 msgid ""
 "Downloading and unpacking new ruleset. Please wait until all operations have "
@@ -2235,44 +2305,44 @@ msgid "Dst Port"
 msgstr "Ciljna vrata"
 
 msgid "Due to dependencies, no packages can be removed."
-msgstr ""
+msgstr "Zaradi odvisnosti ni mogoče odstraniti nobenega paketa."
 
 msgid "Duplicate IP Address Entered"
 msgstr "Vnesen je bil podvojen IP naslov"
 
 msgid "Duplicate MAC Address Entered"
-msgstr ""
+msgstr "Vnesen je bil podvojen naslov MAC"
 
 #, fuzzy
 msgid "Duplicate MAC or IP addresses are shown in <strong>bold</strong>"
 msgstr "Podvojeni naslovi so zapisani s <b>krepkim tiskom</b>"
 
 msgid "Duplicate SSID:"
-msgstr ""
+msgstr "Podvojen SSID:"
 
 msgid "Duration"
 msgstr "Trajanje"
 
 msgid "DynDNS"
-msgstr ""
+msgstr "DynDNS"
 
 msgid "DynDNS Host Disabled (click to enable)"
-msgstr ""
+msgstr "Gostitelj DynDNS onemogočen (kliknite za omogočanje)"
 
 msgid "DynDNS Host Enabled (click to disable)"
-msgstr ""
+msgstr "Gostitelj DynDNS omogočen (kliknite za onemogočanje)"
 
 msgid "DynDNS Host IP Update"
-msgstr ""
+msgstr "Posodobitev IP-ja gostitelja DynDNS"
 
 msgid "DynDNS IP identified and registered!"
 msgstr "DynDNS IP prepoznan in registriran!"
 
 msgid "DynDNS Name(s)"
-msgstr ""
+msgstr "Ime(na) DynDNS"
 
 msgid "DynDNS:"
-msgstr ""
+msgstr "DynDNS:"
 
 msgid "Dynamic Client Subnet"
 msgstr "Podomrežje dinamičnih klijentov"
@@ -2301,19 +2371,19 @@ msgid "E R R O R :"
 msgstr "N A P A K A:"
 
 msgid "EAP"
-msgstr ""
+msgstr "EAP"
 
 msgid "EAP Authentication Method:"
-msgstr ""
+msgstr "Metoda preverjanja pristnosti EAP:"
 
 msgid "EAP Phase 2 Method"
-msgstr ""
+msgstr "Metoda 2. faze EAP"
 
 msgid "EAP Status"
-msgstr ""
+msgstr "EAP Status"
 
 msgid "ESP keylife should be between 1 and 24 hours."
-msgstr ""
+msgstr "Življenjska doba ključa ESP mora biti med 1 in 24 urami."
 
 msgid "Edit"
 msgstr "Uredi"
@@ -2323,17 +2393,17 @@ msgid "Edit Client"
 msgstr "Klijent"
 
 msgid "Edit Device"
-msgstr ""
+msgstr "Urejanje naprave"
 
 #, fuzzy
 msgid "Edit Domain"
-msgstr "Domena"
+msgstr "Pridruži domeno"
 
 msgid "Edit Domains, URLs and Expressions"
-msgstr ""
+msgstr "Urejanje domen, URL-jev in izrazov"
 
 msgid "Edit Host-to-Net Peer"
-msgstr ""
+msgstr "Urejanje vrstnika med gostiteljem in omrežjem (Host-to-net Peer)"
 
 msgid "Edit Hosts"
 msgstr "Uredi datoteko Hosts"
@@ -2343,13 +2413,13 @@ msgid "Edit Location Group"
 msgstr "Skupine lokacij"
 
 msgid "Edit Net-to-Net Peer"
-msgstr ""
+msgstr "Urejanje omrežnega vrstnika (Net-to-Net Peer)"
 
 msgid "Edit Share"
-msgstr ""
+msgstr "Uredi skupno rabo"
 
 msgid "Edit Wireless Client Configuration"
-msgstr ""
+msgstr "Urejanje konfiguracije brezžičnega odjemalca"
 
 msgid "Edit a DHCP Option"
 msgstr "Uredi možnost DHCP"
@@ -2359,7 +2429,7 @@ msgid "Edit a Fixed Lease"
 msgstr "Dodaj novo fiksno dodelitev"
 
 msgid "Edit advanced settings when done."
-msgstr ""
+msgstr "Po tem koraku, uredite napredne nastavitve."
 
 msgid "Edit an Existing Alias"
 msgstr "Uredi obstoječi vzdevek (Alias)"
@@ -2371,7 +2441,7 @@ msgid "Edit an Existing Host"
 msgstr "Uredi obstoječega gostitelja"
 
 msgid "Edit an Existing Route"
-msgstr ""
+msgstr "Uredi obstoječo pot (ruto)"
 
 #, fuzzy
 msgid "Edit an Existing Time Constraint Rule"
@@ -2382,19 +2452,19 @@ msgid "Edit an Existing User Quota Rule"
 msgstr "Sprememba obstoječega najema"
 
 msgid "Email"
-msgstr ""
+msgstr "Email"
 
 msgid "Email Alerts"
 msgstr "E-poštna obvestila"
 
 msgid "Email CC-Addresses"
-msgstr ""
+msgstr "Email CC-Naslovi"
 
 msgid "Email Recipient"
-msgstr ""
+msgstr "Prejemnik e-pošte"
 
 msgid "Email Sender"
-msgstr ""
+msgstr "Pošiljatelj e-pošte"
 
 msgid "Email address is too long; it should not be longer than 40 characters."
 msgstr "E-poštni naslov ne sme biti daljši od 40 znakov."
@@ -2430,10 +2500,10 @@ msgid "Enable"
 msgstr "Omogoči"
 
 msgid "Enable Automatic Source Checkup:"
-msgstr ""
+msgstr "Omogoči samodejno preverjanje vira:"
 
 msgid "Enable Automatic Update:"
-msgstr ""
+msgstr "Omogoči samodejno posodabljanje:"
 
 msgid "Enable Automatic Updates"
 msgstr "Omogoči samodejne posodobitve"
@@ -2445,13 +2515,13 @@ msgid "Enable Content Report:"
 msgstr "Omogoči poročanje o vsebini:"
 
 msgid "Enable Custom Blacklist:"
-msgstr ""
+msgstr "Omogoči črni seznam po meri:"
 
 msgid "Enable Custom Expression List:"
-msgstr ""
+msgstr "Omogoči seznam izrazov po meri:"
 
 msgid "Enable Custom Whitelist:"
-msgstr ""
+msgstr "Omogoči seznam dovoljenih po meri:"
 
 #, fuzzy
 msgid "Enable DNS Update (RFC2136)"
@@ -2464,13 +2534,13 @@ msgid "Enable Domain Report:"
 msgstr "Omogoči domensko poročilo:"
 
 msgid "Enable Expression Lists:"
-msgstr ""
+msgstr "Omogoči sezname izrazov:"
 
 msgid "Enable Guardian:"
 msgstr "Omogoči Guardian:"
 
 msgid "Enable Host?"
-msgstr ""
+msgstr "Omogoči gostitelja?"
 
 msgid "Enable IP Blocklists"
 msgstr "Omogoči sezname blokiranih IP naslovov"
@@ -2482,13 +2552,13 @@ msgid "Enable Intrusion Prevention System"
 msgstr "Omogoči sistem Preprečevanja vdorov"
 
 msgid "Enable Local File Redirection:"
-msgstr ""
+msgstr "Omogoči preusmeritev lokalnih datotek:"
 
 msgid "Enable Location Based Blocking:"
 msgstr "Omogoči blokiranje na podlagi lokacije:"
 
 msgid "Enable Log:"
-msgstr ""
+msgstr "Omogoči dnevnik:"
 
 msgid "Enable OTP"
 msgstr "Omogoči OTP"
@@ -2497,7 +2567,7 @@ msgid "Enable Offline Mode:"
 msgstr "Omogoči način brez povezave:"
 
 msgid "Enable OpenVPN RW and IPsec Status Mails?"
-msgstr ""
+msgstr "Omogoči statusna sporočila OpenVPN RW in IPsec?"
 
 msgid "Enable Performance Report:"
 msgstr "Omogoči poročilo o zmogljivosti:"
@@ -2512,13 +2582,13 @@ msgid "Enable Safe Search"
 msgstr "Omogoči varno iskanje"
 
 msgid "Enable Simultaneous Multi-Threading (SMT)"
-msgstr ""
+msgstr "Omogoči sočasno večnitnost (SMT)"
 
 msgid "Enable Tor Relay:"
-msgstr ""
+msgstr "Omogoči Tor rele:"
 
 msgid "Enable Tor:"
-msgstr ""
+msgstr "Omogoči Tor:"
 
 msgid "Enable Verbose Reporting:"
 msgstr "Omogoči podrobno poročanje:"
@@ -2537,19 +2607,19 @@ msgid "Enable or Disable"
 msgstr "Vklop/Izklop"
 
 msgid "Enable or Disable Client"
-msgstr ""
+msgstr "Omogočanje ali onemogočanje odjemalca"
 
 msgid "Enable or Disable DynDNS Host"
-msgstr ""
+msgstr "Omogočanje ali onemogočanje gostitelja DynDNS"
 
 msgid "Enable or Disable Offline Email"
-msgstr ""
+msgstr "Omogočanje ali onemogočanje e-pošte brez povezave"
 
 msgid "Enable or Disable Online Email"
-msgstr ""
+msgstr "Omogočanje ali onemogočanje e-pošte z povezavo"
 
 msgid "Enable?"
-msgstr ""
+msgstr "Omogoči?"
 
 msgid "Enabled"
 msgstr "Omogočeno"
@@ -2567,7 +2637,7 @@ msgid "Encapsulation:"
 msgstr "Enkapsulacija:"
 
 msgid "Encryption"
-msgstr ""
+msgstr "Šifriranje"
 
 msgid "Encryption:"
 msgstr "Šifriranje:"
@@ -2577,26 +2647,26 @@ msgid "End Address"
 msgstr "Končni Naslov:"
 
 msgid "Endpoint"
-msgstr ""
+msgstr "Končna točka (Endpoint)"
 
 msgid "Endpoint Address"
-msgstr ""
+msgstr "Naslov končne točke (Endpoint)"
 
 msgid "Endpoint Port"
-msgstr ""
+msgstr "Vrata končne točke (Endpoint)"
 
 msgid "Enforced"
-msgstr ""
+msgstr "Uveljavljeno"
 
 msgid "Enhanced Open (OWE)"
-msgstr ""
+msgstr "Izboljšano odprto (OWE)"
 
 msgid ""
 "Enter a TCP port number between 1 and 65535 to protect with XDP SYNPROXY."
 msgstr ""
 
 msgid "Enter the standard class for non-filtered packets."
-msgstr ""
+msgstr "Vnesite standardni razred za nefiltrirane pakete."
 
 msgid "Enter your Down- and Uplink-Speed <br> and then press <em>Save</em>."
 msgstr ""
@@ -2605,9 +2675,12 @@ msgid "Enter your settings <br> and then press <em>Save</em>."
 msgstr ""
 
 msgid "Erase Database (all data)"
-msgstr ""
+msgstr "Izbriši bazo podatkov (vse podatke)"
 
 msgid "Erase Database (only traffic data)"
+msgstr "Izbriši bazo podatkov (samo podatke o prometu)"
+
+msgid "Erase and Initialize"
 msgstr ""
 
 msgid "Error"
@@ -2620,7 +2693,7 @@ msgid "Error Messages Language:"
 msgstr "Jezik sporočil o napakah:"
 
 msgid "Error in Time Space Declaration"
-msgstr ""
+msgstr "Napaka v deklaraciji Time Space"
 
 msgid "Error in Username and/or Password"
 msgstr "Napaka v uporabniškem imenu in/ali geslu"
@@ -2629,22 +2702,22 @@ msgid "Errors"
 msgstr "Napake"
 
 msgid "Errors Occurred:"
-msgstr ""
+msgstr "Prišlo je do napak:"
 
 msgid "Ethernet (38 bytes)"
-msgstr ""
+msgstr "Ethernet (38 bajtov)"
 
 msgid "Ethernet With VLAN (42 bytes)"
-msgstr ""
+msgstr "Ethernet z VLAN (42 bajtov)"
 
 msgid "Every"
-msgstr ""
+msgstr "Vsak"
 
 msgid "Example: www.domain.com"
-msgstr ""
+msgstr "Primer: www.domena.com"
 
 msgid "Example: www.domain.com/ads/"
-msgstr ""
+msgstr "Primer: www.domena.com/ads/"
 
 msgid "Exclude Log Files"
 msgstr "Izključi dnevniške datoteke (brez LOG)"
@@ -2656,13 +2729,17 @@ msgid "Excluded URLs (one per line):"
 msgstr "Izključeni URL-ji (eden v vrstici):"
 
 msgid "Execute"
-msgstr ""
+msgstr "Izvedi"
+
+#, fuzzy
+msgid "Existing partitions:"
+msgstr "Prikaži nastavitve"
 
 msgid "Exit Nodes"
-msgstr ""
+msgstr "Izhodna vozlišča"
 
 msgid "Exit-Node"
-msgstr ""
+msgstr "Izhodni vozel"
 
 msgid "Expired"
 msgstr "Poteklo"
@@ -2680,13 +2757,13 @@ msgid "Export"
 msgstr "Izvoz"
 
 msgid "Export Blacklist"
-msgstr ""
+msgstr "Izvozi črni seznam (Blacklist)"
 
 msgid "Export Coupons"
 msgstr "Izvoz Kuponov"
 
 msgid "Expressions (one per line)"
-msgstr ""
+msgstr "Izrazi (eden na vrstico)"
 
 msgid "Extended"
 msgstr "Razširjeno"
@@ -2713,7 +2790,7 @@ msgid "Extracting Ruleset for Provider:"
 msgstr "Razširjanje nabora pravil za ponudnika:"
 
 msgid "F"
-msgstr ""
+msgstr "F"
 
 msgid "FQDN"
 msgstr "FQDN"
@@ -2722,50 +2799,55 @@ msgid "Fallback Cipher"
 msgstr "Nadomestni kodirnik"
 
 msgid "Fallout/ZombieLoad/RIDL"
-msgstr ""
+msgstr "Fallout/ZombieLoad/RIDL"
 
 msgid "Fans"
 msgstr "Ventilatorji"
 
 msgid "Fax"
-msgstr ""
+msgstr "Fax"
 
 msgid "Features"
-msgstr ""
+msgstr "Možnosti"
 
 msgid "February"
 msgstr "Februar"
 
 #, perl-format
 msgid "Field must not be empty: %s"
-msgstr ""
+msgstr "Polje ne sme biti prazno: %s"
 
 msgid "File"
 msgstr "File"
 
 msgid "File Extension Blocking"
-msgstr ""
+msgstr "Blokiranje končnic datotek"
 
 msgid "File does not have the extension .tar.gz"
-msgstr ""
+msgstr "Datoteka nima končnice .tar.gz"
 
 msgid "File has not the extension .csv"
-msgstr ""
+msgstr "Datoteka nima končnice .csv"
 
 msgid "File is not a squidGuard compatible blacklist"
-msgstr ""
+msgstr "Črni seznam ni združljiv s SquidGuardom"
 
 msgid "File is not a valid URL filter backup file"
-msgstr ""
+msgstr "Datoteka ni veljavna varnostna kopija filtra URL-jev"
 
 msgid "File is not a valid URL filter blacklist editor file"
 msgstr ""
+"Datoteka ni veljavna datoteka urejevalnika črnega seznama filtrov URL-jev"
+
+#, fuzzy
+msgid "File system"
+msgstr "Datotečni sistemi"
 
 msgid "Files"
-msgstr ""
+msgstr "Datoteke"
 
 msgid "Files being downloaded into the local cache"
-msgstr ""
+msgstr "Datoteke ki se prenašajo v lokalni predpomnilnik"
 
 #, fuzzy, perl-format
 msgid "Filesystem Full: %s <strong>Free=%s</strong>"
@@ -2775,7 +2857,11 @@ msgid "Filesystems"
 msgstr "Datotečni sistemi"
 
 msgid "Fingerprint"
-msgstr ""
+msgstr "Prstni odtis"
+
+#, fuzzy
+msgid "Finished"
+msgstr "Končano..."
 
 msgid "Finished..."
 msgstr "Končano..."
@@ -2904,10 +2990,10 @@ msgid "First"
 msgstr "Prvi"
 
 msgid "Fist DB Entry"
-msgstr ""
+msgstr "Prvi vnos v zbirko podatkov"
 
 msgid "Fixed Bill Positions of Bill Group"
-msgstr ""
+msgstr "Fiksne pozicije računov skupine računov"
 
 msgid "Fixed IP Lease Added"
 msgstr "Dodan stalni IP naslov"
@@ -2926,18 +3012,23 @@ msgid "Flag"
 msgstr "Zastava"
 
 msgid "Follow Link"
-msgstr ""
+msgstr "Odpri povezavo"
 
 msgid "Force Ruleset Update"
 msgstr "Vsili posodobitev nabora pravil"
 
 msgid "Force Using MOBIKE (only IKEv2)"
-msgstr ""
+msgstr "Vsili uporabo MOBIKE (samo IKEv2)"
 
 msgid "Forced"
-msgstr ""
+msgstr "Vsiljeno"
 
 msgid "Foreshadow"
+msgstr "Foreshadow"
+
+msgid ""
+"Formatting a large disk can take several minutes. Please keep this page open "
+"until the operation has finished."
 msgstr ""
 
 msgid "Free"
@@ -2950,7 +3041,7 @@ msgid "Friday"
 msgstr "Petek"
 
 msgid "From"
-msgstr ""
+msgstr "Od"
 
 msgctxt "time"
 msgid "From"
@@ -2963,13 +3054,13 @@ msgid "GAIN ACCESS"
 msgstr "PRIDOBI DOSTOP"
 
 msgid "GB"
-msgstr ""
+msgstr "GB"
 
 msgid "GKA"
-msgstr ""
+msgstr "GKA"
 
 msgid "GRE"
-msgstr ""
+msgstr "GRE"
 
 msgid "GREEN"
 msgstr "Zelen"
@@ -2978,7 +3069,7 @@ msgid "GUI Settings"
 msgstr "GUI Nastavitve"
 
 msgid "Gateway"
-msgstr "Prehod (GW)"
+msgstr "Prehod (gw)"
 
 msgid "Gateway IP"
 msgstr "IP-prehoda"
@@ -3009,12 +3100,15 @@ msgid "Generate a Certificate:"
 msgstr "Ustvari potrdilo:"
 
 msgid "Generated"
-msgstr ""
+msgstr "Ustvarjeno"
 
 msgid ""
 "Generating the root and host certificates may take a long time. It can take "
 "up to several minutes on older hardware. Please be patient."
 msgstr ""
+"Ustvarjanje korenskega in gostiteljskega potrdila lahko traja dolgo. Na "
+"starejši strojni opremi lahko traja tudi nekaj minut. Prosimo za "
+"potrpežljivost."
 
 msgid "Global Authentication Settings"
 msgstr "Splošne nastavitve preverjanja pristnosti"
@@ -3026,17 +3120,17 @@ msgid "Graph"
 msgstr "Graf"
 
 msgid "Green"
-msgstr ""
+msgstr "Green"
 
 msgctxt "network"
 msgid "Green"
-msgstr ""
+msgstr "Green"
 
 msgid "Group Based Access Control"
 msgstr "Nadzor dostopa na podlagi skupin"
 
 msgid "Group Cipher"
-msgstr ""
+msgstr "Skupinski kodirnik"
 
 msgid "Group Membership"
 msgstr "Članstvo v skupini"
@@ -3045,19 +3139,19 @@ msgid "Group Name:"
 msgstr "Ime skupine:"
 
 msgid "Group Type:"
-msgstr ""
+msgstr "Vrsta skupine:"
 
 msgid "Group:"
 msgstr "Skupina:"
 
 msgid "Guaranteed Bandwidth"
-msgstr ""
+msgstr "Zagotovljena pasovna širina"
 
 msgid "Guaranteed Bandwidth:"
-msgstr ""
+msgstr "Zagotovljena pasovna širina:"
 
 msgid "Guard Nodes"
-msgstr ""
+msgstr "Varnostna vozlišča"
 
 msgid "Guardian"
 msgstr "Guardian"
@@ -3075,7 +3169,7 @@ msgid "H:M:S"
 msgstr "H:M:S"
 
 msgid "HRB-No"
-msgstr ""
+msgstr "HRB-št"
 
 #, fuzzy
 msgid "HTTP Server"
@@ -3094,13 +3188,13 @@ msgid "Hardware"
 msgstr "Strojna Oprema"
 
 msgid "Hardware Address"
-msgstr ""
+msgstr "Naslov strojne opreme"
 
 msgid "Hardware Vulnerabilities"
-msgstr "HW Ranljivosti"
+msgstr "Ranljivosti Hardware-a"
 
 msgid "Has only to be filled when type \"provider\":"
-msgstr ""
+msgstr "Izpolniti je treba le, če je vnesena vrsta \"ponudnik\":"
 
 msgid "Hash Algorithm"
 msgstr "Hash algoritem"
@@ -3115,16 +3209,16 @@ msgid "Helper Program Returned Error Code"
 msgstr "Pomožni program vrača kodo napake"
 
 msgid "Here you have to set some values to get the addon started."
-msgstr ""
+msgstr "Tukaj morate nastaviti nekaj vrednosti, da se dodatek (addon) zažene."
 
 msgid "Hide"
 msgstr "Skrij"
 
 msgid "Hide SSID"
-msgstr ""
+msgstr "Skrij SSID"
 
 msgid "Hide Table"
-msgstr ""
+msgstr "Skrij tabelo"
 
 msgid "High"
 msgstr "Visoko"
@@ -3139,7 +3233,7 @@ msgid "High, Medium, and Low Severity"
 msgstr "Visoka, srednja in nizka resnost"
 
 msgid "Hint:"
-msgstr ""
+msgstr "Namig:"
 
 msgid "Histogram Resolution:"
 msgstr "Podrobnosti histograma:"
@@ -3163,7 +3257,7 @@ msgid "Host Certificate:"
 msgstr "Potrdilo gostitelja:"
 
 msgid "Host Details"
-msgstr ""
+msgstr "Podrobnosti gostitelja"
 
 msgid "Host IP Address"
 msgstr "IP-naslov gostitelja"
@@ -3172,22 +3266,22 @@ msgid "Host IP Address:"
 msgstr "IP-naslov gostitelja:"
 
 msgid "Host Overview"
-msgstr ""
+msgstr "Pregled gostitelja"
 
 msgid "Host-to-Net Client Settings"
-msgstr ""
+msgstr "Nastavitve odjemalca Host-to-Net"
 
 msgid "Host-to-Net Connection"
-msgstr ""
+msgstr "Povezava med gostiteljem in omrežjem"
 
 msgid "Host-to-Net Endpoint:"
-msgstr ""
+msgstr "Končna točka od gostitelja do omrežja:"
 
 msgid "Host-to-Net Virtual Private Network (RoadWarrior)"
 msgstr "Navidezno zasebno omrežje tipa »gostitelj–omrežje« (RoadWarrior)"
 
 msgid "Host-to-Net Virtual Private Network (RoadWarrior):"
-msgstr ""
+msgstr "Navidezno zasebno omrežje Host-to-Net (RoadWarrior):"
 
 msgid "Hostname"
 msgstr "Ime Gostitelja"
@@ -3202,10 +3296,10 @@ msgid "Hostname not set."
 msgstr "Ime gostitelja ni nastavljeno."
 
 msgid "Hostname or FQDN"
-msgstr ""
+msgstr "Ime gostitelja ali FQDN"
 
 msgid "Hostname or FQDN:"
-msgstr ""
+msgstr "Ime gostitelja ali FQDN:"
 
 msgid "Hostname:"
 msgstr "Ime gostitelja:"
@@ -3220,7 +3314,7 @@ msgid "Hosts Config Changed"
 msgstr "Konfiguracija gostiteljev je bila spremenjena"
 
 msgid "Hosts configuration (var/ipfire/main/hosts)?"
-msgstr ""
+msgstr "Konfiguracija gostiteljev (var/ipfire/main/hosts)?"
 
 msgid "Hosts:"
 msgstr "Gostitelji:"
@@ -3229,10 +3323,10 @@ msgid "Hour"
 msgstr "Ura"
 
 msgid "Hourly"
-msgstr ""
+msgstr "Urno"
 
 msgid "Hours"
-msgstr ""
+msgstr "Ure"
 
 msgid "How long a device may use its address if it does not ask for a time."
 msgstr ""
@@ -3241,79 +3335,79 @@ msgid "I agree with the terms & conditions below."
 msgstr "Strinjam se s pogoji poslovanja."
 
 msgid "IBAN"
-msgstr ""
+msgstr "IBAN"
 
 msgid "ICMP Type:"
 msgstr "Vrsta ICMP:"
 
 msgid "IEEE 802.11a/g"
-msgstr ""
+msgstr "IEEE 802.11a/g"
 
 msgid "IEEE 802.11ac"
-msgstr ""
+msgstr "IEEE 802.11ac"
 
 msgid "IEEE 802.11ac @ 160 MHz"
-msgstr ""
+msgstr "IEEE 802.11ac @ 160 MHz"
 
 msgid "IEEE 802.11ac @ 20 MHz"
-msgstr ""
+msgstr "IEEE 802.11ac @ 20 MHz"
 
 msgid "IEEE 802.11ac @ 40 MHz"
-msgstr ""
+msgstr "IEEE 802.11ac @ 40 MHz"
 
 msgid "IEEE 802.11ac @ 80 MHz"
-msgstr ""
+msgstr "IEEE 802.11ac @ 80 MHz"
 
 msgid "IEEE 802.11ac is not available in the 2.4 GHz band"
-msgstr ""
+msgstr "IEEE 802.11ac ni na voljo v pasu 2,4 GHz"
 
 msgid "IEEE 802.11an/gn"
-msgstr ""
+msgstr "IEEE 802.11an/gn"
 
 msgid "IEEE 802.11an/gn @ 20 MHz"
-msgstr ""
+msgstr "IEEE 802.11an/gn @ 20 MHz"
 
 msgid "IEEE 802.11an/gn @ 40 MHz"
-msgstr ""
+msgstr "IEEE 802.11an/gn @ 40 MHz"
 
 msgid "IEEE 802.11ax"
-msgstr ""
+msgstr "IEEE 802.11ax"
 
 msgid "IEEE 802.11ax @ 160 MHz"
-msgstr ""
+msgstr "IEEE 802.11ax @ 160 MHz"
 
 msgid "IEEE 802.11ax @ 20 MHz"
-msgstr ""
+msgstr "IEEE 802.11ax @ 20 MHz"
 
 msgid "IEEE 802.11ax @ 40 MHz"
-msgstr ""
+msgstr "IEEE 802.11ax @ 40 MHz"
 
 msgid "IEEE 802.11ax @ 80 MHz"
-msgstr ""
+msgstr "IEEE 802.11ax @ 80 MHz"
 
 msgid "IEEE 802.11be"
-msgstr ""
+msgstr "IEEE 802.11be"
 
 msgid "IEEE 802.11be @ 160 MHz"
-msgstr ""
+msgstr "IEEE 802.11be @ 160 MHz"
 
 msgid "IEEE 802.11be @ 20 MHz"
-msgstr ""
+msgstr "IEEE 802.11be @ 20 MHz"
 
 msgid "IEEE 802.11be @ 320 MHz"
-msgstr ""
+msgstr "IEEE 802.11be @ 320 MHz"
 
 msgid "IEEE 802.11be @ 40 MHz"
-msgstr ""
+msgstr "IEEE 802.11be @ 40 MHz"
 
 msgid "IEEE 802.11be @ 80 MHz"
-msgstr ""
+msgstr "IEEE 802.11be @ 80 MHz"
 
 msgid "IEEE802.11a/g @ 20 MHz"
-msgstr ""
+msgstr "IEEE802.11a/g @ 20 MHz"
 
 msgid "IKE lifetime should be between 1 and 24 hours."
-msgstr ""
+msgstr "Življenjska doba IKE mora biti med 1 in 24 urami."
 
 msgid "IMEI"
 msgstr "IMEI"
@@ -3337,6 +3431,10 @@ msgid "IP Address:"
 msgstr "Naslov IP:"
 
 #, fuzzy
+msgid "IP Blocklist"
+msgstr "Seznam blokad"
+
+#, fuzzy
 msgid "IP Blocklist Logs"
 msgstr "Zapisi seznama blokiranih IP naslovov"
 
@@ -3351,10 +3449,10 @@ msgid "IP Information for %s"
 msgstr "Podatki o naslovu IP za %s"
 
 msgid "IP Over ATM LLC SNAP (16 bytes)"
-msgstr ""
+msgstr "IP prek ATM LLC SNAP (16 bajtov)"
 
 msgid "IP Over ATM VC-MUX (8 bytes)"
-msgstr ""
+msgstr "IP prek ATM VC-MUX (8 bajtov)"
 
 msgid "IP address is already used."
 msgstr "Naslov IP je že v uporabi."
@@ -3378,13 +3476,17 @@ msgid "IPFire has access to these networks on the client's site"
 msgstr "IPFire ima dostop do teh omrežij na strani odjemalca"
 
 msgid "IPFire is rebooting now."
-msgstr ""
+msgstr "IPFire se znova zaganja."
 
 msgid "IPFire is shutting down now."
-msgstr ""
+msgstr "IPFire se zaustavlja."
 
 msgid "IPFire's Hostname:"
 msgstr "Ime sistema IPFire:"
+
+#, fuzzy
+msgid "IPS"
+msgstr "PSK"
 
 msgid "IPS Logs"
 msgstr "Dnevniki IPS"
@@ -3404,7 +3506,7 @@ msgid "IPsec (re)Start"
 msgstr "IPsec (znova)zaženi"
 
 msgid "IPsec - Connection(s):"
-msgstr ""
+msgstr "IPsec - Povezave:"
 
 msgid "IPsec Host"
 msgstr "Gostitelj IPsec"
@@ -3419,7 +3521,7 @@ msgid "IPsec Routing Table Entries"
 msgstr "Vnosi v usmerjevalni tabeli za IPsec"
 
 msgid "IPsec Settings"
-msgstr ""
+msgstr "Nastavitve IPsec"
 
 msgid "IPsec Stop"
 msgstr "IPsec Ustavi"
@@ -3454,10 +3556,10 @@ msgid "Identifier:"
 msgstr "Identifikator:"
 
 msgid "Identity"
-msgstr ""
+msgstr "Identiteta"
 
 msgid "Identity:"
-msgstr ""
+msgstr "Identiteta:"
 
 msgid "Idle"
 msgstr "V prostem teku"
@@ -3494,33 +3596,33 @@ msgid "Ignored Hosts"
 msgstr "Ignorirani gostitelji"
 
 msgid "Import"
-msgstr ""
+msgstr "Uvozi"
 
 msgid "Import Backup File"
-msgstr ""
+msgstr "Uvozi varnostno kopijo datoteke"
 
 msgid "Import Blacklist"
-msgstr ""
+msgstr "Uvozi črni seznam"
 
 msgid "Import Peer"
-msgstr ""
+msgstr "Uvozi vrstnika"
 
 #, fuzzy
 msgid "Import Settings"
-msgstr "GUI Nastavitve"
+msgstr "Uvozi nastavitve za %s:"
 
 #, perl-format
 msgid "Import Settings for %s:"
-msgstr ""
+msgstr "Uvozi nastavitve za %s:"
 
 msgid "Import a Connection"
-msgstr ""
+msgstr "Uvozi povezavo"
 
 msgid "Import client(s) From:"
-msgstr ""
+msgstr "Uvozi odjemalce iz:"
 
 msgid "Import these settings?"
-msgstr ""
+msgstr "Uvozi te nastavitve?"
 
 #, fuzzy
 msgid ""
@@ -3535,7 +3637,7 @@ msgstr ""
 "pazite, da varnostne kopije ohranijo svoja prvotna imena datotek."
 
 msgid "Importing"
-msgstr ""
+msgstr "Uvažanje"
 
 msgid "In"
 msgstr "Not"
@@ -3547,10 +3649,10 @@ msgid "Inactive"
 msgstr "Neaktivni"
 
 msgid "Inactivity Timeout"
-msgstr ""
+msgstr "Časovna omejitev neaktivnosti"
 
 msgid "Include Complete Blacklist:"
-msgstr ""
+msgstr "Vključi celoten črni seznam:"
 
 msgid "Include Log Files"
 msgstr "Vključi dnevniške datoteke (LOG)"
@@ -3571,7 +3673,7 @@ msgid "Incoming traffic from this country will be blocked"
 msgstr "Dohodni promet iz te države bo blokiran"
 
 msgid "Indirect Target Selection"
-msgstr ""
+msgstr "Posredna izbira cilja (Indirect Target Selection)"
 
 msgid "Info"
 msgstr "Info"
@@ -3587,18 +3689,27 @@ msgstr "Inicializacija:"
 msgid "Init:"
 msgstr "Inicializacija:"
 
+msgid "Initialize"
+msgstr ""
+
+msgid "Initialize Disk"
+msgstr ""
+
+msgid "Initializing Disk"
+msgstr ""
+
 #, perl-format
 msgid "Inodes of %s"
 msgstr "Inodi za %s"
 
 msgid "Input/Output Pressure"
-msgstr ""
+msgstr "Vhodni/izhodni tlak"
 
 msgid "Install"
 msgstr "Namesti"
 
 msgid "Install Blacklist"
-msgstr ""
+msgstr "Namesti črni seznam"
 
 #, fuzzy
 msgid "Installed"
@@ -3612,13 +3723,13 @@ msgid "Instant Update"
 msgstr "Posodobi Zdaj"
 
 msgid "Integrity:"
-msgstr ""
+msgstr "Integriteta:"
 
 msgid "Interface"
 msgstr "Vmesnik"
 
 msgid "Interface Mode:"
-msgstr ""
+msgstr "Način vmesnika:"
 
 msgid "Interface:"
 msgstr "Vmesnik:"
@@ -3627,7 +3738,7 @@ msgid "Internet"
 msgstr "Internet"
 
 msgid "Interval (UTC)"
-msgstr ""
+msgstr "Interval (UTC)"
 
 msgid "Intrusion Prevention"
 msgstr "Preprečevanje vdorov"
@@ -3636,13 +3747,13 @@ msgid "Intrusion Prevention System"
 msgstr "Sistem za preprečevanje vdorov"
 
 msgid "Invalid Accounting Limit:"
-msgstr ""
+msgstr "Neveljavna omejitev obračunavanja:"
 
 msgid "Invalid Address"
 msgstr "Neveljaven naslov"
 
 msgid "Invalid Band"
-msgstr ""
+msgstr "Neveljavno območje"
 
 msgid "Invalid BlockCount: Please provide a natural number higher than zero."
 msgstr "Neveljaveno število blokad: Vnesite naravno število večje od nič."
@@ -3654,28 +3765,28 @@ msgid "Invalid Broadcast IP"
 msgstr "Neveljaven IP-naslov za oddajanje"
 
 msgid "Invalid Channel"
-msgstr ""
+msgstr "Neveljaven kanal"
 
 msgid "Invalid Client DNS Address:"
-msgstr ""
+msgstr "Neveljaven naslov DNS odjemalca:"
 
 msgid "Invalid Client Pool"
-msgstr ""
+msgstr "Neveljaven nabor odjemalcev"
 
 msgid "Invalid Country Code"
 msgstr "Neveljavna koda države"
 
 msgid "Invalid DNS Server IP address(es)"
-msgstr ""
+msgstr "Neveljaven(-i) naslov(-i) IP strežnika DNS"
 
 msgid "Invalid Destination Port"
 msgstr "Neveljavna ciljna vrata"
 
 msgid "Invalid Directory Port:"
-msgstr ""
+msgstr "Neveljavna vrata imenika:"
 
 msgid "Invalid Endpoint"
-msgstr ""
+msgstr "Neveljavna končna točka (Endpoint)"
 
 msgid "Invalid Endpoint Address"
 msgstr "Neveljaven naslov končne točke"
@@ -3693,39 +3804,41 @@ msgid ""
 "Invalid Fully Qualified Domain Name (FQDN)! Please do not use special "
 "characters or blanks in the FQDN."
 msgstr ""
+"Neveljavno popolnoma kvalificirano ime domene (FQDN)! V FQDN ne uporabljajte "
+"posebnih znakov ali presledkov."
 
 msgid "Invalid IP Address"
 msgstr "Neveljaven IP Naslov"
 
 msgid "Invalid IP Address for RADIUS Server"
-msgstr ""
+msgstr "Neveljaven naslov IP za RADIUS strežnik"
 
 msgid "Invalid IP Address or Hostname:"
 msgstr "Neveljaven naslov IP ali ime gostitelja:"
 
 msgid "Invalid IP Address or Network Mask"
-msgstr ""
+msgstr "Neveljaven naslov IP ali omrežna maska"
 
 msgid "Invalid IP Address or Network Mask:"
-msgstr ""
+msgstr "Neveljaven IP-naslov ali omrežna maska:"
 
 msgid "Invalid IP Address or Subnet"
 msgstr "Neveljaven IP-naslov ali podomrežje"
 
 msgid "Invalid IP Address/Hostname for LDAP Server"
-msgstr ""
+msgstr "Neveljaven IP-naslov/ime gostitelja za strežnik LDAP"
 
 msgid "Invalid IP Address:"
 msgstr "Neveljaven naslov IP:"
 
 msgid "Invalid IP Subnet:"
-msgstr ""
+msgstr "Neveljavno IP podomrežje:"
 
 msgid "Invalid IP address or FQDN for Host-to-Net Endpoint"
-msgstr ""
+msgstr "Neveljaven naslov IP ali FQDN za končno točko Host-to-Net"
 
 msgid "Invalid IP address."
-msgstr ""
+msgstr "Neveljaven IP-naslov."
 
 msgid ""
 "Invalid IP address. Format: 192.168.0.0/24 or 192.168.0.0/255.255.255.0."
@@ -3733,7 +3846,7 @@ msgstr ""
 "Neveljaven naslov IP. Oblika: 192.168.0.0/24 ali 192.168.0.0/255.255.255.0."
 
 msgid "Invalid Ident Timeout"
-msgstr ""
+msgstr "Neveljavna časovna omejitev za Ident"
 
 msgid "Invalid Input"
 msgstr "Neveljaven vnos"
@@ -3754,31 +3867,31 @@ msgid "Invalid Input for DHCP WINS:"
 msgstr "Neveljaven vnos za DHCP WINS:"
 
 msgid "Invalid Input for DPD Delay"
-msgstr ""
+msgstr "Neveljaven vnos za zakasnitev DPD"
 
 msgid "Invalid Input for DPD Timeout"
-msgstr ""
+msgstr "Neveljaven vnos za časovno omejitev DPD"
 
 msgid "Invalid Input for ESP Keylife"
-msgstr ""
+msgstr "Neveljaven vnos za življenjsko dobo ključa ESP"
 
 msgid "Invalid Input for IKE Lifetime"
-msgstr ""
+msgstr "Neveljaven vnos za življenjsko dobo IKE"
 
 msgid "Invalid Input for Inactivity Timeout"
-msgstr ""
+msgstr "Neveljaven vnos za časovno omejitev neaktivnosti"
 
 msgid "Invalid Input for Interface Address"
-msgstr ""
+msgstr "Neveljaven vnos za naslov vmesnika"
 
 msgid "Invalid Input for Interface Mode"
-msgstr ""
+msgstr "Neveljaven vnos za način vmesnika"
 
 msgid "Invalid Input for Local IP Address"
-msgstr ""
+msgstr "Neveljaven vnos za lokalni IP-naslov"
 
 msgid "Invalid Input for Mode"
-msgstr ""
+msgstr "Neveljaven vnos za način"
 
 msgid "Invalid Input for Organization"
 msgstr "Neveljaven vnos za organizacijo"
@@ -3787,28 +3900,28 @@ msgid "Invalid Input for Subscription Code"
 msgstr "Neveljaven vnos za naročniško kodo"
 
 msgid "Invalid Input to Interface MTU"
-msgstr ""
+msgstr "Neveljaven vnos za MTU vmesnika"
 
 msgid "Invalid Keepalive Interval"
 msgstr "Neveljaven interval ohranjanja povezave (Keepalive)"
 
 msgid "Invalid Keepalive Interval (Must be between 0 and 65535)"
-msgstr ""
+msgstr "Neveljaven interval ohranjanja delovanja (mora biti med 0 in 65535)"
 
 msgid "Invalid LDAP Port Number"
-msgstr ""
+msgstr "Neveljavna številka vrat LDAP"
 
 msgid "Invalid Local Subnet:"
-msgstr ""
+msgstr "Neveljavno lokalno podomrežje:"
 
 msgid "Invalid MAC Address"
-msgstr ""
+msgstr "Neveljaven naslov MAC"
 
 msgid "Invalid MTU"
 msgstr "Neveljaven MTU"
 
 msgid "Invalid Mode"
-msgstr ""
+msgstr "Neveljaven način"
 
 msgid "Invalid Netmask"
 msgstr "Neveljavna omrežna maska"
@@ -3820,44 +3933,43 @@ msgid "Invalid Number for Concurrent Connections"
 msgstr "Neveljavno število za sočasne povezave"
 
 msgid "Invalid Number of Authentication Processes"
-msgstr ""
+msgstr "Neveljavno število postopkov preverjanja pristnosti"
 
 msgid "Invalid PNG File"
-msgstr ""
+msgstr "Neveljavna datoteka PNG"
 
 msgid "Invalid PNG Size"
-msgstr ""
+msgstr "Neveljavna velikost PNG"
 
-#, fuzzy
 msgid "Invalid Port"
-msgstr "Neveljavna pot:"
+msgstr "Neveljavna vrata"
 
 msgid "Invalid Pre-Shared Key"
-msgstr ""
+msgstr "Neveljaven vnaprej deljeni ključ (PSK)"
 
 msgid "Invalid Primary NTP Server Address"
 msgstr "Neveljaven naslov primarnega strežnika NTP"
 
 msgid "Invalid Proxy Port"
-msgstr ""
+msgstr "Neveljavna vrata proxyja"
 
 msgid "Invalid Public Key"
-msgstr ""
+msgstr "Neveljaven javni ključ"
 
 msgid "Invalid RADIUS Port Number"
-msgstr ""
+msgstr "Neveljavna številka vrat RADIUS"
 
 msgid "Invalid Relay Address:"
-msgstr ""
+msgstr "Neveljaven naslov releja:"
 
 msgid "Invalid Relay Nickname:"
-msgstr ""
+msgstr "Neveljaven vzdevek releja:"
 
 msgid "Invalid Relay Port:"
-msgstr ""
+msgstr "Neveljavna vrata releja :"
 
 msgid "Invalid Remote Subnet:"
-msgstr ""
+msgstr "Neveljavno oddaljeno podomrežje:"
 
 msgid "Invalid Repository Selected"
 msgstr "Izbrana neveljavna shramba"
@@ -3866,10 +3978,10 @@ msgid "Invalid Route:"
 msgstr "Neveljavna pot:"
 
 msgid "Invalid SOCKS Port:"
-msgstr ""
+msgstr "Neveljavna vrata SOCKS:"
 
 msgid "Invalid SSID"
-msgstr ""
+msgstr "Neveljaven SSID"
 
 msgid "Invalid Secondary NTP Server Address"
 msgstr "Neveljaven naslov sekundarnega strežnika NTP"
@@ -3881,52 +3993,53 @@ msgid "Invalid Syslogd Server Protocol"
 msgstr "Neveljaven protokol strežnika Syslogd"
 
 msgid "Invalid Time Period"
-msgstr ""
+msgstr "Neveljavno časovno obdobje"
 
 msgid "Invalid Time Restriction"
-msgstr ""
+msgstr "Neveljavna časovna omejitev"
 
 msgid "Invalid Tx Power"
-msgstr ""
+msgstr "Neveljavna moč (Tx)"
 
 msgid "Invalid URL:"
-msgstr ""
+msgstr "Neveljaven URL:"
 
 msgid "Invalid Upstream Proxy IP/Hostname"
-msgstr ""
+msgstr "Neveljaven IP/ime gostitelja za upstream proxy"
 
 msgid "Invalid Username"
-msgstr ""
+msgstr "Neveljavno uporabniško ime"
 
 msgid "Invalid VPI/VPCI Settings"
 msgstr "Neveljavne nastavitve VPI/VPCI"
 
 msgid "Invalid Value for Authentication Cache TTL"
-msgstr ""
+msgstr "Neveljavna vrednost za TTL predpomnilnika za preverjanje pristnosti"
 
 msgid "Invalid Value for Connections in Rate-Limit"
 msgstr "Neveljavna vrednost za povezave pri omejevanju hitrosti"
 
 msgid "Invalid Value for Hard Disk Cache Size (min 10 MB required)"
 msgstr ""
+"Neveljavna vrednost za velikost predpomnilnika trdega diska (min. 10 MB)"
 
 msgid "Invalid Value for Max. Disk Usage"
-msgstr ""
+msgstr "Neveljavna vrednost za največjo porabo diska"
 
 msgid "Invalid Value for Max. Download Rate"
-msgstr ""
+msgstr "Neveljavna vrednost za najvišjo hitrost prenosa"
 
 msgid "Invalid Value for Memory Cache Size"
-msgstr ""
+msgstr "Neveljavna vrednost za velikost predpomnilnika pomnilnika"
 
 msgid "Invalid Value for Password Length"
-msgstr ""
+msgstr "Neveljavna vrednost za dolžino gesla"
 
 msgid "Invalid Value for Time Quota"
-msgstr ""
+msgstr "Neveljavna vrednost za časovno kvoto"
 
 msgid "Invalid Value for User/IP Cache TTL"
-msgstr ""
+msgstr "Neveljavna vrednost za TTL predpomnilnika uporabnika/IP"
 
 msgid "Invalid WINS server address."
 msgstr "Neveljaven naslov strežnika WINS."
@@ -3967,6 +4080,10 @@ msgstr "Neveljavno ime domene."
 msgid "Invalid end address."
 msgstr "Neveljaven končni naslov."
 
+#, fuzzy
+msgid "Invalid filesystem selection."
+msgstr "Neveljavna časovna omejitev"
+
 msgid "Invalid host address or subnet."
 msgstr "Neveljaven naslov gostitelja ali podomrežje."
 
@@ -4005,7 +4122,7 @@ msgid "Invalid input for hostname."
 msgstr "Neveljaven vnos za ime gostitelja."
 
 msgid "Invalid input for remote host/ip."
-msgstr "Neveljaven vnos za oddaljenega gostitelja/IP."
+msgstr "Neveljaven vnos za oddaljenega gostitelja/ip."
 
 msgid "Invalid input for state or province."
 msgstr "Neveljaven vnos za zvezno državo ali provinco."
@@ -4014,28 +4131,28 @@ msgid "Invalid input for user's full name or system hostname"
 msgstr "Neveljaven vnos za polno ime uporabnika ali ime gostitelja v sistemu"
 
 msgid "Invalid key length."
-msgstr ""
+msgstr "Neveljavna dolžina ključa."
 
 msgid "Invalid key."
 msgstr "Neveljaven ključ."
 
 msgid "Invalid length in WPA passphrase. Must be between 8 and 63 characters."
-msgstr ""
+msgstr "Neveljavna dolžina gesla WPA. Lahko je med 8 in 63 znaki."
 
 msgid "Invalid max lease time."
 msgstr "Neveljaven najdaljši čas najema."
 
 msgid "Invalid maximum incoming size."
-msgstr ""
+msgstr "Neveljavna največja vhodna velikost."
 
 msgid "Invalid maximum object size."
-msgstr ""
+msgstr "Neveljavna največja velikost objekta."
 
 msgid "Invalid maximum outgoing size."
-msgstr ""
+msgstr "Neveljavna največja odhodna velikost."
 
 msgid "Invalid minimum object size."
-msgstr ""
+msgstr "Neveljavna najmanjša velikost objekta."
 
 msgid "Invalid name (Only letters, numbers, space and hyphen are allowed)"
 msgstr "Neveljavno ime (dovoljene so le črke, številke, presledki in vezaji)"
@@ -4051,7 +4168,7 @@ msgstr ""
 "pomišljaj."
 
 msgid "Invalid number of IP addresses per user"
-msgstr ""
+msgstr "Neveljavno število IP-naslovov na uporabnika"
 
 msgid "Invalid port. Must be a valid port number."
 msgstr "Neveljavna vrata. Vrednost mora biti veljavna številka vrat."
@@ -4071,10 +4188,10 @@ msgstr "Neveljaven sekundarni DNS."
 
 #, fuzzy
 msgid "Invalid server."
-msgstr "Neveljaven ključ."
+msgstr "Neveljavno uporabniško ime"
 
 msgid "Invalid single quotation mark found in pre-shared key."
-msgstr ""
+msgstr "V vnaprej deljenem ključu je bil najden neveljaven enojni narekovaj."
 
 msgid "Invalid source MAC/IP address."
 msgstr "Neveljaven izvorni naslov MAC/IP."
@@ -4083,15 +4200,15 @@ msgid "Invalid start address."
 msgstr "Neveljaven začetni naslov."
 
 msgid "Invalid upstream proxy username or password setting"
-msgstr ""
+msgstr "Neveljavno uporabniško ime ali geslo za upstream proxy"
 
 #, perl-format
 msgid "Invalid value for %s"
-msgstr ""
+msgstr "Neveljavna vrednost za %s"
 
 #, fuzzy
 msgid "Invalid wg0 address"
-msgstr "Neveljaven naslov"
+msgstr "Neveljaven IP-naslov."
 
 msgid "Invalid."
 msgstr "Neveljavno."
@@ -4106,10 +4223,10 @@ msgid "January"
 msgstr "Januar"
 
 msgid "Join Domain"
-msgstr ""
+msgstr "Pridruži domeno"
 
 msgid "Join a Domain"
-msgstr ""
+msgstr "Pridruži se domeni"
 
 msgid "July"
 msgstr "Julij"
@@ -4118,7 +4235,7 @@ msgid "June"
 msgstr "Junij"
 
 msgid "KB"
-msgstr ""
+msgstr "KB"
 
 #, perl-format
 msgid "Keep Summaries for %s Days"
@@ -4128,7 +4245,7 @@ msgid "Keep time must be a valid number"
 msgstr "Vrednost za čas mora biti veljavno število"
 
 msgid "Keepalive Interval"
-msgstr ""
+msgstr "Interval ohranjanja aktivnosti"
 
 msgid "Kernel"
 msgstr "Jedro"
@@ -4144,10 +4261,10 @@ msgid "Kernel-level acceleration for faster blocking (bypasses iptables)"
 msgstr ""
 
 msgid "Key"
-msgstr ""
+msgstr "Ključ"
 
 msgid "Key Exchange:"
-msgstr ""
+msgstr "Izmenjava ključev:"
 
 #, fuzzy
 msgid "Key Name"
@@ -4157,31 +4274,31 @@ msgid "LAN"
 msgstr "LAN"
 
 msgid "LAN Hostname"
-msgstr ""
+msgstr "Ime gostitelja LAN"
 
 msgid "LDAP"
-msgstr ""
+msgstr "LDAP"
 
 msgid "LDAP Base DN Required"
-msgstr ""
+msgstr "Zahtevan osnovni DN LDAP"
 
 msgid "LDAP Server:"
-msgstr ""
+msgstr "LDAP strežnik:"
 
 msgid "LDAP Type:"
-msgstr ""
+msgstr "LDAP tip:"
 
 msgid "LDAP Version 2"
-msgstr ""
+msgstr "LDAP Verzija 2"
 
 msgid "LDAP Version 3"
-msgstr ""
+msgstr "LDAP Verzija 3"
 
 msgid "LDAP bind DN username and password required"
-msgstr ""
+msgstr "Zahtevano je uporabniško ime in geslo za DN vezavo LDAP"
 
 msgid "LINK"
-msgstr ""
+msgstr "LINK"
 
 msgid "LZO-Compression:"
 msgstr "LZO-stiskanje:"
@@ -4189,8 +4306,9 @@ msgstr "LZO-stiskanje:"
 msgid "Last"
 msgstr "Zadnji"
 
+#, fuzzy
 msgid "Last 12 Months"
-msgstr ""
+msgstr "Meseci"
 
 msgid "Last 2 Hours (5 Minutes Each)"
 msgstr ""
@@ -4206,55 +4324,55 @@ msgid "Last Activity"
 msgstr "Zadnja dejavnost"
 
 msgid "Last Cache Access"
-msgstr ""
+msgstr "Zadnji dostop do predpomnilnika"
 
 msgid "Last Checked"
-msgstr ""
+msgstr "Nazadnje preverjeno"
 
 msgid "Last DB Entry"
-msgstr ""
+msgstr "Zadnji vnos v zbirko podatkov"
 
 #, perl-format
 msgid "Last Handshake of %s"
-msgstr ""
+msgstr "Zadnje rokovanje %s"
 
 msgid "Last Source Checkup"
-msgstr ""
+msgstr "Zadnji pregled vira"
 
 msgid "Last Updated"
 msgstr "Nazadnje posodobljeno"
 
 #, perl-format
 msgid "Last successful blacklist update was %s days ago"
-msgstr ""
+msgstr "Zadnja uspešna posodobitev črnega seznama je %s dan/dni nazaj"
 
 msgid "Lease Expires"
 msgstr "Potek najema"
 
 msgid "Least Preferred"
-msgstr ""
+msgstr "Najmanj željen"
 
 msgid "Leave Empty to Automatically Select"
-msgstr ""
+msgstr "Za samodejno izbiro pustite prazno"
 
 msgid "Left"
-msgstr ""
+msgstr "Levo"
 
 msgid "Legend:"
 msgstr "Legenda:"
 
 #, perl-format
 msgid "Level7 rule (%s) was deleted."
-msgstr ""
+msgstr "Pravilo 7. stopnje (%s) je bilo izbrisano."
 
 msgid "Level7-Protocol:"
-msgstr ""
+msgstr "Protokol 7. stopnje:"
 
 msgid "Level7-Rule"
-msgstr ""
+msgstr "Pravilo 7. stopnje"
 
 msgid "Lifetime:"
-msgstr ""
+msgstr "Življenjska doba:"
 
 msgid "Light"
 msgstr ""
@@ -4263,11 +4381,11 @@ msgid "Limit Concurrent Connections per IP Address"
 msgstr "Omeji sočasne povezave na posamezni IP naslov"
 
 msgid "Limit of IP Addresses per User:"
-msgstr ""
+msgstr "Omejitev IP-naslovov na uporabnika:"
 
 #, perl-format
 msgid "Limit per Host on %s:"
-msgstr ""
+msgstr "Omejitev gostitelja na %s:"
 
 msgid "Lines per Page:"
 msgstr "Vrstic na stran:"
@@ -4279,7 +4397,7 @@ msgid "Link Layer Discovery Protocol"
 msgstr "LLDP - Link Layer Discovery Protocol"
 
 msgid "Link-Layer Encapsulation:"
-msgstr ""
+msgstr "Link-Layer enkapsulacija:"
 
 #, fuzzy
 msgid "List Selection"
@@ -4292,47 +4410,47 @@ msgid "Load"
 msgstr ""
 
 msgid "Load Average"
-msgstr ""
+msgstr "Povprečna obremenitev"
 
 msgid "Load Blacklist"
-msgstr ""
+msgstr "Naloži črni seznam"
 
 msgid "Local"
-msgstr ""
+msgstr "Lokalno"
 
 msgid "Local File Redirection"
-msgstr ""
+msgstr "Lokalna preusmeritev datotek"
 
 msgid "Local ID:"
-msgstr ""
+msgstr "Lokalna identifikacijska številka (ID):"
 
 msgid "Local IP Address:"
-msgstr ""
+msgstr "Lokalni IP-naslov:"
 
 msgid "Local NTP server specified but not enabled"
 msgstr "Lokalni strežnik NTP je določen, vendar ni omogočen"
 
 msgid "Local Port"
-msgstr ""
+msgstr "Lokalna vrata"
 
 msgid "Local Subnet:"
 msgstr "Lokalno podomrežje:"
 
 msgid "Local Subnets"
-msgstr ""
+msgstr "Lokalna podomrežja"
 
 msgid "Local User Authentication"
-msgstr ""
+msgstr "Lokalna overitev uporabnika"
 
 #, fuzzy
 msgid "Local User Logins"
 msgstr "Prijave lokalnih uporabnikov:"
 
 msgid "Local cache is empty"
-msgstr ""
+msgstr "Lokalni predpomnilnik je prazen"
 
 msgid "Local file repository is empty"
-msgstr ""
+msgstr "Lokalno skladišče datotek je prazno"
 
 msgid "Local subnet is invalid."
 msgstr "Lokalno podomrežje ni veljavno."
@@ -4387,7 +4505,7 @@ msgid "Log Dropped Wireless Input Packets"
 msgstr "Beleženje zavrženih vhodnih brezžičnih paketov"
 
 msgid "Log Enabled:"
-msgstr ""
+msgstr "Dnevnik omogočen:"
 
 msgid "Log Facility:"
 msgstr "Mehanizem za beleženje:"
@@ -4399,7 +4517,7 @@ msgid "Log Level:"
 msgstr "Stopnja beleženja:"
 
 msgid "Log Query Terms:"
-msgstr ""
+msgstr "Logiraj izraze poizvedb:"
 
 msgid "Log Rule"
 msgstr "Beleži pravilo"
@@ -4414,10 +4532,10 @@ msgid "Log Summary"
 msgstr "Povzetek dnevnika"
 
 msgid "Log User Agents:"
-msgstr ""
+msgstr "Logiraj uporabniške agente:"
 
 msgid "Log Username:"
-msgstr ""
+msgstr "Zabeleži uporabniško ime:"
 
 msgid "Log Viewing Options"
 msgstr "Možnosti ogleda dnevnika"
@@ -4432,13 +4550,13 @@ msgid "Logged in At"
 msgstr "Prijavljen ob"
 
 msgid "Logged in Since"
-msgstr ""
+msgstr "Prijavljen od"
 
 msgid "Logging"
-msgstr ""
+msgstr "Beleženje"
 
 msgid "Logging Server"
-msgstr ""
+msgstr "Strežnik za logiranje"
 
 msgid "Login/Logout"
 msgstr "Prijava/Odjava"
@@ -4453,10 +4571,10 @@ msgid "Low"
 msgstr "Nizko"
 
 msgid "Lower CPU Priority for Downloads:"
-msgstr ""
+msgstr "Nižja prioriteta procesorja za prenose:"
 
 msgid "M"
-msgstr ""
+msgstr "M"
 
 msgid "MAC Address"
 msgstr "Naslov MAC"
@@ -4488,13 +4606,13 @@ msgid "MAC address already in use"
 msgstr "Naslov MAC je že v uporabi"
 
 msgid "MB"
-msgstr ""
+msgstr "MB"
 
 msgid "MIME Type Filter"
-msgstr ""
+msgstr "Filter MIME tipov"
 
 msgid "MMIO Stale Data"
-msgstr ""
+msgstr "Zastareli podatki MMIO (Stale Data)"
 
 msgid "MTU"
 msgstr "MTU"
@@ -4507,16 +4625,16 @@ msgid "MTU Size:"
 msgstr "Velikost MTU:"
 
 msgid "MTU:"
-msgstr ""
+msgstr "MTU:"
 
 msgid "Magic Packet Send To:"
-msgstr ""
+msgstr "Čarobni paket Pošlji na:"
 
 msgid "Mail Recipient"
-msgstr "Prejemnik e-pošte"
+msgstr "Prejemnik pošte"
 
 msgid "Mail Sender"
-msgstr "Pošiljatelj e-pošte"
+msgstr "Pošiljatelj pošte"
 
 msgid "Mail Server Address"
 msgstr "Naslov poštnega strežnika"
@@ -4528,7 +4646,7 @@ msgid "Mail Service"
 msgstr "Poštna storitev"
 
 msgid "Maintenance"
-msgstr ""
+msgstr "Vzdrževanje"
 
 msgid "Malformed Pre-Shared Key"
 msgstr "Nepravilno oblikovan ključ skupne rabe"
@@ -4542,35 +4660,36 @@ msgstr "Nepravilno oblikovan javni ključ"
 msgid "Malware C&amp;C"
 msgstr "Zlonamerna programska oprema C&amp;C"
 
+#, fuzzy
 msgid "Manage Local File Repository"
-msgstr ""
+msgstr "Upravljanje repozitorija"
 
 msgid "Manage Repository"
-msgstr ""
+msgstr "Upravljanje repozitorija"
 
 msgid "Manage Shares"
-msgstr ""
+msgstr "Upravljanje skupne rabe"
 
 msgid "Management Frame Protection"
-msgstr ""
+msgstr "Management Frame Protection"
 
 msgid "Management Frame Protection (802.11w)"
-msgstr ""
+msgstr "Management Frame Protection (802.11w)"
 
 msgid "Manually"
-msgstr ""
+msgstr "Ročno"
 
 msgid "Many"
 msgstr "Mnogi"
 
 msgid "Map to Guest"
-msgstr ""
+msgstr "Poveži na Guest-a"
 
 msgid "March"
 msgstr "Marec"
 
 msgid "Marked As"
-msgstr ""
+msgstr "Označeno kot"
 
 msgid "Masquerade BLUE"
 msgstr "Maskiranje BLUE"
@@ -4591,44 +4710,44 @@ msgid "Masquerading Enabled"
 msgstr "Maskiranje omogočeno"
 
 msgid "Max Download Size (KB):"
-msgstr ""
+msgstr "Največja velikost prenosa (KB):"
 
 #, fuzzy
 msgid "Max Lease Time (mins)"
 msgstr "Maksimalni čas najema (min):"
 
 msgid "Max Object Size (KB):"
-msgstr ""
+msgstr "Največja velikost objekta (KB):"
 
 msgid "Max Upload Size (KB):"
-msgstr ""
+msgstr "Največja velikost nalaganja (KB):"
 
 msgid "Max retries not set."
 msgstr "Največje število ponovnih poskusov ni nastavljeno."
 
 msgid "Max. Burst:"
-msgstr ""
+msgstr "Maks. Burst:"
 
 msgid "Max. Concurrent Connections:"
 msgstr "Največje število sočasnih povezav:"
 
 msgid "Max. Disk Usage:"
-msgstr ""
+msgstr "Največja poraba diska:"
 
 msgid "Max. External Download Rate (kbit/s):"
-msgstr ""
+msgstr "Najvišja zunanja hitrost prenosa (kbit/s):"
 
 msgid "Max. Rate:"
-msgstr ""
+msgstr "Maks. stopnja:"
 
 msgid "Maximal"
 msgstr "Maksimalno"
 
 msgid "Maximum Bandwidth"
-msgstr ""
+msgstr "Največja pasovna širina"
 
 msgid "Maximum Reliability"
-msgstr ""
+msgstr "Največja zanesljivost"
 
 msgid "Maximum Renewal Time"
 msgstr "Najdaljši čas za podaljšanje"
@@ -4637,10 +4756,10 @@ msgid "Maximum Retries:"
 msgstr "Največje število ponovnih poskusov:"
 
 msgid "Maximum Throughput"
-msgstr ""
+msgstr "Največja prepustnost"
 
 msgid "Maximum bandwidth is false."
-msgstr ""
+msgstr "Največja pasovna širina je napačna."
 
 msgid "May"
 msgstr "Maj"
@@ -4649,28 +4768,28 @@ msgid "Medium"
 msgstr "Srednje"
 
 msgid "Meltdown"
-msgstr ""
+msgstr "Meltdown"
 
 msgid "Members"
-msgstr ""
+msgstr "Člani"
 
 msgid "Memory"
 msgstr "Spomin"
 
 msgid "Memory Cache Size (MB):"
-msgstr ""
+msgstr "Velikost predpomnilnika (MB):"
 
 msgid "Memory Pressure"
-msgstr ""
+msgstr "Pritisk spomina"
 
 msgid "Memory Replacement Policy:"
-msgstr ""
+msgstr "Pravilnik o zamenjavi pomnilnika:"
 
 msgid "Memory Usage"
 msgstr "Poraba pomnilnika"
 
 msgid "Menu"
-msgstr ""
+msgstr "Meni"
 
 msgid "Merging Classifications..."
 msgstr "Združevanje klasifikacij..."
@@ -4680,52 +4799,52 @@ msgstr "Združevanje SID-a v datoteke sporočil..."
 
 #, fuzzy
 msgid "Message"
-msgstr "Informacijska sporočila"
+msgstr "Sporočila"
 
 msgid "Message Line 1:"
-msgstr ""
+msgstr "1. vrstica sporočila:"
 
 msgid "Message Line 2:"
-msgstr ""
+msgstr "2. vrstica sporočila:"
 
 msgid "Message Line 3:"
-msgstr ""
+msgstr "3. vrstica sporočila:"
 
 msgid "Messages"
-msgstr ""
+msgstr "Sporočila"
 
 msgid "Method"
-msgstr ""
+msgstr "Metoda"
 
 msgid "Method:"
 msgstr "Metoda:"
 
 msgid "Min Object Size (KB):"
-msgstr ""
+msgstr "Najmanjša velikost objekta (KB):"
 
 msgid "Minimal"
 msgstr "Minimalno"
 
 msgid "Minimum Costs"
-msgstr ""
+msgstr "Minimalni stroški"
 
 msgid "Minimum Delay"
-msgstr ""
+msgstr "Minimalni zamik"
 
 msgid "Minimum Password Length:"
-msgstr ""
+msgstr "Najmanjša dolžina gesla:"
 
 msgid "Minimum bandwidth is false."
-msgstr ""
+msgstr "Minimalna pasovna širina je napačna."
 
 msgid "Minute"
 msgstr "Minuta"
 
 msgid "Minute(s)"
-msgstr ""
+msgstr "Minute"
 
 msgid "Minutes"
-msgstr ""
+msgstr "Minute"
 
 msgid "Miscellaneous Settings"
 msgstr "Razne nastavitve"
@@ -4746,13 +4865,13 @@ msgid "Missing Public Key"
 msgstr "Manjkajoči javni ključ"
 
 msgid "Missing private key to generate certificate"
-msgstr ""
+msgstr "Manjka zasebni ključ za ustvarjanje potrdila"
 
 msgid "Mitigated"
-msgstr ""
+msgstr "Ublaženo (Mitigated)"
 
 msgid "Mode:"
-msgstr ""
+msgstr "Način:"
 
 msgid "Model"
 msgstr "Model"
@@ -4807,10 +4926,10 @@ msgid "Month:"
 msgstr "Mesec:"
 
 msgid "Monthly"
-msgstr ""
+msgstr "Mesečno"
 
 msgid "Monthly Data Volume"
-msgstr ""
+msgstr "Mesečna količina podatkov"
 
 msgid "Monthly Report"
 msgstr "Mesečno poročilo"
@@ -4819,13 +4938,13 @@ msgid "Monthly Reports"
 msgstr "Mesečna poročila"
 
 msgid "Months"
-msgstr ""
+msgstr "Meseci"
 
 msgid "More Graphs"
 msgstr "Več Grafov"
 
 msgid "Most Preferred"
-msgstr ""
+msgstr "Zaželjen"
 
 #, fuzzy
 msgid "Mount Point"
@@ -4844,16 +4963,16 @@ msgid "Move Up"
 msgstr "Navzgor"
 
 msgid "My Net Config:"
-msgstr ""
+msgstr "Omrežna konfiguracija:"
 
 msgid "NIC Assignment"
-msgstr ""
+msgstr "Dodelitev omrežne kartice"
 
 msgid "NO STATUS"
-msgstr ""
+msgstr "NI STATUSA"
 
 msgid "NOT CONNECTED"
-msgstr ""
+msgstr "NI POVEZANO"
 
 msgid ""
 "NOTE: Only Data records with marked \"Import these settings?\" are "
@@ -4862,30 +4981,34 @@ msgid ""
 "other data records (with the double IP addresses or Hostnames) will not be "
 "considered!"
 msgstr ""
+"OPOMBA: Pri uvozu se upoštevajo samo podatkovni zapisi z oznako »Uvozi te "
+"nastavitve?«! Če se pojavijo podatkovni zapisi z dvojnimi naslovi IP ali "
+"imeni gostiteljev, se uvozi samo prvi podatkovni zapis, drugi podatkovni "
+"zapisi (z dvojnimi naslovi IP ali imeni gostiteljev) pa ne bodo upoštevani!"
 
 msgid "NTP Configuration"
-msgstr ""
+msgstr "NTP konfiguracija"
 
 msgid "NTP Server"
-msgstr ""
+msgstr "NTP strežnik"
 
 msgid "NTP Synchronization Disabled"
-msgstr ""
+msgstr "Sinhronizacija NTP onemogočena"
 
 msgid "NTP Synchronization Enabled"
-msgstr ""
+msgstr "Sinhronizacija NTP omogočena"
 
 msgid "NTP must be enabled to have clients."
-msgstr ""
+msgstr "Za odjemalce mora biti omogočen NTP."
 
 msgid "Name"
 msgstr "Ime"
 
 msgid "Name 1"
-msgstr ""
+msgstr "Ime 1"
 
 msgid "Name 2"
-msgstr ""
+msgstr "Ime 2"
 
 msgid "Name already exists."
 msgstr "Ime že obstaja."
@@ -4909,31 +5032,31 @@ msgid "Nameservers:"
 msgstr "Imenski strežniki:"
 
 msgid "Native"
-msgstr ""
+msgstr "Nativno"
 
 msgid "Negotiate Payload Compression"
-msgstr ""
+msgstr "Pogajanje o kompresiji koristnega tovora (Payload)"
 
 msgid "Neighbors"
 msgstr "Sosedje"
 
 msgid "Neighbourhood Scan"
-msgstr ""
+msgstr "Skeniranje okolice"
 
 msgid "Net"
 msgstr "Mreža"
 
 msgid "Net-to-Net Connection"
-msgstr ""
+msgstr "Povezava med omrežji (Net-to-Net)"
 
 msgid "Net-to-Net Virtual Private Network"
 msgstr "Navidezno zasebno omrežje tipa omrežje-omrežje"
 
 msgid "NetBIOS Nameserver Daemon"
-msgstr ""
+msgstr "Daemon imenskega strežnika NetBIOS"
 
 msgid "Netmask"
-msgstr ""
+msgstr "Omrežna maska"
 
 msgid "Netmask:"
 msgstr "Maska Omrežja:"
@@ -4948,7 +5071,7 @@ msgid "Network Address:"
 msgstr "Omrežni naslov:"
 
 msgid "Network Based Access Control"
-msgstr ""
+msgstr "Nadzor dostopa na nivoju omrežja"
 
 #, fuzzy
 msgid "Network Boot (PXE)"
@@ -4971,7 +5094,7 @@ msgid "Network Operator"
 msgstr "Omrežni Operater"
 
 msgid "Network Options"
-msgstr ""
+msgstr "Možnosti omrežja"
 
 msgid "Network Registration"
 msgstr "Registracija omrežja"
@@ -4992,7 +5115,7 @@ msgid "Network/IP address already exists"
 msgstr "Omrežje/naslov IP že obstaja"
 
 msgid "Network:"
-msgstr ""
+msgstr "Omrežje:"
 
 msgid "Networks"
 msgstr "Omrežja"
@@ -5007,7 +5130,7 @@ msgid "New Flows"
 msgstr "Novi tokovi"
 
 msgid "New Network"
-msgstr ""
+msgstr "Novo omrežje"
 
 msgid "New Password (confirm):"
 msgstr "Novo geslo (potrdi):"
@@ -5034,11 +5157,19 @@ msgstr ""
 "Za poizvedovani dan ni na voljo nobenih (ali pa so na voljo le delni) "
 "dnevniki: datoteke %s ni bilo mogoče odpreti."
 
+#, fuzzy
+msgid "No Activated Rules"
+msgstr "Aktiviraj pravilo"
+
 msgid "No Active Logins"
-msgstr ""
+msgstr "Ni aktivnih prijav"
+
+#, fuzzy
+msgid "No Blocklist Hits"
+msgstr "Seznam blokad"
 
 msgid "No Categories Available"
-msgstr ""
+msgstr "Ni na voljo kategorij"
 
 msgid "No Cipher Selected"
 msgstr "Šifrirni algoritem ni izbran"
@@ -5047,10 +5178,10 @@ msgid "No Connection"
 msgstr "Ni povezave"
 
 msgid "No Connection Oriented Authentication Forwarding:"
-msgstr ""
+msgstr "Brez posredovanja overjanja, usmerjenega na povezavo:"
 
 msgid "No Customer Addresses Defined"
-msgstr ""
+msgstr "Ni določenih naslovov stranke"
 
 msgid "No DHCP lease has been acquired"
 msgstr "Najem DHCP ni bil pridobljen"
@@ -5059,22 +5190,26 @@ msgid "No Data"
 msgstr "Ni podatkov"
 
 msgid "No Data Available"
-msgstr ""
+msgstr "Ni na voljo podatkov"
 
 msgid "No Email Recipients Given"
 msgstr "Prejemniki e-pošte niso navedeni"
 
 msgid "No File selected!"
-msgstr ""
+msgstr "Ni izbrane datoteke!"
+
+#, fuzzy
+msgid "No Firewall Hits"
+msgstr "Požarni zid DNS"
 
 msgid "No Graphs Available"
-msgstr ""
+msgstr "Ni na voljo grafov"
 
 msgid "No IP address given."
 msgstr "Naslov IP ni podan."
 
 msgid "No IP address was registered!"
-msgstr ""
+msgstr "Noben IP naslov ni bil registriran!"
 
 msgid ""
 "No IP registered, since apparently no connection exists in Internet. With "
@@ -5085,19 +5220,23 @@ msgstr ""
 "vzpostavitvi internetne povezave se IP-naslov gostitelja DynDNS posodobi."
 
 msgid "No Local Subnets Given"
-msgstr ""
+msgstr "Ni podanih lokalnih podomrežij"
+
+#, fuzzy
+msgid "No Log Entries"
+msgstr "Blokiraj države"
 
 msgid "No More Free Addresses in Pool"
-msgstr ""
+msgstr "V naboru ni več prostih naslovov"
 
 msgid "No Mount Point Given"
 msgstr "Točka priklopa ni podana"
 
 msgid "No Provider Addresses Defined"
-msgstr ""
+msgstr "Ni določenih naslovov ponudnikov"
 
 msgid "No Remote Subnets Given"
-msgstr ""
+msgstr "Ni podanih oddaljenih podomrežij"
 
 msgid "No Reports Available"
 msgstr "Poročila niso na voljo"
@@ -5108,11 +5247,12 @@ msgstr "Pravila niso določena"
 msgid "No Sender Email Address Specified"
 msgstr "E-poštni naslov pošiljatelja ni naveden"
 
+#, fuzzy
 msgid "No Sensors"
-msgstr ""
+msgstr "Brez vira"
 
 msgid "No Source"
-msgstr ""
+msgstr "Brez vira"
 
 msgid "No TLS hostname given."
 msgstr "Ime gostitelja TLS ni podano."
@@ -5120,12 +5260,20 @@ msgstr "Ime gostitelja TLS ni podano."
 msgid "No Token has been given."
 msgstr "Žeton ni bil podan."
 
+#, fuzzy
+msgid "No URL Filter Hits"
+msgstr "Dnevniki filtra URL-jev"
+
+#, fuzzy
+msgid "No Websites"
+msgstr "Spletno mesto"
+
 msgid "No add-on services are installed"
 msgstr ""
 
 #, fuzzy
 msgid "No add-ons available"
-msgstr "Poročila niso na voljo"
+msgstr "Ni na voljo grafov"
 
 msgid "No add-ons installed"
 msgstr ""
@@ -5142,7 +5290,7 @@ msgid "No custom TCP ports configured."
 msgstr "Ni konfigurirano"
 
 msgid "No dependencies found."
-msgstr ""
+msgstr "Ni najdenih odvisnosti."
 
 msgid "No destination selected."
 msgstr "Cilj ni izbran."
@@ -5166,7 +5314,7 @@ msgid "No fixed leases have been added yet."
 msgstr "Najem DHCP ni bil pridobljen"
 
 msgid "No hostname was registered!"
-msgstr ""
+msgstr "Nobeno ime gostitelja ni bilo registrirano!"
 
 #, fuzzy
 msgid "No snapshot ID has been given."
@@ -5176,7 +5324,7 @@ msgid "No source selected."
 msgstr "Vir ni izbran."
 
 msgid "No threshold was given for fast flux detection"
-msgstr ""
+msgstr "Za zaznavanje fast flux ni bil določen prag"
 
 msgid "No traffic has been recorded for this interface, yet."
 msgstr ""
@@ -5186,42 +5334,44 @@ msgstr "Posodobitev ni potrebna – nabor pravil je že posodobljen."
 
 #, fuzzy
 msgid "No upgrades available"
-msgstr "Poročila niso na voljo"
+msgstr "Ni na voljo grafov"
 
 msgid "No valid runlevel symlink was found for the initscript of this service."
 msgstr ""
+"Za initscript te storitve ni bilo mogoče najti veljavne simbolične povezave "
+"na run nivoju izvajanja."
 
 msgid "No, I do not want to send my profile anymore"
 msgstr "Svojega profila ne želim več pošiljati"
 
 msgid "No."
-msgstr ""
+msgstr "Št."
 
 msgid "None"
 msgstr "Nič"
 
 msgctxt "authentication method"
 msgid "None"
-msgstr ""
+msgstr "Brez"
 
 msgctxt "group type"
 msgid "None"
-msgstr ""
+msgstr "Brez"
 
 msgid "None Found"
 msgstr "Nič ni bilo najdeno"
 
 msgid "Not Accessed Since"
-msgstr ""
+msgstr "Ni uporabljeno od"
 
 msgid "Not Affected"
-msgstr ""
+msgstr "Ni prizadeto"
 
 msgid "Not Authorized"
-msgstr ""
+msgstr "Ni pooblaščeno"
 
 msgid "Not Implemented"
-msgstr ""
+msgstr "Ni implementirano"
 
 msgid "Not a valid CA certificate."
 msgstr "CA certifikat ni veljaven."
@@ -5242,20 +5392,22 @@ msgid "Not validating"
 msgstr "Ne potrjuje"
 
 msgid "Note:"
-msgstr ""
+msgstr "Opomba:"
 
 msgid ""
 "Note: The counters will be reset for all users when restarting the URL filter"
 msgstr ""
+"Opomba: Števci se bodo po ponovnem zagonu filtra URL ponastavili za vse "
+"uporabnike"
 
 msgid "Novell eDirectory"
-msgstr ""
+msgstr "Novell eDirectory"
 
 msgid "November"
 msgstr "November"
 
 msgid "Number of Authentication Processes:"
-msgstr ""
+msgstr "Število postopkov preverjanja pristnosti:"
 
 msgid "Number of Connections:"
 msgstr "Število povezav:"
@@ -5276,7 +5428,7 @@ msgid "Number of IPs for the pie chart:"
 msgstr "Število naslovov IP za tortni diagram:"
 
 msgid "Number of Level-1 Subdirectories:"
-msgstr ""
+msgstr "Število poddirektorjev 1. stopnje:"
 
 msgid "Number of Requested URLs:"
 msgstr "Število zahtevanih URL-jev:"
@@ -5288,7 +5440,7 @@ msgid "Number of ports for the pie chart:"
 msgstr "Število vrat za krožni diagram:"
 
 msgid "Number:"
-msgstr ""
+msgstr "Številka:"
 
 msgid "OK"
 msgstr "OK"
@@ -5304,9 +5456,11 @@ msgstr "QR-koda za enkratno geslo"
 
 msgid "OWE requires Management Frame Protection to be enforced"
 msgstr ""
+"OWE zahteva uveljavitev zaščite okvirja upravljanja (Management Frame "
+"Protection)"
 
 msgid "Obtain time from a network time server"
-msgstr ""
+msgstr "Pridobi čas iz omrežnega časovnega strežnika"
 
 msgid "October"
 msgstr "Oktober"
@@ -5315,19 +5469,19 @@ msgid "Off"
 msgstr "Izklopljeno"
 
 msgid "Offline"
-msgstr ""
+msgstr "Brez povezave"
 
 msgid "Offline Email Disabled (click to enable)"
-msgstr ""
+msgstr "E-pošta brez povezave onemogočena (kliknite za omogočanje)"
 
 msgid "Offline Email Enabled (click to disable)"
-msgstr ""
+msgstr "Omogočena e-pošta brez povezave (kliknite za onemogočanje)"
 
 msgid "Older"
 msgstr "Starejši"
 
 msgid "On Demand"
-msgstr ""
+msgstr "Na zahtevo"
 
 msgid "One Hour"
 msgstr "Ena Ura"
@@ -5342,28 +5496,28 @@ msgid "One Year"
 msgstr "Eno Leto"
 
 msgid "One moment please ..."
-msgstr ""
+msgstr "Počakajte trenutek ..."
 
 msgid "Online"
 msgstr "Povezan"
 
 msgid "Online Email Disabled (click to enable)"
-msgstr ""
+msgstr "E-pošta z povezavo onemogočena (kliknite za omogočanje)"
 
 msgid "Online Email Enabled (click to disable)"
-msgstr ""
+msgstr "Omogočena e-pošta z povezavo (kliknite za onemogočanje)"
 
 msgid "Online Help (in English)"
 msgstr "Online Pomoč (v Angleščini)"
 
 msgid "Only Digits Allowed in Holdoff Field"
-msgstr ""
+msgstr "V polju za zadrževanje so dovoljene samo števke"
 
 msgid "Only digits allowed in max retries field."
-msgstr ""
+msgstr "V polju za največje število poskusov so dovoljene samo številke."
 
 msgid "Only digits allowed in the idle timeout."
-msgstr ""
+msgstr "V časovni omejitvi nedejavnosti so dovoljene samo številke."
 
 msgid "Only enabled fixed leases are used."
 msgstr ""
@@ -5385,10 +5539,10 @@ msgid "Oops, something went wrong..."
 msgstr "Ups, nekaj je šlo narobe..."
 
 msgid "Open Link Via:"
-msgstr ""
+msgstr "Odpri povezavo preko:"
 
 msgid "Open PAC File:"
-msgstr ""
+msgstr "Odpri datoteko PAC:"
 
 msgid "OpenSSL Produced an Error:"
 msgstr "OpenSSL je javil napako:"
@@ -5397,7 +5551,7 @@ msgid "OpenVPN"
 msgstr "OpenVPN"
 
 msgid "OpenVPN - Connection(s):"
-msgstr ""
+msgstr "OpenVPN - Povezave:"
 
 msgid "OpenVPN Client"
 msgstr "OpenVPN Odjemalec"
@@ -5422,14 +5576,18 @@ msgid "OpenVPN Networks:"
 msgstr "Omrežja OpenVPN:"
 
 #, fuzzy
+msgid "OpenVPN Roadwarrior"
+msgstr "OpenVPN-ji"
+
+#, fuzzy
 msgid "OpenVPN Roadwarrior Logs"
-msgstr "OpenVPN Roadwarrior Strežnik"
+msgstr "OpenVPN-ji"
 
 msgid "OpenVPN Roadwarrior Server"
 msgstr "OpenVPN Roadwarrior Strežnik"
 
 msgid "OpenVPN Roadwarriors"
-msgstr ""
+msgstr "OpenVPN-ji"
 
 msgid "OpenVPN Server"
 msgstr "Strežnik OpenVPN"
@@ -5456,7 +5614,7 @@ msgid "Option Value"
 msgstr "Vrednost opcije"
 
 msgid "Optional"
-msgstr ""
+msgstr "Opcijsko"
 
 msgid ""
 "Optional. Only for VDSL connections that need a different address for "
@@ -5473,10 +5631,10 @@ msgstr ""
 
 #, fuzzy
 msgid "Options"
-msgstr "Prikaži nastavitve"
+msgstr "Opcijsko"
 
 msgid "Orange"
-msgstr ""
+msgstr "Orange"
 
 msgid "Organization Name:"
 msgstr "Ime organizacije:"
@@ -5488,19 +5646,19 @@ msgid "Organization is too long; it should not be longer than 60 characters."
 msgstr "Ime organizacije ne sme biti daljše od 60 znakov."
 
 msgid "Other"
-msgstr ""
+msgstr "Drugo"
 
 msgid "Other Countries"
 msgstr "Druge države"
 
 msgid "Other Login Script"
-msgstr ""
+msgstr "Drugi prijavni skript"
 
 msgid "Out"
 msgstr "Ven"
 
 msgid "Out of Date"
-msgstr ""
+msgstr "Zastarelo"
 
 msgid "Outgoing Firewall Access"
 msgstr "Odhodni dostop požarnega zidu"
@@ -5509,7 +5667,7 @@ msgid "Outgoing Firewall Access:"
 msgstr "Odhodni dostop požarnega zidu:"
 
 msgid "Outside"
-msgstr ""
+msgstr "Zunanji"
 
 msgid ""
 "Over here, you can group single hosts, networks and services together, which "
@@ -5519,71 +5677,71 @@ msgstr ""
 "ustvarjanje novih pravil olajšalo in pospešilo."
 
 msgid "Overall Limit On"
-msgstr ""
+msgstr "Skupna omejitev vklopljena"
 
 msgid "PAP or CHAP"
-msgstr ""
+msgstr "PAP ali CHAP"
 
 msgid "PEAP"
-msgstr ""
+msgstr "PEAP"
 
 msgid "PKA"
-msgstr ""
+msgstr "PKA"
 
 msgid "PKCS12 File Password"
-msgstr ""
+msgstr "Geslo datoteke PKCS12"
 
 msgid "PKCS12 File Password:"
 msgstr "Geslo datoteke PKCS12:"
 
 msgid "PPP Setup"
-msgstr ""
+msgstr "PPP Nastavitve"
 
 msgid "PPPoA LLC (14 bytes)"
-msgstr ""
+msgstr "PPPoA LLC (14 bajtov)"
 
 msgid "PPPoA VC-MUX (10 bytes)"
-msgstr ""
+msgstr "PPPoA VC-MUX (10 bajtov)"
 
 msgid "PPPoE LLC SNAP (40 bytes)"
-msgstr ""
+msgstr "PPPoE LLC SNAP (40 bajtov)"
 
 msgid "PPPoE PTM (27 bytes)"
-msgstr ""
+msgstr "PPPoE PTM (27 bajtov)"
 
 msgid "PPPoE VC-MUX (32 bytes)"
-msgstr ""
+msgstr "PPPoE VC-MUX (32 bajtov)"
 
 msgid "PPTP Route:"
-msgstr ""
+msgstr "PPTP Ruta:"
 
 msgid "PSK"
-msgstr ""
+msgstr "PSK"
 
 msgid "PTR"
 msgstr "PTR"
 
 msgid "Package Dependencies:"
-msgstr ""
+msgstr "Odvisnosti paketov:"
 
 #, fuzzy, perl-format
 msgid "Package list refreshed %s ago"
 msgstr "Stran se osvežuje, prosimo, počakajte."
 
 msgid "Package:"
-msgstr ""
+msgstr "Paket:"
 
 msgid "Packages in Use:"
-msgstr ""
+msgstr "Paketi v uporabi:"
 
 msgid "Packages to Install:"
-msgstr ""
+msgstr "Paketi za namestitev:"
 
 msgid "Packages to Keep Due to Dependencies:"
-msgstr ""
+msgstr "Paketi, ki jih je treba obdržati zaradi odvisnosti:"
 
 msgid "Packages to Remove:"
-msgstr ""
+msgstr "Paketi za odstranitev:"
 
 msgid "Packets"
 msgstr "Paketi"
@@ -5595,16 +5753,16 @@ msgid "Packets Dropped (OUT)"
 msgstr "Zavrnjeni paketi (izhodni)"
 
 msgid "Page"
-msgstr ""
+msgstr "Stran"
 
 msgid "Page is beeing refreshed, please wait."
 msgstr "Stran se osvežuje, prosimo, počakajte."
 
 msgid "Pairwise Cipher"
-msgstr ""
+msgstr "Parni kodirnik"
 
 msgid "Pairwise Key/Group Key"
-msgstr ""
+msgstr "Parni ključ/skupinski ključ"
 
 msgid "Pakfire Configuration"
 msgstr "Konfiguracija Pakfire"
@@ -5633,22 +5791,22 @@ msgstr ""
 "zaključijo."
 
 msgid "Parameter"
-msgstr ""
+msgstr "Parameter"
 
 msgid "Parent Class"
-msgstr ""
+msgstr "Nadrejeni razred"
 
 msgid "Password"
 msgstr "Geslo"
 
 msgid "Password (confirm):"
-msgstr ""
+msgstr "Geslo (potrdite):"
 
 msgid "Password cannot be empty"
 msgstr "Geslo mora biti določeno"
 
 msgid "Password contains an illegal double quotation mark."
-msgstr ""
+msgstr "Geslo vsebuje nedovoljen dvojni narekovaj."
 
 msgid "Password for Web Access Successfully Changed"
 msgstr "Geslo za spletni dostop je bilo uspešno spremenjeno"
@@ -5673,54 +5831,56 @@ msgid "Passwords don't match"
 msgstr "Gesli se ne ujemata"
 
 msgid "Path"
-msgstr ""
+msgstr "Pot"
 
 msgid "Peer Configuration:"
-msgstr ""
+msgstr "Konfiguracija vrstnikov:"
 
 msgid "Peer does not exist"
-msgstr ""
+msgstr "Vrstnik ne obstaja"
 
 msgid ""
 "Peer is identified by either IPV4_ADDR, FQDN, USER_FQDN or DER_ASN1_DN "
 "string in remote ID field"
 msgstr ""
+"Vrstnik je identificiran z nizom IPV4_ADDR, FQDN, USER_FQDN ali DER_ASN1_DN "
+"v polju oddaljenega ID-ja"
 
 msgid "Peer:"
-msgstr ""
+msgstr "Vrstnik:"
 
 msgid "Pending Downloads"
-msgstr ""
+msgstr "Čakajoči prenosi"
 
 msgid "Percentage"
 msgstr "Odstotek"
 
 msgid "Perfect Forward Secrecy (PFS)"
-msgstr ""
+msgstr "Popolna vnaprejšnja tajnost (PFS)"
 
 msgid "Performance Options"
 msgstr "Možnosti delovanja"
 
 msgid "Persistent"
-msgstr ""
+msgstr "Stalno"
 
 msgid "Ping Timeout:"
-msgstr ""
+msgstr "Časovna omejitev pinga:"
 
 msgid "Please accept the terms &amp; conditions"
 msgstr "Prosimo, sprejmite pogoje in določila"
 
 msgid "Please activate proxy first"
-msgstr ""
+msgstr "Najprej aktivirajte proxy"
 
 msgid "Please activate the proxy log first"
-msgstr ""
+msgstr "Najprej aktivirajte dnevnik proxyja"
 
 msgid "Please add a network, not a single host"
 msgstr "Dodajte omrežje, ne posameznega gostitelja"
 
 msgid "Please do not use special characters or blanks in the filename."
-msgstr ""
+msgstr "V imenu datoteke ne uporabljajte posebnih znakov ali presledkov."
 
 msgid "Please double-check if this rule makes sense:"
 msgstr "Preverite, ali je to pravilo smiselno:"
@@ -5741,19 +5901,19 @@ msgid "Please reboot the system to continue from the selected snapshot."
 msgstr ""
 
 msgid "Please reboot to apply your changes"
-msgstr ""
+msgstr "Za uveljavitev sprememb znova zaženite računalnik"
 
 msgid "Please reboot to apply your changes."
-msgstr ""
+msgstr "Za uveljavitev sprememb znova zaženite računalnik."
 
 msgid "Please select at least one network zone to be monitored"
 msgstr "Izberite vsaj eno omrežno cono, za nadzorovanje"
 
 msgid "Please select one or more add-ons to install."
-msgstr ""
+msgstr "Izberite enega ali več dodatkov za namestitev."
 
 msgid "Please select one or more add-ons to remove."
-msgstr ""
+msgstr "Izberite enega ali več dodatkov, ki jih želite odstraniti."
 
 msgid "Policy:"
 msgstr "Politika:"
@@ -5769,7 +5929,7 @@ msgstr "Vrata so prazna"
 
 #, perl-format
 msgid "Port rule (%s) was deleted."
-msgstr ""
+msgstr "Pravilo vrat (%s) je bilo izbrisano."
 
 msgid "Port(s)"
 msgstr "Vrata"
@@ -5778,46 +5938,49 @@ msgid "Port(s):"
 msgstr "Vrata:"
 
 msgid "Port-Rule"
-msgstr ""
+msgstr "Pravilo-Vrat"
 
 msgid "Port-Rule:"
-msgstr ""
+msgstr "Pravilo-Vrat:"
 
 msgid "Port:"
-msgstr ""
+msgstr "Vrata:"
 
 msgid "Pos."
-msgstr ""
+msgstr "Poz."
 
 msgid "Postcode"
-msgstr ""
+msgstr "Poštna številka"
 
 msgid "Pre-Shared Key"
-msgstr ""
+msgstr "Predhodno deljeni ključ (PSK)"
 
 msgid "Pre-Shared Key (optional)"
-msgstr ""
+msgstr "Predhodno deljeni ključ - PSK (neobvezno)"
 
 msgid "Pre-Shared Key:"
-msgstr ""
+msgstr "Predhodno deljeni ključ (PSK):"
 
 msgid "Pre-shared key is too short."
+msgstr "Predhodno deljeni ključ je prekratek."
+
+msgid "Preparing..."
 msgstr ""
 
 msgid "Preset"
 msgstr "Prednastavitev"
 
 msgid "Press Ctrl key to select multiple categories"
-msgstr ""
+msgstr "Pritisnite tipko Ctrl za izbiro več kategorij"
 
 msgid "Price"
-msgstr ""
+msgstr "Cena"
 
 msgid "Price MB"
-msgstr ""
+msgstr "Cena MB"
 
 msgid "Price/MB (e.g. 0.003)"
-msgstr ""
+msgstr "Cena/MB (npr. 0,003)"
 
 #, fuzzy
 msgid "Primary DNS"
@@ -5838,62 +6001,62 @@ msgid "Primary WINS Server Address"
 msgstr "Naslov primarnega strežnika WINS:"
 
 msgid "Priority"
-msgstr ""
+msgstr "Prioriteta"
 
 msgid "Priority:"
 msgstr "Prioriteta:"
 
 msgid "Private Bridge"
-msgstr ""
+msgstr "Zasebni Bridge"
 
 #, fuzzy
 msgid "Processor"
-msgstr "Temperatura procesorja"
+msgstr "Procesorji"
 
 msgid "Processor Power Consumption"
 msgstr "Poraba energije procesorja"
 
 msgid "Processor Pressure"
-msgstr ""
+msgstr "Pritisk procesorja"
 
 msgid "Processor Temperature"
 msgstr "Temperatura procesorja"
 
 msgid "Processor Vulnerability Mitigations"
-msgstr ""
+msgstr "Zmanjševanja ranljivosti procesorja"
 
 msgid "Processors"
-msgstr ""
+msgstr "Procesorji"
 
 msgid "Profile"
-msgstr ""
+msgstr "Profil"
 
 msgid "Profile Deleted:"
-msgstr ""
+msgstr "Izbrisan Profil:"
 
 msgid "Profile Made Current:"
 msgstr "Profil posodobljen:"
 
 msgid "Profile Name:"
-msgstr ""
+msgstr "Ime Profila:"
 
 msgid "Profile Saved:"
-msgstr ""
+msgstr "Shranjen Profil:"
 
 msgid "Profile has errors"
 msgstr "Profil vsebuje napake"
 
 msgid "Profile name not given."
-msgstr ""
+msgstr "Ime profila ni navedeno."
 
 msgid "Profile:"
 msgstr "Profil:"
 
 msgid "Progress"
-msgstr ""
+msgstr "Napredek"
 
 msgid "Protected Management Frames"
-msgstr ""
+msgstr "Zaščiteni okvirji upravljanja (PMF)"
 
 msgid "Proto"
 msgstr "Protokol"
@@ -5914,13 +6077,13 @@ msgid "Protocols"
 msgstr "Protokoli"
 
 msgid "Provide Time to Local Network"
-msgstr ""
+msgstr "Zagotavljanje časa lokalnemu omrežju"
 
 msgid "Provider"
-msgstr ""
+msgstr "Ponudnik"
 
 msgid "Provider Addresses"
-msgstr ""
+msgstr "Naslovi ponudnikov"
 
 msgid "Provider Settings"
 msgstr "Nastavitve ponudnika"
@@ -5929,13 +6092,13 @@ msgid "Proxy"
 msgstr "Posredniški Strežnik"
 
 msgid "Proxy Accounting"
-msgstr ""
+msgstr "Proxy Accounting"
 
 msgid "Proxy Accounting Settings"
-msgstr ""
+msgstr "Nastavitve računov Proxy-a"
 
 msgid "Proxy Address Forwarding:"
-msgstr ""
+msgstr "Posredovanje naslovov posrednika:"
 
 msgid "Proxy Logs"
 msgstr "Dnevniki posredniškega srežnika"
@@ -5947,35 +6110,35 @@ msgid "Proxy On"
 msgstr "Proxy vklopljen"
 
 msgid "Proxy Port:"
-msgstr ""
+msgstr "Vrata posredniškega strežnika:"
 
 msgid "Proxy Reports"
 msgstr "Poročila posredniškega strežnika"
 
 msgid "Public Key"
-msgstr ""
+msgstr "Javni ključ"
 
 msgid "Pulse"
-msgstr ""
+msgstr "Pulz"
 
 msgid "Pulse Dial:"
 msgstr "Pulzno Izbiranje:"
 
 msgid "Purge"
-msgstr ""
+msgstr "Čiščenje"
 
 msgid "Push Default Route"
 msgstr "Vsili privzeto pot"
 
 msgid "QR Code"
-msgstr ""
+msgstr "QR Koda"
 
 #, fuzzy
 msgid "QoS Status"
-msgstr "Stanje"
+msgstr "Status"
 
 msgid "QoS is not enabled!"
-msgstr ""
+msgstr "QoS ni omogočen!"
 
 msgid "Quality of Service"
 msgstr "Kakovost Storitve (QOS)"
@@ -5986,13 +6149,13 @@ msgid ""
 msgstr ""
 
 msgid "RADIUS"
-msgstr ""
+msgstr "RADIUS"
 
 msgid "RADIUS Server:"
-msgstr ""
+msgstr "RADIUS strežnik:"
 
 msgid "RADIUS Shared Secret Required"
-msgstr ""
+msgstr "Zahtevana je Shared Secret RADIUS"
 
 msgid "RED"
 msgstr "Rdeč"
@@ -6004,7 +6167,7 @@ msgid "REJECT"
 msgstr "ZAVRNI"
 
 msgid "RG-No."
-msgstr ""
+msgstr "RG-št."
 
 msgid "RPZ filtering is disabled in knot-resolver (XDP active)"
 msgstr ""
@@ -6019,7 +6182,7 @@ msgid "Rate-Limit New Connections"
 msgstr "Omejite število novih povezav"
 
 msgid "Raw (no overhead compensation)"
-msgstr ""
+msgstr "Raw (brez overhead kompezacije)"
 
 msgid "Read more about the reasons."
 msgstr "Preberite zakaj bi omogočili Fireinfo."
@@ -6030,6 +6193,9 @@ msgid ""
 msgstr ""
 
 msgid "Read-only"
+msgstr ""
+
+msgid "Reading the new filesystem UUID..."
 msgstr ""
 
 msgid "Real Address"
@@ -6049,13 +6215,13 @@ msgid "Reboot and Check the File System"
 msgstr ""
 
 msgid "Rebooting"
-msgstr ""
+msgstr "Ponovno zaganjanje"
 
 msgid "Rebooting IPFire"
 msgstr "Ponovni zagon sistema IPFire"
 
 msgid "Rebooting IPFire, forcing filesystem check"
-msgstr ""
+msgstr "Ponovni zagon IPFire, vsiljeno preverjanje datotečnega sistema"
 
 msgid "Received"
 msgstr "Prejeto"
@@ -6078,17 +6244,17 @@ msgid "Recursor Mode"
 msgstr "Način rekurzorja"
 
 msgid "Red"
-msgstr ""
+msgstr "Red"
 
 msgctxt "network"
 msgid "Red"
-msgstr ""
+msgstr "Red"
 
 msgid "Redirect Page Template"
-msgstr ""
+msgstr "Predloga strani za preusmeritev"
 
 msgid "Redirect to this URL:"
-msgstr ""
+msgstr "Preusmeritev na ta URL:"
 
 msgid "References:"
 msgstr "Viri:"
@@ -6103,7 +6269,7 @@ msgid "Refresh the Home Page Every 30 Seconds"
 msgstr ""
 
 msgid "Register File Data Sampling (RFDS)"
-msgstr ""
+msgstr "Register File Data Sampling (RFDS)"
 
 msgid ""
 "Register the names of the devices in DNS. The keys are set in the tabs of "
@@ -6111,34 +6277,36 @@ msgid ""
 msgstr ""
 
 msgid "Relay Address:"
-msgstr ""
+msgstr "Naslov releja:"
 
 msgid "Relay External Address:"
-msgstr ""
+msgstr "Zunanji naslov releja:"
 
 msgid "Relay Fingerprint:"
-msgstr ""
+msgstr "Prstni odtis releja:"
 
 msgid "Relay Mode:"
-msgstr ""
+msgstr "Način releja:"
 
 msgid "Relay Nickname:"
-msgstr ""
+msgstr "Vzdevek releja:"
 
 msgid "Relay Only"
-msgstr ""
+msgstr "Samo rele"
 
 msgid "Relay Port:"
-msgstr ""
+msgstr "Vrata releja:"
 
+#, fuzzy
 msgid "Release"
-msgstr ""
+msgstr "Izdaja:"
 
 msgid "Release:"
-msgstr ""
+msgstr "Izdaja:"
 
+#, fuzzy
 msgid "Reload"
-msgstr ""
+msgstr "Upload:"
 
 msgid "Remark"
 msgstr "Opomba"
@@ -6147,34 +6315,34 @@ msgid "Remark:"
 msgstr "Opomba:"
 
 msgid "Remarks"
-msgstr ""
+msgstr "Opombe"
 
 msgid "Remote Access"
-msgstr ""
+msgstr "Oddaljeni dostop"
 
 msgid "Remote Announce"
-msgstr ""
+msgstr "Oddaljeno objavljanje"
 
 msgid "Remote Browse Sync"
-msgstr ""
+msgstr "Sinhronizacija oddaljenega brskanja"
 
 msgid "Remote Host/IP:"
 msgstr "Oddaljeni gostitelj/IP:"
 
 msgid "Remote ID:"
-msgstr ""
+msgstr "Oddaljeni ID:"
 
 msgid "Remote Logging"
 msgstr "Oddaljeno beleženje"
 
 msgid "Remote Subnet/RW IP"
-msgstr ""
+msgstr "Oddaljeno podomrežje/IP za RW"
 
 msgid "Remote Subnet:"
 msgstr "Oddaljeno podomrežje:"
 
 msgid "Remote Subnets"
-msgstr ""
+msgstr "Oddaljena podomrežja"
 
 #, fuzzy
 msgid "Remote User Logins"
@@ -6187,19 +6355,19 @@ msgid "Remove"
 msgstr "Odstrani"
 
 msgid "Remove All Clients"
-msgstr ""
+msgstr "Odstrani vse odjemalce"
 
 msgid "Remove CA Certificate"
 msgstr "Odstrani potrdilo CA"
 
 msgid "Remove Client"
-msgstr ""
+msgstr "Odstrani odjemalca"
 
 msgid "Remove File From Repository"
-msgstr ""
+msgstr "Odstrani datoteko iz repozitorija (shrambe)"
 
 msgid "Remove From Cache"
-msgstr ""
+msgstr "Odstrani iz predpomnilnika"
 
 msgid "Remove Old Rule Structures..."
 msgstr "Odstranite stare strukture pravil..."
@@ -6207,17 +6375,21 @@ msgstr "Odstranite stare strukture pravil..."
 msgid "Remove x509"
 msgstr "Odstrani x509"
 
+#, fuzzy
+msgid "Removing old signatures..."
+msgstr "Odstranite stare strukture pravil..."
+
 msgid "Renew Host Certificate"
-msgstr ""
+msgstr "Obnovi potrdilo gostitelja"
 
 msgid "Renewal"
-msgstr ""
+msgstr "Obnovitev"
 
 msgid "Renewal Period:"
-msgstr ""
+msgstr "Obdobje obnovitve:"
 
 msgid "Replace Outdated Files During Checkup:"
-msgstr ""
+msgstr "Zamenjajte zastarele datoteke med pregledom:"
 
 msgid "Report Interval (in minutes):"
 msgstr "Interval poročanja (v minutah):"
@@ -6233,32 +6405,32 @@ msgid "Reports"
 msgstr "Poročila posredniškega strežnika"
 
 msgid "Repository"
-msgstr ""
+msgstr "Repozitorij"
 
 msgid "Reputation"
 msgstr "Ugled"
 
 msgid "Require Authentication for Unrestricted Source Addresses:"
-msgstr ""
+msgstr "Zahtevaj preverjanje pristnosti za neomejene izvorne naslove:"
 
 msgid "Require Identd Authentication:"
-msgstr ""
+msgstr "Zahtevaj avtentikacijo Identd:"
 
 msgid "Required"
-msgstr ""
+msgstr "Zahtevano"
 
 msgid "Required Field"
 msgstr "Obvezno polje"
 
 msgid "Required Group:"
-msgstr ""
+msgstr "Zahtevana skupina:"
 
 msgid "Reset"
-msgstr ""
+msgstr "Ponastravitev"
 
 msgctxt "form"
 msgid "Reset"
-msgstr ""
+msgstr "Ponastavi"
 
 msgid "Reset Provider"
 msgstr "Ponastavi ponudnika"
@@ -6277,10 +6449,10 @@ msgid "Response Time"
 msgstr "Odzivni čas"
 
 msgid "Restart"
-msgstr ""
+msgstr "Ponovni zagon"
 
 msgid "Restart URL Filter"
-msgstr ""
+msgstr "Znova zaženi filter URL-jev"
 
 msgid "Restore"
 msgstr "Obnovi"
@@ -6293,10 +6465,10 @@ msgid "Restore Results"
 msgstr "Obnovi privzete nastavitve"
 
 msgid "Restore URL Filter Settings"
-msgstr ""
+msgstr "Obnovi nastavitve filtra URL-jev"
 
 msgid "Retbleed"
-msgstr ""
+msgstr "Retbleed"
 
 msgid "Return to Pakfire"
 msgstr "Vrnitev v Pakfire"
@@ -6316,23 +6488,24 @@ msgstr "Korensko potrdilo"
 msgid "Root Certificate:"
 msgstr "Korensko potrdilo:"
 
+#, fuzzy
 msgid "Root Path"
-msgstr ""
+msgstr "Pot"
 
 msgid "Routing"
-msgstr ""
+msgstr "Usmerjanje"
 
 msgid "Routing Config Added"
-msgstr ""
+msgstr "Dodana konfiguracija usmerjanja"
 
 msgid "Routing Config Changed"
-msgstr ""
+msgstr "Konfiguracija usmerjanja je bila spremenjena"
 
 msgid "Routing Settings"
 msgstr "Nastavitve usmerjanja (Routing)"
 
 msgid "Routing Table"
-msgstr ""
+msgstr "Usmerjevalna tabela"
 
 msgid "Routing Table Entries"
 msgstr "Vnosi v usmerjevalni tabeli"
@@ -6366,11 +6539,11 @@ msgid "Running now"
 msgstr ""
 
 msgid "S"
-msgstr ""
+msgstr "S"
 
 msgctxt "Sunday"
 msgid "S"
-msgstr ""
+msgstr "S"
 
 msgid "S U C C E S S :"
 msgstr "U S P E Š N O:"
@@ -6379,13 +6552,13 @@ msgid "SIM Information"
 msgstr "SIM Podrobnosti"
 
 msgid "SMB Daemon"
-msgstr ""
+msgstr "SMB Daemon"
 
 msgid "SOCKS Port:"
-msgstr ""
+msgstr "SOCKS vrata:"
 
 msgid "SSH"
-msgstr ""
+msgstr "SSH"
 
 msgid "SSH Access"
 msgstr "SSH Dostop"
@@ -6394,31 +6567,31 @@ msgid "SSH Brute Force Detection"
 msgstr "Zaznavanje napadov Brute Force na SSH"
 
 msgid "SSH Host Keys"
-msgstr ""
+msgstr "Ključi gostitelja SSH"
 
 msgid "SSH is disabled. Stopping."
-msgstr ""
+msgstr "SSH je onemogočen. Ustavljanje."
 
 msgid "SSH is enabled. Restarting."
-msgstr ""
+msgstr "SSH je omogočen. Ponovni zagon."
 
 msgid "SSID"
-msgstr ""
+msgstr "SSID"
 
 msgid "SSID:"
-msgstr ""
+msgstr "SSID:"
 
 msgid "STOPPED"
 msgstr "USTAVLJENO"
 
 msgid "STP Enable"
-msgstr ""
+msgstr "STP Omogočen"
 
 msgid "STP bridge priority must be in the range of 1-65535"
-msgstr ""
+msgstr "Prioriteta mostu STP mora biti v območju od 1 do 65535"
 
 msgid "STP can only be enabled if the zone is in bridge mode"
-msgstr ""
+msgstr "STP je mogoče omogočiti le, če je cona v načinu BRIDGE"
 
 msgid "Samba"
 msgstr "Samba"
@@ -6436,23 +6609,25 @@ msgid "Save Advanced Settings"
 msgstr "Shrani napredne nastavitve"
 
 msgid "Save Update Settings"
-msgstr ""
+msgstr "Shrani nastavitve za posodobitev"
 
 msgid "Save and Reload"
-msgstr ""
+msgstr "Shrani in ponovno naloži"
 
 msgid "Save and Restart"
-msgstr ""
+msgstr "Shrani in znova zaženi"
 
 msgid "Scan"
-msgstr ""
+msgstr "Skeniraj"
 
 msgid "Scan network(s):"
-msgstr ""
+msgstr "Skeniraj omrežje (-a):"
 
 msgid ""
 "Scan the QR code to import the WireGuard configuration into a mobile client."
 msgstr ""
+"Skenirajte kodo QR, da uvozite konfiguracijo WireGuarda v mobilnega "
+"odjemalca."
 
 msgid "Scanner"
 msgstr "Pregledovalnik"
@@ -6464,7 +6639,7 @@ msgid "Script Execution Time:"
 msgstr "Čas izvajanja skripte:"
 
 msgid "Script Name:"
-msgstr ""
+msgstr "Ime skripte:"
 
 msgid "Search"
 msgstr "Išči"
@@ -6479,7 +6654,7 @@ msgid "Second"
 msgstr "Sekunda"
 
 msgid "Second(s)"
-msgstr ""
+msgstr "Sekund"
 
 #, fuzzy
 msgid "Secondary DNS"
@@ -6513,66 +6688,71 @@ msgid "Section:"
 msgstr "Razdelek:"
 
 msgid "Secure Shell Server"
-msgstr ""
+msgstr "Varni Shell Strežnik"
 
 msgid "Security"
-msgstr ""
+msgstr "Varnost"
 
 #, perl-format
 msgid "Security Associations of %s"
-msgstr ""
+msgstr "Varnostne povezave %s"
 
 msgid "Security Options"
-msgstr ""
+msgstr "Varnostne možnosti"
 
 msgid "Select"
-msgstr ""
+msgstr "Izberi"
 
 msgid "Select Download Source:"
-msgstr ""
+msgstr "Izberite vir prenosa:"
 
 msgid "Select Existing Blacklist:"
-msgstr ""
+msgstr "Izberite obstoječi črni seznam:"
 
 msgid "Select Interface"
-msgstr ""
+msgstr "Izberite vmesnik"
 
 #, fuzzy
 msgid "Select List"
-msgstr "Izberi profil"
+msgstr "Izberi"
 
 msgid "Select Profile"
 msgstr "Izberi profil"
+
+msgid ""
+"Select a disk to initialize. You will be asked to confirm the operation "
+"before anything is changed."
+msgstr ""
 
 msgid "Select the language you wish IPFire to display in:"
 msgstr "Izberite jezik IPFire WEB vmesnika:"
 
 msgid "Send Bills via Mail"
-msgstr ""
+msgstr "Pošilji račune po pošti"
 
 msgid "Send Email on Alert"
 msgstr "Pošlji e-pošto ob opozorilu"
 
 msgid "Send Email:"
-msgstr ""
+msgstr "Pošlji e-pošto:"
 
 msgid "Send Ping To:"
-msgstr ""
+msgstr "Pošlji ping na:"
 
 msgid "Send Ping to FQDN Enabled (click to enable IP)"
-msgstr ""
+msgstr "Pošlji ping na omogočen FQDN (kliknite za omogočanje IP-ja)"
 
 msgid "Send Ping to IP Enabled (click to enable FQDN)"
-msgstr ""
+msgstr "Pošlji ping na omogočen IP (kliknite za omogočanje FQDN)"
 
 msgid "Send Test Mail"
 msgstr "Pošlji testno sporočilo"
 
 msgid "Send WIO Client Status Mails As:"
-msgstr ""
+msgstr "Pošlji e-pošto o stanju odjemalca WIO kot:"
 
 msgid "Sender"
-msgstr ""
+msgstr "Pošiljatelj"
 
 msgid "Sender Address"
 msgstr "Naslov pošiljatelja"
@@ -6587,7 +6767,7 @@ msgid "September"
 msgstr "September"
 
 msgid "Serial"
-msgstr ""
+msgstr "serijska št"
 
 #, fuzzy
 msgid "Server:"
@@ -6623,16 +6803,16 @@ msgid "Session Expiry Time"
 msgstr "Čas poteka seje"
 
 msgid "Set SSH port to default 22 (222 is used otherwise)"
-msgstr ""
+msgstr "Nastavite vrata SSH na privzeto 22 (sicer se uporablja 222)"
 
 msgid "Set Time Constraints"
-msgstr ""
+msgstr "Nastavite časovne omejitve"
 
 msgid "Set Time Now"
-msgstr ""
+msgstr "Nastavi čas zdaj"
 
 msgid "Set User Quota"
-msgstr ""
+msgstr "Nastavi uporabniško kvoto"
 
 msgid ""
 "Sets the default firewall behaviour for connections from local networks. You "
@@ -6660,22 +6840,22 @@ msgid "Severity"
 msgstr "Pomembnost"
 
 msgid "Share Name"
-msgstr ""
+msgstr "Ime skupne rabe"
 
 msgid "Shared Secret:"
-msgstr ""
+msgstr "Shared Secret:"
 
 msgid "Shares"
-msgstr ""
+msgstr "V skupni rabi"
 
 msgid "Short Guard Interval"
-msgstr ""
+msgstr "Kratek zaščitni interval"
 
 msgid "Short Preamble"
-msgstr ""
+msgstr "Kratek uvod (Preamble)"
 
 msgid "Short Slot Time"
-msgstr ""
+msgstr "Kratek časovni okvir"
 
 msgid "Show"
 msgstr "Prikaži"
@@ -6691,7 +6871,7 @@ msgid "Show CA Certificate"
 msgstr "Prikaži potrdilo CA"
 
 msgid "Show Category on Block Page:"
-msgstr ""
+msgstr "Prikaži kategorijo na strani za blokiranje:"
 
 msgid "Show Certificate Revocation List"
 msgstr "Prikaži seznam preklicanih potrdil"
@@ -6709,13 +6889,13 @@ msgid "Show Graph"
 msgstr "Pokaži Graf"
 
 msgid "Show Graphs"
-msgstr ""
+msgstr "Prikaži grafe"
 
 msgid "Show Host Certificate"
 msgstr "Prikaži potrdilo gostitelja"
 
 msgid "Show IP on Block Page:"
-msgstr ""
+msgstr "Prikaži IP na strani za blokiranje:"
 
 msgid "Show OTP QRCode"
 msgstr "Prikaži QR-kodo za OTP"
@@ -6727,10 +6907,10 @@ msgid "Show Root Certificate"
 msgstr "Prikaži korensko (Root) potrdilo"
 
 msgid "Show Table"
-msgstr ""
+msgstr "Prikaži tabelo"
 
 msgid "Show URL on Block Page:"
-msgstr ""
+msgstr "Prikaži URL na strani za blokiranje:"
 
 msgid "Show Usernames:"
 msgstr "Prikaži uporabniška imena:"
@@ -6740,7 +6920,7 @@ msgid "Show profile"
 msgstr "Prikaži datoteko"
 
 msgid "Show remark?"
-msgstr ""
+msgstr "Prikaži opombo?"
 
 msgid "Show the Speed of the Internet Connection"
 msgstr ""
@@ -6756,16 +6936,16 @@ msgid "Shutdown"
 msgstr "Izklop"
 
 msgid "Shutdown Control"
-msgstr ""
+msgstr "Nadzor izklopa"
 
 msgid "Shutting Down"
-msgstr ""
+msgstr "Zaustavljanje"
 
 msgid "Shutting Down IPFire"
-msgstr ""
+msgstr "Zaustavljanje sistema IPFire"
 
 msgid "Signal"
-msgstr ""
+msgstr "Signal"
 
 msgid "Signal Quality"
 msgstr "Kakovost signala"
@@ -6774,37 +6954,37 @@ msgid "Signal Strength"
 msgstr "Moč signala"
 
 msgid "Simultaneous Multi-Threading (SMT) is disabled"
-msgstr ""
+msgstr "SMT je onemogočen"
 
 msgid "Simultaneous Multi-Threading (SMT) is enabled"
-msgstr ""
+msgstr "SMT je omogočen"
 
 msgid "Simultaneous Multi-Threading (SMT) is not supported"
-msgstr ""
+msgstr "SMT ni podprt"
 
 msgid "Since"
-msgstr "Od"
+msgstr "Po"
 
 msgid "Single Emails"
-msgstr ""
+msgstr "Posamezna e-poštna sporočila"
 
 msgid "Six Months"
-msgstr ""
+msgstr "Šest mesecev"
 
 msgid "Size"
 msgstr "Velikost"
 
 msgid "Size (bits)"
-msgstr ""
+msgstr "Velikost (bitov)"
 
 msgid "Size of Bill Directory"
-msgstr ""
+msgstr "Velikost mape z računi"
 
 msgid "Skip Archived Log Files:"
 msgstr "Izpusti arhivirane dnevniške datoteke:"
 
 msgid "Skip these URLs (Intranet)"
-msgstr ""
+msgstr "Preskoči te URL-je (intranet)"
 
 msgid "Snapshots"
 msgstr ""
@@ -6823,7 +7003,7 @@ msgid "Snort/VRT GPLv2 Community Rules"
 msgstr "Pravila skupnosti Snort/VRT GPLv2"
 
 msgid "Software Interrupts"
-msgstr ""
+msgstr "Programske prekinitve"
 
 msgid "Software Version"
 msgstr "Različica programske opreme"
@@ -6850,10 +7030,10 @@ msgid "Source Address (MAC/IP address or network):"
 msgstr "Izvorni naslov (MAC/IP ali omrežje):"
 
 msgid "Source Checkup"
-msgstr ""
+msgstr "Preverjanje vira"
 
 msgid "Source Checkup Schedule:"
-msgstr ""
+msgstr "Razpored preverjanja vira:"
 
 msgid "Source IP"
 msgstr "Izvorni IP"
@@ -6880,10 +7060,10 @@ msgid "Source and destination are identical."
 msgstr "Izvor in cilj sta enaka."
 
 msgid "Source cannot be empty"
-msgstr ""
+msgstr "Vir ne sme biti prazen"
 
 msgid "Source host(s) Or network(s)"
-msgstr ""
+msgstr "Izvorni gostitelj(i) ali omrežje(a)"
 
 msgid "Source port must be a valid port number or port range."
 msgstr "Izvorna vrata morajo biti veljavna številka oziroma obseg vrat."
@@ -6892,7 +7072,7 @@ msgid "Source- or target port are not allowed with selected protocol"
 msgstr "Izvorna ali ciljna vrata pri izbranem protokolu niso dovoljena"
 
 msgid "Source:"
-msgstr ""
+msgstr "Vir:"
 
 msgid "Speaker Off:"
 msgstr "Zvočnik izklopljen:"
@@ -6901,22 +7081,22 @@ msgid "Speaker On:"
 msgstr "Zvočnik vklopljen:"
 
 msgid "Special Register Buffer Data Sampling"
-msgstr ""
+msgstr "Special Register Buffer Data Sampling"
 
 msgid "Spectre Variant 1"
-msgstr ""
+msgstr "Spectre Varianta 1"
 
 msgid "Spectre Variant 2"
-msgstr ""
+msgstr "Spectre Varianta 2"
 
 msgid "Spectre Variant 4"
-msgstr ""
+msgstr "Spectre Varianta 4"
 
 msgid "Speculative Return Stack Overflow"
-msgstr ""
+msgstr "Speculative Return Stack Overflow"
 
 msgid "Split Log by Categories:"
-msgstr ""
+msgstr "Razdeli dnevnik po kategorijah:"
 
 #, fuzzy
 msgid "Sponsor IPFire"
@@ -6929,19 +7109,19 @@ msgid "Src Port"
 msgstr "Izvorna vrata"
 
 msgid "Stable"
-msgstr ""
+msgstr "Stabilni"
 
 msgid "Standalone"
-msgstr ""
+msgstr "Samostojno"
 
 msgid "Standard"
-msgstr ""
+msgstr "Standardno"
 
 msgid "Standard Classes"
-msgstr ""
+msgstr "Standardni razredi"
 
 msgid "Standard Login Script"
-msgstr ""
+msgstr "Standardni prijavni skript"
 
 msgid "Standard Network"
 msgstr "Standardno omrežje"
@@ -6950,10 +7130,10 @@ msgid "Standard Networks:"
 msgstr "Standardna omrežja:"
 
 msgid "Start"
-msgstr ""
+msgstr "Start"
 
 msgid "Start Action"
-msgstr ""
+msgstr "Začni dejanje"
 
 #, fuzzy
 msgid "Start Address"
@@ -6961,7 +7141,7 @@ msgstr "Začetni Naslov:"
 
 #, fuzzy
 msgid "Starting the Connection"
-msgstr "Omejite število novih povezav"
+msgstr "Uvozi povezavo"
 
 msgid "Starts after the next reboot"
 msgstr ""
@@ -6970,7 +7150,7 @@ msgid "State or Province:"
 msgstr "Zvezna država ali provinca:"
 
 msgid "Static IP"
-msgstr ""
+msgstr "Statični IP"
 
 msgid "Static IP Address Pools"
 msgstr "Nabori statičnih naslovov IP"
@@ -6979,13 +7159,13 @@ msgid "Static Routes"
 msgstr "Statične Poti"
 
 msgid "Statistics"
-msgstr ""
+msgstr "Statistika"
 
 msgid "Statistics by Source"
-msgstr ""
+msgstr "Statistika po viru"
 
 msgid "Status"
-msgstr "Stanje"
+msgstr "Status"
 
 msgid "Status Information"
 msgstr "Informacije o stanju"
@@ -6994,19 +7174,19 @@ msgid "Status:"
 msgstr "Stanje:"
 
 msgid "Stop"
-msgstr ""
+msgstr "Stop"
 
 msgid "Stop SSH Daemon in 15 Minutes"
-msgstr ""
+msgstr "Ustavite SSH Daemon v 15 minutah"
 
 msgid "Stop SSH Daemon in 30 Minutes"
-msgstr ""
+msgstr "Ustavite SSH Daemon v 30 minutah"
 
 msgid "Storage"
 msgstr "Shramba"
 
 msgid "Street"
-msgstr ""
+msgstr "Ulica"
 
 msgid "Strike Threshold:"
 msgstr "Prag sprožitve:"
@@ -7026,16 +7206,16 @@ msgid ""
 msgstr ""
 
 msgid "SubjectAlternativeName"
-msgstr ""
+msgstr "AlternativnoImeSubjekta"
 
 msgid "SubjectAlternativeName cannot be empty."
-msgstr ""
+msgstr "AlternativnoImeSubjekta ne sme biti prazno."
 
 msgid "Subnet"
 msgstr "Podomrežje"
 
 msgid "Subnet Mask:"
-msgstr ""
+msgstr "Maska podomrežja:"
 
 msgid "Subnet address already in use."
 msgstr "Naslov podomrežja je že v uporabi."
@@ -7044,17 +7224,17 @@ msgid "Subscription Code"
 msgstr "Naročniška koda"
 
 msgid "Subtotal"
-msgstr ""
+msgstr "Vmesni seštevek"
 
 msgid "Sum"
-msgstr ""
+msgstr "Vsota"
 
 msgctxt "accounting"
 msgid "Sum"
-msgstr ""
+msgstr "Vsota"
 
 msgid "Summary"
-msgstr ""
+msgstr "Povzetek"
 
 msgid "Sun"
 msgstr "Ned"
@@ -7063,16 +7243,16 @@ msgid "Sunday"
 msgstr "Nedelja"
 
 msgid "Supervisor IP Addresses (one per line):"
-msgstr ""
+msgstr "IP-naslovi nadzornikov (eden na vrstico):"
 
 msgid "Supervisor Password:"
-msgstr ""
+msgstr "Geslo nadzornika:"
 
 msgid "Supplied fast flux detection threshold is invalid"
-msgstr ""
+msgstr "Navedeni prag zaznavanja fast fluksa ni veljaven"
 
 msgid "Supplied fast flux detection threshold is out of bounds"
-msgstr ""
+msgstr "Prag zaznavanja fast fluksa je izven meja"
 
 #, perl-format
 msgid ""
@@ -7085,13 +7265,13 @@ msgid "Support the LoongFire project with your donation"
 msgstr "Podprite projekt IPFire s svojim prispevkom"
 
 msgid "Suspended"
-msgstr ""
+msgstr "Suspendirano"
 
 msgid "Swap"
 msgstr ""
 
 msgid "Synchronization"
-msgstr ""
+msgstr "Sinhronizacija"
 
 msgid "Syslog Server:"
 msgstr "Strežnik Syslog:"
@@ -7120,20 +7300,20 @@ msgid "System Temperature"
 msgstr "Temperatura sistema"
 
 msgid "System Time (as of last page load):"
-msgstr ""
+msgstr "Sistemski čas (od zadnjega nalaganja strani):"
 
 msgid "T"
-msgstr ""
+msgstr "T"
 
 msgctxt "Tuesday"
 msgid "T"
-msgstr ""
+msgstr "T"
 
 msgid "T&Cs"
 msgstr "T&Cs"
 
 msgid "TB"
-msgstr ""
+msgstr "TB"
 
 msgid "TCP"
 msgstr "TCP"
@@ -7158,10 +7338,10 @@ msgid "TCP port %s removed."
 msgstr "Možnost DHCP odstranjena"
 
 msgid "TKIP"
-msgstr ""
+msgstr "TKIP"
 
 msgid "TKIP-TKIP"
-msgstr ""
+msgstr "TKIP-TKIP"
 
 msgid "TLS Authentication Key"
 msgstr "Ključ za preverjanje pristnosti TLS"
@@ -7173,7 +7353,7 @@ msgid "TLS Channel Protection:"
 msgstr "Zaščita kanala TLS:"
 
 msgid "TLS Cipher"
-msgstr ""
+msgstr "TLS Kodirnik"
 
 msgid "TLS Hostname:"
 msgstr "Ime gostitelja TLS:"
@@ -7182,23 +7362,23 @@ msgid "TLS Mode"
 msgstr "Način TLS"
 
 msgid "TLS Version"
-msgstr ""
+msgstr "TLS Verzija"
 
 msgid "TOS Rule"
-msgstr ""
+msgstr "TOS Pravilo"
 
 #, perl-format
 msgid "TOS rule (%s) was deleted."
-msgstr ""
+msgstr "TOS pravilo (%s)je bilo izbrisano."
 
 msgid "TOS-Rule"
-msgstr ""
+msgstr "TOS-pravilo"
 
 msgid "TSX Async Abort/ZombieLoad v2"
-msgstr ""
+msgstr "TSX Async Abort/ZombieLoad v2"
 
 msgid "TTLS"
-msgstr ""
+msgstr "TTLS"
 
 msgid "Talos VRT Rules With Subscription"
 msgstr "Pravila Talos VRT z naročnino"
@@ -7207,44 +7387,44 @@ msgid "Talos VRT Rules for Registered Users"
 msgstr "Pravila Talos VRT za registrirane uporabnike"
 
 msgid "Task"
-msgstr ""
+msgstr "Naloga"
 
 msgid "Tax Rate"
-msgstr ""
+msgstr "Davčna stopnja"
 
 msgid "Telephone"
-msgstr ""
+msgstr "Telefon"
 
 msgid "Telephone not set."
-msgstr ""
+msgstr "Telefon ni nastavljen."
 
 msgid "Terms &amp; Conditions"
 msgstr "Pogoji in določila"
 
 msgid "Testing"
-msgstr ""
+msgstr "Testni"
 
 msgid "Text for Bill Mail"
-msgstr ""
+msgstr "Besedilo za račun po mailu"
 
 msgid "That name is already being used, please choose another."
 msgstr "To ime je že v uporabi, prosimo izberite drugega."
 
 #, perl-format
 msgid "The %s interface is being examined."
-msgstr ""
+msgstr "Vmesnik %s se pregleduje."
 
 msgid "The 2.4 GHz band only supports channels of up to 40 MHz"
-msgstr ""
+msgstr "Frekvenčni pas 2,4 GHz podpira le kanale do 40 MHz"
 
 msgid "The 6 GHz band requires IEEE 802.11ax or newer"
-msgstr ""
+msgstr "Za frekvenčni pas 6 GHz je potreben standard IEEE 802.11ax ali novejši"
 
 msgid "The 6 GHz band requires WPA3 or OWE"
-msgstr ""
+msgstr "Za frekvenčni pas 6 GHz je potreben WPA3 ali OWE"
 
 msgid "The Class-Number does not match the interface."
-msgstr ""
+msgstr "Številka razreda se ne ujema z vmesnikom."
 
 msgid "The DNS server the devices should use."
 msgstr ""
@@ -7284,9 +7464,13 @@ msgstr ""
 
 msgid "The NIC used for RED in PPP mode cannot be accessed by any other zone."
 msgstr ""
+"Do omrežne kartice, ki se uporablja za RED v načinu PPP, ne more dostopati "
+"nobena druga cona."
 
 msgid "The RAM cache size is greater than the hard disk cache size:"
 msgstr ""
+"Velikost predpomnilnika RAM je večja od velikosti predpomnilnika trdega "
+"diska:"
 
 msgid ""
 "The Source port range has a first value that is greater than or equal to the "
@@ -7295,11 +7479,13 @@ msgstr ""
 "Izvorna vrata imajo začetno vrednost, ki je večja ali enaka drugi vrednosti."
 
 msgid "The URL filter must be restarted to activate the changed rules"
-msgstr ""
+msgstr "Za aktivacijo spremenjenih pravil je potreben ponovni zagon URL filtra"
 
 msgid ""
 "The URL filter needs to be restarted to activate changes to the repository."
 msgstr ""
+"Za aktivacijo sprememb v repozitoriju je treba ponovno zagnati filter URL-"
+"jev."
 
 msgid "The address of the server that provides the boot file."
 msgstr ""
@@ -7317,11 +7503,14 @@ msgid "The chosen provider is already in use."
 msgstr "Izbrani ponudnik je že v uporabi."
 
 msgid "The class number does not match the specified interface."
-msgstr ""
+msgstr "Številka razreda se ne ujema z navedenim vmesnikom."
 
 msgid "The classical RED IP used by IPFire during connection"
 msgstr ""
 "Klasični IP naslov RED, ki ga IPFire uporablja med vzpostavljanjem povezave"
+
+msgid "The confirmation text does not match. Type ERASE to confirm."
+msgstr ""
 
 msgid "The connection is being restarted with the new MAC address."
 msgstr ""
@@ -7336,7 +7525,7 @@ msgid "The default snapshot cannot be deleted."
 msgstr ""
 
 msgid "The destination IP address is invalid."
-msgstr ""
+msgstr "Ciljni IP-naslov ni veljaven."
 
 msgid ""
 "The destination group contains MAC addresses, which will be skipped during "
@@ -7359,6 +7548,23 @@ msgstr ""
 msgid ""
 "The devices that have received an address from the DHCP server. Use Add to "
 "give a device always the same address."
+msgstr ""
+
+#, perl-format
+msgid "The disk %s has been initialized and formatted with %s."
+msgstr ""
+
+#, perl-format
+msgid ""
+"The disk %s has been initialized and formatted with %s. The new partition %s "
+"has UUID %s and can now be mounted."
+msgstr ""
+
+#, perl-format
+msgid "The disk %s is mounted or in use and cannot be initialized."
+msgstr ""
+
+msgid "The disk may have been partially modified."
 msgstr ""
 
 msgid "The domain cannot be allowed and blocked at the same time."
@@ -7406,7 +7612,7 @@ msgid ""
 msgstr ""
 
 msgid "The management interface has been disabled by the administrator"
-msgstr ""
+msgstr "Skrbnik je onemogočil vmesnik za upravljanje"
 
 msgid "The name is already in use"
 msgstr "Ime je že v uporabi"
@@ -7425,19 +7631,25 @@ msgstr ""
 msgid "The name the device gets from the DHCP server."
 msgstr ""
 
+#, fuzzy
 msgid "The new address of the RED interface."
-msgstr ""
+msgstr "Številka razreda se ne ujema z vmesnikom."
 
 msgid ""
 "The new blacklist will be automatically compiled to prebuilt databases. "
 "Depending on the size of the blacklist, this may take several minutes."
 msgstr ""
+"Nov črni seznam bo samodejno prenesen v vnaprej pripravljene baze podatkov. "
+"Glede na velikost črnega seznama lahko to traja nekaj minut."
 
 msgid ""
 "The new blacklist will be automatically compiled to prebuilt databases. "
 "Depending on the size of the blacklist, this may take several minutes. "
 "Please wait for this task to be finished before restarting the URL filter."
 msgstr ""
+"Nov črni seznam bo samodejno prenesen v vnaprej pripravljene baze podatkov. "
+"Glede na velikost črnega seznama lahko to traja nekaj minut. Preden ponovno "
+"zaženete filter URL-jev, počakajte, da se to opravilo zaključi."
 
 msgid ""
 "The option is sent to all zones unless you select the zones that it applies "
@@ -7458,14 +7670,14 @@ msgid "The provided path for the log file is not valid."
 msgstr "Navedena pot dnevniške datoteke ni veljavna."
 
 msgid "The proxy port and the transparent port cannot be equal."
-msgstr ""
+msgstr "Proxy vrata in transparentna vrata ne morejo biti enaka."
 
 msgid "The recipient must be an email address (like admin@example.com)."
 msgstr ""
 
 msgid ""
 "The rule <strong>must</strong> be saved, otherwise it will be discarded!"
-msgstr ""
+msgstr "Pravilo <strong>mora</strong> biti shranjeno, sicer bo zavrženo!"
 
 #, fuzzy
 msgid "The rules could not be loaded."
@@ -7477,6 +7689,9 @@ msgid ""
 msgstr ""
 "Spremembe nabora pravil se uveljavljajo. Prosimo, počakajte, da se vse "
 "operacije uspešno zaključijo ..."
+
+msgid "The selected disk could not be found."
+msgstr ""
 
 msgid "The selected group is empty"
 msgstr "Izbrana skupina je prazna"
@@ -7497,7 +7712,7 @@ msgid "The snapshot service is not available."
 msgstr ""
 
 msgid "The source IP address is invalid."
-msgstr ""
+msgstr "Izvorni IP-naslov ni veljaven."
 
 #, perl-format
 msgid "The statistics were last updated at %s"
@@ -7510,6 +7725,10 @@ msgstr ""
 
 msgid "The subnet address is already in use for the OpenVPN server."
 msgstr "Naslov podomrežja je že v uporabi OpenVPN strežnika."
+
+#, fuzzy
+msgid "The system disk cannot be initialized."
+msgstr "Sistem je brez povezave."
 
 msgid "The system is offline."
 msgstr "Sistem je brez povezave."
@@ -7524,7 +7743,7 @@ msgstr "Datum »do« mora biti poznejši kot datum »od«!"
 
 #, fuzzy
 msgid "The username must not contain the character | or line breaks."
-msgstr "Ime mora vsebovati samo znake."
+msgstr "Ime CA lahko vsebuje samo znake ali presledke."
 
 msgid "The value that is sent to the devices."
 msgstr ""
@@ -7535,27 +7754,67 @@ msgstr ""
 msgid "There are currently no neighbors"
 msgstr "Trenutno ni sosedov"
 
+#, fuzzy, perl-format
+msgid "There are no URL filter hits for %s."
+msgstr "Skupno število zadetkov filtra URL-jev za %s: %s"
+
 msgid "There are no access groups available"
-msgstr ""
+msgstr "Ni na voljo nobenih skupin za dostop"
+
+#, fuzzy, perl-format
+msgid "There are no activated rules for %s."
+msgstr "Skupno število aktiviranih pravil za %s: %s"
+
+#, fuzzy, perl-format
+msgid "There are no blocklist hits for %s."
+msgstr "Skupno število zadetkov na seznamih blokiranih vnosov za %s: %s"
 
 #, fuzzy
 msgid "There are no dynamic leases at the moment."
 msgstr "Trenutno ni vnosov."
 
-msgid "There are no new settings to import!"
+#, fuzzy, perl-format
+msgid "There are no entries in the section %s for %s."
+msgstr "Ni novih nastavitev za uvoz!"
+
+#, fuzzy, perl-format
+msgid "There are no firewall hits for %s."
+msgstr "Skupno število zadetkov požarnega zidu za %s: %s"
+
+#, fuzzy, perl-format
+msgid "There are no firewall hits from %s for %s."
+msgstr "Skupno število zadetkov požarnega zidu za %s: %s"
+
+#, perl-format
+msgid "There are no firewall hits of the blocklist %s for %s."
 msgstr ""
+
+#, fuzzy, perl-format
+msgid "There are no firewall hits on port %s for %s."
+msgstr "Skupno število zadetkov požarnega zidu za %s: %s"
+
+#, fuzzy, perl-format
+msgid "There are no messages of the URL filter for %s."
+msgstr "Skupno število zadetkov filtra URL-jev za %s: %s"
+
+msgid "There are no new settings to import!"
+msgstr "Ni novih nastavitev za uvoz!"
+
+#, fuzzy, perl-format
+msgid "There are no websites matching the selected criteria for %s."
+msgstr "Skupno število spletnih mest, ki ustrezajo izbranim merilom za %s: %s"
 
 msgid "There must be at least one category selected"
-msgstr ""
+msgstr "Izbrana mora biti vsaj ena kategorija"
 
 msgid "There must be at least one day selected"
-msgstr ""
+msgstr "Izbran mora biti vsaj en dan"
 
 msgid "There was no file upload."
 msgstr "Datoteka ni naložena."
 
 msgid "These fields are required"
-msgstr ""
+msgstr "Ta polja so obvezna"
 
 msgid "This IP address is already in use"
 msgstr "Ta naslov IP je že v uporabi"
@@ -7567,12 +7826,17 @@ msgid "This IP address is already used by an OpenVPN network connection"
 msgstr "Ta naslov IP že uporablja omrežna povezava OpenVPN"
 
 msgid "This check is already running!"
-msgstr ""
+msgstr "To preverjanje se že izvaja!"
 
 msgid ""
 "This cipher is being used by clients that do not support cipher negotiation."
 msgstr ""
 "To kodirnik uporabljajo odjemalci, ki ne podpirajo pogajanja za kodirnik."
+
+msgid ""
+"This disk is not empty. All existing partitions and data on it will be "
+"destroyed."
+msgstr ""
 
 msgid "This entry already exists in the group"
 msgstr "Ta vnos v skupini že obstaja"
@@ -7584,9 +7848,17 @@ msgid "This field may be left blank"
 msgstr "To polje lahko pustite prazno"
 
 msgid ""
+"This function creates a new GPT partition table with a single partition on a "
+"disk and formats it with ext4 or btrfs. All data on the selected disk will "
+"be permanently erased."
+msgstr ""
+
+msgid ""
 "This function is temporarily unavailable, because in the background client "
 "states are being updated (active/inactive)."
 msgstr ""
+"Ta funkcija trenutno ni na voljo, ker se v ozadju posodabljajo stanja "
+"odjemalcev (aktivno/neaktivno)."
 
 msgid ""
 "This is not a valid MAC address. It has six pairs of the digits 0-9 and the "
@@ -7642,10 +7914,10 @@ msgid "Threads"
 msgstr ""
 
 msgid "Three Months"
-msgstr ""
+msgstr "Tri mesece"
 
 msgid "Threshold:"
-msgstr ""
+msgstr "Prag:"
 
 msgid "Throughput"
 msgstr "Prepustnost"
@@ -7660,32 +7932,32 @@ msgid "Time"
 msgstr "Čas"
 
 msgid "Time Based Access Control"
-msgstr ""
+msgstr "Nadzor dostopa na podlagi časa"
 
 msgid "Time Interval for Checking:"
-msgstr ""
+msgstr "Časovni interval za preverjanje:"
 
 msgid "Time Quota"
-msgstr ""
+msgstr "Časovna kvota"
 
 msgid "Time Quota (in minutes):"
-msgstr ""
+msgstr "Časovna kvota (v minutah):"
 
 msgid "Time Restrictions"
-msgstr ""
+msgstr "Časovne omejitve"
 
 msgid "Time Server"
 msgstr "Časovni Stežnik"
 
 msgid "Time Space"
-msgstr ""
+msgstr "Časovni prostor (Time Space)"
 
 #, fuzzy
 msgid "Time Zone"
-msgstr "Čas"
+msgstr "Časovna kvota"
 
 msgid "Time interval for checking the OpenVPN RW and IPsec Status:"
-msgstr ""
+msgstr "Časovni interval za preverjanje stanja OpenVPN RW in IPsec:"
 
 msgid "Time:"
 msgstr "Čas:"
@@ -7694,33 +7966,41 @@ msgid "Timeout must be a number."
 msgstr "Časovna omejitev mora biti število."
 
 msgid "Timeout:"
-msgstr ""
+msgstr "Časovna omejitev:"
 
 msgid "Title of Login Page"
 msgstr "Naslov strani za prijavo"
 
 msgid "To"
-msgstr ""
+msgstr "Do"
 
 msgctxt "time"
 msgid "To"
-msgstr ""
+msgstr "Do"
 
 msgid "To add a file to the local repository upload the file below:"
 msgstr ""
+"Če želite dodati datoteko v lokalni repozitorij (shrambo), naložite spodnjo "
+"datoteko:"
 
 msgid ""
 "To import a previously saved blacklist editor file upload the .tar.gz file "
 "below:"
 msgstr ""
+"Za uvoz predhodno shranjene datoteke urejevalnika črnega seznama, naložite "
+"spodnjo datoteko .tar.gz:"
 
 msgid "To install an updated blacklist upload the .tar.gz file below:"
 msgstr ""
+"Za namestitev posodobljenega črnega seznama naložite spodnjo datoteko .tar."
+"gz:"
 
 msgid ""
 "To restore a previously saved configuration upload the .tar.gz backup file "
 "below:"
 msgstr ""
+"Za obnovitev predhodno shranjene konfiguracije naložite spodnjo varnostno "
+"kopijo datoteke .tar.gz:"
 
 msgid "To:"
 msgstr "Do:"
@@ -7732,7 +8012,7 @@ msgid "Token:"
 msgstr "Žeton:"
 
 msgid "Tone"
-msgstr ""
+msgstr "Ton"
 
 msgid "Tone Dial:"
 msgstr "Tonsko Izbiranje:"
@@ -7741,34 +8021,34 @@ msgid "Tor"
 msgstr "Tor"
 
 msgid "Tor Configuration"
-msgstr ""
+msgstr "Konfiguracija Tora"
 
 msgid "Tor Relay Configuration"
-msgstr ""
+msgstr "Konfiguracija releja Tor"
 
 msgid "Tor Service"
-msgstr ""
+msgstr "Storitev Tor"
 
 msgid "Total"
-msgstr ""
+msgstr "Skupaj"
 
 msgid "Total Cache Size:"
-msgstr ""
+msgstr "Skupna velikost predpomnilnika:"
 
 msgid "Total Connection Time"
 msgstr "Skupni čas povezave"
 
 msgid "Total Data Delivered From Cache:"
-msgstr ""
+msgstr "Skupni podatki, dostavljeni iz predpomnilnika:"
 
 msgid "Total Files in Cache:"
-msgstr ""
+msgstr "Skupno število datotek v predpomnilniku:"
 
 msgid "Total Hits for Log Section"
 msgstr "Skupno število zadetkov za ta del dnevnika"
 
 msgid "Total Traffic (read/written):"
-msgstr ""
+msgstr "Skupni promet (brano/zapisano):"
 
 #, fuzzy
 msgid "Total number of DNS query log from XDP"
@@ -7795,34 +8075,35 @@ msgid "Total number of websites matching selected criteria for %s: %s"
 msgstr "Skupno število spletnih mest, ki ustrezajo izbranim merilom za %s: %s"
 
 msgid "Traffic"
-msgstr ""
+msgstr "Promet"
 
 msgid "Traffic (read/written)"
-msgstr ""
+msgstr "Promet (brano/zapisano)"
 
+#, fuzzy
 msgid "Traffic History"
-msgstr ""
+msgstr "Promet"
 
 msgid "Traffic limit almost reached. Not accepting any new connections."
-msgstr ""
+msgstr "Omejitev prometa je skoraj dosežena. Ne sprejemamo novih povezav."
 
 msgid "Traffic limit has been reached."
-msgstr ""
+msgstr "Dosežena je bila omejitev prometa."
 
 msgid "Transfer Limits"
-msgstr ""
+msgstr "Omejitve prenosov"
 
 msgid "Transient Scheduler Attacks"
-msgstr ""
+msgstr "Transient Scheduler Attacks"
 
 msgid "Transparent On"
-msgstr ""
+msgstr "Transparentno vklopljeno"
 
 msgid "Transparent Port:"
-msgstr ""
+msgstr "Transparentna vrata:"
 
 msgid "Transport"
-msgstr ""
+msgstr "Transport"
 
 msgid "Transport Protocol"
 msgstr "Transportni protokol"
@@ -7834,16 +8115,20 @@ msgid "Tuesday"
 msgstr "Torek"
 
 msgid "Tunnel"
-msgstr ""
+msgstr "Tunel"
 
 msgid "Two Weeks"
 msgstr "Dva Tedna"
 
 msgid "Tx Power"
-msgstr ""
+msgstr "Tx moč"
 
 msgid "Type"
 msgstr "Vrsta"
+
+#, perl-format
+msgid "Type %s to confirm that the disk will be erased."
+msgstr ""
 
 msgid "Type of Access"
 msgstr "Vrsta Dostopa"
@@ -7855,57 +8140,60 @@ msgid "UDP (less overhead)"
 msgstr "UDP (manj presežka)"
 
 msgid "UNKNOWN"
-msgstr ""
+msgstr "NEZNANO"
 
 msgid "URL Filter"
 msgstr "Filter URL-jev"
 
+#, fuzzy
 msgid "URL Filter Blacklist Editor"
-msgstr ""
+msgstr "Urejevalnik črnih seznamov"
 
 msgid "URL Filter Configuration"
-msgstr ""
+msgstr "Konfiguracija filtra URL-jev"
 
 msgid "URL Filter Logs"
 msgstr "Dnevniki filtra URL-jev"
 
 msgid "URL Filter Maintenance"
-msgstr ""
+msgstr "Vzdrževanje filtrov URL-jev"
 
 msgid "URL Filter Settings"
-msgstr ""
+msgstr "Nastavitve filtra URL-jev"
 
 msgid ""
 "URL filter configuration has been restored. The URL filter must be restarted "
 "to activate the new settings."
 msgstr ""
+"Konfiguracija filtra URL je bila obnovljena. Za aktivacijo novih nastavitev "
+"je potreben ponovni zagon URL filtra."
 
 msgid "URL filter is not enabled on the Web proxy page"
-msgstr ""
+msgstr "Filter URL-jev ni omogočen na strani spletnega proxyja"
 
 msgid "URLs (one per line)"
-msgstr ""
+msgstr "URL-ji (eden na vrstico)"
 
 msgid "USt-ID"
-msgstr ""
+msgstr "ID-DDV"
 
 msgid "Unable to Contact"
 msgstr "Ni mogoče vzpostaviti stika"
 
 msgid "Unable to Create Backup File"
-msgstr ""
+msgstr "Varnostne kopije datoteke ni mogoče ustvariti"
 
 msgid "Unable to Create Export File"
-msgstr ""
+msgstr "Izvozne datoteke ni mogoče ustvariti"
 
 msgid "Unable to Download the Ruleset:"
 msgstr "Prenos nabora pravil ni mogoč:"
 
 msgid "Unable to alter profiles while RED is active."
-msgstr ""
+msgstr "Profilov ni mogoče spreminjati, ko je aktiven način RED."
 
 msgid "Unauthorized Users (one per line)"
-msgstr ""
+msgstr "Nepooblaščeni uporabniki (eden na vrstico)"
 
 msgid "Unblock"
 msgstr "Odblokiraj"
@@ -7917,13 +8205,13 @@ msgid "Uncheck All"
 msgstr "Odznači vse"
 
 msgid "Unfiltered IP Addresses"
-msgstr ""
+msgstr "Nefiltrirani IP-naslovi"
 
 msgid "Unit Price"
-msgstr ""
+msgstr "Cena na enoto"
 
 msgid "Unknown"
-msgstr ""
+msgstr "Neznano"
 
 msgid "Unknown Cipher Selected"
 msgstr "Izbran neznan kodirnik"
@@ -7931,33 +8219,37 @@ msgstr "Izbran neznan kodirnik"
 msgid "Unknown Network Zone"
 msgstr "Neznana Cona omrežja"
 
+#, fuzzy
+msgid "Unknown error"
+msgstr "Neznano"
+
 msgid "Unlimited"
 msgstr "Neomejeno"
 
 msgid "Unlimited Time"
-msgstr ""
+msgstr "Neomejen čas"
 
 msgid "Unnamed"
-msgstr ""
+msgstr "Neimenovano"
 
 msgid "Unrestricted IP Addresses (one per line):"
-msgstr ""
+msgstr "Neomejeni IP-naslovi (eden na vrstico):"
 
 msgid "Unrestricted MAC Addresses (one per line):"
-msgstr ""
+msgstr "Neomejeni MAC naslovi (eden na vrstico):"
 
 msgid "Unstable"
-msgstr ""
+msgstr "Nestabilni"
 
 msgid "Up"
 msgstr "Gor"
 
 msgid "Up to Date"
-msgstr ""
+msgstr "Posodobljeno"
 
 #, fuzzy
 msgid "Up to date"
-msgstr "Posodobi"
+msgstr "Posodobljeno"
 
 msgid "Update"
 msgstr "Posodobi"
@@ -7966,69 +8258,72 @@ msgid "Update Accelerator"
 msgstr "Pospeševalnik posodobitev"
 
 msgid "Update Accelerator Configuration"
-msgstr ""
+msgstr "Posodobi konfiguracijo pospeševalnika posodobitev"
 
 msgid "Update Accelerator is not enabled on the web proxy page"
-msgstr ""
+msgstr "Pospeševalnik posodobitev ni omogočen na strani spletnega proxyja"
 
 msgid "Update All Clients Now"
-msgstr ""
+msgstr "Posodobi vse odjemalce"
 
 msgid "Update Client Now"
-msgstr ""
+msgstr "Posodobi odjemalca"
 
 msgid "Update Now"
-msgstr ""
+msgstr "Posodobi zdaj"
 
 msgid "Update User"
-msgstr ""
+msgstr "Posodobi uporabnika"
 
 #, perl-format
 msgid "Update: %s -- Version: %s -> %s -- Release: %s -> %s"
-msgstr ""
+msgstr "Posodobitev: %s -- Različica: %s -> %s -- Izdaja: %s -> %s"
 
 msgid "Updating pakfire database, please wait..."
-msgstr ""
+msgstr "Posodabljanje baze podatkov pakfire, prosimo počakajte ..."
 
 msgid "Upgrade"
-msgstr ""
+msgstr "Nadgradnja"
 
+#, fuzzy
 msgid "Upgrades"
-msgstr ""
+msgstr "Nadgradnja"
 
 #, fuzzy
 msgid "Upgrades available"
-msgstr "Poročila niso na voljo"
+msgstr "Odjemalec je na voljo"
 
 msgid "Uplink"
-msgstr ""
+msgstr "Uplink"
 
 msgid "Uplink Bit Rate:"
 msgstr "Hitrost prenosa v smeri proti omrežju:"
 
+#, fuzzy
 msgid "Uplink Speed"
-msgstr ""
+msgstr "Uplink hitrost (kbit/sec):"
 
 msgid "Uplink Speed (kbit/sec):"
-msgstr ""
+msgstr "Uplink hitrost (kbit/sec):"
 
+#, fuzzy
 msgid "Uplink Standard Class"
-msgstr ""
+msgstr "Standardni razredi"
 
 msgid "Upload Blacklist"
-msgstr ""
+msgstr "Naloži črni seznam"
 
 msgid "Upload CA Certificate"
 msgstr "Naloži potrdilo CA"
 
 msgid "Upload File"
-msgstr ""
+msgstr "Naloži datoteko"
 
 msgid "Upload Logo"
 msgstr "Naloži Logotip"
 
 msgid "Upload Logo (PNG, max. 400x150)"
-msgstr ""
+msgstr "Naloži logotip (PNG, največ 400 x 150)"
 
 msgid "Upload PKCS12 File"
 msgstr "Naloži datoteko PKCS12"
@@ -8051,66 +8346,67 @@ msgid "Upload a Certificate:"
 msgstr "Naložite potrdilo:"
 
 msgid "Upload:"
-msgstr ""
+msgstr "Upload:"
 
 msgid "Uploaded file has wrong file type"
 msgstr "Naložena datoteka je napačne vrste"
 
 msgid "Upstream Password:"
-msgstr ""
+msgstr "Upstream geslo:"
 
 msgid "Upstream Proxy"
-msgstr ""
+msgstr "Upstream Proxy"
 
 msgid "Upstream Proxy (host:port):"
-msgstr ""
+msgstr "Upstream Proxy (gostitelj:vrata):"
 
 msgid "Upstream Username:"
-msgstr ""
+msgstr "Upstream uporabniško ime:"
 
+#, fuzzy
 msgid "Uptime"
-msgstr ""
+msgstr "Airtime"
 
 #, perl-format
 msgid "Usage of %s"
 msgstr "Uporaba %s"
 
 msgid "Use \"DNS Error\" to Block URLs:"
-msgstr ""
+msgstr "Za blokiranje URL-jev uporabite »Napaka DNS«:"
 
 msgid "Use ISP-Assigned DNS Servers"
 msgstr "Uporabi strežnike DNS, ki jih dodeli ponudnik internetnih storitev"
 
 msgid "Use Negative Access Control:"
-msgstr ""
+msgstr "Uporaba negativnega nadzor dostopa:"
 
 msgid "Use Network Address Translation (NAT)"
 msgstr "Uporabite preslikavo omrežnih naslovov (NAT)"
 
 msgid "Use Positive Access Control:"
-msgstr ""
+msgstr "Uporaba pozitivnega nadzora dostopa:"
 
 msgid "Use SYNPROXY"
 msgstr ""
 
 msgid "Use Settings"
-msgstr ""
+msgstr "Uporabi nastavitve"
 
 msgid "Use Time Constraints"
 msgstr "Uporabite časovne omejitve"
 
 #, fuzzy
 msgid "Use a Pre-Shared Key"
-msgstr "Nepravilno oblikovan ključ skupne rabe"
+msgstr "Predhodno deljeni ključ (PSK)"
 
 msgid "Use only proposed settings."
-msgstr ""
+msgstr "Uporabite samo predlagane nastavitve."
 
 msgid "Use only these exit nodes (one fingerprint per line):"
-msgstr ""
+msgstr "Uporabite samo ta izhodna vozlišča (en prstni odtis na vrstico):"
 
 msgid "Use only these guard nodes (one fingerprint per line):"
-msgstr ""
+msgstr "Uporabite samo ta varovalna vozlišča (en prstni odtis na vrstico):"
 
 msgid "Use this Snapshot"
 msgstr ""
@@ -8126,19 +8422,19 @@ msgid "Used Addresses"
 msgstr "Uporabljeni naslovi"
 
 msgid "User"
-msgstr ""
+msgstr "Uporabnik"
 
 msgid "User Accounts:"
-msgstr ""
+msgstr "Uporabniški računi:"
 
 msgid "User Based Access Restrictions"
-msgstr ""
+msgstr "Omejitve dostopa na podlagi uporabnika"
 
 msgid "User Management"
-msgstr ""
+msgstr "Upravljanje uporabnikov"
 
 msgid "User can be in multiple groups"
-msgstr ""
+msgstr "Uporabnik je lahko v več skupinah"
 
 msgid "User's Department:"
 msgstr "Uporabnikov oddelek:"
@@ -8153,13 +8449,13 @@ msgid "User's full name or system hostname is too long"
 msgstr "Polno ime uporabnika ali ime gostitelja je predolgo"
 
 msgid "User/IP Cache TTL (in minutes):"
-msgstr ""
+msgstr "TTL predpomnilnika uporabnika/IP-ja (v minutah):"
 
 msgid "Username"
 msgstr "Uporabniško ime"
 
 msgid "Username Forwarding:"
-msgstr ""
+msgstr "Posredovanje uporabniškega imena:"
 
 msgid "Username cannot be empty"
 msgstr "Ni uporabniškega imena"
@@ -8198,28 +8494,28 @@ msgstr ""
 "masko podomrežja v obliki 255.255.255.0."
 
 msgid "VAT"
-msgstr ""
+msgstr "DDV"
 
 msgid "VCI Number:"
-msgstr ""
+msgstr "VCI Številka:"
 
 msgid "VLAN"
 msgstr "VLAN"
 
 msgid "VLAN tag must be in the range of 1-4094."
-msgstr ""
+msgstr "Oznaka VLAN mora biti v območju od 1 do 4094."
 
 msgid "VPI Number:"
-msgstr ""
+msgstr "VPI Številka:"
 
 msgid "VPN"
 msgstr "VPN"
 
 msgid "VTI"
-msgstr ""
+msgstr "VTI"
 
 msgid "VTI is not support in transport mode"
-msgstr ""
+msgstr "VTI ni podprt v transportnem načinu"
 
 msgid "Valid For"
 msgstr "Velja za"
@@ -8228,7 +8524,7 @@ msgid "Valid Till"
 msgstr "Velja do"
 
 msgid "Value"
-msgstr ""
+msgstr "Vrednost"
 
 msgid "Vendor"
 msgstr "Proizvajalec"
@@ -8238,7 +8534,7 @@ msgstr "Razsodbe"
 
 #, fuzzy
 msgid "Version"
-msgstr "Različica IPFire"
+msgstr "TLS Verzija"
 
 msgid "View"
 msgstr "Pogled"
@@ -8262,7 +8558,7 @@ msgid "Virtual machine (%s)"
 msgstr ""
 
 msgid "Visible Hostname:"
-msgstr ""
+msgstr "Vidno ime gostitelja:"
 
 msgid "Visit Provider Website"
 msgstr "Spletna stran ponudnika"
@@ -8274,22 +8570,22 @@ msgid "Voltages"
 msgstr "Napetosti"
 
 msgid "Vulnerability"
-msgstr ""
+msgstr "Ranljivost"
 
 msgid "Vulnerable"
-msgstr ""
+msgstr "Ranljiv"
 
 msgid "W"
-msgstr ""
+msgstr "W"
 
 msgid "WAITING"
 msgstr "ČAKANJE"
 
 msgid "WAN - Connection:"
-msgstr ""
+msgstr "WAN - Povezava:"
 
 msgid "WAN Hostname"
-msgstr ""
+msgstr "Ime gostitelja WAN"
 
 msgid "WARNING"
 msgstr "OPOZORILO"
@@ -8308,27 +8604,34 @@ msgid "WIO Client-Status-Mail"
 msgstr "E-poštno sporočilo o statusu odjemalca WIO"
 
 msgid "WPA"
-msgstr ""
+msgstr "WPA"
 
 msgid "WPA Mode:"
-msgstr ""
+msgstr "WPA Način:"
 
 msgid "WPA2"
-msgstr ""
+msgstr "WPA2"
 
 msgid "WPA2+3 requires Management Frame Protection to be enabled"
 msgstr ""
+"WPA2+3 zahteva omogočeno zaščito okvirja za upravljanje (Management Frame "
+"Protection)"
 
 msgid "WPA3"
-msgstr ""
+msgstr "WPA3"
 
 msgid "WPA3 requires Management Frame Protection to be enforced"
 msgstr ""
+"WPA3 zahteva uveljavitev zaščite okvirja upravljanja (Management Frame "
+"Protection)"
 
 msgid "WPAD: Invalid IP or subnet for excluded IP subnet"
-msgstr ""
+msgstr "WPAD: Neveljaven IP ali podomrežje za izključeno podomrežje IP"
 
 msgid "Wait for Connection Initiation"
+msgstr "Počakajte na vzpostavitev povezave"
+
+msgid "Waiting for the new partition to appear..."
 msgstr ""
 
 #, fuzzy
@@ -8336,7 +8639,7 @@ msgid "Wake On LAN"
 msgstr "Wake on Lan"
 
 msgid "WakeUp"
-msgstr ""
+msgstr "ZbudiSe"
 
 msgid "Warning"
 msgstr "Opozorilo"
@@ -8345,31 +8648,39 @@ msgid "Warning Messages"
 msgstr "Opozorilna sporočila"
 
 msgid "Warning: Disabling the scan may violate regulatory rules"
-msgstr ""
+msgstr "Opozorilo: Onemogočanje skeniranja lahko krši regulativne predpise"
 
 msgid "Weak"
 msgstr "Šibko"
 
+#, fuzzy
 msgid "Web Access Manager:"
-msgstr ""
+msgstr "Aktivirajte upravitelja predpomnilnika:"
 
 msgid "Web Proxy"
 msgstr "Spletni posrednik (Web Proxy)"
 
 msgid "Web Proxy Auto-Discovery Protocol (WPAD) / Proxy Auto-Config (PAC)"
 msgstr ""
+"Protokol za samodejno odkrivanje spletnega proxyja (WPAD) / Samodejna "
+"konfiguracija proxyja (PAC)"
 
 msgid "Web Server"
-msgstr ""
+msgstr "Spletni strežnik"
 
 msgid "Web proxy must be running in non-transparent mode for authentication"
 msgstr ""
+"Spletni proxy mora za preverjanje pristnosti delovati v netransparentnem "
+"načinu"
 
 msgid "Web proxy service must be enabled to use URL filter"
 msgstr ""
+"Za uporabo filtra URL-jev mora biti omogočena storitev spletnega proxyja"
 
 msgid "Web proxy service must be enabled to use Update Accelerator"
 msgstr ""
+"Za uporabo programa pospeševalnika posodobitev (Update Accelerator) mora "
+"biti omogočena storitev spletnega proxyja"
 
 msgid "Website"
 msgstr "Spletno mesto"
@@ -8384,7 +8695,7 @@ msgid "Week"
 msgstr "Teden"
 
 msgid "Weekly"
-msgstr ""
+msgstr "Tedensko"
 
 msgid "Weekly Report"
 msgstr "Tedensko poročilo"
@@ -8393,7 +8704,7 @@ msgid "Weekly Reports"
 msgstr "Tedenska poročila"
 
 msgid "Weeks"
-msgstr ""
+msgstr "Tedni"
 
 msgid "Whitelisted Hosts"
 msgstr "Dovoljeni gostitelji"
@@ -8402,7 +8713,7 @@ msgid "Who Is Online?"
 msgstr "WIO - Kdo je povezan?"
 
 msgid "WiFi Clients"
-msgstr ""
+msgstr "Odjemalci WiFi"
 
 msgid "WiFi Coupon"
 msgstr "WiFi Kuponi"
@@ -8411,13 +8722,13 @@ msgid "WiFi Network:"
 msgstr "Omrežje WiFi:"
 
 msgid "WiFi Status"
-msgstr ""
+msgstr "WiFi Status"
 
 msgid "Winbind Daemon"
-msgstr ""
+msgstr "Winbind Daemon"
 
 msgid "Windows Active Directory"
-msgstr ""
+msgstr "Windows Active Directory"
 
 msgid "WireGuard"
 msgstr "WireGuard"
@@ -8443,41 +8754,41 @@ msgid "Wireless Access Point"
 msgstr "Brezžična dostopna točka"
 
 msgid "Wireless Access Point Configuration"
-msgstr ""
+msgstr "Konfiguracija brezžične dostopne točke"
 
 msgid "Wireless Client"
 msgstr "Brezžični klijent"
 
 #, perl-format
 msgid "Wireless Client %s"
-msgstr ""
+msgstr "Brezžični odjemalec %s"
 
 msgid "Wireless Client Configuration"
-msgstr ""
+msgstr "Konfiguracija brezžičnega odjemalca"
 
 msgid "Wireless Config Added"
-msgstr ""
+msgstr "Dodana brezžična konfiguracija"
 
 msgid "Wireless Config Changed"
-msgstr ""
+msgstr "Brezžična konfiguracija spremenjena"
 
 msgid "Wireless Configuration"
-msgstr ""
+msgstr "Brezžična konfiguracija"
 
 msgid "Wireless Errors"
 msgstr "Napake v brezžičnem omrežju"
 
 msgid "Wireless Mode"
-msgstr ""
+msgstr "Brezžični način"
 
 msgid "Wireless Stations"
 msgstr "Brezžične postaje"
 
 msgid "Within"
-msgstr ""
+msgstr "Znotraj"
 
 msgid "Workgroup"
-msgstr ""
+msgstr "Workgroup"
 
 msgid "Working"
 msgstr "V uporabi"
@@ -8487,7 +8798,7 @@ msgid "Writable"
 msgstr "iptabele"
 
 msgid "Wrong Amount of File Descriptors"
-msgstr ""
+msgstr "Napačna količina deskriptorjev datotek"
 
 msgid ""
 "XDP (eXpress Data Path) accelerates DNS filtering by processing packets "
@@ -8502,8 +8813,9 @@ msgstr "Seznam blokad"
 msgid "XDP DNS domain lists reloaded successfully"
 msgstr ""
 
+#, fuzzy
 msgid "XDP Protection"
-msgstr ""
+msgstr "Zaznavanje mrtvih vrstnikov (Dead Peer)"
 
 #, fuzzy
 msgid "XDP SNI Blocklist"
@@ -8516,13 +8828,11 @@ msgstr ""
 msgid "XDP TCP DDoS Configuration"
 msgstr "DHCP Konfiguracija"
 
-#, fuzzy
 msgid "XDP TCP DDoS protection disabled."
-msgstr "DHCP Konfiguracija"
+msgstr ""
 
-#, fuzzy
 msgid "XDP TCP DDoS protection enabled."
-msgstr "DHCP Konfiguracija"
+msgstr ""
 
 msgid "XDP acceleration"
 msgstr ""
@@ -8580,8 +8890,9 @@ msgstr ""
 msgid "XDPSNI domain name"
 msgstr "Ime domene"
 
+#, fuzzy
 msgid "XDPSNI enable"
-msgstr ""
+msgstr "STP Omogočen"
 
 msgid "XDPSNI hits"
 msgstr ""
@@ -8591,7 +8902,7 @@ msgstr ""
 
 #, fuzzy
 msgid "XDPSNI status"
-msgstr "Stanje"
+msgstr "Status"
 
 msgid "Year"
 msgstr "Leto"
@@ -8648,6 +8959,7 @@ msgstr ""
 
 msgid "You cannot use the same VLAN tag more than once per NIC."
 msgstr ""
+"Iste oznake VLAN ne morete uporabiti več kot enkrat na omrežno kartico."
 
 msgid "You entered an invalid coupon code. Please try again."
 msgstr "Vnesli ste neveljavno kodo kupona. Poskusite znova."
@@ -8656,12 +8968,14 @@ msgid ""
 "You have not allowed any authentication methods; this will stop you logging "
 "in"
 msgstr ""
+"Niste dovolili nobenih metod preverjanja pristnosti; to vam bo preprečilo "
+"prijavo"
 
 msgid "You have to define a provider and a customer address first"
-msgstr ""
+msgstr "Najprej morate določiti ponudnika in naslov stranke"
 
 msgid "You have to fill in all fields for fixed bill positions"
-msgstr ""
+msgstr "Za fiksne pozicije računa morate izpolniti vsa polja"
 
 msgid ""
 "You have to select a single host for DNAT. Groups or networks are not "
@@ -8685,9 +8999,10 @@ msgstr ""
 msgid ""
 "You must specify a correct Distinguished Name (DN) for this authentication."
 msgstr ""
+"Za to preverjanje pristnosti morate navesti pravilno razlikovalno ime (DN)."
 
 msgid "You will need to enter your downstream and upstream bandwidth!"
-msgstr ""
+msgstr "Vnesti boste morali pasovno širino za prenos podatkov down/up!"
 
 msgid "Your custom option definition"
 msgstr "Vaša definicija možnosti po meri"
@@ -8716,6 +9031,9 @@ msgstr "Nastavitve Območja"
 msgid "Zone:"
 msgstr "Cone:"
 
+msgid "btrfs"
+msgstr ""
+
 #, fuzzy
 msgid "dnsbl xdp disabled"
 msgstr "Vklop/Izklop"
@@ -8724,19 +9042,28 @@ msgid "dnsbl xdp enabled"
 msgstr ""
 
 msgid "e.g. *.ipfire.org*"
-msgstr ""
+msgstr "npr. *.ipfire.org"
 
 msgid "e.g. 192.168.2.0/255.255.255.0"
-msgstr ""
+msgstr "npr. 192.168.2.0/255.255.255.0"
 
 msgid "explicit (STARTTLS)"
 msgstr "eksplicitni (STARTTLS)"
+
+#, fuzzy
+msgid "ext4 (default)"
+msgstr "- Brez (privzeto) -"
+
+msgid ""
+"ext4 is simple and widely supported. btrfs adds checksums and is often used "
+"for network storage."
+msgstr ""
 
 msgid "httpd Brute Force Detection"
 msgstr "Zaznavanje napadov Brute Force na httpd"
 
 msgid "iTLB MultiHit"
-msgstr ""
+msgstr "iTLB MultiHit"
 
 msgid "implicit (TLS)"
 msgstr "implicitni (TLS)"
@@ -8751,8 +9078,9 @@ msgstr ""
 msgid "ipblocklist log option"
 msgstr "Nastavitve seznama blokiranih vnosov"
 
+#, fuzzy
 msgid "ipblocklist xdp active"
-msgstr ""
+msgstr "Posodobitev črnega seznama"
 
 msgid "ipblocklist xdp blocking"
 msgstr ""
@@ -8767,15 +9095,17 @@ msgid ""
 "local & remote id must not be equal and begin with a \"@\" sign. These are "
 "leftid and rightid in strongswan terminology."
 msgstr ""
+"Lokalni in oddaljeni ID ne smeta biti enaka in se začeti z znakom \"@\". V "
+"terminologiji strongswan sta to levi in desni id."
 
 msgid "ntpd restarted"
-msgstr ""
+msgstr "ntpd znova zagnan"
 
 msgid "on"
 msgstr "vključeno"
 
 msgid "optional AT command"
-msgstr ""
+msgstr "opcijski AT ukaz"
 
 msgid "other IP"
 msgstr "ostali IP-ji"
@@ -8813,19 +9143,14 @@ msgstr ""
 #~ msgid "Can't start OpenSSL:"
 #~ msgstr "OpenSSL-a ni mogoče zagnati:"
 
+#~ msgid "Certificate:"
+#~ msgstr "Potrdilo:"
+
 #~ msgid "Cryptographic Settings:"
 #~ msgstr "Kriptografske nastavitve:"
 
 #~ msgid "DHCP Server:"
 #~ msgstr "Strežnik DHCP:"
-
-#, fuzzy
-#~ msgid "Day after"
-#~ msgstr "Dan potem"
-
-#, fuzzy
-#~ msgid "Day before"
-#~ msgstr "Dan prej"
 
 #~ msgid "Donation"
 #~ msgstr "Prispevek"
@@ -8833,18 +9158,10 @@ msgstr ""
 #~ msgid "Empty Field"
 #~ msgstr "Prazno polje"
 
-#, fuzzy
-#~ msgid "Enable or disable"
-#~ msgstr "Vklop/Izklop"
-
 #~ msgid "Enter optional bootp pxe data for this fixed lease"
 #~ msgstr "Vnesite opcijske podatke za BOOTP/PXE fiksni najem"
 
 #~ msgid "Error Messages"
-#~ msgstr "Sporočila o napakah"
-
-#, fuzzy
-#~ msgid "Error messages"
 #~ msgstr "Sporočila o napakah"
 
 #~ msgid "Firewall Log Graphs (Country)"
@@ -8882,6 +9199,9 @@ msgstr ""
 
 #~ msgid "IPS Log Viewer"
 #~ msgstr "Pregledovalnik dnevnikov IPS"
+
+#~ msgid "Info Messages"
+#~ msgstr "Informacijska sporočila"
 
 #~ msgid "Invalid Email Recipient"
 #~ msgstr "Neveljaven prejemnik e-pošte"
@@ -8978,18 +9298,11 @@ msgstr ""
 #~ msgid "Show Ajax Speed Meter"
 #~ msgstr "Prikaži merilnik hitrosti Ajax"
 
-#, fuzzy
-#~ msgid "Success messages"
-#~ msgstr "Uspešno shranjeno!"
-
 #~ msgid "Successfully deleted!"
 #~ msgstr "Uspešno izbrisano!"
 
 #~ msgid "Successfully saved!"
 #~ msgstr "Uspešno shranjeno!"
-
-#~ msgid "Support the IPFire project with your donation"
-#~ msgstr "Podprite projekt IPFire s svojim prispevkom"
 
 #~ msgid "System Versions"
 #~ msgstr "Različice sistema"

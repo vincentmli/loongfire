@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IPFire\n"
 "Report-Msgid-Bugs-To: https://bugzilla.ipfire.org/\n"
-"POT-Creation-Date: 2026-12-28 21:18-0800\n"
+"POT-Creation-Date: 2026-12-30 17:47-0800\n"
 "PO-Revision-Date: 2026-12-05 14:15+0000\n"
 "Last-Translator: fang xn <fxneng@gmail.com>\n"
 "Language-Team: Chinese (Traditional Han script) <https://translate.ipfire."
@@ -152,6 +152,10 @@ msgstr "已存在同名主機"
 
 msgid "A network with the same name already exists"
 msgstr "具有相同名稱的網絡已存在"
+
+#, perl-format
+msgid "A new GPT partition table with a single %s partition will be created."
+msgstr ""
 
 msgid "A note for yourself. Commas are not allowed."
 msgstr ""
@@ -532,6 +536,9 @@ msgstr "所有子網"
 #, fuzzy
 msgid "All Zones"
 msgstr "所有子網"
+
+msgid "All data on this disk will be permanently erased!"
+msgstr ""
 
 msgid "All, Including Informational Alerts"
 msgstr "全部，包括信息類告警"
@@ -1295,11 +1302,24 @@ msgid "Checking Dependencies..."
 msgstr "正在檢查依賴項..."
 
 #, fuzzy
+msgid "Checking the disk..."
+msgstr "正在檢查依賴項..."
+
+#, fuzzy
 msgid "Choose <strong>one</strong> of the following rules."
 msgstr "選擇以下規則中的 <u>一個</u>。"
 
 msgid "Choose Network"
 msgstr "選擇網絡"
+
+msgid "Choose another day above."
+msgstr ""
+
+msgid "Choose another day or change the filter above."
+msgstr ""
+
+msgid "Choose another day or section above."
+msgstr ""
 
 msgid "Ciphers"
 msgstr "加密算法"
@@ -1414,6 +1434,10 @@ msgstr "配置"
 msgid "Configuration File"
 msgstr "配置文件"
 
+#, fuzzy
+msgid "Confirm Disk Initialization"
+msgstr "確認"
+
 msgid "Confirmation"
 msgstr "確認"
 
@@ -1491,6 +1515,9 @@ msgstr "控制台"
 msgid "Contact Info:"
 msgstr "聯絡信息："
 
+msgid "Contains existing data or partitions"
+msgstr ""
+
 msgid "Context Switches"
 msgstr "上下文切換"
 
@@ -1526,8 +1553,16 @@ msgstr "無法下載最新更新。"
 msgid "Could not extract files from tar archive"
 msgstr "無法從tar存檔中提取文件"
 
+#, perl-format
+msgid "Could not initialize the disk: %s"
+msgstr ""
+
 msgid "Could not retrieve common name from certificate."
 msgstr "無法從證書中檢索通用名稱。"
+
+#, perl-format
+msgid "Could not start the disk initialization: %s"
+msgstr ""
 
 msgid "Count"
 msgstr "數量"
@@ -1577,6 +1612,13 @@ msgstr "創建新的網絡到網絡對端"
 
 msgid "Create and edit your own blacklist files"
 msgstr "創建和編輯自己的阻止列表文件"
+
+msgid "Creating a new partition table..."
+msgstr ""
+
+#, perl-format
+msgid "Creating the %s filesystem..."
+msgstr ""
 
 msgid "Credits"
 msgstr "致謝"
@@ -2076,6 +2118,11 @@ msgstr "在窗口標題顯示主機名"
 
 msgid "Do not cache these domains (one per line):"
 msgstr "不緩存這些域（每行一個）："
+
+msgid ""
+"Do not disconnect the disk or power off the device while it is being "
+"initialized."
+msgstr ""
 
 msgid ""
 "Do not hand out addresses from the range to devices that have a fixed lease."
@@ -2598,6 +2645,9 @@ msgstr "清空資料庫（所有數據）"
 msgid "Erase Database (only traffic data)"
 msgstr "清空資料庫（僅流量數據）"
 
+msgid "Erase and Initialize"
+msgstr ""
+
 msgid "Error"
 msgstr "錯誤"
 
@@ -2645,6 +2695,10 @@ msgstr "排除的URL（每行一個）："
 
 msgid "Execute"
 msgstr "執行"
+
+#, fuzzy
+msgid "Existing partitions:"
+msgstr "目標："
 
 msgid "Exit Nodes"
 msgstr "出口節點"
@@ -2749,6 +2803,10 @@ msgstr "該文件不是有效的網址過濾器備份文件"
 msgid "File is not a valid URL filter blacklist editor file"
 msgstr "該文件不是有效的網址過濾器阻止列表編輯器文件"
 
+#, fuzzy
+msgid "File system"
+msgstr "文件系統"
+
 msgid "Files"
 msgstr "文件"
 
@@ -2764,6 +2822,10 @@ msgstr "文件系統"
 
 msgid "Fingerprint"
 msgstr "指紋"
+
+#, fuzzy
+msgid "Finished"
+msgstr "完成..."
 
 msgid "Finished..."
 msgstr "完成..."
@@ -2927,6 +2989,11 @@ msgstr "強制"
 
 msgid "Foreshadow"
 msgstr "Foreshadow"
+
+msgid ""
+"Formatting a large disk can take several minutes. Please keep this page open "
+"until the operation has finished."
+msgstr ""
 
 msgid "Free"
 msgstr "剩餘"
@@ -3327,6 +3394,10 @@ msgid "IP Address:"
 msgstr "IP 地址："
 
 #, fuzzy
+msgid "IP Blocklist"
+msgstr "阻止列表"
+
+#, fuzzy
 msgid "IP Blocklist Logs"
 msgstr "IP 地址阻止列表日誌"
 
@@ -3375,6 +3446,10 @@ msgstr "IPFire正在關閉。"
 
 msgid "IPFire's Hostname:"
 msgstr "IPFire 主機名："
+
+#, fuzzy
+msgid "IPS"
+msgstr "PSK"
 
 msgid "IPS Logs"
 msgstr "入侵防禦系統日誌"
@@ -3571,6 +3646,15 @@ msgstr "初始化："
 
 msgid "Init:"
 msgstr "初始化："
+
+msgid "Initialize"
+msgstr ""
+
+msgid "Initialize Disk"
+msgstr ""
+
+msgid "Initializing Disk"
+msgstr ""
 
 #, perl-format
 msgid "Inodes of %s"
@@ -3947,6 +4031,10 @@ msgstr "無效的域名。"
 
 msgid "Invalid end address."
 msgstr "無效的結束地址。"
+
+#, fuzzy
+msgid "Invalid filesystem selection."
+msgstr "無效的時間限制"
 
 msgid "Invalid host address or subnet."
 msgstr "主機地址或子網無效。"
@@ -5012,8 +5100,16 @@ msgid ""
 "No (or only partial) logs exist for the day queried: %s could not be opened."
 msgstr "所查詢日期的日誌不存在或不完整：無法打開 %s。"
 
+#, fuzzy
+msgid "No Activated Rules"
+msgstr "啟用規則"
+
 msgid "No Active Logins"
 msgstr "沒有活動登錄"
+
+#, fuzzy
+msgid "No Blocklist Hits"
+msgstr "IP 地址阻止列表日誌"
 
 msgid "No Categories Available"
 msgstr "沒有可用的類別"
@@ -5045,6 +5141,10 @@ msgstr "未指定郵件收件人"
 msgid "No File selected!"
 msgstr "未選擇文件！"
 
+#, fuzzy
+msgid "No Firewall Hits"
+msgstr "firewallhits"
+
 msgid "No Graphs Available"
 msgstr "無可用圖表"
 
@@ -5064,6 +5164,10 @@ msgstr ""
 
 msgid "No Local Subnets Given"
 msgstr "未提供本地子網"
+
+#, fuzzy
+msgid "No Log Entries"
+msgstr "要阻止的國家"
 
 msgid "No More Free Addresses in Pool"
 msgstr "地址池中無可用地址"
@@ -5098,6 +5202,14 @@ msgstr "沒有輸入 TLS 主機名。"
 
 msgid "No Token has been given."
 msgstr "未輸入令牌。"
+
+#, fuzzy
+msgid "No URL Filter Hits"
+msgstr "網址過濾器日誌"
+
+#, fuzzy
+msgid "No Websites"
+msgstr "網站"
 
 msgid "No add-on services are installed"
 msgstr ""
@@ -5397,6 +5509,10 @@ msgstr "OpenVPN 網絡到網絡："
 
 msgid "OpenVPN Networks:"
 msgstr "OpenVPN 網絡："
+
+#, fuzzy
+msgid "OpenVPN Roadwarrior"
+msgstr "OpenVPN 遠程訪問客戶端"
 
 #, fuzzy
 msgid "OpenVPN Roadwarrior Logs"
@@ -5778,6 +5894,9 @@ msgstr "預共享密鑰："
 msgid "Pre-shared key is too short."
 msgstr "預共享密鑰太短。"
 
+msgid "Preparing..."
+msgstr ""
+
 msgid "Preset"
 msgstr "預設"
 
@@ -6007,6 +6126,9 @@ msgstr "唯讀檔案系統：系統重新開機或關機後，任何變更都將
 msgid "Read-only"
 msgstr "讀"
 
+msgid "Reading the new filesystem UUID..."
+msgstr ""
+
 msgid "Real Address"
 msgstr "真實地址"
 
@@ -6183,6 +6305,10 @@ msgstr "刪除舊規則結構..."
 
 msgid "Remove x509"
 msgstr "刪除x509"
+
+#, fuzzy
+msgid "Removing old signatures..."
+msgstr "刪除舊規則結構..."
 
 msgid "Renew Host Certificate"
 msgstr "更新主機證書"
@@ -6518,6 +6644,11 @@ msgstr "選擇"
 
 msgid "Select Profile"
 msgstr "選擇配置"
+
+msgid ""
+"Select a disk to initialize. You will be asked to confirm the operation "
+"before anything is changed."
+msgstr ""
 
 msgid "Select the language you wish IPFire to display in:"
 msgstr "選擇 IPFire 顯示的語言："
@@ -7301,6 +7432,9 @@ msgstr "類別編號與指定的接口不匹配。"
 msgid "The classical RED IP used by IPFire during connection"
 msgstr "IPFire 在連接期間使用的紅色接口 IP"
 
+msgid "The confirmation text does not match. Type ERASE to confirm."
+msgstr ""
+
 msgid "The connection is being restarted with the new MAC address."
 msgstr ""
 
@@ -7335,6 +7469,23 @@ msgstr ""
 msgid ""
 "The devices that have received an address from the DHCP server. Use Add to "
 "give a device always the same address."
+msgstr ""
+
+#, perl-format
+msgid "The disk %s has been initialized and formatted with %s."
+msgstr ""
+
+#, perl-format
+msgid ""
+"The disk %s has been initialized and formatted with %s. The new partition %s "
+"has UUID %s and can now be mounted."
+msgstr ""
+
+#, perl-format
+msgid "The disk %s is mounted or in use and cannot be initialized."
+msgstr ""
+
+msgid "The disk may have been partially modified."
 msgstr ""
 
 msgid "The domain cannot be allowed and blocked at the same time."
@@ -7454,6 +7605,10 @@ msgid ""
 "completed successfully..."
 msgstr "正在應用規則集更改。請等待所有操作成功完成..."
 
+#, fuzzy
+msgid "The selected disk could not be found."
+msgstr "沒有文件上傳。"
+
 msgid "The selected group is empty"
 msgstr "所選組為空"
 
@@ -7486,6 +7641,10 @@ msgstr "該子網地址已用於 OpenVPN 網絡到網絡連接。"
 msgid "The subnet address is already in use for the OpenVPN server."
 msgstr "子網地址已用於 OpenVPN 伺服器。"
 
+#, fuzzy
+msgid "The system disk cannot be initialized."
+msgstr "系統離線。"
+
 msgid "The system is offline."
 msgstr "系統離線。"
 
@@ -7510,15 +7669,55 @@ msgstr ""
 msgid "There are currently no neighbors"
 msgstr "當前沒有鄰居"
 
+#, fuzzy, perl-format
+msgid "There are no URL filter hits for %s."
+msgstr "網址過濾器命中總數 %s: %s"
+
 msgid "There are no access groups available"
 msgstr "沒有可用的訪問組"
+
+#, fuzzy, perl-format
+msgid "There are no activated rules for %s."
+msgstr "%s 的已啟用規則總數：%s"
+
+#, fuzzy, perl-format
+msgid "There are no blocklist hits for %s."
+msgstr "%s 的阻止列表命中總數：%s"
 
 #, fuzzy
 msgid "There are no dynamic leases at the moment."
 msgstr "目前沒有條目。"
 
+#, fuzzy, perl-format
+msgid "There are no entries in the section %s for %s."
+msgstr "沒有可導入的新設置！"
+
+#, fuzzy, perl-format
+msgid "There are no firewall hits for %s."
+msgstr "防火牆命中總數 %s: %s"
+
+#, fuzzy, perl-format
+msgid "There are no firewall hits from %s for %s."
+msgstr "防火牆命中總數 %s: %s"
+
+#, perl-format
+msgid "There are no firewall hits of the blocklist %s for %s."
+msgstr ""
+
+#, fuzzy, perl-format
+msgid "There are no firewall hits on port %s for %s."
+msgstr "防火牆命中總數 %s: %s"
+
+#, fuzzy, perl-format
+msgid "There are no messages of the URL filter for %s."
+msgstr "類別編號與接口不匹配。"
+
 msgid "There are no new settings to import!"
 msgstr "沒有可導入的新設置！"
+
+#, fuzzy, perl-format
+msgid "There are no websites matching the selected criteria for %s."
+msgstr "匹配所選標準的網站總數 %s: %s"
 
 msgid "There must be at least one category selected"
 msgstr "必須至少選擇一個類別"
@@ -7548,6 +7747,11 @@ msgid ""
 "This cipher is being used by clients that do not support cipher negotiation."
 msgstr "不支持加密算法協商的客戶端將使用此加密算法。"
 
+msgid ""
+"This disk is not empty. All existing partitions and data on it will be "
+"destroyed."
+msgstr ""
+
 msgid "This entry already exists in the group"
 msgstr "該條目已存在於組中"
 
@@ -7556,6 +7760,12 @@ msgstr ""
 
 msgid "This field may be left blank"
 msgstr "該欄位可以留空"
+
+msgid ""
+"This function creates a new GPT partition table with a single partition on a "
+"disk and formats it with ext4 or btrfs. All data on the selected disk will "
+"be permanently erased."
+msgstr ""
 
 msgid ""
 "This function is temporarily unavailable, because in the background client "
@@ -7818,6 +8028,10 @@ msgstr "發射功率"
 msgid "Type"
 msgstr "類型"
 
+#, perl-format
+msgid "Type %s to confirm that the disk will be erased."
+msgstr ""
+
 msgid "Type of Access"
 msgstr "訪問類型"
 
@@ -7904,6 +8118,10 @@ msgstr "所選加密算法未知"
 
 msgid "Unknown Network Zone"
 msgstr "未知網絡區域"
+
+#, fuzzy
+msgid "Unknown error"
+msgstr "未知"
 
 msgid "Unlimited"
 msgstr "無限制"
@@ -8304,6 +8522,9 @@ msgstr "WPAD：排除的 IP 子網中存在無效的 IP 地址或子網"
 msgid "Wait for Connection Initiation"
 msgstr "等待對端發起連接"
 
+msgid "Waiting for the new partition to appear..."
+msgstr ""
+
 #, fuzzy
 msgid "Wake On LAN"
 msgstr "網絡喚醒"
@@ -8688,6 +8909,9 @@ msgstr "網絡區域配置"
 msgid "Zone:"
 msgstr "區域："
 
+msgid "btrfs"
+msgstr ""
+
 #, fuzzy
 msgid "dnsbl xdp disabled"
 msgstr "啟用或禁用"
@@ -8703,6 +8927,15 @@ msgstr "例如：192.168.2.0/255.255.255.0"
 
 msgid "explicit (STARTTLS)"
 msgstr "顯式（STARTTLS）"
+
+#, fuzzy
+msgid "ext4 (default)"
+msgstr "- 無（默認） -"
+
+msgid ""
+"ext4 is simple and widely supported. btrfs adds checksums and is often used "
+"for network storage."
+msgstr ""
 
 msgid "httpd Brute Force Detection"
 msgstr "httpd 暴力破解檢測"
@@ -8884,9 +9117,6 @@ msgstr ""
 #, fuzzy
 #~ msgid "Error messages"
 #~ msgstr "錯誤信息"
-
-#~ msgid "Firewall Hits"
-#~ msgstr "firewallhits"
 
 #~ msgid "Firewall Log Graphs (Country)"
 #~ msgstr "防火牆日誌圖表（國家）"

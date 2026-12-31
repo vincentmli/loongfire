@@ -5,8 +5,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IPFire\n"
 "Report-Msgid-Bugs-To: https://bugzilla.ipfire.org/\n"
-"POT-Creation-Date: 2026-12-28 21:18-0800\n"
-"PO-Revision-Date: 2026-12-05 04:00+0000\n"
+"POT-Creation-Date: 2026-12-30 17:47-0800\n"
+"PO-Revision-Date: 2026-12-21 14:14+0000\n"
 "Last-Translator: fang xn <fxneng@gmail.com>\n"
 "Language-Team: Chinese (Simplified Han script) <https://translate.ipfire.org/"
 "projects/ipfire-2/ipfire-web-user-interface/zh_Hans/>\n"
@@ -152,6 +152,10 @@ msgstr "已存在同名主机"
 
 msgid "A network with the same name already exists"
 msgstr "具有相同名称的网络已存在"
+
+#, perl-format
+msgid "A new GPT partition table with a single %s partition will be created."
+msgstr ""
 
 msgid "A note for yourself. Commas are not allowed."
 msgstr ""
@@ -484,7 +488,7 @@ msgid "Advanced Settings"
 msgstr "高级设置"
 
 msgid "Advanced Web Proxy"
-msgstr "高级 Web 代理"
+msgstr "高级Web代理"
 
 msgid "Advanced Web Proxy Configuration"
 msgstr "高级 Web 代理配置"
@@ -532,6 +536,9 @@ msgstr "所有子网"
 #, fuzzy
 msgid "All Zones"
 msgstr "所有子网"
+
+msgid "All data on this disk will be permanently erased!"
+msgstr ""
 
 msgid "All, Including Informational Alerts"
 msgstr "全部，包括信息类告警"
@@ -690,7 +697,7 @@ msgid "Are you sure?"
 msgstr "您确定?"
 
 msgid "Assign MAC Address"
-msgstr "设置 MAC 地址"
+msgstr "MAC地址"
 
 msgid "Assigned Users"
 msgstr "分配的用户"
@@ -810,7 +817,7 @@ msgid "Back to Main Page"
 msgstr "返回主页"
 
 msgid "Backup"
-msgstr "备份与恢复"
+msgstr "备份恢复"
 
 msgid "Backup URL Filter Settings"
 msgstr "备份网址过滤器设置"
@@ -1007,7 +1014,7 @@ msgid "Blue"
 msgstr "蓝色"
 
 msgid "Blue Access"
-msgstr "蓝色区域访问控制"
+msgstr "无线配置"
 
 #, fuzzy
 msgid "Boot File"
@@ -1295,11 +1302,24 @@ msgid "Checking Dependencies..."
 msgstr "正在检查依赖项..."
 
 #, fuzzy
+msgid "Checking the disk..."
+msgstr "正在检查依赖项..."
+
+#, fuzzy
 msgid "Choose <strong>one</strong> of the following rules."
 msgstr "选择以下规则中的 <u>一个</u>。"
 
 msgid "Choose Network"
 msgstr "选择网络"
+
+msgid "Choose another day above."
+msgstr ""
+
+msgid "Choose another day or change the filter above."
+msgstr ""
+
+msgid "Choose another day or section above."
+msgstr ""
 
 msgid "Ciphers"
 msgstr "加密算法"
@@ -1414,6 +1434,10 @@ msgstr "配置"
 msgid "Configuration File"
 msgstr "配置文件"
 
+#, fuzzy
+msgid "Confirm Disk Initialization"
+msgstr "确认"
+
 msgid "Confirmation"
 msgstr "确认"
 
@@ -1491,6 +1515,9 @@ msgstr "控制台"
 msgid "Contact Info:"
 msgstr "联络信息："
 
+msgid "Contains existing data or partitions"
+msgstr ""
+
 msgid "Context Switches"
 msgstr "上下文切换"
 
@@ -1526,8 +1553,16 @@ msgstr "无法下载最新更新。"
 msgid "Could not extract files from tar archive"
 msgstr "无法从tar存档中提取文件"
 
+#, perl-format
+msgid "Could not initialize the disk: %s"
+msgstr ""
+
 msgid "Could not retrieve common name from certificate."
 msgstr "无法从证书中检索通用名称。"
+
+#, perl-format
+msgid "Could not start the disk initialization: %s"
+msgstr ""
 
 msgid "Count"
 msgstr "数量"
@@ -1578,8 +1613,15 @@ msgstr "创建新的网络到网络对端"
 msgid "Create and edit your own blacklist files"
 msgstr "创建和编辑自己的阻止列表文件"
 
+msgid "Creating a new partition table..."
+msgstr ""
+
+#, perl-format
+msgid "Creating the %s filesystem..."
+msgstr ""
+
 msgid "Credits"
-msgstr "致谢"
+msgstr "致谢名单"
 
 msgid "Cryptographic Settings"
 msgstr "加密设置"
@@ -1694,7 +1736,7 @@ msgid "DHCP Option value cannot be empty."
 msgstr "DHCP 选项值不能为空。"
 
 msgid "DHCP Server"
-msgstr "DHCP 服务器"
+msgstr "DHCP"
 
 msgid "DHCP Settings"
 msgstr "DHCP 设置"
@@ -1999,7 +2041,7 @@ msgid ""
 msgstr ""
 
 msgid "Devices on BLUE"
-msgstr "蓝色区域中的设备"
+msgstr "BLUE 上的设备"
 
 #, perl-format
 msgid "Diagram for %s"
@@ -2076,6 +2118,11 @@ msgstr "在窗口标题显示主机名"
 
 msgid "Do not cache these domains (one per line):"
 msgstr "不缓存这些域（每行一个）："
+
+msgid ""
+"Do not disconnect the disk or power off the device while it is being "
+"initialized."
+msgstr ""
 
 msgid ""
 "Do not hand out addresses from the range to devices that have a fixed lease."
@@ -2241,7 +2288,7 @@ msgid "Duration"
 msgstr "持续时间"
 
 msgid "DynDNS"
-msgstr "动态 DNS"
+msgstr "动态DNS"
 
 msgid "DynDNS Host Disabled (click to enable)"
 msgstr "动态 DNS 主机已禁用（点击启用）"
@@ -2459,7 +2506,7 @@ msgid "Enable Host?"
 msgstr "是否启用主机？"
 
 msgid "Enable IP Blocklists"
-msgstr "启用 IP 地址阻止列表"
+msgstr "启用阻止列表"
 
 msgid "Enable Ignore Filter:"
 msgstr "启用忽略过滤条件："
@@ -2511,7 +2558,7 @@ msgstr "启用详细报告："
 
 #, fuzzy
 msgid "Enable XDP Acceleration"
-msgstr "更新加速器"
+msgstr "更新缓存"
 
 msgid "Enable XDP DNS Deny"
 msgstr ""
@@ -2598,6 +2645,9 @@ msgstr "清空数据库（所有数据）"
 msgid "Erase Database (only traffic data)"
 msgstr "清空数据库（仅流量数据）"
 
+msgid "Erase and Initialize"
+msgstr ""
+
 msgid "Error"
 msgstr "错误"
 
@@ -2645,6 +2695,10 @@ msgstr "排除的URL（每行一个）："
 
 msgid "Execute"
 msgstr "执行"
+
+#, fuzzy
+msgid "Existing partitions:"
+msgstr "选项列表"
 
 msgid "Exit Nodes"
 msgstr "出口节点"
@@ -2749,6 +2803,10 @@ msgstr "该文件不是有效的网址过滤器备份文件"
 msgid "File is not a valid URL filter blacklist editor file"
 msgstr "该文件不是有效的网址过滤器阻止列表编辑器文件"
 
+#, fuzzy
+msgid "File system"
+msgstr "文件系统"
+
 msgid "Files"
 msgstr "文件"
 
@@ -2764,6 +2822,10 @@ msgstr "文件系统"
 
 msgid "Fingerprint"
 msgstr "指纹"
+
+#, fuzzy
+msgid "Finished"
+msgstr "完成..."
 
 msgid "Finished..."
 msgstr "完成..."
@@ -2859,7 +2921,7 @@ msgid "Firewall Mode"
 msgstr "防火墙日志"
 
 msgid "Firewall Options"
-msgstr "防火墙选项"
+msgstr "策略选项"
 
 msgid "Firewall Options for BLUE Interface"
 msgstr "蓝色接口的防火墙选项"
@@ -2871,7 +2933,7 @@ msgid "Firewall Policy"
 msgstr "防火墙策略"
 
 msgid "Firewall Rules"
-msgstr "防火墙规则"
+msgstr "规则策略"
 
 msgid "Firewall Rules:"
 msgstr "防火墙规则："
@@ -2928,6 +2990,11 @@ msgstr "强制"
 msgid "Foreshadow"
 msgstr "Foreshadow"
 
+msgid ""
+"Formatting a large disk can take several minutes. Please keep this page open "
+"until the operation has finished."
+msgstr ""
+
 msgid "Free"
 msgstr "剩余"
 
@@ -2963,7 +3030,7 @@ msgid "GREEN"
 msgstr "绿色"
 
 msgid "GUI Settings"
-msgstr "界面设置"
+msgstr "语言设置"
 
 msgid "Gateway"
 msgstr "网关"
@@ -3081,7 +3148,7 @@ msgid "Hard Disk Cache Size (MB):"
 msgstr "硬盘缓存大小（MB）："
 
 msgid "Hardware"
-msgstr "硬件"
+msgstr "硬件信息"
 
 msgid "Hardware Address"
 msgstr "硬件地址"
@@ -3138,7 +3205,7 @@ msgid "Holdoff Time (in seconds):"
 msgstr "重试等待时间（秒）："
 
 msgid "Home"
-msgstr "首页"
+msgstr "网络概括"
 
 msgid "Host"
 msgstr "主机"
@@ -3318,13 +3385,17 @@ msgid "IP Address"
 msgstr "IP 地址"
 
 msgid "IP Address Blocklists"
-msgstr "IP 地址阻止列表"
+msgstr "阻止列表"
 
 msgid "IP Address Invalid"
 msgstr "IP 地址无效"
 
 msgid "IP Address:"
 msgstr "IP 地址："
+
+#, fuzzy
+msgid "IP Blocklist"
+msgstr "阻止列表"
 
 #, fuzzy
 msgid "IP Blocklist Logs"
@@ -3376,8 +3447,12 @@ msgstr "IPFire正在关闭。"
 msgid "IPFire's Hostname:"
 msgstr "IPFire 主机名："
 
+#, fuzzy
+msgid "IPS"
+msgstr "PSK"
+
 msgid "IPS Logs"
-msgstr "入侵防御系统日志"
+msgstr "IPS 日志"
 
 #, fuzzy
 msgid "IPTable Mangles"
@@ -3571,6 +3646,15 @@ msgstr "初始化："
 
 msgid "Init:"
 msgstr "初始化："
+
+msgid "Initialize"
+msgstr ""
+
+msgid "Initialize Disk"
+msgstr ""
+
+msgid "Initializing Disk"
+msgstr ""
 
 #, perl-format
 msgid "Inodes of %s"
@@ -3948,6 +4032,10 @@ msgstr "无效的域名。"
 msgid "Invalid end address."
 msgstr "无效的结束地址。"
 
+#, fuzzy
+msgid "Invalid filesystem selection."
+msgstr "无效的时间限制"
+
 msgid "Invalid host address or subnet."
 msgstr "主机地址或子网无效。"
 
@@ -4319,7 +4407,7 @@ msgid "Location"
 msgstr "区域"
 
 msgid "Location Block"
-msgstr "地理位置阻止"
+msgstr "地理阻止"
 
 msgid "Location Configuration"
 msgstr "区域配置"
@@ -4397,7 +4485,7 @@ msgid "Log Username:"
 msgstr "记录用户名："
 
 msgid "Log Viewing Options"
-msgstr "日志查看选项"
+msgstr "日志选项"
 
 msgid "Log dropped new not SYN packets"
 msgstr "记录被丢弃的非 SYN 新连接数据包"
@@ -5012,8 +5100,16 @@ msgid ""
 "No (or only partial) logs exist for the day queried: %s could not be opened."
 msgstr "所查询日期的日志不存在或不完整：无法打开 %s。"
 
+#, fuzzy
+msgid "No Activated Rules"
+msgstr "启用规则"
+
 msgid "No Active Logins"
 msgstr "没有活动登录"
+
+#, fuzzy
+msgid "No Blocklist Hits"
+msgstr "阻止列表"
 
 msgid "No Categories Available"
 msgstr "没有可用的类别"
@@ -5045,6 +5141,10 @@ msgstr "未指定邮件收件人"
 msgid "No File selected!"
 msgstr "未选择文件！"
 
+#, fuzzy
+msgid "No Firewall Hits"
+msgstr "firewallhits"
+
 msgid "No Graphs Available"
 msgstr "无可用图表"
 
@@ -5064,6 +5164,10 @@ msgstr ""
 
 msgid "No Local Subnets Given"
 msgstr "未提供本地子网"
+
+#, fuzzy
+msgid "No Log Entries"
+msgstr "要阻止的国家"
 
 msgid "No More Free Addresses in Pool"
 msgstr "地址池中无可用地址"
@@ -5098,6 +5202,14 @@ msgstr "没有输入 TLS 主机名。"
 
 msgid "No Token has been given."
 msgstr "未输入令牌。"
+
+#, fuzzy
+msgid "No URL Filter Hits"
+msgstr "网址过滤"
+
+#, fuzzy
+msgid "No Websites"
+msgstr "网站"
 
 msgid "No add-on services are installed"
 msgstr ""
@@ -5397,6 +5509,10 @@ msgstr "OpenVPN 网络到网络："
 
 msgid "OpenVPN Networks:"
 msgstr "OpenVPN 网络："
+
+#, fuzzy
+msgid "OpenVPN Roadwarrior"
+msgstr "OpenVPN 远程访问客户端"
 
 #, fuzzy
 msgid "OpenVPN Roadwarrior Logs"
@@ -5778,6 +5894,9 @@ msgstr "预共享密钥："
 msgid "Pre-shared key is too short."
 msgstr "预共享密钥太短。"
 
+msgid "Preparing..."
+msgstr ""
+
 msgid "Preset"
 msgstr "预设"
 
@@ -6007,6 +6126,9 @@ msgstr "只读文件系统：系统重新启动或关闭电源后，所有更改
 msgid "Read-only"
 msgstr "读"
 
+msgid "Reading the new filesystem UUID..."
+msgstr ""
+
 msgid "Real Address"
 msgstr "真实地址"
 
@@ -6183,6 +6305,10 @@ msgstr "删除旧规则结构..."
 
 msgid "Remove x509"
 msgstr "删除x509"
+
+#, fuzzy
+msgid "Removing old signatures..."
+msgstr "删除旧规则结构..."
 
 msgid "Renew Host Certificate"
 msgstr "更新主机证书"
@@ -6363,7 +6489,7 @@ msgid "SSH"
 msgstr "SSH"
 
 msgid "SSH Access"
-msgstr "SSH 访问"
+msgstr "SSH访问"
 
 msgid "SSH Brute Force Detection"
 msgstr "SSH 暴力破解检测"
@@ -6518,6 +6644,11 @@ msgstr "选择"
 
 msgid "Select Profile"
 msgstr "选择配置"
+
+msgid ""
+"Select a disk to initialize. You will be asked to confirm the operation "
+"before anything is changed."
+msgstr ""
 
 msgid "Select the language you wish IPFire to display in:"
 msgstr "选择 IPFire 显示的语言："
@@ -6723,7 +6854,7 @@ msgid "Show tls-auth Key"
 msgstr "显示 tls-auth 密钥"
 
 msgid "Shutdown"
-msgstr "关机"
+msgstr "关闭系统"
 
 msgctxt "action"
 msgid "Shutdown"
@@ -6977,7 +7108,7 @@ msgid "Stop SSH Daemon in 30 Minutes"
 msgstr "30 分钟后停止 SSH 守护进程"
 
 msgid "Storage"
-msgstr "存储"
+msgstr "存储状态"
 
 msgid "Street"
 msgstr "街道"
@@ -7301,6 +7432,9 @@ msgstr "类别编号与指定的接口不匹配。"
 msgid "The classical RED IP used by IPFire during connection"
 msgstr "IPFire 在连接期间使用的红色接口 IP"
 
+msgid "The confirmation text does not match. Type ERASE to confirm."
+msgstr ""
+
 msgid "The connection is being restarted with the new MAC address."
 msgstr ""
 
@@ -7335,6 +7469,23 @@ msgstr ""
 msgid ""
 "The devices that have received an address from the DHCP server. Use Add to "
 "give a device always the same address."
+msgstr ""
+
+#, perl-format
+msgid "The disk %s has been initialized and formatted with %s."
+msgstr ""
+
+#, perl-format
+msgid ""
+"The disk %s has been initialized and formatted with %s. The new partition %s "
+"has UUID %s and can now be mounted."
+msgstr ""
+
+#, perl-format
+msgid "The disk %s is mounted or in use and cannot be initialized."
+msgstr ""
+
+msgid "The disk may have been partially modified."
 msgstr ""
 
 msgid "The domain cannot be allowed and blocked at the same time."
@@ -7454,6 +7605,9 @@ msgid ""
 "completed successfully..."
 msgstr "正在应用规则集更改。请等待所有操作成功完成..."
 
+msgid "The selected disk could not be found."
+msgstr ""
+
 msgid "The selected group is empty"
 msgstr "所选组为空"
 
@@ -7486,6 +7640,10 @@ msgstr "该子网地址已用于 OpenVPN 网络到网络连接。"
 msgid "The subnet address is already in use for the OpenVPN server."
 msgstr "子网地址已用于 OpenVPN 服务器。"
 
+#, fuzzy
+msgid "The system disk cannot be initialized."
+msgstr "系统离线。"
+
 msgid "The system is offline."
 msgstr "系统离线。"
 
@@ -7510,15 +7668,55 @@ msgstr ""
 msgid "There are currently no neighbors"
 msgstr "当前没有邻居"
 
+#, fuzzy, perl-format
+msgid "There are no URL filter hits for %s."
+msgstr "网址过滤器命中总数 %s: %s"
+
 msgid "There are no access groups available"
 msgstr "没有可用的访问组"
+
+#, fuzzy, perl-format
+msgid "There are no activated rules for %s."
+msgstr "%s 的已启用规则总数：%s"
+
+#, fuzzy, perl-format
+msgid "There are no blocklist hits for %s."
+msgstr "%s 的阻止列表命中总数：%s"
 
 #, fuzzy
 msgid "There are no dynamic leases at the moment."
 msgstr "目前没有条目。"
 
+#, fuzzy, perl-format
+msgid "There are no entries in the section %s for %s."
+msgstr "没有可导入的新设置！"
+
+#, fuzzy, perl-format
+msgid "There are no firewall hits for %s."
+msgstr "防火墙命中总数 %s: %s"
+
+#, fuzzy, perl-format
+msgid "There are no firewall hits from %s for %s."
+msgstr "防火墙命中总数 %s: %s"
+
+#, perl-format
+msgid "There are no firewall hits of the blocklist %s for %s."
+msgstr ""
+
+#, fuzzy, perl-format
+msgid "There are no firewall hits on port %s for %s."
+msgstr "防火墙命中总数 %s: %s"
+
+#, fuzzy, perl-format
+msgid "There are no messages of the URL filter for %s."
+msgstr "网址过滤器命中总数 %s: %s"
+
 msgid "There are no new settings to import!"
 msgstr "没有可导入的新设置！"
+
+#, fuzzy, perl-format
+msgid "There are no websites matching the selected criteria for %s."
+msgstr "匹配所选标准的网站总数 %s: %s"
 
 msgid "There must be at least one category selected"
 msgstr "必须至少选择一个类别"
@@ -7548,6 +7746,11 @@ msgid ""
 "This cipher is being used by clients that do not support cipher negotiation."
 msgstr "不支持加密算法协商的客户端将使用此加密算法。"
 
+msgid ""
+"This disk is not empty. All existing partitions and data on it will be "
+"destroyed."
+msgstr ""
+
 msgid "This entry already exists in the group"
 msgstr "该条目已存在于组中"
 
@@ -7556,6 +7759,12 @@ msgstr ""
 
 msgid "This field may be left blank"
 msgstr "该字段可以留空"
+
+msgid ""
+"This function creates a new GPT partition table with a single partition on a "
+"disk and formats it with ext4 or btrfs. All data on the selected disk will "
+"be permanently erased."
+msgstr ""
 
 msgid ""
 "This function is temporarily unavailable, because in the background client "
@@ -7647,7 +7856,7 @@ msgid "Time Restrictions"
 msgstr "时间限制"
 
 msgid "Time Server"
-msgstr "ntp 服务"
+msgstr "NTP 配置"
 
 msgid "Time Space"
 msgstr "时间范围"
@@ -7818,6 +8027,10 @@ msgstr "发射功率"
 msgid "Type"
 msgstr "类型"
 
+#, perl-format
+msgid "Type %s to confirm that the disk will be erased."
+msgstr ""
+
 msgid "Type of Access"
 msgstr "访问类型"
 
@@ -7841,7 +8054,7 @@ msgid "URL Filter Configuration"
 msgstr "网址过滤器配置"
 
 msgid "URL Filter Logs"
-msgstr "网址过滤器日志"
+msgstr "网址过滤"
 
 msgid "URL Filter Maintenance"
 msgstr "网址过滤器维护"
@@ -7905,6 +8118,10 @@ msgstr "所选加密算法未知"
 msgid "Unknown Network Zone"
 msgstr "未知网络区域"
 
+#, fuzzy
+msgid "Unknown error"
+msgstr "未知"
+
 msgid "Unlimited"
 msgstr "无限制"
 
@@ -7937,10 +8154,10 @@ msgid "Update"
 msgstr "更新"
 
 msgid "Update Accelerator"
-msgstr "更新加速器"
+msgstr "更新缓存"
 
 msgid "Update Accelerator Configuration"
-msgstr "更新加速器配置"
+msgstr "常规配置"
 
 msgid "Update Accelerator is not enabled on the web proxy page"
 msgstr "Web 代理页面上未启用更新加速器"
@@ -8304,6 +8521,9 @@ msgstr "WPAD：排除的 IP 子网中存在无效的 IP 地址或子网"
 msgid "Wait for Connection Initiation"
 msgstr "等待对端发起连接"
 
+msgid "Waiting for the new partition to appear..."
+msgstr ""
+
 #, fuzzy
 msgid "Wake On LAN"
 msgstr "网络唤醒"
@@ -8328,7 +8548,7 @@ msgid "Web Access Manager:"
 msgstr "启用缓存管理器："
 
 msgid "Web Proxy"
-msgstr "Web 代理"
+msgstr "Web代理"
 
 msgid "Web Proxy Auto-Discovery Protocol (WPAD) / Proxy Auto-Config (PAC)"
 msgstr "Web 代理自动发现协议（WPAD）/代理自动配置（PAC）"
@@ -8491,13 +8711,11 @@ msgstr ""
 msgid "XDP TCP DDoS Configuration"
 msgstr "DHCP 配置"
 
-#, fuzzy
 msgid "XDP TCP DDoS protection disabled."
-msgstr "DHCP 配置"
+msgstr ""
 
-#, fuzzy
 msgid "XDP TCP DDoS protection enabled."
-msgstr "DHCP 配置"
+msgstr ""
 
 msgid "XDP acceleration"
 msgstr ""
@@ -8683,10 +8901,13 @@ msgid "Zone"
 msgstr "区域"
 
 msgid "Zone Configuration"
-msgstr "网络区域配置"
+msgstr "区域配置"
 
 msgid "Zone:"
 msgstr "区域："
+
+msgid "btrfs"
+msgstr ""
 
 #, fuzzy
 msgid "dnsbl xdp disabled"
@@ -8703,6 +8924,15 @@ msgstr "例如：192.168.2.0/255.255.255.0"
 
 msgid "explicit (STARTTLS)"
 msgstr "显式（STARTTLS）"
+
+#, fuzzy
+msgid "ext4 (default)"
+msgstr "- 无（默认） -"
+
+msgid ""
+"ext4 is simple and widely supported. btrfs adds checksums and is often used "
+"for network storage."
+msgstr ""
 
 msgid "httpd Brute Force Detection"
 msgstr "httpd 暴力破解检测"
@@ -8847,14 +9077,6 @@ msgstr ""
 #~ msgid "DHCP Server:"
 #~ msgstr "DHCP 服务器："
 
-#, fuzzy
-#~ msgid "Day after"
-#~ msgstr "后一天"
-
-#, fuzzy
-#~ msgid "Day before"
-#~ msgstr "前一天"
-
 #~ msgctxt "show"
 #~ msgid "Display"
 #~ msgstr "显示"
@@ -8868,10 +9090,6 @@ msgstr ""
 #~ msgid "Empty Field"
 #~ msgstr "字段为空"
 
-#, fuzzy
-#~ msgid "Enable or disable"
-#~ msgstr "启用或禁用"
-
 #~ msgid "Enter optional bootp pxe data for this fixed lease"
 #~ msgstr "输入此固定租约的可选 bootp pxe 数据"
 
@@ -8880,13 +9098,6 @@ msgstr ""
 
 #~ msgid "Error Messages"
 #~ msgstr "错误信息"
-
-#, fuzzy
-#~ msgid "Error messages"
-#~ msgstr "错误信息"
-
-#~ msgid "Firewall Hits"
-#~ msgstr "firewallhits"
 
 #~ msgid "Firewall Log Graphs (Country)"
 #~ msgstr "防火墙日志图表（国家）"
@@ -9005,9 +9216,6 @@ msgstr ""
 
 #~ msgid "Legend"
 #~ msgstr "说明"
-
-#~ msgid "List Options"
-#~ msgstr "选项列表"
 
 #~ msgid "MAC addresse not valid!"
 #~ msgstr "MAC 地址无效!"
@@ -9165,18 +9373,11 @@ msgstr ""
 #~ msgid "Steal CPU Usage"
 #~ msgstr "Steal CPU Usage"
 
-#, fuzzy
-#~ msgid "Success messages"
-#~ msgstr "保存成功！"
-
 #~ msgid "Successfully deleted!"
 #~ msgstr "删除成功!"
 
 #~ msgid "Successfully saved!"
 #~ msgstr "保存成功！"
-
-#~ msgid "Support the IPFire project with your donation"
-#~ msgstr "捐款支持 IPFire 项目"
 
 #~ msgid "System CPU Usage"
 #~ msgstr "System CPU Usage"

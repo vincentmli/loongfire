@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IPFire\n"
 "Report-Msgid-Bugs-To: https://bugzilla.ipfire.org/\n"
-"POT-Creation-Date: 2026-12-28 21:18-0800\n"
+"POT-Creation-Date: 2026-12-30 17:47-0800\n"
 "PO-Revision-Date: 2026-11-25 23:54+0000\n"
 "Last-Translator: fang xn <fxneng@gmail.com>\n"
 "Language-Team: Japanese <https://translate.ipfire.org/projects/ipfire-2/"
@@ -157,6 +157,10 @@ msgstr "同じ名前のホストがすでに存在します"
 
 msgid "A network with the same name already exists"
 msgstr "同じ名前のネットワークがすでに存在します"
+
+#, perl-format
+msgid "A new GPT partition table with a single %s partition will be created."
+msgstr ""
 
 msgid "A note for yourself. Commas are not allowed."
 msgstr ""
@@ -546,6 +550,9 @@ msgstr "すべてのサブネット"
 #, fuzzy
 msgid "All Zones"
 msgstr "すべてのサブネット"
+
+msgid "All data on this disk will be permanently erased!"
+msgstr ""
 
 msgid "All, Including Informational Alerts"
 msgstr "情報アラートを含むすべて"
@@ -1313,11 +1320,24 @@ msgid "Checking Dependencies..."
 msgstr "依存関係を確認しています……"
 
 #, fuzzy
+msgid "Checking the disk..."
+msgstr "依存関係を確認しています……"
+
+#, fuzzy
 msgid "Choose <strong>one</strong> of the following rules."
 msgstr "以下のルールから <u> 1 つ </u> 選択してください。"
 
 msgid "Choose Network"
 msgstr "ネットワークを選択"
+
+msgid "Choose another day above."
+msgstr ""
+
+msgid "Choose another day or change the filter above."
+msgstr ""
+
+msgid "Choose another day or section above."
+msgstr ""
 
 msgid "Ciphers"
 msgstr "暗号方式"
@@ -1433,6 +1453,10 @@ msgstr "設定"
 msgid "Configuration File"
 msgstr "設定ファイル"
 
+#, fuzzy
+msgid "Confirm Disk Initialization"
+msgstr "確認"
+
 msgid "Confirmation"
 msgstr "確認"
 
@@ -1512,6 +1536,9 @@ msgstr "コンソール"
 msgid "Contact Info:"
 msgstr "連絡先："
 
+msgid "Contains existing data or partitions"
+msgstr ""
+
 msgid "Context Switches"
 msgstr "コンテキストスイッチ"
 
@@ -1547,8 +1574,16 @@ msgstr "最新の更新をダウンロードできませんでした。"
 msgid "Could not extract files from tar archive"
 msgstr "tar アーカイブからファイルを展開できませんでした"
 
+#, perl-format
+msgid "Could not initialize the disk: %s"
+msgstr ""
+
 msgid "Could not retrieve common name from certificate."
 msgstr "証明書からコモンネームを取得できませんでした。"
+
+#, perl-format
+msgid "Could not start the disk initialization: %s"
+msgstr ""
 
 msgid "Count"
 msgstr "件数"
@@ -1598,6 +1633,13 @@ msgstr "新しいネットワーク間ピアを作成"
 
 msgid "Create and edit your own blacklist files"
 msgstr "独自のブロックリストファイルを作成・編集"
+
+msgid "Creating a new partition table..."
+msgstr ""
+
+#, perl-format
+msgid "Creating the %s filesystem..."
+msgstr ""
 
 msgid "Credits"
 msgstr "クレジット"
@@ -2097,6 +2139,11 @@ msgstr "ウィンドウのタイトルにホスト名を表示"
 
 msgid "Do not cache these domains (one per line):"
 msgstr "キャッシュしないドメイン（1 行に 1 つ）："
+
+msgid ""
+"Do not disconnect the disk or power off the device while it is being "
+"initialized."
+msgstr ""
 
 msgid ""
 "Do not hand out addresses from the range to devices that have a fixed lease."
@@ -2627,6 +2674,9 @@ msgstr "データベースを消去（すべてのデータ）"
 msgid "Erase Database (only traffic data)"
 msgstr "データベースを消去（トラフィックデータのみ）"
 
+msgid "Erase and Initialize"
+msgstr ""
+
 msgid "Error"
 msgstr "エラー"
 
@@ -2674,6 +2724,10 @@ msgstr "除外する URL（1 行に 1 つ）："
 
 msgid "Execute"
 msgstr "実行"
+
+#, fuzzy
+msgid "Existing partitions:"
+msgstr "宛先："
 
 msgid "Exit Nodes"
 msgstr "出口ノード"
@@ -2779,6 +2833,10 @@ msgid "File is not a valid URL filter blacklist editor file"
 msgstr ""
 "このファイルは有効な URL フィルターのブロックリスト編集ファイルではありません"
 
+#, fuzzy
+msgid "File system"
+msgstr "ファイルシステム"
+
 msgid "Files"
 msgstr "ファイル"
 
@@ -2794,6 +2852,10 @@ msgstr "ファイルシステム"
 
 msgid "Fingerprint"
 msgstr "フィンガープリント"
+
+#, fuzzy
+msgid "Finished"
+msgstr "完了……"
 
 msgid "Finished..."
 msgstr "完了……"
@@ -2957,6 +3019,11 @@ msgstr "強制"
 
 msgid "Foreshadow"
 msgstr "Foreshadow"
+
+msgid ""
+"Formatting a large disk can take several minutes. Please keep this page open "
+"until the operation has finished."
+msgstr ""
 
 msgid "Free"
 msgstr "空き容量"
@@ -3357,6 +3424,10 @@ msgid "IP Address:"
 msgstr "IP アドレス："
 
 #, fuzzy
+msgid "IP Blocklist"
+msgstr "ブロックリスト"
+
+#, fuzzy
 msgid "IP Blocklist Logs"
 msgstr "IP アドレスブロックリストのログ"
 
@@ -3405,6 +3476,10 @@ msgstr "IPFire は現在シャットダウンしています。"
 
 msgid "IPFire's Hostname:"
 msgstr "IPFire のホスト名："
+
+#, fuzzy
+msgid "IPS"
+msgstr "PSK"
 
 msgid "IPS Logs"
 msgstr "侵入防止システムのログ"
@@ -3604,6 +3679,15 @@ msgstr "初期化："
 
 msgid "Init:"
 msgstr "初期化："
+
+msgid "Initialize"
+msgstr ""
+
+msgid "Initialize Disk"
+msgstr ""
+
+msgid "Initializing Disk"
+msgstr ""
 
 #, perl-format
 msgid "Inodes of %s"
@@ -3989,6 +4073,10 @@ msgstr "ドメイン名が無効です。"
 
 msgid "Invalid end address."
 msgstr "終了アドレスが無効です。"
+
+#, fuzzy
+msgid "Invalid filesystem selection."
+msgstr "時間制限が無効です"
 
 msgid "Invalid host address or subnet."
 msgstr "ホストアドレスまたはサブネットが無効です。"
@@ -5061,8 +5149,16 @@ msgid ""
 "No (or only partial) logs exist for the day queried: %s could not be opened."
 msgstr "指定した日のログが存在しないか、不完全です：%s を開けませんでした。"
 
+#, fuzzy
+msgid "No Activated Rules"
+msgstr "ルールを有効化"
+
 msgid "No Active Logins"
 msgstr "現在ログインしているユーザーはいません"
+
+#, fuzzy
+msgid "No Blocklist Hits"
+msgstr "IP アドレスブロックリストのログ"
 
 msgid "No Categories Available"
 msgstr "利用可能なカテゴリーはありません"
@@ -5094,6 +5190,10 @@ msgstr "メールの受信者が指定されていません"
 msgid "No File selected!"
 msgstr "ファイルが選択されていません！"
 
+#, fuzzy
+msgid "No Firewall Hits"
+msgstr "DNS ファイアウォール"
+
 msgid "No Graphs Available"
 msgstr "表示できるグラフはありません"
 
@@ -5114,6 +5214,10 @@ msgstr ""
 
 msgid "No Local Subnets Given"
 msgstr "ローカルサブネットが指定されていません"
+
+#, fuzzy
+msgid "No Log Entries"
+msgstr "ブロックする国"
 
 msgid "No More Free Addresses in Pool"
 msgstr "アドレスプールに空きアドレスがありません"
@@ -5148,6 +5252,14 @@ msgstr "TLS ホスト名が指定されていません。"
 
 msgid "No Token has been given."
 msgstr "トークンが指定されていません。"
+
+#, fuzzy
+msgid "No URL Filter Hits"
+msgstr "URL フィルターのログ"
+
+#, fuzzy
+msgid "No Websites"
+msgstr "Web サイト"
 
 msgid "No add-on services are installed"
 msgstr ""
@@ -5453,6 +5565,10 @@ msgstr "OpenVPN ネットワーク間接続："
 
 msgid "OpenVPN Networks:"
 msgstr "OpenVPN ネットワーク："
+
+#, fuzzy
+msgid "OpenVPN Roadwarrior"
+msgstr "OpenVPN リモートアクセスクライアント"
 
 #, fuzzy
 msgid "OpenVPN Roadwarrior Logs"
@@ -5838,6 +5954,9 @@ msgstr "事前共有鍵："
 msgid "Pre-shared key is too short."
 msgstr "事前共有鍵が短すぎます。"
 
+msgid "Preparing..."
+msgstr ""
+
 msgid "Preset"
 msgstr "プリセット"
 
@@ -6066,6 +6185,9 @@ msgstr ""
 msgid "Read-only"
 msgstr ""
 
+msgid "Reading the new filesystem UUID..."
+msgstr ""
+
 msgid "Real Address"
 msgstr "実アドレス"
 
@@ -6242,6 +6364,10 @@ msgstr "古いルール構造を削除しています……"
 
 msgid "Remove x509"
 msgstr "X.509 を削除"
+
+#, fuzzy
+msgid "Removing old signatures..."
+msgstr "古いルール構造を削除しています……"
 
 msgid "Renew Host Certificate"
 msgstr "ホスト証明書を更新"
@@ -6583,6 +6709,11 @@ msgstr "選択"
 
 msgid "Select Profile"
 msgstr "プロファイルを選択"
+
+msgid ""
+"Select a disk to initialize. You will be asked to confirm the operation "
+"before anything is changed."
+msgstr ""
 
 msgid "Select the language you wish IPFire to display in:"
 msgstr "IPFire の表示言語を選択してください："
@@ -7369,6 +7500,9 @@ msgstr "クラス番号が指定したインターフェースと一致しませ
 msgid "The classical RED IP used by IPFire during connection"
 msgstr "接続時に IPFire が使用しているレッドインターフェースの IP アドレス"
 
+msgid "The confirmation text does not match. Type ERASE to confirm."
+msgstr ""
+
 msgid "The connection is being restarted with the new MAC address."
 msgstr ""
 
@@ -7405,6 +7539,23 @@ msgstr ""
 msgid ""
 "The devices that have received an address from the DHCP server. Use Add to "
 "give a device always the same address."
+msgstr ""
+
+#, perl-format
+msgid "The disk %s has been initialized and formatted with %s."
+msgstr ""
+
+#, perl-format
+msgid ""
+"The disk %s has been initialized and formatted with %s. The new partition %s "
+"has UUID %s and can now be mounted."
+msgstr ""
+
+#, perl-format
+msgid "The disk %s is mounted or in use and cannot be initialized."
+msgstr ""
+
+msgid "The disk may have been partially modified."
 msgstr ""
 
 msgid "The domain cannot be allowed and blocked at the same time."
@@ -7535,6 +7686,10 @@ msgstr ""
 "ルールセットの変更を適用しています。すべての処理が正常に完了するまでお待ちく"
 "ださい……"
 
+#, fuzzy
+msgid "The selected disk could not be found."
+msgstr "ファイルがアップロードされていません。"
+
 msgid "The selected group is empty"
 msgstr "選択したグループは空です"
 
@@ -7569,6 +7724,10 @@ msgstr ""
 msgid "The subnet address is already in use for the OpenVPN server."
 msgstr "このサブネットアドレスは、OpenVPN サーバーですでに使用されています。"
 
+#, fuzzy
+msgid "The system disk cannot be initialized."
+msgstr "システムはオフラインです。"
+
 msgid "The system is offline."
 msgstr "システムはオフラインです。"
 
@@ -7593,15 +7752,55 @@ msgstr ""
 msgid "There are currently no neighbors"
 msgstr "現在、隣接機器はありません"
 
+#, fuzzy, perl-format
+msgid "There are no URL filter hits for %s."
+msgstr "%s の URL フィルターヒット総数：%s"
+
 msgid "There are no access groups available"
 msgstr "利用可能なアクセスグループがありません"
+
+#, fuzzy, perl-format
+msgid "There are no activated rules for %s."
+msgstr "%s の有効なルール総数：%s"
+
+#, fuzzy, perl-format
+msgid "There are no blocklist hits for %s."
+msgstr "%s のブロックリストヒット総数：%s"
 
 #, fuzzy
 msgid "There are no dynamic leases at the moment."
 msgstr "現在、エントリーはありません。"
 
+#, fuzzy, perl-format
+msgid "There are no entries in the section %s for %s."
+msgstr "インポートする新しい設定はありません！"
+
+#, fuzzy, perl-format
+msgid "There are no firewall hits for %s."
+msgstr "%s のファイアウォールヒット総数：%s"
+
+#, fuzzy, perl-format
+msgid "There are no firewall hits from %s for %s."
+msgstr "%s のファイアウォールヒット総数：%s"
+
+#, perl-format
+msgid "There are no firewall hits of the blocklist %s for %s."
+msgstr ""
+
+#, fuzzy, perl-format
+msgid "There are no firewall hits on port %s for %s."
+msgstr "%s のファイアウォールヒット総数：%s"
+
+#, fuzzy, perl-format
+msgid "There are no messages of the URL filter for %s."
+msgstr "クラス番号がインターフェースと一致しません。"
+
 msgid "There are no new settings to import!"
 msgstr "インポートする新しい設定はありません！"
+
+#, fuzzy, perl-format
+msgid "There are no websites matching the selected criteria for %s."
+msgstr "%s における選択条件に一致する Web サイトの総数：%s"
 
 msgid "There must be at least one category selected"
 msgstr "少なくとも 1 つのカテゴリーを選択してください"
@@ -7633,6 +7832,11 @@ msgstr ""
 "暗号方式のネゴシエーションに対応していないクライアントは、この暗号方式を使用"
 "します。"
 
+msgid ""
+"This disk is not empty. All existing partitions and data on it will be "
+"destroyed."
+msgstr ""
+
 msgid "This entry already exists in the group"
 msgstr "このエントリーはすでにグループに存在します"
 
@@ -7641,6 +7845,12 @@ msgstr ""
 
 msgid "This field may be left blank"
 msgstr "この項目は空欄でも構いません"
+
+msgid ""
+"This function creates a new GPT partition table with a single partition on a "
+"disk and formats it with ext4 or btrfs. All data on the selected disk will "
+"be permanently erased."
+msgstr ""
 
 msgid ""
 "This function is temporarily unavailable, because in the background client "
@@ -7915,6 +8125,10 @@ msgstr "送信出力"
 msgid "Type"
 msgstr "種類"
 
+#, perl-format
+msgid "Type %s to confirm that the disk will be erased."
+msgstr ""
+
 msgid "Type of Access"
 msgstr "アクセスの種類"
 
@@ -8003,6 +8217,10 @@ msgstr "不明な暗号方式が選択されています"
 
 msgid "Unknown Network Zone"
 msgstr "不明なネットワークゾーン"
+
+#, fuzzy
+msgid "Unknown error"
+msgstr "不明"
 
 msgid "Unlimited"
 msgstr "無制限"
@@ -8411,6 +8629,9 @@ msgstr ""
 msgid "Wait for Connection Initiation"
 msgstr "ピアからの接続開始を待機"
 
+msgid "Waiting for the new partition to appear..."
+msgstr ""
+
 #, fuzzy
 msgid "Wake On LAN"
 msgstr "Wake on Lan"
@@ -8807,6 +9028,9 @@ msgstr "ゾーン設定"
 msgid "Zone:"
 msgstr "ゾーン："
 
+msgid "btrfs"
+msgstr ""
+
 #, fuzzy
 msgid "dnsbl xdp disabled"
 msgstr "有効化または無効化"
@@ -8822,6 +9046,15 @@ msgstr "例：192.168.2.0/255.255.255.0"
 
 msgid "explicit (STARTTLS)"
 msgstr "明示的（STARTTLS）"
+
+#, fuzzy
+msgid "ext4 (default)"
+msgstr "- なし（デフォルト） -"
+
+msgid ""
+"ext4 is simple and widely supported. btrfs adds checksums and is often used "
+"for network storage."
+msgstr ""
 
 msgid "httpd Brute Force Detection"
 msgstr "httpd ブルートフォース攻撃の検出"
