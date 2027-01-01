@@ -7,6 +7,8 @@ Standard commands:
   clean			Erase build and log directories to recompile all from scratch
 
 Maintainer and advanced commands:
+  ai-ebpf-agent		Run the AI eBPF filter generator in the chroot
+				(./make.sh ai-ebpf-agent --help for options)
   check-manualpages	Check the manual pages for broken links
   find-dependencies	Confirm needed libraries are included in build
   lang			Update the translations (po/*.po) from the source code

@@ -2508,6 +2508,7 @@ build_system() {
 	lfsmake2 linux-initrd
 
 	lfsmake2 xdp-tools
+	lfsmake2 ai-ebpf-agent
 	lfsmake2 knot
 	lfsmake2 knot-resolver
 	lfsmake2 dnsdist
@@ -3033,6 +3034,188 @@ tail)
 		"${LOG_DIR}/_build.${SNAME}.log" \
 		"${LOG_DIR}/_build.packages.log" 2>/dev/null
 	;;
+ai-ebpf-agent)
+	# Run the AI eBPF filter generator inside the build environment, where
+	# clang with BPF support is available. All arguments are passed through
+	# to ai-ebpf-agent; run "./make.sh ai-ebpf-agent --help" for the options.
+	shift
+
+	# Prepare the build environment and allow network access for the API call
+	prepareenv --network
+
+	# Build and install the agent on first use
+	if [ ! -x "${BUILD_DIR}/usr/sbin/ai-ebpf-agent" ]; then
+		print_line "ai-ebpf-agent is not installed in the build environment, building it..."
+		print_status WARN
+
+		if ! execute --chroot --enable-toolchain --interactive \
+				sh -c 'cd /usr/src/lfs && make -f ai-ebpf-agent install'; then
+			exiterror "Could not build ai-ebpf-agent in the build environment"
+		fi
+	fi
+
+	# The environment of the build environment is reset (env --ignore-environment),
+	# so the API key has to be passed in explicitly. Take it from the host
+	# environment, or from the same env file that the agent reads on the host.
+	api_key="${DEEPSEEK_API_KEY:-}"
+	api_base="${DEEPSEEK_API_BASE:-}"
+	api_model="${DEEPSEEK_MODEL:-}"
+
+	if [ -z "${api_key}" ]; then
+		for envfile in \
+				"${XDG_CONFIG_HOME:-${HOME}/.config}/ai-ebpf-agent/env" \
+				"${HOME}/.config/ai-ebpf-agent/env" \
+				/etc/ai-ebpf-agent/env; do
+			[ -r "${envfile}" ] || continue
+
+			while IFS= read -r line || [ -n "${line}" ]; do
+				# Strip comments and surrounding whitespace
+				line="${line%%#*}"
+				line="${line#"${line%%[![:space:]]*}"}"
+				line="${line%"${line##*[![:space:]]}"}"
+				[ -n "${line}" ] || continue
+
+				key="${line%%=*}"
+				key="${key#export }"
+				key="${key//[[:space:]]/}"
+				value="${line#*=}"
+				value="${value#"${value%%[![:space:]]*}"}"
+				value="${value%"${value##*[![:space:]]}"}"
+				value="${value#\"}"; value="${value%\"}"
+				value="${value#\'}"; value="${value%\'}"
+
+				case "${key}" in
+					DEEPSEEK_API_KEY|LLM_API_KEY)
+						if [ -z "${api_key}" ]; then api_key="${value}"; fi ;;
+					DEEPSEEK_API_BASE|LLM_API_BASE)
+						if [ -z "${api_base}" ]; then api_base="${value}"; fi ;;
+					DEEPSEEK_MODEL|LLM_MODEL)
+						if [ -z "${api_model}" ]; then api_model="${value}"; fi ;;
+				esac
+			done < "${envfile}"
+
+			if [ -n "${api_key}" ]; then break; fi
+		done
+	fi
+
+	agent_env=()
+	if [ -n "${api_key}" ]; then
+		agent_env+=( "DEEPSEEK_API_KEY=${api_key}" )
+	fi
+	if [ -n "${api_base}" ]; then
+		agent_env+=( "DEEPSEEK_API_BASE=${api_base}" )
+	fi
+	if [ -n "${api_model}" ]; then
+		agent_env+=( "DEEPSEEK_MODEL=${api_model}" )
+	fi
+
+	if [ -z "${api_key}" ]; then
+		echo "No DEEPSEEK_API_KEY found on the host; the agent will use its key file inside"
+		echo "the build environment (/root/.config/ai-ebpf-agent/env)."
+	fi
+
+	# The agent runs with /root as its working directory inside the chroot, so
+	# the default output directory is /root/out/<loader>-<scenario>, which is
+	# at ${BUILD_DIR}/root/out/<loader>-<scenario> on the host.
+	#
+	# Arguments given as host paths are translated for the chroot:
+	#   - paths below ${BUILD_DIR} lose that prefix
+	#   - input files (--cve-file, --attack-file, --benign-file, --api-key-file)
+	#     are copied into the build environment
+	agent_args=()
+	agent_loader="xdp"
+	agent_scenario="dns"
+	agent_outdir=""
+	agent_stage_dir="${BUILD_DIR}/root/.ai-ebpf-agent-inputs"
+	agent_stage_count=0
+
+	while [ $# -gt 0 ]; do
+		case "${1}" in
+			--loader|--scenario|--output-dir|--cve-file|--attack-file|--benign-file|--api-key-file)
+				agent_flag="${1}"
+				agent_value="${2:-}"
+				if [ $# -ge 2 ]; then shift 2; else shift; fi
+				;;
+			--loader=*|--scenario=*|--output-dir=*|--cve-file=*|--attack-file=*|--benign-file=*|--api-key-file=*)
+				agent_flag="${1%%=*}"
+				agent_value="${1#*=}"
+				shift
+				;;
+			*)
+				agent_args+=( "${1}" )
+				shift
+				continue
+				;;
+		esac
+
+		case "${agent_flag}" in
+			--loader)
+				agent_loader="${agent_value}"
+				;;
+			--scenario)
+				agent_scenario="${agent_value}"
+				;;
+			--output-dir)
+				if [ "${agent_value#${BUILD_DIR}}" != "${agent_value}" ]; then
+					agent_value="${agent_value#${BUILD_DIR}}"
+				fi
+				agent_outdir="${agent_value}"
+				;;
+			--cve-file|--attack-file|--benign-file|--api-key-file)
+				if [ "${agent_value#${BUILD_DIR}}" != "${agent_value}" ]; then
+					agent_value="${agent_value#${BUILD_DIR}}"
+				elif [ -f "${agent_value}" ]; then
+					mkdir -p "${agent_stage_dir}"
+					chmod 700 "${agent_stage_dir}"
+					agent_staged="${agent_stage_dir}/${agent_stage_count}_${agent_value##*/}"
+					agent_stage_count=$(( agent_stage_count + 1 ))
+					cp -f -- "${agent_value}" "${agent_staged}"
+					chmod 600 "${agent_staged}"
+					agent_value="${agent_staged#${BUILD_DIR}}"
+				fi
+				;;
+		esac
+
+		agent_args+=( "${agent_flag}" "${agent_value}" )
+	done
+
+	# Determine where the results will end up
+	if [ -z "${agent_outdir}" ]; then
+		agent_outdir="out/${agent_loader}-${agent_scenario}"
+	fi
+	case "${agent_outdir}" in
+		/*)	agent_outdir_chroot="${agent_outdir}" ;;
+		*)	agent_outdir_chroot="/root/${agent_outdir}" ;;
+	esac
+
+	# Run the agent. Network access is enabled so that it can call the API.
+	execute --chroot --enable-toolchain --network --interactive \
+		"${agent_env[@]}" \
+		sh -c 'cd /root && exec ai-ebpf-agent "$@"' ai-ebpf-agent "${agent_args[@]}"
+	agent_rc=$?
+
+	# Remove staged input files
+	if [ "${agent_stage_count}" -gt 0 ]; then
+		rm -rf -- "${agent_stage_dir}"
+	fi
+
+	echo
+	print_line "Results in the build environment"
+	print_status DONE
+
+	echo "    chroot: ${agent_outdir_chroot}"
+	case "${agent_outdir_chroot}" in
+		/tmp|/tmp/*)
+			echo "    NOTE: /tmp is a tmpfs inside the build environment and is discarded at exit."
+			echo "          Use --output-dir /root/... to keep the results."
+			;;
+		*)
+			echo "    host:   ${BUILD_DIR}${agent_outdir_chroot}"
+			;;
+	esac
+
+	exit "${agent_rc}"
+	;;
 shell)
 	# enter a shell inside LFS chroot
 	# may be used to changed kernel settings
@@ -3176,7 +3359,7 @@ configure)
 	configure "${@:2}" || exit $?
 	;;
 *)
-	echo "Usage: $0 [OPTIONS] {build|check-manualpages|check-web-ui|clean|downloadsrc|find-dependencies|gettoolchain|lang|shell|tail|toolchain|update-contributors|uploadsrc}"
+	echo "Usage: $0 [OPTIONS] {ai-ebpf-agent|build|check-manualpages|check-web-ui|clean|downloadsrc|find-dependencies|gettoolchain|lang|shell|tail|toolchain|update-contributors|uploadsrc}"
 	cat doc/make.sh-usage
 	;;
 esac
