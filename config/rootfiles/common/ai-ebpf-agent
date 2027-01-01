@@ -1,0 +1,12 @@
+usr/sbin/ai-ebpf-agent
+usr/share/ai-ebpf-agent/env.example
+usr/share/ai-ebpf-agent/templates/ai_compat.h
+usr/share/ai-ebpf-agent/templates/ai_core.h.tmpl
+usr/share/ai-ebpf-agent/templates/ai_parse.h
+usr/share/ai-ebpf-agent/templates/harness.c.tmpl
+usr/share/ai-ebpf-agent/templates/tc_dns.c.tmpl
+usr/share/ai-ebpf-agent/templates/tc_sni.c.tmpl
+usr/share/ai-ebpf-agent/templates/xdp_dns.c.tmpl
+usr/share/ai-ebpf-agent/templates/xdp_sni.c.tmpl
+usr/share/ai-ebpf-agent/templates/vectors/dns_benign.txt
+usr/share/ai-ebpf-agent/templates/vectors/sni_benign.txt

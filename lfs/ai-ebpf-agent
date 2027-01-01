@@ -1,0 +1,92 @@
+###############################################################################
+#                                                                             #
+# IPFire.org - A linux based firewall                                         #
+# Copyright (C) 2007-2024  IPFire Team  <info@ipfire.org>                     #
+# Copyright (C) 2024-2026 LoongFire Team <vincent.mc.li@gmail.com>            #
+#                                                                             #
+# This program is free software: you can redistribute it and/or modify        #
+# it under the terms of the GNU General Public License as published by        #
+# the Free Software Foundation, either version 3 of the License, or           #
+# (at your option) any later version.                                         #
+#                                                                             #
+# This program is distributed in the hope that it will be useful,             #
+# but WITHOUT ANY WARRANTY; without even the implied warranty of              #
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the               #
+# GNU General Public License for more details.                                #
+#                                                                             #
+# You should have received a copy of the GNU General Public License           #
+# along with this program.  If not, see <http://www.gnu.org/licenses/>.       #
+#                                                                             #
+###############################################################################
+
+###############################################################################
+# Definitions
+###############################################################################
+
+include Config
+
+SUMMARY    = AI-assisted eBPF/XDP/tc filter generator (DeepSeek LLM)
+VER        = 0.2.0
+
+THISAPP    = ai-ebpf-agent-$(VER)
+DIR_APP    = $(DIR_SRC)/src/ai-ebpf-agent
+TARGET     = $(DIR_INFO)/$(THISAPP)
+PROG       = ai-ebpf-agent
+PAK_VER    = 1
+DEPS       =
+SERVICES   =
+
+# The source lives in-tree (src/ai-ebpf-agent), following the lfs/backup
+# pattern, so there is nothing to download and no tarball hash to maintain.
+# No API key or other secret is referenced, compiled in, or installed here.
+# The binary reads DEEPSEEK_API_KEY from the environment / an external env
+# file at runtime only (see env.example).
+
+###############################################################################
+# Top-level Rules
+###############################################################################
+
+install : $(TARGET)
+
+check :
+
+download :
+
+b2 :
+
+dist:
+	@$(PAK)
+
+###############################################################################
+# Installation Details
+###############################################################################
+
+$(TARGET) :
+	@$(PREBUILD)
+	@rm -rf /tmp/ai-ebpf-agent-build && mkdir -p /tmp/ai-ebpf-agent-build
+
+	# Zero third-party Go modules: pure standard library, offline build.
+	# GOARCH comes from Config (amd64 / arm64 / loong64); CGO disabled for a
+	# single static binary with no runtime dependencies on the firewall.
+	cd $(DIR_APP) && env \
+		CGO_ENABLED=0 \
+		GOOS=linux \
+		GOARCH=$(GOARCH) \
+		GOPROXY=off \
+		GOTOOLCHAIN=local \
+		GOCACHE=/tmp/ai-ebpf-agent-build/gocache \
+		go build -trimpath -buildmode=pie -ldflags "-s -w" \
+			-o /tmp/ai-ebpf-agent-build/ai-ebpf-agent .
+
+	install -v -m 755 /tmp/ai-ebpf-agent-build/ai-ebpf-agent /usr/sbin/ai-ebpf-agent
+
+	# Install the embedded templates and vectors read-only for auditing.
+	install -d -v /usr/share/ai-ebpf-agent/templates/vectors
+	install -v -m 644 $(DIR_APP)/env.example /usr/share/ai-ebpf-agent/env.example
+	install -v -m 644 $(DIR_APP)/templates/*.h $(DIR_APP)/templates/*.tmpl \
+		/usr/share/ai-ebpf-agent/templates/
+	install -v -m 644 $(DIR_APP)/templates/vectors/*.txt \
+		/usr/share/ai-ebpf-agent/templates/vectors/
+
+	@rm -rf /tmp/ai-ebpf-agent-build
+	@$(POSTBUILD)

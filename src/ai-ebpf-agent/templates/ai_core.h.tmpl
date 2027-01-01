@@ -1,0 +1,81 @@
+/*
+ * ai_core.h.tmpl - helper matching primitives + generated function.
+ *
+ * The agent renders this template into ai_core.h inside the staging
+ * directory, replacing __AI_PATTERNS__ with hoisted pattern arrays and
+ * __AI_FUNCTION__ with the LLM-generated check_blocklist() function.
+ */
+#ifndef AI_CORE_H
+#define AI_CORE_H
+
+#include "ai_compat.h"
+
+/* Return 1 if name == pat. */
+static __always_inline int ai_match_exact(const char *name, __u32 len,
+                                          const char *pat, __u32 plen)
+{
+    if (plen == 0 || plen > AI_MAX_PATTERN || len != plen || len > AI_MAX_NAME)
+        return 0;
+#pragma unroll
+    for (int i = 0; i < AI_MAX_PATTERN; i++) {
+        if ((__u32)i < plen) {
+            if ((__u8)name[(__u32)i & (AI_MAX_NAME - 1)] != (__u8)pat[i])
+                return 0;
+        }
+    }
+    return 1;
+}
+
+/* Return 1 if name starts with pat. */
+static __always_inline int ai_match_prefix(const char *name, __u32 len,
+                                           const char *pat, __u32 plen)
+{
+    if (plen == 0 || plen > AI_MAX_PATTERN || len < plen || len > AI_MAX_NAME)
+        return 0;
+#pragma unroll
+    for (int i = 0; i < AI_MAX_PATTERN; i++) {
+        if ((__u32)i < plen) {
+            if ((__u8)name[(__u32)i & (AI_MAX_NAME - 1)] != (__u8)pat[i])
+                return 0;
+        }
+    }
+    return 1;
+}
+
+/* Return 1 if name ends with pat (raw suffix, no label boundary check). */
+static __always_inline int ai_match_suffix(const char *name, __u32 len,
+                                           const char *pat, __u32 plen)
+{
+    __u32 base;
+
+    if (plen == 0 || plen > AI_MAX_PATTERN || len < plen || len > AI_MAX_NAME)
+        return 0;
+    base = len - plen;
+#pragma unroll
+    for (int i = 0; i < AI_MAX_PATTERN; i++) {
+        if ((__u32)i < plen) {
+            if ((__u8)name[(base + (__u32)i) & (AI_MAX_NAME - 1)] != (__u8)pat[i])
+                return 0;
+        }
+    }
+    return 1;
+}
+
+/* Return 1 if name equals domain or is a subdomain of domain. */
+static __always_inline int ai_match_domain(const char *name, __u32 len,
+                                           const char *dom, __u32 dlen)
+{
+    if (dlen == 0 || dlen > AI_MAX_PATTERN || len < dlen || len > AI_MAX_NAME)
+        return 0;
+    if (!ai_match_suffix(name, len, dom, dlen))
+        return 0;
+    if (len == dlen)
+        return 1;
+    return (__u8)name[(len - dlen - 1) & (AI_MAX_NAME - 1)] == (__u8)'.';
+}
+
+/* __AI_PATTERNS__ */
+
+/* __AI_FUNCTION__ */
+
+#endif /* AI_CORE_H */

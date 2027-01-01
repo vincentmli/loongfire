@@ -1,0 +1,7 @@
+# Default benign TLS SNI hostnames: every one must PASS (check_blocklist == 0).
+# Override or extend with --benign / --benign-file.
+www.google.com
+github.com
+example.com
+www.ipfire.org
+pypi.org

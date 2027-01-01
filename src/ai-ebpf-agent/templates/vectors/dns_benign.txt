@@ -1,0 +1,8 @@
+# Default benign DNS query names: every one must PASS (check_blocklist == 0).
+# Override or extend with --benign / --benign-file.
+www.google.com
+github.com
+deb.debian.org
+www.ipfire.org
+community.ipfire.org
+www.baidu.com

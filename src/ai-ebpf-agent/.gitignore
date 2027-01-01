@@ -1,0 +1,8 @@
+# Local generated outputs / scratch files (never commit secrets or build artifacts)
+/out/
+/harness
+/ai-ebpf-agent
+env
+.env
+.env.*
+*.local
